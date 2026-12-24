@@ -40,6 +40,19 @@ pub struct Watch {
     pub this_turn: bool,
 }
 
+/// A noncreature spell on the stack, as Brazen Bluff finds it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Bluffed {
+    pub id: u32,
+    pub caster: u8,
+    pub card: CardRef,
+    pub back: bool,
+    /// It can't be countered.
+    pub safe: bool,
+    /// What became of it: exiled by its controller (true) or countered.
+    pub gone: Option<bool>,
+}
+
 /// `Pending::ability` of these triggers: this plus the place in `LATERS`.
 pub const LATER_BASE: u16 = 0x7000;
 
@@ -54,6 +67,7 @@ pub const LATERS: &[&str] = &[
     "return a land to its owner's hand",
     "sacrifice those lands",
     "a +1/+1 counter on that creature",
+    "copy the exiled card",
 ];
 
 pub fn later_index(what: &str) -> u16 {
@@ -135,6 +149,14 @@ pub struct Later {
     /// and those countered (Subcommander T'Pol).
     pub ability_target: Vec<(u32, u32)>,
     pub countered: Vec<u32>,
+    /// Exiled cards with "Exile a card from your hand: Create a copy of this card. You may
+    /// cast the copy" (Q, Stacking the Deck), and the one whose copy is being cast.
+    pub copied_from_exile: Vec<CardRef>,
+    pub cast_copy: Option<CardRef>,
+    /// The spell being answered, which Brazen Bluff can target.
+    pub bluff: Option<Bluffed>,
+    /// This player casts a counterspell from hand for free (Brazen Bluff).
+    pub free_counter: Option<u8>,
     /// Permanents that are phased out (CR 702.26), and for each who controlled it then and
     /// the phased-out permanent it was attached to, with which it phases in.
     pub phased: Vec<Perm>,
@@ -168,6 +190,13 @@ pub struct Later {
     pub assimilating: bool,
     /// Who cast an artifact spell from the top of their library this turn (Zefram Cochrane).
     pub cast_top: u8,
+}
+
+fn special_label(a: &SimAbility) -> Option<&str> {
+    match &a.effects[..] {
+        [crate::abilities::Effect::Rule(l)] => Some(l),
+        _ => None,
+    }
 }
 
 impl<'a> Game<'a> {
@@ -596,6 +625,161 @@ impl<'a> Game<'a> {
         cost
     }
 
+    /// Can player `p` activate the ability of the exiled card in place `k` of
+    /// `Later::copied_from_exile`?
+    pub(crate) fn can_copy_exiled(&self, p: usize, k: usize) -> bool {
+        let Some(&(o, c)) = self.ext.later.copied_from_exile.get(k) else { return false };
+        o as usize == p
+            && self.active == p
+            && !self.players[p].hand.is_empty()
+            && self.players[p].exile.contains(&c)
+            && !self.name_shut(&self.players[p].cards[c as usize].name)
+            && !self.combat_lock()
+    }
+
+    /// "Exile a card from your hand: Create a copy of this card. You may cast the copy."
+    pub(crate) fn copy_exiled(&mut self, p: usize, k: usize) -> bool {
+        if !self.can_copy_exiled(p, k) {
+            return false;
+        }
+        let r = self.ext.later.copied_from_exile[k];
+        let hand: Vec<usize> = (0..self.players[p].hand.len()).collect();
+        let worst = super::ai::exile_fodder(self, p);
+        let pick = self.h_card(p, p, super::human::Pile::Hand, &hand, "Exile which card from your hand?", worst.or(Some(0)), false);
+        let Some(h) = pick else { return false };
+        let c = self.players[p].hand.remove(h);
+        self.players[p].exile.push(c);
+        if self.log.is_some() {
+            let pl = &self.players[p];
+            let (name, cost) = (pl.cards[r.1 as usize].name.clone(), pl.cards[c as usize].name.clone());
+            self.note(|| format!("P{p} exiles {cost}: a copy of {name}"));
+        }
+        self.named_source(p, Some(r), false);
+        self.pending.push(Pending {
+            ctrl: p as u8,
+            source: None,
+            card: r,
+            back: false,
+            ability: LATER_BASE + later_index("copy the exiled card"),
+            snapshot: None,
+            subject: None,
+            teamwork: false,
+            gift: false,
+            from_graveyard: false,
+            kicked: false,
+            overloaded: false,
+            x: None,
+            cast: false,
+            that_player: None,
+            reflexive: false,
+        });
+        self.run_pending();
+        self.sba();
+        true
+    }
+
+    /// Player `p` may cast a copy of card `r`, for its cost, whatever the time (CR 707.12).
+    fn cast_copy_of(&mut self, p: usize, r: CardRef) {
+        self.players[p].playable.push(Playable {
+            card: r,
+            until: (self.round, p as u8),
+            own_turn: false,
+            pay_life: false,
+            needs_type: None,
+            free: false,
+            needs_src: None,
+        });
+        let k = self.players[p].playable.len() - 1;
+        self.ext.later.cast_copy = Some(r);
+        if self.is_human(p) {
+            self.human_cast_copy(p, k);
+        } else {
+            super::ai::cast_the_copy(self, p, k);
+        }
+        // (Not cast: the copy is gone, and so is the leave to cast it.)
+        if self.ext.later.cast_copy.take().is_some() && self.players[p].playable.get(k).is_some_and(|x| x.card == r) {
+            self.players[p].playable.remove(k);
+        }
+    }
+
+    /// Its opponents may answer the spell `s` with Brazen Bluff. True if it is gone.
+    pub(crate) fn bluff(&mut self, s: Bluffed, types: u16) -> bool {
+        if types & T_CREATURE != 0 || self.ext.split_second {
+            return false;
+        }
+        let is_bluff = |c: &SimCard| c.abilities.iter().any(|a| special_label(a) == Some(super::special::BLUFF));
+        for o in self.opponents(s.caster as usize) {
+            let outer = self.ext.later.bluff.replace(s);
+            let pl = &self.players[o];
+            let found = (0..pl.hand.len()).find(|&h| {
+                is_bluff(&pl.cards[pl.hand[h] as usize]) && self.can_cast(o, super::Src::Hand(h), Default::default())
+            });
+            let cast = found.is_some_and(|h| {
+                let bot = super::ai::would_bluff(self, o, &s);
+                let prompt = format!("P{} casts {}. Cast Brazen Bluff?", s.caster, self.face_name(s.card, s.back));
+                self.h_yes(o, &prompt, bot) && self.cast(o, super::Src::Hand(h), Default::default())
+            });
+            let gone = std::mem::replace(&mut self.ext.later.bluff, outer).and_then(|b| b.gone);
+            if let (true, Some(exiled)) = (cast, gone) {
+                self.bluffed_away(s.id, exiled);
+                return true;
+            }
+        }
+        false
+    }
+
+    fn face_name(&self, r: CardRef, back: bool) -> &'a str {
+        let c = self.card(r);
+        c.back.as_ref().filter(|_| back).map_or(&c.name, |b| &b.name)
+    }
+
+    /// Brazen Bluff resolves for `me`.
+    pub(crate) fn resolve_bluff(&mut self, me: usize) {
+        let Some(s) = self.ext.later.bluff.filter(|b| self.stack.iter().any(|x| x.id == b.id)) else {
+            return;
+        };
+        let q = s.caster as usize;
+        let prompt = format!(
+            "Exile {}? If you don't, P{me} may cast a noncreature spell from their hand for free",
+            self.face_name(s.card, s.back)
+        );
+        let bot = super::ai::yields_to_bluff(self, me, &s);
+        if self.h_yes(q, &prompt, bot) {
+            self.ext.later.bluff = Some(Bluffed { gone: Some(true), ..s });
+            return;
+        }
+        // (A counterspell is one of the spells they may cast, at the same spell say.)
+        if !s.safe {
+            let outer = self.ext.later.free_counter.replace(me as u8);
+            let countered = super::ai::respond_to_spell(self, q, s.card, s.back);
+            self.ext.later.free_counter = outer;
+            if countered {
+                self.ext.later.bluff = Some(Bluffed { gone: Some(false), ..s });
+                return;
+            }
+        }
+        let bot = super::ai::free_noncreature(self, me);
+        let pl = &self.players[me];
+        let free = super::CastOpts { free: true, ..Default::default() };
+        let cands: Vec<usize> = (0..pl.hand.len())
+            .filter(|&h| {
+                let c = &pl.cards[pl.hand[h] as usize];
+                !c.is(T_LAND | T_CREATURE)
+                    && !super::ai::is_counter(c)
+                    && self.can_cast(me, super::Src::Hand(h), free)
+                    && self.free_cast_legal(me, (me as u8, pl.hand[h]))
+            })
+            .collect();
+        let pick = if self.is_human(me) {
+            self.h_hand_card(me, &cands, "Cast which card without paying its mana cost? (or none)", bot)
+        } else {
+            bot
+        };
+        if let Some(h) = pick {
+            self.cast(me, super::Src::Hand(h), free);
+        }
+    }
+
     /// Permanents `ids` phase out, and what is attached to them with them (CR 702.26): they
     /// are as if they didn't exist, but haven't left the battlefield.
     pub(crate) fn phase_out(&mut self, mut ids: Vec<u32>) {
@@ -923,6 +1107,10 @@ impl<'a> Game<'a> {
             }
         }
         self.ext.later.untapped.clear();
+        if !self.ext.later.copied_from_exile.is_empty() {
+            let players = &self.players;
+            self.ext.later.copied_from_exile.retain(|r| players[r.0 as usize].exile.contains(&r.1));
+        }
     }
 
     /// All the counters on creatures player `p` controls.
@@ -1173,6 +1361,7 @@ impl<'a> Game<'a> {
                     self.add_counters(i, 1);
                 }
             }
+            "copy the exiled card" => self.cast_copy_of(me, pend.card),
             "a +1/+1 counter on that creature" => {
                 if let Some(i) = on_field {
                     self.add_counters(i, 1);

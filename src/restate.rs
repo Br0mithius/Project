@@ -111,6 +111,10 @@ fn granted(line: String) -> String {
     if let Some(rest) = line.strip_prefix("when ~ enters untapped, ") {
         return format!("when ~ enters, if ~ entered untapped, {rest}");
     }
+    // (Q, Stacking the Deck. What the card gains is `Game::copy_exiled`.)
+    if line.starts_with("when q enters, shuffle your library, then exile cards from the top of your library until you exile a nonland card. that nonland card gains \"exile a card from your hand: create a copy of ~. you may cast the copy. activate only during your turn and only if ~ is exiled.\"") {
+        return "when ~ enters, shuffle your library, then exile cards from the top of your library until you exile a nonland card. that nonland card can be copied for a card in hand.".into();
+    }
     let Some(inner) = line.strip_suffix('"') else { return line };
     if let Some(rest) = inner.strip_prefix(
         "artifact creatures you control have \"whenever ~ deals combat damage to a player, ",

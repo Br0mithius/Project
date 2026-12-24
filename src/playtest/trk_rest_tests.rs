@@ -783,3 +783,289 @@ fn phasing_out_ends_what_lasted_while_it_was_there() {
     g.phase_in(0);
     assert_eq!(perm(&g, prey).ctrl, 1);
 }
+
+/// Q, Stacking the Deck: the first nonland card from a shuffled library, exiled, can be copied
+/// for a card from hand on its owner's turn; the copy is cast for its cost.
+#[test]
+fn q_stacking_the_deck() {
+    use super::ai::exile_fodder;
+    let d = deck_and(
+        &["Q, Stacking the Deck"],
+        vec![
+            card("Nova", "{1}{G}", "Sorcery", "You gain 4 life.", None),
+            card("Flood", "{X}{U}", "Sorcery", "You gain X life.", None),
+            card("Troll", "{G}", "Creature — Troll", "Kicker {2}\nWhen this creature enters, if it was kicked, you gain 6 life.", Some(("3", "3"))),
+            card("Bolt", "{B}", "Sorcery", "Destroy target creature.", None),
+            card("Hydra", "{G}", "Creature — Hydra", "This creature enters with three +1/+1 counters on it.", Some(("1", "1"))),
+        ],
+    );
+    let (nova, flood, troll, bolt, hydra) = (8, 9, 10, 11, 12);
+    // Q enters over `lib`; seat 0 has a Forest in hand and two of each land.
+    let with = |lib: &[u16]| {
+        let mut g = table(&d, 2);
+        library(&mut g, 0, lib);
+        g.players[0].hand = vec![0];
+        put(&mut g, 0, 7);
+        g
+    };
+    let mut g = with(&[1, nova, 2, 3]);
+    let ex = g.players[0].exile.clone();
+    assert_eq!((ex.last(), ex.len() + g.players[0].library.len()), (Some(&nova), 4), "{:?}", g.log);
+    assert!(ex[..ex.len() - 1].iter().all(|&c| c < 5));
+    assert_eq!(g.ext.later.copied_from_exile, [(0, nova)]);
+    // The worst card pays for it, the copy costs {1}{G}, and the card stays exiled.
+    g.players[0].hand = vec![7, 0];
+    assert_eq!(exile_fodder(&g, 0), Some(1));
+    let mana = g.mana_available(0);
+    assert!(g.copy_exiled(0, 0));
+    assert_eq!((life(&g, 0), g.players[0].hand.clone(), mana - g.mana_available(0)), (4, vec![7], 2), "{:?}", g.log);
+    assert!(g.players[0].exile.contains(&nova) && g.players[0].exile.contains(&0) && g.players[0].graveyard.is_empty());
+    assert!(g.players[0].playable.is_empty() && g.ext.later.cast_copy.is_none());
+    // Again, as often as there are cards.
+    untap(&mut g);
+    assert!(g.copy_exiled(0, 0));
+    assert_eq!((life(&g, 0), g.copy_exiled(0, 0)), (8, false), "no card in hand");
+    // Not on another's turn; and not once it has left exile.
+    g.players[0].hand = vec![0];
+    g.active = 1;
+    assert!(!g.copy_exiled(0, 0));
+    g.active = 0;
+    g.players[0].exile.retain(|&c| c != nova);
+    assert!(!g.copy_exiled(0, 0));
+    // With no mana for it the card in hand is gone all the same, and nothing is cast.
+    let mut g = with(&[nova]);
+    for x in g.perms.iter_mut() {
+        x.tapped = true;
+    }
+    assert!(g.copy_exiled(0, 0));
+    assert_eq!((life(&g, 0), g.players[0].hand.len(), g.players[0].playable.len()), (0, 0, 0));
+    // X and kicker are paid like any spell's; a permanent's copy is a token.
+    let mut g = with(&[flood]);
+    let mana = g.mana_available(0) as i32;
+    assert!(g.copy_exiled(0, 0));
+    assert!(life(&g, 0) > 1 && life(&g, 0) == mana - 1 - g.mana_available(0) as i32, "{:?}", g.log);
+    let mut g = with(&[troll]);
+    assert!(g.copy_exiled(0, 0));
+    let t = g.perms.iter().find(|x| x.card == Some((0, troll))).unwrap();
+    assert!(t.is_token() && (t.p, t.t) == (3, 3));
+    assert_eq!(life(&g, 0), 6, "kicked: {:?}", g.log);
+    let mut g = with(&[hydra]);
+    assert!(g.copy_exiled(0, 0));
+    let t = g.perms.iter().find(|x| x.card == Some((0, hydra))).unwrap();
+    assert!(t.is_token() && t.counters == 3, "{} counters", t.counters);
+    // No legal target: no copy is cast.
+    let mut g = with(&[bolt]);
+    let q = g.perms.iter().find(|x| x.is_creature()).unwrap().id;
+    let i = g.idx(q).unwrap();
+    g.leave(i, Zone::Exile, false);
+    assert!(g.copy_exiled(0, 0));
+    assert!(g.players[0].playable.is_empty());
+    // Bots do it of their own accord, in their main phase.
+    let mut g = with(&[troll]);
+    g.players[0].hand = vec![0, 0];
+    super::ai::main_phase(&mut g, 0, false);
+    assert_eq!((count(&g, 0, troll), g.players[0].exile.contains(&troll)), (1, true), "{:?}", g.log);
+}
+
+/// The same for a person: they pick the card to exile, and how the copy is cast.
+#[test]
+fn q_stacking_the_deck_by_hand() {
+    use super::human::{Answer, Ask};
+    let d = deck_and(
+        &["Q, Stacking the Deck"],
+        vec![card("Troll", "{G}", "Creature — Troll", "Kicker {2}\nWhen this creature enters, if it was kicked, you gain 6 life.", Some(("3", "3")))],
+    );
+    for (how, gained) in [("Troll (", 0), ("kicked", 6), ("", 0)] {
+        let mut g = table(&d, 2);
+        library(&mut g, 0, &[8]);
+        put(&mut g, 0, 7);
+        g.players[0].hand = vec![7, CUB];
+        let mut did = false;
+        let asks = super::human_tests::human(&mut g, move |a, _| match a {
+            Ask::Act { actions, .. } if !did => {
+                did = true;
+                Answer::AutoTap(actions.iter().position(|o| o.label.contains("(exiled)")).unwrap())
+            }
+            Ask::Pick { prompt, options, .. } if prompt.contains("Exile which") => {
+                Answer::Pick(vec![options.iter().position(|o| o.contains("Cub")).unwrap()])
+            }
+            Ask::Pick { prompt, options, .. } if prompt.contains("Cast the copy") => {
+                Answer::Pick(if how.is_empty() { vec![] } else { vec![options.iter().position(|o| o.contains(how)).unwrap()] })
+            }
+            Ask::Pay { .. } => Answer::Auto,
+            _ => Answer::Pass,
+        });
+        g.human_main(0, false);
+        assert_eq!(g.players[0].hand, [7], "{:?}", asks.borrow());
+        assert_eq!((count(&g, 0, 8), life(&g, 0)), (usize::from(!how.is_empty()), gained), "{how}: {:?}", g.log);
+        assert!(g.players[0].exile.contains(&8) && g.players[0].playable.is_empty());
+    }
+}
+
+/// The deck of Brazen Bluff's tests: 7 is the Bluff, then these.
+fn bluff_deck() -> Prepared {
+    deck_and(
+        &["Brazen Bluff"],
+        vec![
+            card("Trickle", "{1}{G}", "Sorcery", "You gain 4 life.", None),
+            card("Torrent", "{6}{G}{G}", "Sorcery", "You gain 20 life.", None),
+            card("Troll", "{G}", "Creature — Troll", "", Some(("3", "3"))),
+            card("Negation", "{U}{U}", "Instant", "Counter target spell.", None),
+            card("Bolt", "{B}", "Sorcery", "Destroy target creature.", None),
+            card("Relic", "{7}", "Artifact", "Whenever you gain life, draw a card.", None),
+            card("Surety", "{1}{G}", "Sorcery", "This spell can't be countered.\nYou gain 4 life.", None),
+        ],
+    )
+}
+const TRICKLE: u16 = 8;
+const TORRENT: u16 = 9;
+const TROLL: u16 = 10;
+const NEGATION: u16 = 11;
+const BOLT: u16 = 12;
+const RELIC: u16 = 13;
+const SURETY: u16 = 14;
+
+/// Two of each land for seats 0 and 1.
+fn both(d: &Prepared) -> Game<'_> {
+    let mut g = table(d, 2);
+    for l in 0..10 {
+        put(&mut g, 1, l % 5);
+    }
+    g
+}
+
+/// Brazen Bluff: the spell's player exiles it, or the Bluff's player casts one free.
+#[test]
+fn brazen_bluff() {
+    // (Card 7 is Brazen Bluff.)
+    let d = bluff_deck();
+    // Seat 0 casts `spell` into seat 1's hand of `hand`.
+    let play = |spell: u16, hand: &[u16]| {
+        let mut g = both(&d);
+        g.players[1].hand = hand.to_vec();
+        g.players[0].hand = vec![spell];
+        g.active = 0;
+        g.cast(0, Src::Hand(0), CastOpts::default());
+        assert!(g.stack.is_empty() && g.ext.later.bluff.is_none() && g.ext.later.free_counter.is_none());
+        g
+    };
+    // A cheap spell isn't worth letting them have a free one: it is exiled, nobody casts.
+    let g = play(TRICKLE, &[7, TORRENT, 0, 0, 0]);
+    assert_eq!((life(&g, 0), life(&g, 1)), (0, 0), "{:?}", g.log);
+    assert!(g.players[0].exile == [TRICKLE] && g.players[0].graveyard.is_empty());
+    assert!(g.players[0].playable.is_empty() && g.players[1].playable.is_empty());
+    assert_eq!((g.players[1].hand.clone(), g.players[1].graveyard.clone()), (vec![TORRENT, 0, 0, 0], vec![7]));
+    assert_eq!(g.mana_available(1), 8, "it costs {{R}}{{R}}");
+    // With one card left in their hand it is let through: they cast that free, first.
+    let g = play(TORRENT, &[7, TORRENT]);
+    assert_eq!((life(&g, 0), life(&g, 1)), (20, 20), "{:?}", g.log);
+    assert_eq!((g.mana_available(1), g.players[1].graveyard.clone()), (8, vec![TORRENT, 7]));
+    assert_eq!(g.players[0].graveyard, [TORRENT]);
+    // An artifact is a noncreature spell too, on both sides.
+    let g = play(RELIC, &[7, RELIC]);
+    assert_eq!((count(&g, 0, RELIC), count(&g, 1, RELIC)), (1, 1), "{:?}", g.log);
+    // A creature spell can't be its target.
+    let g = play(TROLL, &[7, TORRENT]);
+    assert_eq!((count(&g, 0, TROLL), g.players[1].hand.clone()), (1, vec![7, TORRENT]));
+    // Creatures and lands aren't cast free, nor a spell without a target.
+    let mut g = both(&d);
+    for (hand, free) in [(vec![TROLL, 0], None), (vec![BOLT], None), (vec![TROLL, TRICKLE, TORRENT], Some(2))] {
+        g.players[1].hand = hand;
+        assert_eq!(super::ai::free_noncreature(&g, 1), free);
+    }
+    // A spell that can't be countered can still be exiled by its own player.
+    let g = play(SURETY, &[7, TORRENT, 0, 0, 0]);
+    assert_eq!((life(&g, 0), g.players[0].exile.clone()), (0, vec![SURETY]), "{:?}", g.log);
+    // Two of them: the second answers the first, whose player exiles it or not.
+    let mut g = both(&d);
+    g.players[0].hand = vec![TORRENT, 7];
+    g.players[1].hand = vec![7, TORRENT];
+    g.active = 0;
+    g.cast(0, Src::Hand(0), CastOpts::default());
+    assert!(g.stack.is_empty() && life(&g, 0) == 20, "{:?}", g.log);
+    // Not castable with nothing to answer, nor at one's own spell.
+    let mut g = both(&d);
+    g.players[0].hand = vec![7, TRICKLE];
+    g.active = 0;
+    assert!(!g.can_cast(0, Src::Hand(0), CastOpts::default()));
+    g.cast(0, Src::Hand(1), CastOpts::default());
+    assert_eq!((g.players[0].hand.clone(), life(&g, 0)), (vec![7], 4));
+}
+
+/// The same with a person at either end of it.
+#[test]
+fn brazen_bluff_by_hand() {
+    use super::human::{Answer, Ask};
+    let d = bluff_deck();
+    // They cast it at a bot's spell (`hand` beside it), or decline; `pick` is the free card.
+    let answer = |spell: u16, hand: &[u16], bluff: bool, pick: &'static str| {
+        let mut g = both(&d);
+        g.players[0].hand = [&[7], hand].concat();
+        g.players[1].hand = vec![spell];
+        g.active = 1;
+        let asks = super::human_tests::human(&mut g, move |a, _| match a {
+            Ask::YesNo { prompt, .. } if prompt.contains("Cast Brazen Bluff?") => Answer::Yes(bluff),
+            Ask::YesNo { .. } => Answer::Yes(true),
+            Ask::Pick { options, .. } => {
+                Answer::Pick(options.iter().position(|o| !pick.is_empty() && o.contains(pick)).into_iter().collect())
+            }
+            _ => Answer::Auto,
+        });
+        g.cast(1, Src::Hand(0), CastOpts::default());
+        let asks = format!("{:?}", asks.borrow());
+        assert!(g.stack.is_empty() && g.ext.later.bluff.is_none() && g.ext.later.free_counter.is_none());
+        (g, asks)
+    };
+    let (g, asks) = answer(TORRENT, &[TRICKLE, TROLL, BOLT, 0], false, "");
+    assert_eq!((life(&g, 1), g.players[0].hand.len()), (20, 5), "{asks}");
+    // Torrent is worth more than the free spell the bot fears.
+    let (g, asks) = answer(TORRENT, &[TRICKLE, TROLL, BOLT], true, "Trickle");
+    assert_eq!((life(&g, 0), life(&g, 1)), (4, 20), "{asks} {:?}", g.log);
+    assert_eq!((g.players[0].hand.clone(), g.mana_available(0)), (vec![TROLL, BOLT], 8));
+    // They need not cast one.
+    let (g, _) = answer(TORRENT, &[TRICKLE], true, "");
+    assert_eq!((life(&g, 0), g.players[0].hand.clone()), (0, vec![TRICKLE]));
+    // A counterspell cast free counters the same spell; not one that can't be countered.
+    let (g, asks) = answer(TORRENT, &[NEGATION], true, "");
+    assert_eq!((life(&g, 1), g.players[1].graveyard.clone()), (0, vec![TORRENT]), "{asks} {:?}", g.log);
+    assert_eq!((g.players[0].graveyard.clone(), g.mana_available(0)), (vec![NEGATION, 7], 8), "{asks}");
+    // Never asked about a creature spell, their own spell, or without {R}{R}.
+    let (_, asks) = answer(TROLL, &[TORRENT], true, "");
+    assert!(!asks.contains("Brazen Bluff?"), "{asks}");
+    // A bot answers their spell: they exile it, or keep it.
+    for (exile, gained, theirs) in [(true, 0, 0), (false, 4, 20)] {
+        let mut g = both(&d);
+        g.players[0].hand = vec![TRICKLE];
+        g.players[1].hand = vec![7, TORRENT];
+        g.active = 0;
+        let asks = super::human_tests::human(&mut g, move |a, _| match a {
+            Ask::YesNo { prompt, .. } if prompt.contains("Exile Trickle?") => Answer::Yes(exile),
+            _ => Answer::Auto,
+        });
+        g.cast(0, Src::Hand(0), CastOpts::default());
+        assert_eq!((life(&g, 0), life(&g, 1)), (gained, theirs), "{:?} {:?}", asks.borrow(), g.log);
+        assert_eq!(g.players[0].exile.len(), usize::from(exile));
+    }
+}
+
+/// A commander exiled this way is back in the command zone; a copy of a spell can be
+/// answered too, and ceases to exist.
+#[test]
+fn brazen_bluff_at_a_commander_and_a_copy() {
+    let d = bluff_deck();
+    let with = || {
+        let mut g = both(&d);
+        g.players[1].hand = vec![7, TORRENT, 0, 0, 0];
+        g.active = 0;
+        g
+    };
+    let mut g = with();
+    g.players[0].command = vec![(TRICKLE, 1)];
+    assert!(g.cast(0, Src::Command(0), CastOpts::default()));
+    assert_eq!((g.players[0].command.clone(), g.players[0].exile.len()), (vec![(TRICKLE, 1)], 0), "{:?}", g.log);
+    assert_eq!((life(&g, 0), g.players[1].graveyard.clone()), (0, vec![7]));
+    let mut g = with();
+    g.copy_spell_as(0, ((0, TRICKLE), false), (None, false, false), None);
+    assert_eq!((life(&g, 0), g.players[1].graveyard.clone()), (0, vec![7]), "{:?}", g.log);
+    assert!(g.stack.is_empty() && g.players[0].exile.is_empty() && g.players[0].graveyard.is_empty());
+}

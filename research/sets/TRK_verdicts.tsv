@@ -25,7 +25,7 @@ Boarding Action	exact	trk_mech_tests::beam_me_up_casts_from_the_graveyard_for_a_
 Borg Cube	exact	trk_simple_tests::ships_that_charge_and_attack	
 Brad Boimler, Eager Ensign	exact	trk_card_tests::rules_that_stay_on	
 Branching Timeline	exact	trk_card_tests::spells_that_draw_and_find	
-Brazen Bluff	missing	-	bots don't cast it
+Brazen Bluff	exact	trk_rest_tests::brazen_bluff	
 Breeding Pool	exact	trk_simple_tests::lands_mana_and_treasures	
 Cantankerous Captain	exact	trk_card_tests::attacking_with_total_power_eight	
 Captain Benjamin Sisko	exact	trk_card_tests::creatures_that_work_each_turn	
@@ -190,7 +190,7 @@ Plasma Cascade	exact	trk_simple_tests::spells_and_sagas
 Primary Unimatrix Adjunct	exact	trk_simple_tests::borg_that_help_artifact_creatures	
 Pure Energy	exact	trk_mech_tests::beam_me_up_casts_from_the_graveyard_for_a_creature_returned	
 Q Continuum	exact	trk_simple_tests::creatures_and_lands_with_modes	
-Q, Stacking the Deck	missing	-	the ability it gives the exiled card is not played
+Q, Stacking the Deck	exact	trk_rest_tests::q_stacking_the_deck	
 Qo'noS	exact	trk_tests::planets_and_anomalies	
 Quark's Bar	exact	trk_simple_tests::creatures_and_lands_with_modes	
 Quark, Humble Proprietor	exact	trk_simple_tests::lands_mana_and_treasures	

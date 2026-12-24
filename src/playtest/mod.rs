@@ -98,6 +98,9 @@ use copy::Place;
 use priority::Step;
 use state::*;
 
+/// Why a spell leaves the stack: its controller exiles it (Brazen Bluff).
+const EXILED: &str = "exiled by its controller";
+
 /// A deck read once into simulator cards, ready to play many games.
 pub struct Prepared {
     pub cards: Vec<SimCard>,
@@ -1141,6 +1144,10 @@ impl<'a> Game<'a> {
         if matches!(effects, [crate::abilities::Effect::Rule(l)] if l == special::COUNTER_ABILITY) {
             return self.ability_to_counter(p);
         }
+        // (Asked only as an opponent's noncreature spell is answered: `Game::bluff`.)
+        if matches!(effects, [E::Rule(l)] if l == special::BLUFF) {
+            return self.ext.later.bluff.is_some_and(|b| b.caster as usize != p);
+        }
         if let Some(slots) = special::slot_of(effects) {
             return slots
                 .into_iter()
@@ -1793,6 +1800,7 @@ impl<'a> Game<'a> {
         }
         // The card leaves its zone.
         let mut commander_slot = 0;
+        let mut copy = false;
         let from_graveyard = matches!(src, Src::Graveyard(_));
         match src {
             Src::Hand(h) => {
@@ -1836,13 +1844,17 @@ impl<'a> Game<'a> {
             }
             Src::Exile(k) => {
                 let r = self.players[p].playable.remove(k).card;
+                copy = self.ext.later.cast_copy == Some(r);
                 let owner = &mut self.players[r.0 as usize];
-                if let Some(e) = owner.exile.iter().position(|&c| c == r.1) {
+                if copy {
+                    // (The card stays: `Game::cast_copy_of`.)
+                    self.ext.later.cast_copy = None;
+                } else if let Some(e) = owner.exile.iter().position(|&c| c == r.1) {
                     owner.exile.remove(e);
                 }
                 // One's own commander left in exile is still the commander. (Someone else's
                 // cast from exile is too, once it's a permanent: `enter_card`.)
-                if r.0 as usize == p {
+                if r.0 as usize == p && !copy {
                     let px = &mut self.players[p].px;
                     if let Some(k) = px.commander_away.iter().position(|x| x.0 == r.1) {
                         commander_slot = px.commander_away.remove(k).1;
@@ -2041,7 +2053,7 @@ impl<'a> Game<'a> {
                 spell_types,
                 outer,
                 outer_split,
-                copy: false,
+                copy,
                 protected,
             })),
         });
@@ -2064,6 +2076,13 @@ impl<'a> Game<'a> {
         // Opponents may counter it.
         // (Sphinx of the Final Word, Samut: instants and sorceries can't be countered.)
         let uncounterable = protected || self.uncounterable(p, c, spell_types);
+        if self.ext.later.on {
+            let card = (list as u8, idx);
+            let s = later::Bluffed { id: on_stack, caster: p as u8, card, back, safe: uncounterable, gone: None };
+            if self.bluff(s, spell_types) {
+                return true;
+            }
+        }
         if !uncounterable && ai::respond_to_spell(self, p, (list as u8, idx), back) {
             if let Some(sp) = self.take_spell(on_stack) {
                 self.ext.unresolved.push(on_stack);
@@ -2347,7 +2366,14 @@ impl<'a> Game<'a> {
         let (p, card, back, types) = (sp.ctrl, (sp.list as u8, sp.idx), sp.back, sp.spell_types);
         let protected = sp.protected;
         let c: &'a SimCard = &self.players[card.0 as usize].cards[card.1 as usize];
-        if !protected && !self.uncounterable(p, c, types) && ai::respond_to_spell(self, p, card, back) {
+        let safe = protected || self.uncounterable(p, c, types);
+        if self.ext.later.on {
+            let s = later::Bluffed { id, caster: p as u8, card, back, safe, gone: None };
+            if self.bluff(s, types) {
+                return;
+            }
+        }
+        if !safe && ai::respond_to_spell(self, p, card, back) {
             if let Some(sp) = self.take_spell(id) {
                 self.ext.unresolved.push(id);
                 self.spell_countered(sp);
@@ -2400,6 +2426,14 @@ impl<'a> Game<'a> {
         self.spell_off_stack(sp, None);
     }
 
+    /// Brazen Bluff: the spell `id` was exiled by its controller, or countered.
+    fn bluffed_away(&mut self, id: u32, exiled: bool) {
+        if let Some(sp) = self.take_spell(id) {
+            self.ext.unresolved.push(id);
+            self.spell_off_stack(sp, exiled.then_some(EXILED));
+        }
+    }
+
     /// The spell leaves the stack without resolving: countered (`why` None), or for the
     /// reason given (an Aura spell's illegal target, CR 608.3b).
     fn spell_off_stack(&mut self, sp: SpellOnStack, why: Option<&'static str>) {
@@ -2443,6 +2477,7 @@ impl<'a> Game<'a> {
             let to = match how {
                 Some((1, _)) => "hand",
                 Some((2, _)) if permanent && commander_slot == 0 => "exile",
+                _ if why == Some(EXILED) && commander_slot == 0 => "exile",
                 _ => to,
             };
             match why {
@@ -2454,16 +2489,18 @@ impl<'a> Game<'a> {
                 _ if to == "hand" => self.players[list].hand.push(idx),
                 _ if to == "exile" => {
                     self.players[list].exile.push(idx);
-                    let by = how.map_or(p, |h| h.1 as usize);
-                    self.players[by].playable.push(Playable {
-                        card: (list as u8, idx),
-                        until: (u32::MAX, by as u8),
-                        own_turn: false,
-                        pay_life: false,
-                        needs_type: None,
-                        free: true,
-                        needs_src: None,
-                    });
+                    if why.is_none() {
+                        let by = how.map_or(p, |h| h.1 as usize);
+                        self.players[by].playable.push(Playable {
+                            card: (list as u8, idx),
+                            until: (u32::MAX, by as u8),
+                            own_turn: false,
+                            pay_life: false,
+                            needs_type: None,
+                            free: true,
+                            needs_src: None,
+                        });
+                    }
                 }
                 _ if commander_slot > 0 => self.players[p].command.push((idx, commander_slot)),
                 // An instant or sorcery cast from a graveyard (flashback, also when granted:

@@ -6162,6 +6162,19 @@ impl<'a> Game<'a> {
             x.subtypes = vec!["food".into()];
             x.food = true;
         }
+        self.as_it_enters(i, ctrl, r);
+        if let Some(together) = &mut self.ext.arriving {
+            together.push(id);
+        } else if let Some(i) = self.idx(id) {
+            self.after_enter(i);
+        }
+        self.idx(id)
+    }
+
+    /// How the permanent `i` with card `r` enters: tapped or not, with what counters, and
+    /// what is chosen for it (CR 614.1c-d). Not what happens because of it: `after_enter`.
+    pub(crate) fn as_it_enters(&mut self, i: usize, ctrl: usize, r: CardRef) {
+        let id = self.perms[i].id;
         let c = self.card(r);
         // "As this land enters, you may behold a Jace. If you don't, it enters tapped."
         let beheld = c.behold_untapped && self.cond_holds(&Cond::CanBeholdJace, ctrl, None);
@@ -6374,12 +6387,6 @@ impl<'a> Game<'a> {
             }
             self.recalc();
         }
-        if let Some(together) = &mut self.ext.arriving {
-            together.push(id);
-        } else if let Some(i) = self.idx(id) {
-            self.after_enter(i);
-        }
-        self.idx(id)
     }
 
     /// Whatever `f` puts onto the battlefield (`enter_card`) enters at the same time: each

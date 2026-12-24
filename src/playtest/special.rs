@@ -47,6 +47,18 @@ const fn sp(text: &'static str, label: &'static str, aim: Aim, value: f32) -> Sp
 
 pub const SPECIALS: &[Special] = &[
     sp(
+        "choose target noncreature spell an opponent controls. that player may exile it. if they don't, you may cast a noncreature spell from your hand without paying its mana cost",
+        BLUFF,
+        Aim::None,
+        2.0,
+    ),
+    sp(
+        "shuffle your library, then exile cards from the top of your library until you exile a nonland card. that nonland card can be copied for a card in hand",
+        "special: exile a card to copy",
+        Aim::None,
+        3.0,
+    ),
+    sp(
         "sacrifice a creature token. if you do, you gain 5 life",
         "special: a creature token for 5 life",
         Aim::None,
@@ -566,6 +578,8 @@ const STATICS: &[&str] = &[
 ];
 /// Subcommander T'Pol.
 pub const COUNTER_ABILITY: &str = "special: counter an ability";
+/// Brazen Bluff.
+pub const BLUFF: &str = "special: exile the spell or a free one";
 pub const STATIC_LABEL: &str = "special: static";
 const STATIC: Special = Special {
     text: "",
@@ -1754,6 +1768,26 @@ impl<'a> Game<'a> {
                 if let Some(i) = self.h_pick(me, &mine, "Sacrifice which creature token?", least, false) {
                     self.sacrifice(i);
                     self.gain_life(me, 5);
+                }
+            }
+            BLUFF => self.resolve_bluff(me),
+            // Q, Stacking the Deck.
+            "special: exile a card to copy" => {
+                let mut lib = std::mem::take(&mut self.players[me].library);
+                lib.shuffle(&mut self.rng);
+                self.players[me].library = lib;
+                while let Some(c) = self.players[me].library.pop() {
+                    self.players[me].exile.push(c);
+                    let card = &self.players[me].cards[c as usize];
+                    let land = card.is(T_LAND);
+                    if self.log.is_some() {
+                        let name = card.name.clone();
+                        self.note(|| format!("  P{me} exiles {name}"));
+                    }
+                    if !land {
+                        self.ext.later.copied_from_exile.push((me as u8, c));
+                        break;
+                    }
                 }
             }
             // Gwyndala, the Progeny.

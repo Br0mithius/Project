@@ -5437,7 +5437,9 @@ impl<'a> Game<'a> {
         let c = self.card(r);
         let t = self.new_token(me, me, Some(r), Tok::Other)?;
         let id = self.perms[t].id;
-        self.after_enter(t);
+        // (It enters as the card would: its counters and choices, CR 707.5.)
+        self.as_it_enters(t, me, r);
+        self.after_enter(self.idx(id)?);
         for (k, a) in c.abilities.iter().enumerate() {
             if matches!(a.trig, Trig::Enters) {
                 self.pending.push(Pending {
