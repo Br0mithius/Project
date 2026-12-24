@@ -279,10 +279,33 @@ impl GameLog {
     }
 
     pub fn load(dir: &Path) -> GameLog {
+        // Another tab may have logged a game: adding to an old copy would drop it.
+        crate::vfs::refresh(dir.join(FILE));
         crate::vfs::read_to_string(dir.join(FILE))
             .ok()
             .and_then(|t| serde_json::from_str(&t).ok())
             .unwrap_or_default()
+    }
+
+    /// The log to add a game to. One that can't be read is copied to
+    /// `games.unreadable.json` first, because saving replaces it.
+    pub fn load_to_change(dir: &Path) -> Result<GameLog, String> {
+        crate::vfs::refresh(dir.join(FILE));
+        let Ok(text) = crate::vfs::read_to_string(dir.join(FILE)) else {
+            return Ok(GameLog::default());
+        };
+        if let Ok(log) = serde_json::from_str(&text) {
+            return Ok(log);
+        }
+        let copy = (1..)
+            .map(|k| match k {
+                1 => dir.join("games.unreadable.json"),
+                k => dir.join(format!("games.unreadable-{}.json", k)),
+            })
+            .find(|p| !crate::vfs::exists(p))
+            .expect("some number is free");
+        crate::vfs::write(copy, text).map_err(|e| e.to_string())?;
+        Ok(GameLog::default())
     }
 
     pub fn save(&self, dir: &Path) -> Result<(), String> {

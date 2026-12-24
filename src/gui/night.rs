@@ -36,6 +36,9 @@ pub struct NightUi {
     /// The forecast for this table: running, or already tried for the game started then.
     forecast_rx: Option<std::sync::mpsc::Receiver<Forecast>>,
     forecast_for: u64,
+    /// When this tab took in a change made in another one: taps meant for the old page are
+    /// ignored for a moment.
+    synced: Option<web_time::Instant>,
 }
 
 enum Sheet {
@@ -144,6 +147,31 @@ impl NightUi {
 }
 
 impl GuiApp {
+    /// Takes in what another tab of the app did to the game. Called before anything of the
+    /// page is drawn, so a change is never made to an old copy.
+    pub(super) fn night_sync(&mut self) {
+        if crate::vfs::refresh(self.data_dir.join(gn::FILE)) {
+            self.night.game = Night::load(&self.data_dir);
+            self.night.sheet = None;
+            self.night.last_tap = None;
+            self.night.synced = Some(web_time::Instant::now());
+            self.night_logged();
+            self.status = "Game updated from another tab.".into();
+        }
+    }
+
+    /// Greys the page out for a moment after `night_sync` changed it.
+    fn night_settle(&mut self, ui: &mut Ui) {
+        let Some(t) = self.night.synced else { return };
+        let left = 0.7 - t.elapsed().as_secs_f32();
+        if left > 0.0 {
+            ui.disable();
+            ui.ctx().request_repaint_after(std::time::Duration::from_secs_f32(left));
+        } else {
+            self.night.synced = None;
+        }
+    }
+
     fn save_night(&mut self) {
         if let Err(e) = self.night.game.save(&self.data_dir) {
             self.status = format!("Not saved: {}", e);
@@ -152,6 +180,7 @@ impl GuiApp {
 
     /// The header while a game runs: the turn number (with a correction) and undo.
     pub(super) fn night_bar(&mut self, ui: &mut Ui) {
+        self.night_settle(ui);
         let turn = self.night.game.board.turn;
         let mut to = turn;
         ui.label(RichText::new(format!("Turn {}", turn)).size(18.0).strong().color(GOLD));
@@ -175,6 +204,7 @@ impl GuiApp {
 
     pub(super) fn night_tab(&mut self, ui: &mut Ui) {
         self.night_forecast(ui.ctx());
+        self.night_settle(ui);
         if self.night.game.playing() {
             self.night_game(ui);
             self.night_sheet(ui.ctx());
@@ -188,6 +218,15 @@ impl GuiApp {
                     ui.set_max_width(window.min(560.0));
                     if self.night.game.saved.is_some() {
                         self.night_saved(ui);
+                    }
+                    if self.night.game.thrown.is_some() {
+                        ui.horizontal_wrapped(|ui| {
+                            ui.label("Game thrown away. Nothing was logged.");
+                            if ui.button("Bring it back").clicked() {
+                                self.night.game.bring_back();
+                                self.save_night();
+                            }
+                        });
                     }
                     self.night_setup(ui);
                 });
@@ -293,7 +332,7 @@ impl GuiApp {
                     .hint_text("Someone else's name")
                     .desired_width(room),
             );
-            let name = self.night.guest_text.trim().to_string();
+            let name = gn::clean_name(&self.night.guest_text);
             let fresh = !name.is_empty() && !people.iter().any(|p| p.name.eq_ignore_ascii_case(&name));
             if ui.add_enabled(fresh, egui::Button::new("Add")).clicked() {
                 if self.night.order.len() < gn::MAX_PLAYERS {
@@ -307,16 +346,8 @@ impl GuiApp {
         let deck = self.night_deck();
         ui.horizontal_wrapped(|ui| {
             ui.label("Your list:");
-            let open = format!("{} (open now)", self.deck_name);
-            egui::ComboBox::from_id_salt("night_list")
-                .selected_text(self.night.list.clone().unwrap_or_else(|| open.clone()))
-                .width(200.0)
-                .show_ui(ui, |ui| {
-                    ui.selectable_value(&mut self.night.list, None, open);
-                    for n in &self.saved_decks {
-                        ui.selectable_value(&mut self.night.list, Some(n.clone()), n);
-                    }
-                });
+            let shown = self.night.list.clone().unwrap_or_else(|| self.deck_name.clone());
+            self.night_list_box(ui, &shown);
         });
         let total = deck.total_count(&self.rules);
         let line = match &deck.commander {
@@ -327,6 +358,28 @@ impl GuiApp {
         ui.label(RichText::new(line).color(if fits { Color32::from_gray(170) } else { WARN }));
         ui.add_space(10.0);
         self.night_log_row(ui);
+    }
+
+    /// Picks the list we play, the open deck or a saved one; true when one was tapped.
+    fn night_list_box(&mut self, ui: &mut Ui, shown: &str) -> bool {
+        let mut picked = false;
+        egui::ComboBox::from_id_salt("night_list")
+            .selected_text(shown)
+            .width(200.0)
+            .show_ui(ui, |ui| {
+                let open = format!("{} (open now)", self.deck_name);
+                if ui.selectable_label(self.night.list.is_none(), open).clicked() {
+                    self.night.list = None;
+                    picked = true;
+                }
+                for n in &self.saved_decks {
+                    if ui.selectable_label(self.night.list.as_ref() == Some(n), n).clicked() {
+                        self.night.list = Some(n.clone());
+                        picked = true;
+                    }
+                }
+            });
+        picked
     }
 
     /// The start button, always in reach under the list of players.
@@ -754,6 +807,21 @@ impl GuiApp {
                 *commander = Some(String::new());
             }
         });
+        if self.night.game.people[i].me {
+            ui.label("Your list:");
+            if self.night_list_box(ui, &self.night.game.deck_name.clone()) {
+                let deck = self.night_deck();
+                let g = &mut self.night.game;
+                g.people[i].commanders = deck.commanders().into_iter().cloned().collect();
+                g.deck_name = deck.name.clone();
+                g.deck = if deck.commander.is_some() { deck.to_text() } else { String::new() };
+                // The forecast was for the other list: make one for this.
+                g.predicted = None;
+                self.night.forecast_for = 0;
+                self.night.forecast_rx = None;
+                self.save_night();
+            }
+        }
         if let Some(text) = commander {
             if let Some(name) = card_search(ui, &self.db, text, "Commander's name", true) {
                 self.night.game.people[i].commanders = vec![name];
@@ -881,18 +949,26 @@ impl GuiApp {
             }
             close = true;
         }
-        ui.horizontal(|ui| {
-            let text = if f.sure { "Tap again to throw it away" } else { "Nobody won: throw it away" };
-            if ui.button(RichText::new(text).color(if f.sure { WARN } else { Color32::from_gray(170) })).clicked() {
-                if f.sure {
-                    self.night.game = Night::default();
+        if f.sure {
+            // "Keep" is where the first button was, so a double tap changes nothing.
+            let keep = egui::Button::new("Keep the game").min_size(vec2(ui.available_width(), 0.0));
+            if ui.add(keep).clicked() {
+                f.sure = false;
+            }
+            ui.horizontal(|ui| {
+                if ui.button(RichText::new("Throw it away").color(WARN)).clicked() {
+                    self.night.game.throw_away();
                     self.save_night();
                     self.status = "Game thrown away. Nothing was logged.".into();
                     close = true;
                 }
-                f.sure = true;
-            }
-        });
+            });
+        } else {
+            ui.horizontal(|ui| {
+                let text = RichText::new("Nobody won: throw it away").color(Color32::from_gray(170));
+                f.sure = ui.button(text).clicked();
+            });
+        }
         close
     }
 

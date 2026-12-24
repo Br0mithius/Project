@@ -15,9 +15,13 @@ pub const COMMANDER_DAMAGE: u32 = 21;
 pub const POISON: u32 = 10;
 pub const MIN_PLAYERS: usize = 3;
 pub const MAX_PLAYERS: usize = 5;
-/// Changes that can be undone. Bounded because all of them are saved with the game, and the
-/// browser keeps files of up to 256 KB.
+/// Changes that can be undone, at most (fewer in a game with many notes, see `SAVE_MAX`).
 const UNDO_MAX: usize = 60;
+/// The saved game stays under this many bytes: the browser keeps files of up to 256 KB, and
+/// every undo step holds the whole board. The oldest steps go first.
+const SAVE_MAX: usize = 200 * 1024;
+/// Notes kept in one game, so that the game fits even without undo steps.
+const NOTES_MAX: usize = 400;
 /// Longest note kept (it is saved with every undo step).
 const NOTE_MAX: usize = 160;
 
@@ -108,6 +112,13 @@ pub struct Night {
     pub predicted: Option<f32>,
     /// The record it was logged as, once saved.
     pub saved: Option<GameRecord>,
+    /// A game thrown away, until the next one starts: it can be brought back.
+    pub thrown: Option<Box<Night>>,
+}
+
+/// A name that can stand in the log's rows, where ";" and "=" separate the seats.
+pub fn clean_name(s: &str) -> String {
+    clean(&s.replace([';', '='], " "))
 }
 
 /// The evening `secs` (since 1970) belongs to, as "YYYY-MM-DD". The league plays in New York
@@ -167,7 +178,11 @@ impl Night {
             .ok()
             .and_then(|t| serde_json::from_str(&t).ok())
             .unwrap_or_default();
-        if n.sound() { n } else { Night::default() }
+        if n.sound() && n.thrown.as_ref().is_none_or(|t| t.sound()) {
+            n
+        } else {
+            Night::default()
+        }
     }
 
     /// Every list has an entry for every seat, so the page can index them.
@@ -182,8 +197,12 @@ impl Night {
         board(&self.board) && self.undo.iter().all(|s| board(&s.before))
     }
 
-    pub fn save(&self, dir: &Path) -> Result<(), String> {
-        let json = serde_json::to_string(self).map_err(|e| e.to_string())?;
+    pub fn save(&mut self, dir: &Path) -> Result<(), String> {
+        let mut json = serde_json::to_string(self).map_err(|e| e.to_string())?;
+        while json.len() > SAVE_MAX && !self.undo.is_empty() {
+            self.undo.drain(..self.undo.len().div_ceil(8));
+            json = serde_json::to_string(self).map_err(|e| e.to_string())?;
+        }
         crate::vfs::write(dir.join(FILE), json).map_err(|e| e.to_string())
     }
 
@@ -373,7 +392,7 @@ impl Night {
 
     pub fn note(&mut self, text: &str) {
         let text: String = clean(text).chars().take(NOTE_MAX).collect();
-        if text.is_empty() {
+        if text.is_empty() || self.board.notes.len() >= NOTES_MAX {
             return;
         }
         let line = format!("T{} {}", self.board.turn, text);
@@ -399,7 +418,9 @@ impl Night {
             if !b.seen[i].iter().any(|c| c == card) {
                 b.seen[i].push(card.to_string());
             }
-            b.notes.push(line);
+            if b.notes.len() < NOTES_MAX {
+                b.notes.push(line);
+            }
         });
     }
 
@@ -466,8 +487,12 @@ impl Night {
     /// Adds the finished game to the log in `dir`. The game stays, marked as saved, so the
     /// result can be corrected (`reopen`) or the same players can go again (`rematch`).
     pub fn finish(&mut self, dir: &Path, record: GameRecord) -> Result<(), String> {
-        let mut log = GameLog::load(dir);
-        log.games.push(record.clone());
+        let mut log = GameLog::load_to_change(dir)?;
+        // A game saved before (from another copy of it) is replaced, not logged twice.
+        match log.games.iter_mut().find(|g| g.started == record.started) {
+            Some(g) => *g = record.clone(),
+            None => log.games.push(record.clone()),
+        }
         log.save(dir)?;
         self.saved = Some(record);
         self.save(dir)
@@ -478,7 +503,7 @@ impl Night {
         let Some(r) = self.saved.clone() else {
             return Ok(());
         };
-        let mut log = GameLog::load(dir);
+        let mut log = GameLog::load_to_change(dir)?;
         // Cards added to it since on the game-log page don't make it another game.
         if let Some(i) = log.games.iter().rposition(|g| g.started == r.started) {
             log.games.remove(i);
@@ -486,6 +511,20 @@ impl Night {
         }
         self.saved = None;
         self.save(dir)
+    }
+
+    /// Throws the game away without logging it. It can be brought back until the next starts.
+    pub fn throw_away(&mut self) {
+        let mut old = std::mem::take(self);
+        old.undo.clear();
+        old.thrown = None;
+        self.thrown = Some(Box::new(old));
+    }
+
+    pub fn bring_back(&mut self) {
+        if let Some(old) = self.thrown.take() {
+            *self = *old;
+        }
     }
 }
 
@@ -648,6 +687,132 @@ mod tests {
         crate::vfs::write(dir.join(FILE), "{").unwrap();
         assert!(!Night::load(&dir).playing());
         let _ = crate::vfs::remove_dir_all(&dir);
+    }
+
+    /// A folder of its own for one test, emptied first.
+    fn folder(name: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("msh_night_{}_{}", name, std::process::id()));
+        let _ = crate::vfs::remove_dir_all(&dir);
+        crate::vfs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn a_long_game_with_long_notes_still_fits() {
+        let dir = folder("long");
+        let mut g = game(5);
+        g.deck = "1 Some Card Name Here\n".repeat(75);
+        for k in 0..NOTES_MAX + 20 {
+            g.note(&"\u{e9}".repeat(NOTE_MAX));
+            g.life(k % 5, if k % 2 == 0 { -1 } else { 1 }, false);
+            if k % 5 == 0 {
+                g.save(&dir).unwrap();
+            }
+        }
+        g.save(&dir).unwrap();
+        let size = crate::vfs::read_to_string(dir.join(FILE)).unwrap().len();
+        assert!(size <= SAVE_MAX, "{size}");
+        assert_eq!(g.board.notes.len(), NOTES_MAX);
+        assert_eq!(Night::load(&dir), g);
+        // An ordinary game keeps every step, and a talkative one keeps the latest.
+        let mut g = game(5);
+        for k in 0..90 {
+            g.note("Will attacked me and Drake countered my best spell again");
+            g.life(k % 5, -1, false);
+        }
+        g.save(&dir).unwrap();
+        assert!(g.undo.len() >= 20, "{}", g.undo.len());
+        assert!(g.undo().unwrap().contains("life"));
+        let _ = crate::vfs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_game_finished_from_two_copies_is_one_row() {
+        let dir = folder("copies");
+        let mut a = game(4);
+        let mut b = a.clone();
+        let r = a.record(1, "combat", 8, "");
+        a.finish(&dir, r).unwrap();
+        let r = b.record(0, "combat", 9, "");
+        b.finish(&dir, r).unwrap();
+        let log = GameLog::load(&dir);
+        assert_eq!(log.games.len(), 1);
+        assert_eq!((log.games[0].winner.as_str(), log.games[0].turns), ("Will", 9));
+        let _ = crate::vfs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn correcting_a_game_leaves_the_others() {
+        let dir = folder("others");
+        let by_hand = GameRecord { winner: "JD".into(), ..Default::default() };
+        GameLog { games: vec![by_hand.clone()] }.save(&dir).unwrap();
+        let mut old = game(4);
+        let r = old.record(0, "", 5, "");
+        old.finish(&dir, r).unwrap();
+        let mut new = game(4);
+        new.started += 7200;
+        let r = new.record(2, "", 6, "");
+        new.finish(&dir, r.clone()).unwrap();
+        old.reopen(&dir).unwrap();
+        assert_eq!(GameLog::load(&dir).games, [by_hand, r]);
+        // Nothing saved: nothing to take out.
+        old.reopen(&dir).unwrap();
+        assert_eq!(GameLog::load(&dir).games.len(), 2);
+        let _ = crate::vfs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn an_unreadable_log_is_kept_aside() {
+        let dir = folder("bad");
+        let bad = "{\"games\":[{\"won\":true},{\"date\":5}]}";
+        crate::vfs::write(dir.join(crate::games::FILE), bad).unwrap();
+        let mut g = game(4);
+        let r = g.record(1, "", 5, "");
+        g.finish(&dir, r).unwrap();
+        assert_eq!(GameLog::load(&dir).games.len(), 1);
+        let copy = crate::vfs::read_to_string(dir.join("games.unreadable.json")).unwrap();
+        assert_eq!(copy, bad);
+        let _ = crate::vfs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_thrown_away_game_comes_back() {
+        let dir = folder("thrown");
+        let mut g = game(4);
+        g.life(1, -7, false);
+        let board = g.board.clone();
+        g.throw_away();
+        assert!(!g.playing());
+        g.save(&dir).unwrap();
+        let mut g = Night::load(&dir);
+        g.bring_back();
+        assert!(g.playing());
+        assert_eq!((g.board, g.started, g.thrown), (board, 1_799_973_000, None));
+        let _ = crate::vfs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_record_holds_everything_about_the_game() {
+        let mut g = game(4);
+        assert_eq!((g.session, g.date.as_str()), (session_on("2027-01-14").unwrap_or(7), "2027-01-14"));
+        // Off the schedule, the session the app is set to counts.
+        let people = g.people.clone();
+        assert_eq!(Night::start(people, 40, 9, 1_600_000_000).session, 9);
+        g.session = 8;
+        g.people[1].commanders = vec!["Thanos, the Mad Titan".into()];
+        g.people[2].commanders = vec!["Elrond, Moon-Reader".into(), "The Prismatic Piper".into()];
+        g.deck_name = "My list".into();
+        g.deck = "1 Opt".into();
+        g.predicted = Some(0.4);
+        let r = g.record(1, "combat", 7, "short");
+        assert_eq!(r.our_commander, "Thanos, the Mad Titan");
+        assert_eq!(r.opponents[1].commander, "Elrond, Moon-Reader + The Prismatic Piper");
+        assert_eq!(r.opponents[0].commander, "Will's commander");
+        assert_eq!((r.deck_name.as_str(), r.deck.as_str()), ("My list", "1 Opt"));
+        assert_eq!((r.predicted, r.started, r.session), (Some(0.4), 1_799_973_000, 8));
+        assert_eq!((r.won, r.winner.as_str(), r.our_seat), (true, "me", 2));
+        assert_eq!((r.turns, r.how.as_str(), r.mana.as_str()), (7, "combat", "short"));
+        assert_eq!(clean_name(" A;B = C\t"), "A B C");
     }
 
     #[test]

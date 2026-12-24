@@ -5830,6 +5830,9 @@ impl eframe::App for GuiApp {
             self.memo.scores = Some(scores);
         }
         let mut acts: Vec<Action> = Vec::new();
+        if self.tab == Tab::Night {
+            self.night_sync();
+        }
         Panel::top("top").show(ui, |ui| {
             ui.add_space(4.0);
             self.top_bar(ui, &mut acts);

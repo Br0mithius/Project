@@ -222,7 +222,7 @@ def rows_from_json(path, player):
         if g.get("started"):
             t = g["started"] % 86400
             notes.append(f"started {t // 3600:02}:{t // 60 % 60:02} UTC")
-        text = " ".join(g.get("notes", "").split())
+        text = " ".join(g.get("notes", "").replace('"', "'").split())  # a quote would open a csv field
         rows.append({"game": str(i + 1), "date": g["date"], "session": str(g["session"]), "format": "",
                      "pod": ";".join(pod), "winner": "me" if g["won"] else g.get("winner") or "other",
                      "source": "app game log", "notes": "; ".join(notes + ([text] if text else []))})
@@ -242,6 +242,14 @@ def import_games(a):
     have = read_games()
     cols = ["game", "date", "session", "format", "pod", "winner", "hero", "source", "notes"]
     seen = {(r["date"], r["session"], r["pod"], r["winner"], r["notes"]) for r in have}
+
+    def played(r):
+        """Which game a row is (player, evening, start time), or None when no start was noted."""
+        m = re.search(r"\bstarted (\d\d:\d\d) UTC", r["notes"])
+        return (r["hero"], r["date"], m.group(1)) if m else None
+
+    known = {played(r): {c: r[c] for c in cols} for r in have if played(r)}
+    corrected = {}
     nxt = max((int(r["game"]) for r in have), default=0) + 1
     added = []
     if src.endswith(".json"):
@@ -272,14 +280,34 @@ def import_games(a):
                "source": r["source"] or "app game log", "notes": r["notes"]}
         if (row["date"], row["session"], row["pod"], row["winner"], row["notes"]) in seen:
             continue
+        # The same game with another result (corrected in the app) replaces its row.
+        old = known.get(played(row))
+        if old:
+            row["game"] = old["game"]
+            if row != old:
+                old.update(row)
+                if old not in added:
+                    corrected[old["game"]] = old
+            continue
+        if played(row):
+            known[played(row)] = row
         row["game"] = str(nxt)
         nxt += 1
         added.append(row)
+    if corrected:
+        lines = open(GAMES_TSV, newline="").read().splitlines(keepends=True)
+        for i, line in enumerate(lines):
+            new = corrected.get(line.split("\t", 1)[0])
+            if new and not line.startswith("#"):
+                lines[i] = "\t".join(new[c] for c in cols) + "\n"
+        with open(GAMES_TSV, "w", newline="") as f:
+            f.writelines(lines)
+        print(f"Corrected {len(corrected)} games: {', '.join(corrected)}")
     if added:
         with open(GAMES_TSV, "a", newline="") as f:
             for row in added:
                 f.write("\t".join(row[c] for c in cols) + "\n")
-    print(f"Added {len(added)} games to {GAMES_TSV}" + ("" if added else " (all already there)"))
+    print(f"Added {len(added)} games to {GAMES_TSV}" + ("" if added or corrected else " (all already there)"))
 
 
 def main():
