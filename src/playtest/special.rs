@@ -47,6 +47,18 @@ const fn sp(text: &'static str, label: &'static str, aim: Aim, value: f32) -> Sp
 
 pub const SPECIALS: &[Special] = &[
     sp(
+        "sacrifice a creature token. if you do, you gain 5 life",
+        "special: a creature token for 5 life",
+        Aim::None,
+        1.0,
+    ),
+    sp(
+        "all artifacts and creatures phase out. create a 0/1 white human creature token with \"permanents can't phase in.\"",
+        super::later::PHASE_OUT,
+        Aim::None,
+        0.8,
+    ),
+    sp(
         "target artifact or creature you control gains hexproof and indestructible until end of turn. if it's a creature, put a +1/+1 counter on it",
         "special: shields up",
         Aim::Perm("artifact or creature you control", false),
@@ -535,6 +547,7 @@ const STATICS: &[&str] = &[
     super::later::SUBMATRIX,
     super::later::SUNBURST,
     super::later::NO_ARTIFACTS,
+    super::later::NO_PHASING_IN,
     "as ~ enters, choose a number between 0 and 10",
     "as ~ enters, choose a nonland card name",
     "you may cast ~ from exile",
@@ -1715,6 +1728,32 @@ impl<'a> Game<'a> {
                         self.ext.later.countered.push(id);
                         self.note(|| "  the ability is countered".into());
                     }
+                }
+            }
+            // The City on the Edge of Forever.
+            super::later::PHASE_OUT => {
+                let all = self.perms.iter().filter(|x| x.is(T_ARTIFACT) || x.is_creature()).map(|x| x.id).collect();
+                self.phase_out(all);
+                if let Some(i) = self.make_token(me, 0, 1, 0, vec!["human".into()]) {
+                    self.perms[i].colors = 1;
+                    self.perms[i].tok_src = ctx.card_ref;
+                    self.after_enter(i);
+                }
+            }
+            "special: a creature token for 5 life" => {
+                let mine: Vec<usize> = (0..self.perms.len())
+                    .filter(|&i| {
+                        let x = &self.perms[i];
+                        x.ctrl as usize == me && x.is_token() && x.is_creature()
+                    })
+                    .collect();
+                let least = mine
+                    .iter()
+                    .copied()
+                    .min_by(|&a, &b| ai::perm_value(self, a).total_cmp(&ai::perm_value(self, b)));
+                if let Some(i) = self.h_pick(me, &mine, "Sacrifice which creature token?", least, false) {
+                    self.sacrifice(i);
+                    self.gain_life(me, 5);
                 }
             }
             // Gwyndala, the Progeny.

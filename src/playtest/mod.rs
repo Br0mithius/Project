@@ -1058,9 +1058,12 @@ impl<'a> Game<'a> {
         self.targets_exist_as(p, c, abilities, false)
     }
 
-    /// `targets_exist` of a spell cast `kicked` or not: what it does only the other way
-    /// ("if this spell was kicked, instead ...") has no targets now.
+    /// `targets_exist` of a spell cast `kicked` or not: "if this spell was kicked, instead for
+    /// each creature target opponent controls, ..." (Mirror Universe Intrusion) doesn't have
+    /// the target it has otherwise. (Other such spells could be cast for no target at all, "any
+    /// number of target creatures", which does nothing.)
     fn targets_exist_as(&self, p: usize, c: &SimCard, abilities: &[SimAbility], kicked: bool) -> bool {
+        let kicked = kicked && abilities.iter().any(|a| compile::copies_a_players_creatures(&a.text));
         let unused = |a: &SimAbility| kicked && matches!(&a.cond, Cond::Not(x) if matches!(**x, Cond::Kicked));
         abilities
             .iter()
@@ -4407,6 +4410,8 @@ impl<'a> Game<'a> {
         // "Until your next turn" attack modifiers end.
         self.players[a].attacked_power = 0;
         self.players[a].attack_bonus = None;
+        // (What is phased out wears off with the rest.)
+        let outside = self.phased_join();
         // Goad lasts until the goading player's next turn; once-a-turn triggers reset.
         for x in self.perms.iter_mut() {
             x.goad &= !(1u8 << (a % 8));
@@ -4426,8 +4431,12 @@ impl<'a> Game<'a> {
             let me = a as u8;
             self.end_copies(|e| e == CopyEnds::NextTurn(me));
         }
-        // Untap.
+        self.phased_part(outside);
+        // Untap: first, what phases in (CR 502.1).
         self.enter_step(Step::Untap);
+        if !self.ext.later.phased.is_empty() {
+            self.phase_in(a);
+        }
         // "~ doesn't untap during your untap step" (Bombur: unless an enduring story).
         let storied = self.players[a].enduring_story;
         let stays: Vec<u32> = self
@@ -4748,6 +4757,8 @@ impl<'a> Game<'a> {
         if first && self.stats.is_some() {
             self.audit_turn_end(a);
         }
+        // (What is phased out wears off with the rest: CR 702.26f, 514.2.)
+        let outside = self.phased_join();
         self.ext.hand_power.clear();
         self.ext.attack_plains_pumps.clear();
         self.ext.eot_hit_triggers.clear();
@@ -4819,6 +4830,7 @@ impl<'a> Game<'a> {
         if !self.ext.control.is_empty() {
             self.end_control_at_cleanup(a);
         }
+        self.phased_part(outside);
         // Cards that could be played "this turn" / "until the end of your next turn" can't
         // any more.
         let now = (self.round, a as u8);

@@ -7384,10 +7384,16 @@ impl<'a> Game<'a> {
     /// Permanent `id` left the battlefield: what lasted "for as long as ~ remains on the
     /// battlefield" ends (control goes back, granted keywords are lost).
     fn end_while_on(&mut self, id: u32) {
+        self.end_while_src(id);
+        self.ext.while_on.retain(|w| w.target != id);
+    }
+
+    /// What lasted for as long as permanent `id` was there ends.
+    pub(crate) fn end_while_src(&mut self, id: u32) {
         let list = std::mem::take(&mut self.ext.while_on);
         let (ended, kept): (Vec<WhileOn>, Vec<WhileOn>) =
             list.into_iter().partition(|w| w.src == id);
-        self.ext.while_on = kept.into_iter().filter(|w| w.target != id).collect();
+        self.ext.while_on = kept;
         for w in ended {
             let Some(i) = self.idx(w.target) else {
                 continue;
@@ -8305,6 +8311,9 @@ impl<'a> Game<'a> {
             });
             for p in 0..self.players.len() {
                 if !self.players[p].alive {
+                    if !self.ext.later.phased.is_empty() {
+                        self.phased_player_left(p);
+                    }
                     // A player who leaves takes what they own with them, and the effects that
                     // give them control of something end: it goes back to whoever controls it
                     // without them. What they still control then (a creature they put onto the

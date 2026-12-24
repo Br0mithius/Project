@@ -4600,6 +4600,16 @@ fn rule_now(g: &Game, p: usize, label: &str, src: Option<u32>) -> f32 {
             then - now
         }
         "extra turn" => 6.0,
+        // (Two turns or so without them: an opponent's board on average, less our own.)
+        super::later::PHASE_OUT => {
+            let mut worth = [0.0f32; 8];
+            for x in g.perms.iter().enumerate().filter(|(_, x)| x.is(T_ARTIFACT) || x.is_creature()) {
+                worth[x.1.ctrl as usize % 8] += perm_value(g, x.0);
+            }
+            let foes = g.opponents(p);
+            let theirs = foes.iter().map(|&o| worth[o % 8]).sum::<f32>() / foes.len().max(1) as f32;
+            (0.4 * (theirs - worth[p % 8])).clamp(-8.0, 8.0)
+        }
         // No sideboard: Extrapolate the Impossible finds nothing.
         "fetches a card from outside the game" => 0.0,
         // Command Beacon: worth its land once the commander tax is {4} or more.

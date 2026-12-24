@@ -2,10 +2,10 @@
 
 use super::league_cards_tests::*;
 use super::tests::*;
-use super::trk_card_tests::{at, plain};
+use super::trk_card_tests::{at, library, plain};
 use super::trk_limit_tests::pending_of;
 use super::trk_simple_tests::set;
-use super::trk_tests::deck_and;
+use super::trk_tests::{deck, deck_and};
 use super::*;
 
 fn announced(g: &Game, who: &str) -> usize {
@@ -632,4 +632,154 @@ fn kai_winn_names_any_card() {
     assert!(asked, "{:?}", asks.borrow());
     let (_, r) = g.ext.later.name[0];
     assert_eq!(r.1, 8);
+}
+
+/// The City on the Edge of Forever: phased out, artifacts and creatures don't exist, and
+/// haven't left either; they come back as their controllers untap, once the Human is gone.
+#[test]
+fn the_city_on_the_edge_of_forever_phases_everything_out() {
+    let d = deck_and(
+        &["The City on the Edge of Forever"],
+        vec![
+            card(
+                "Porter",
+                "{2}",
+                "Creature — Robot",
+                "When this creature enters, you gain 5 life.\nWhen this creature leaves the battlefield, you gain 7 life.",
+                Some(("2", "2")),
+            ),
+            card("Relic", "{2}", "Artifact", "", None),
+            card("Oath", "{W}", "Enchantment", "", None),
+            card("Bless", "{W}", "Enchantment — Aura", "Enchant creature\nEnchanted creature gets +2/+2.", None),
+            card("Blade", "{1}", "Artifact — Equipment", "Equipped creature gets +1/+0.\nEquip {1}", None),
+        ],
+    );
+    let (city, porter, relic, oath, bless, blade) = (7, 8, 9, 10, 11, 12);
+    let mut g = table(&d, 0);
+    let mine = put(&mut g, 0, porter);
+    let foe = put(&mut g, 1, porter);
+    let away = [put(&mut g, 1, relic), put(&mut g, 0, blade)];
+    let stays = [put(&mut g, 1, oath), put(&mut g, 0, 0)];
+    let i = g.enter_card(0, bless, 0, false).unwrap();
+    let aura = g.perms[i].id;
+    g.attach_to(i, foe);
+    let i = g.idx(away[1]).unwrap();
+    g.attach_to(i, foe);
+    let i = g.make_token(1, 3, 3, 0, vec!["ox".into()]).unwrap();
+    let ox = g.perms[i].id;
+    g.run_pending();
+    g.recalc();
+    assert_eq!(pt(&g, foe), (5, 4));
+    set(&mut g, foe, |x| {
+        (x.counters, x.damage, x.temp_p) = (1, 3, 2);
+        x.tapped = true;
+    });
+    let before = (life(&g, 0), life(&g, 1));
+    // I: it enters.
+    let saga = put(&mut g, 0, city);
+    let mut left: Vec<u32> = g.perms.iter().map(|x| x.id).collect();
+    left.sort();
+    let human = g.perms.iter().find(|x| x.is_token()).unwrap();
+    assert_eq!((human.ctrl, human.colors, human.subtypes.clone()), (0, 1, vec!["human".to_string()]));
+    let human = human.id;
+    assert_eq!(pt(&g, human), (0, 1));
+    let mut want = vec![stays[0], stays[1], saga, human];
+    want.sort();
+    assert_eq!(left, want, "{:?}", g.log);
+    assert_eq!((life(&g, 0), life(&g, 1)), before, "nothing left the battlefield");
+    assert!(g.players.iter().all(|p| p.graveyard.is_empty() && p.exile.is_empty()));
+    // The turn ends for them too; and nothing phases in while the Human is there.
+    g.cleanup(0);
+    g.phase_in(1);
+    assert!(g.idx(foe).is_none() && g.ext.later.phased.len() == 6, "{:?}", g.log);
+    // II: two cards, and 2 life from each.
+    library(&mut g, 0, &[CUB, RITE, CUB]);
+    trigger(&mut g, saga, "ii — ");
+    assert_eq!(g.players[0].hand.len(), 2, "{:?}", g.log);
+    assert_eq!((life(&g, 0), life(&g, 1)), (before.0 - 2, before.1 - 2));
+    // III: a creature token, for 5 life.
+    trigger(&mut g, saga, "iii — ");
+    assert_eq!((g.idx(human), life(&g, 0)), (None, before.0 + 3), "{:?}", g.log);
+    // Each player's come back in their own untap step, with what was attached to them.
+    g.phase_in(0);
+    assert!(g.idx(mine).is_some() && [foe, ox, aura, away[0], away[1]].iter().all(|&x| g.idx(x).is_none()));
+    g.phase_in(1);
+    assert!([foe, ox, aura, away[0], away[1]].iter().all(|&x| g.idx(x).is_some()), "{:?}", g.log);
+    let x = perm(&g, foe);
+    assert_eq!((pt(&g, foe), x.damage, x.counters, x.tapped), ((6, 5), 0, 1, true));
+    assert_eq!((perm(&g, aura).attached, perm(&g, away[1]).attached), (Some(foe), Some(foe)));
+    assert_eq!((life(&g, 0), life(&g, 1)), (before.0 + 3, before.1 - 2), "nothing entered");
+    assert!(g.ext.later.phased.is_empty() && g.ext.later.phased_by.is_empty());
+    // Without a creature token, no life; its controller's other creatures are safe.
+    let mut g = table(&d, 0);
+    let saga = put(&mut g, 0, city);
+    let human = g.perms.iter().find(|x| x.is_token()).unwrap().id;
+    kill(&mut g, human);
+    let cub = put(&mut g, 0, CUB);
+    trigger(&mut g, saga, "iii — ");
+    assert_eq!((life(&g, 0), g.idx(cub).is_some()), (0, true), "{:?}", g.log);
+}
+
+/// Phased-out permanents over turns: they untap as they phase in (and can attack), a borrowed creature goes
+/// home as the turn ends, and a player who leaves takes theirs along.
+#[test]
+fn phased_out_permanents_and_the_turn() {
+    let d = deck(&["The City on the Edge of Forever"]);
+    let mut g = game(&[&d, &d, &d]);
+    g.log = Some(Vec::new());
+    g.active = 0;
+    let (a, b, c) = (put(&mut g, 0, CUB), put(&mut g, 1, CUB), put(&mut g, 2, CUB));
+    let lent = put(&mut g, 1, CUB);
+    let kept = put(&mut g, 2, CUB);
+    for (id, ends) in [(lent, ControlEnds::Cleanup { player: None, skip: false }), (kept, ControlEnds::Never)] {
+        let i = g.idx(id).unwrap();
+        g.gain_control(i, 0, ends);
+    }
+    for id in [a, b] {
+        set(&mut g, id, |x| x.tapped = true);
+    }
+    g.phase_out(vec![a, b, c, lent, kept]);
+    assert!(g.perms.is_empty());
+    g.cleanup(0);
+    for p in 0..3 {
+        library(&mut g, p, &[0; 9]);
+    }
+    g.take_turn(1, false);
+    assert!(g.idx(b).is_some_and(|i| g.perms[i].attacked_turn), "{:?}", g.log);
+    assert_eq!([a, c, lent, kept].map(|x| g.idx(x)), [None; 4]);
+    // Player 2 leaves: what they own is gone, wherever it is.
+    g.players[2].life = 0;
+    g.sba();
+    assert_eq!(g.ext.later.phased.iter().map(|x| x.id).collect::<Vec<_>>(), [a, lent]);
+    g.take_turn(0, false);
+    let who = |g: &Game, x: u32| g.idx(x).map(|i| g.perms[i].ctrl);
+    assert_eq!([a, b, c, lent, kept].map(|x| who(&g, x)), [Some(0), Some(1), None, Some(1), None], "{:?}", g.log);
+    // What a player who left controlled comes back for its owner, on the next one's turn.
+    let mut g = game(&[&d, &d, &d]);
+    let x = put(&mut g, 0, CUB);
+    let i = g.idx(x).unwrap();
+    g.gain_control(i, 1, ControlEnds::Never);
+    g.phase_out(vec![x]);
+    g.players[1].life = 0;
+    g.sba();
+    g.phase_in(0);
+    assert!(g.idx(x).is_none());
+    g.phase_in(2);
+    g.sba();
+    assert_eq!(g.idx(x).map(|i| g.perms[i].ctrl), Some(0));
+}
+
+/// "For as long as this is on the battlefield" ends as it phases out (CR 702.26f).
+#[test]
+fn phasing_out_ends_what_lasted_while_it_was_there() {
+    let d = deck(&["The City on the Edge of Forever"]);
+    let mut g = table(&d, 0);
+    let (thief, prey) = (put(&mut g, 0, CUB), put(&mut g, 1, CUB));
+    let i = g.idx(prey).unwrap();
+    g.gain_control(i, 0, ControlEnds::WhileOn(thief));
+    assert_eq!(perm(&g, prey).ctrl, 0);
+    g.phase_out(vec![thief]);
+    assert_eq!(perm(&g, prey).ctrl, 1);
+    g.phase_in(0);
+    assert_eq!(perm(&g, prey).ctrl, 1);
 }

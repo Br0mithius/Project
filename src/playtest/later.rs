@@ -82,6 +82,9 @@ pub const NO_ARTIFACTS: &str =
 /// Nyota Uhura and Kai Winn.
 const CHOOSE_NUMBER: &str = "enters, choose a number between 0 and 10";
 const CHOOSE_NAME: &str = "enters, choose a nonland card name";
+/// The City on the Edge of Forever's first chapter, and its token's ability.
+pub const PHASE_OUT: &str = "special: artifacts and creatures phase out";
+pub const NO_PHASING_IN: &str = "permanents can't phase in";
 /// Dominion Saboteur.
 pub(crate) const ENTER_AS_COPY: &str = "you may have ~ enter as a copy of any artifact or creature on the battlefield, except it isn't legendary. if you do, it enters with additional counters on it equal to the same number and kinds of counters the copied permanent has on it";
 /// The Holodeck. (The bots bring nothing from outside the game.)
@@ -132,6 +135,10 @@ pub struct Later {
     /// and those countered (Subcommander T'Pol).
     pub ability_target: Vec<(u32, u32)>,
     pub countered: Vec<u32>,
+    /// Permanents that are phased out (CR 702.26), and for each who controlled it then and
+    /// the phased-out permanent it was attached to, with which it phases in.
+    pub phased: Vec<Perm>,
+    pub phased_by: Vec<(u32, u8, Option<u32>)>,
     /// The colours of mana spent on a spell with sunburst, until it enters.
     pub sunburst: Option<(CardRef, i32)>,
     /// Players dealt no damage this turn, and with hexproof (The Needs of the Many).
@@ -587,6 +594,132 @@ impl<'a> Game<'a> {
             cost = super::add_mana(cost, &Mana::generic(2));
         }
         cost
+    }
+
+    /// Permanents `ids` phase out, and what is attached to them with them (CR 702.26): they
+    /// are as if they didn't exist, but haven't left the battlefield.
+    pub(crate) fn phase_out(&mut self, mut ids: Vec<u32>) {
+        loop {
+            let more: Vec<u32> = self
+                .perms
+                .iter()
+                .filter(|x| !ids.contains(&x.id) && x.attached.is_some_and(|h| ids.contains(&h)))
+                .map(|x| x.id)
+                .collect();
+            if more.is_empty() {
+                break;
+            }
+            ids.extend(more);
+        }
+        if ids.is_empty() {
+            return;
+        }
+        for x in self.perms.iter().filter(|x| ids.contains(&x.id)) {
+            let host = x.attached.filter(|h| ids.contains(h));
+            self.ext.later.phased_by.push((x.id, x.ctrl, host));
+        }
+        // What lasted "for as long as" one of them was there ends (CR 702.26f), but not what
+        // an Aura does to what it went with.
+        let alone: Vec<u32> =
+            self.ext.later.phased_by.iter().filter(|e| ids.contains(&e.0) && e.2.is_none()).map(|e| e.0).collect();
+        for id in alone {
+            self.end_copies(|e| e == CopyEnds::WhileOn(id));
+            self.end_while_src(id);
+            self.end_control(|f| f.ends == ControlEnds::WhileOn(id));
+        }
+        let mut out: Vec<Perm> = Vec::new();
+        for id in &ids {
+            if let Some(i) = self.idx(*id) {
+                let mut x = self.perms.remove(i);
+                // (Out of combat: CR 506.4.)
+                (x.attacking, x.blocking) = (false, false);
+                out.push(x);
+            }
+        }
+        self.ext.attack_def.retain(|e| !ids.contains(&e.0));
+        if self.log.is_some() {
+            let names: Vec<String> = out.iter().map(|x| self.perm_desc(x)).collect();
+            self.note(|| format!("  phased out: {}", names.join(", ")));
+        }
+        self.ext.later.phased.extend(out);
+        self.recalc_state.forget();
+        self.recalc();
+    }
+
+    /// Player `a`'s untap step begins: what phased out under their control phases in, unless
+    /// something says it can't.
+    pub(crate) fn phase_in(&mut self, a: usize) {
+        let stop = |x: &Perm| self.abilities_of(x).iter().any(|b| matches!(b.trig, Trig::Static) && b.text.contains(NO_PHASING_IN));
+        if self.perms.iter().any(stop) {
+            return;
+        }
+        let list = std::mem::take(&mut self.ext.later.phased_by);
+        // (Attached to something phased out: when that phases in.)
+        let whose = |mut id: u32| {
+            for _ in 0..list.len() {
+                match list.iter().find(|e| e.0 == id) {
+                    Some(&(_, _, Some(host))) => id = host,
+                    Some(&(_, by, None)) => return by as usize == a,
+                    None => return false,
+                }
+            }
+            false
+        };
+        let (now, rest): (Vec<Perm>, Vec<Perm>) =
+            std::mem::take(&mut self.ext.later.phased).into_iter().partition(|x| whose(x.id));
+        self.ext.later.phased = rest;
+        self.ext.later.phased_by = list.iter().copied().filter(|e| !whose(e.0)).collect();
+        for x in now {
+            if self.log.is_some() {
+                let d = self.perm_desc(&x);
+                self.note(|| format!("  phases in: {d}"));
+            }
+            self.perms.push(x);
+        }
+        self.recalc_state.forget();
+        self.recalc();
+    }
+
+    /// The phased-out permanents are on the battlefield for a moment, for what ends with the
+    /// turn to end for them too; `phased_part` takes them off again. How many they are.
+    pub(crate) fn phased_join(&mut self) -> usize {
+        if self.ext.later.phased.is_empty() {
+            return 0;
+        }
+        let out = std::mem::take(&mut self.ext.later.phased);
+        let n = out.len();
+        self.perms.extend(out);
+        n
+    }
+
+    pub(crate) fn phased_part(&mut self, n: usize) {
+        if n > 0 {
+            let k = self.perms.len() - n;
+            self.ext.later.phased = self.perms.split_off(k);
+            self.recalc_state.forget();
+            self.recalc();
+        }
+    }
+
+    /// Player `p` has left the game: so have the phased-out permanents they own. Those of
+    /// others phase in when that player's turn would have come (CR 702.26n): with the next
+    /// player's.
+    pub(crate) fn phased_player_left(&mut self, p: usize) {
+        self.ext.later.phased.retain(|x| x.owner as usize != p);
+        let n = self.phased_join();
+        self.end_control(|f| f.ctrl as usize == p);
+        self.phased_part(n);
+        let left: Vec<u32> = self.ext.later.phased.iter().map(|x| x.id).collect();
+        let next = self.opponents(p).first().copied();
+        self.ext.later.phased_by.retain_mut(|e| {
+            if let (true, Some(o)) = (e.1 as usize == p, next) {
+                e.1 = o as u8;
+            }
+            if e.2.is_some_and(|h| !left.contains(&h)) {
+                e.2 = None;
+            }
+            left.contains(&e.0)
+        });
     }
 
     /// Player `p` activates an ability of the source `card` (its back face if `back`): its

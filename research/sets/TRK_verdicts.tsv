@@ -260,7 +260,7 @@ Test of Identity	exact	trk_simple_tests::spells_with_modes
 Test of Loyalty	exact	trk_simple_tests::spells_and_sagas	
 Test of Priorities	exact	trk_simple_tests::spells_and_sagas	
 The Caretaker	exact	trk_mech_tests::choosing_modes_is_facing_a_dilemma	
-The City on the Edge of Forever	missing	-	phasing out is not in the engine; chapters II and III are read but not tested
+The City on the Edge of Forever	exact	trk_rest_tests::the_city_on_the_edge_of_forever_phases_everything_out	
 The Destruction of Praxis	exact	trk_tests::land_names_and_creature_types_are_counted	
 The Doctor, EMH	exact	trk_simple_tests::creatures_that_grow_and_fight	
 The Duras Sisters	exact	trk_simple_tests::creatures_that_grow_and_fight	
