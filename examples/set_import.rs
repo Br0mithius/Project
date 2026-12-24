@@ -10,6 +10,8 @@
 //!                  downloading; needs `--name` and `--released` for a set not in the index
 //! `--report-only`  no import: report on the set's cards as they are
 //! `--compare`      no writing: list where a downloaded league set differs from cards.json
+//! `--previewed <file>` for a set that isn't out: cards known to be officially previewed though
+//!                  Scryfall doesn't say so, one "name<TAB>where it was shown" a line
 //! `--data <dir>`   data folder (default `data`)
 //! `--report <file>` where the report goes (default `research/sets/<CODE>.md`)
 //!
@@ -73,7 +75,14 @@ fn run() -> Result<(), String> {
         Some(f) => read_cards(Path::new(f))?,
         None => download(&code)?,
     };
-    let (picked, held_back) = pick(&prints, &code, &info);
+    let mut shown: BTreeMap<String, String> = BTreeMap::new();
+    if let Some(f) = opt("--previewed") {
+        let text = std::fs::read_to_string(&f).map_err(|e| format!("{f}: {e}"))?;
+        for (name, place) in text.lines().filter_map(|l| l.split_once('\t')) {
+            shown.insert(normalize(name), place.trim().to_string());
+        }
+    }
+    let (picked, held_back) = pick(&prints, &code, &info, &shown);
     if picked.is_empty() {
         return Err(format!("no cards of {code} to bring in ({} not previewed yet)", held_back.len()));
     }
@@ -81,7 +90,7 @@ fn run() -> Result<(), String> {
     // says no.
     let boosters_known = prints.iter().any(|v| v["booster"].as_bool() == Some(true));
     let cards: Vec<Card> =
-        picked.iter().filter_map(|v| to_card(v, &info, boosters_known)).collect();
+        picked.iter().filter_map(|v| to_card(v, &info, boosters_known, &shown)).collect();
 
     if has("--compare") {
         compare(&cards, &league);
@@ -155,7 +164,7 @@ fn front_name(v: &Value) -> String {
 
 /// One printing per card: the plainest (in boosters, lowest collector number). Basic lands
 /// are left out. Before release, so are cards without an official preview (returned by name).
-fn pick(prints: &[Value], code: &str, info: &SetInfo) -> (Vec<Value>, Vec<String>) {
+fn pick(prints: &[Value], code: &str, info: &SetInfo, shown: &BTreeMap<String, String>) -> (Vec<Value>, Vec<String>) {
     let rank = |v: &Value| {
         let num = v["collector_number"].as_str().unwrap_or("");
         let digits: String = num.chars().filter(|c| c.is_ascii_digit()).collect();
@@ -166,7 +175,11 @@ fn pick(prints: &[Value], code: &str, info: &SetInfo) -> (Vec<Value>, Vec<String
             num.to_string(),
         )
     };
-    let previewed = |v: &Value| !info.is_preview() || v["preview"]["previewed_at"].is_string();
+    let previewed = |v: &Value| {
+        !info.is_preview()
+            || v["preview"]["previewed_at"].is_string()
+            || shown.contains_key(&normalize(&front_name(v)))
+    };
     let mut best: BTreeMap<String, &Value> = BTreeMap::new();
     let mut held: BTreeSet<String> = BTreeSet::new();
     for v in prints {
@@ -194,7 +207,7 @@ fn pick(prints: &[Value], code: &str, info: &SetInfo) -> (Vec<Value>, Vec<String
     (out, held.into_iter().collect())
 }
 
-fn to_card(v: &Value, info: &SetInfo, boosters_known: bool) -> Option<Card> {
+fn to_card(v: &Value, info: &SetInfo, boosters_known: bool, shown: &BTreeMap<String, String>) -> Option<Card> {
     let mut c = setdata::card_from_scryfall(v)?;
     if info.is_preview() {
         c.confidence = "partial".into();
@@ -202,6 +215,10 @@ fn to_card(v: &Value, info: &SetInfo, boosters_known: bool) -> Option<Card> {
             "Preview of {} (out {}), from Scryfall on {}: the text may still change.",
             info.name, info.released, info.fetched
         );
+        let source = shown.get(&normalize(&c.name)).map(String::as_str);
+        if let Some(s) = source.or(v["preview"]["source_uri"].as_str()) {
+            c.note += &format!(" Shown: {s}.");
+        }
     }
     // (`packs::set_contents` leaves these out of boosters.)
     if boosters_known && v["booster"].as_bool() == Some(false) {

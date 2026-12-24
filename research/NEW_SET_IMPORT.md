@@ -27,7 +27,9 @@ verdict, so each of those cards still needs a test against its text (step 3).
   already has keeps its league copy. Tests use `CardDb::load_with_sets(path, &["TRK"])`.
 - **On** means everything built from "every card" can use it: strong opponents, the peer field,
   realistic pools. Never leave a `sets_on.txt` in a data folder used for league measurements.
-- **Before release** only officially previewed cards are taken, marked as previews. Run it again
+- **Before release** only officially previewed cards are taken, marked as previews. A card
+  Scryfall lists without a preview source is left out and named; once you have confirmed where it
+  was shown, list it in `research/sets/<CODE>_previewed.txt` and pass `--previewed`. Run it again
   after release: it replaces the files.
 - `--report-only` redoes the report, `--compare` checks a league set against `cards.json`,
   `--from <file>` reads Scryfall JSON from a file.
