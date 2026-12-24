@@ -691,11 +691,14 @@ impl<'a> Game<'a> {
         });
         let k = self.players[p].playable.len() - 1;
         self.ext.later.cast_copy = Some(r);
+        // (Cast as the ability resolves, not with priority.)
+        self.ext.resolving_depth += 1;
         if self.is_human(p) {
             self.human_cast_copy(p, k);
         } else {
             super::ai::cast_the_copy(self, p, k);
         }
+        self.ext.resolving_depth -= 1;
         // (Not cast: the copy is gone, and so is the leave to cast it.)
         if self.ext.later.cast_copy.take().is_some() && self.players[p].playable.get(k).is_some_and(|x| x.card == r) {
             self.players[p].playable.remove(k);

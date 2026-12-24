@@ -825,6 +825,16 @@ fn q_stacking_the_deck() {
     untap(&mut g);
     assert!(g.copy_exiled(0, 0));
     assert_eq!((life(&g, 0), g.copy_exiled(0, 0)), (8, false), "no card in hand");
+    // At any time in their turn, a sorcery's copy too (it is cast as the ability resolves).
+    g.players[0].hand = vec![0];
+    untap(&mut g);
+    for x in g.perms.iter_mut().filter(|x| !x.is(T_LAND)) {
+        x.tapped = true;
+    }
+    g.enter_step(Step::Upkeep);
+    assert!(g.may_respond(0) && !g.may_respond(1) && g.copy_exiled(0, 0));
+    assert_eq!((life(&g, 0), g.may_respond(0)), (12, false), "{:?}", g.log);
+    g.enter_step(Step::Main1);
     // Not on another's turn; and not once it has left exile.
     g.players[0].hand = vec![0];
     g.active = 1;
