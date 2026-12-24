@@ -413,6 +413,9 @@ struct Task {
     input: Vec<u8>,
     progress: OnProgress,
     stopped: Stopped,
+    /// Is the answer still of use? If not, the task is dropped from the queue (a task
+    /// already running finishes, unlike a stopped one).
+    wanted: Stopped,
     done: Done,
 }
 
@@ -656,7 +659,7 @@ fn dispatch(pool: &Rc<RefCell<Pool>>) {
     loop {
         let mut p = pool.borrow_mut();
         // Jobs stopped before they started are dropped.
-        p.queue.retain(|t| !(t.stopped)());
+        p.queue.retain(|t| !(t.stopped)() && (t.wanted)());
         if p.idle.is_empty() || p.queue.is_empty() {
             return;
         }
@@ -702,6 +705,19 @@ fn run<O: DeserializeOwned + 'static>(
     stopped: impl Fn() -> bool + 'static,
     done: impl FnOnce(Option<O>) + 'static,
 ) -> bool {
+    run_while(coll, rules, job, progress, stopped, || true, done)
+}
+
+/// `run`, but the job is forgotten if it hasn't started when `wanted` turns false.
+fn run_while<O: DeserializeOwned + 'static>(
+    coll: &Collection,
+    rules: &Rules,
+    job: Job,
+    progress: impl Fn(js_sys::Array) + 'static,
+    stopped: impl Fn() -> bool + 'static,
+    wanted: impl Fn() -> bool + 'static,
+    done: impl FnOnce(Option<O>) + 'static,
+) -> bool {
     let Some(pool) = pool() else { return false };
     let what = job_name(&job);
     let input = bincode::serialize(&Input { ctx: ctx(coll, rules), job }).unwrap_or_default();
@@ -710,6 +726,7 @@ fn run<O: DeserializeOwned + 'static>(
         input,
         progress: Rc::new(progress),
         stopped: Rc::new(stopped),
+        wanted: Rc::new(wanted),
         done: Box::new(move |out| done(bincode::deserialize(&out).ok())),
     });
     // A job started after another was stopped shouldn't wait behind it.
@@ -863,10 +880,11 @@ fn farm_slice(st: &Rc<FarmState>, slice: usize) {
         (s.progress)(a)
     };
     let stopped = st.stopped.clone();
-    let s = st.clone();
-    let queued = run(&st.coll, &st.rules, job, on_progress, move || stopped(), move |step: Option<FarmStep>| {
-        farm_answer(&s, slice, step)
-    });
+    // Once one slice has the job's answer, the others needn't start.
+    let (s, open) = (st.clone(), st.clone());
+    let wanted = move || !open.finished();
+    let done = move |step: Option<FarmStep>| farm_answer(&s, slice, step);
+    let queued = run_while(&st.coll, &st.rules, job, on_progress, move || stopped(), wanted, done);
     if !queued {
         farm_answer(st, slice, None);
     }
