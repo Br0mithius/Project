@@ -1086,6 +1086,9 @@ impl<'a> Game<'a> {
     }
 
     pub(crate) fn later_entered(&mut self, x: &Perm) {
+        if self.ext.later.on {
+            self.mbc_entered(x);
+        }
         if self.ext.later.watches.is_empty() || !x.is_creature() {
             return;
         }

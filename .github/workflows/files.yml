@@ -1,0 +1,21 @@
+name: files
+# Seconds, on every pull request: the files the release needs are all there. The other workflows
+# skip pull requests that only touch notes, so this one has no path filter (PR 293, a pull
+# request of notes, deleted both README files of the release zips).
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: files-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  files:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/check_release_files.py

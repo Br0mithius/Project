@@ -6829,9 +6829,8 @@ impl<'a> Game<'a> {
         self.shuffle_away_from_graveyard(p, c)
     }
 
-    /// Puts card `c` of player `p` into their graveyard from anywhere but the battlefield
-    /// and the stack (surveil, "put the rest into your graveyard") - or into exile under
-    /// Rest in Peace.
+    /// Puts card `c` of player `p` into their graveyard from their library (surveil, "put
+    /// the rest into your graveyard") - or into exile under Rest in Peace.
     pub fn put_in_graveyard(&mut self, p: usize, c: u16) {
         if self.shuffled_instead(p, c) {
             return;
@@ -6840,6 +6839,7 @@ impl<'a> Game<'a> {
             self.players[p].exile.push(c);
         } else {
             self.players[p].grave_push(c);
+            self.mbc_from_library(p, c);
         }
     }
 

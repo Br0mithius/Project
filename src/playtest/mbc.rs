@@ -39,11 +39,11 @@ pub const SPECIALS: &[Special] = &[
     sp("shuffle ~ into its owner's library", "special: into its owner's library, shuffled", Aim::None, 0.2),
     sp("solve ~", "special: the case is solved", Aim::None, 1.0),
     // ---- Mystery Booster: Commander Edition, by colour
-    sp("untap x target artifacts", "special: x loyalty to untap artifacts", Aim::None, 1.0),
+    sp("untap x target artifacts", "special: x loyalty to untap artifacts", Aim::Perm("artifact", false), 1.0),
     sp("you may sacrifice a creature. if you do, add {b}{b}{b}", "special: a creature for three black mana", Aim::None, 0.6),
     sp("mill three cards. put all permanent cards from among them into your hand", "special: permanents among three milled", Aim::None, 2.5),
     sp("draw a card. you may put a permanent card with mana value 4 or less from your hand onto the battlefield", "special: a card, and a permanent from the hand", Aim::None, 3.0),
-    sp("put target creature card with mana value x from your graveyard onto the battlefield with a finality counter on it", "special: a creature of mana value x back", Aim::None, 2.5),
+    sp("put target creature card with mana value x from your graveyard onto the battlefield with a finality counter on it", "special: a creature of mana value x back", Aim::Card, 2.5),
     sp("another target creature perpetually gains lifelink", "special: lifelink for good", Aim::Perm("creature", false), 1.0),
     sp("until end of turn, creatures you control have base power and toughness 8/8 and gain trample", "special: your creatures are 8/8 with trample", Aim::None, 6.0),
     sp("you may untap it and remove it from combat", "special: out of combat, untapped", Aim::None, 1.5),
@@ -53,14 +53,13 @@ pub const SPECIALS: &[Special] = &[
     sp("double its power and toughness until end of turn", "special: twice as large this turn", Aim::None, 3.0),
     sp("draw three cards, then put two cards from your hand on top of your library in any order", "special: brainstorm", Aim::None, 2.0),
     sp("counter that spell. create a number of 1/1 blue merfolk creature tokens equal to the amount of mana spent to cast that spell", "special: merfolk instead of the spell", Aim::None, 2.0),
-    sp("any number of target players each mill x cards, where x is twice the number of crabs, lobsters, nautiluses, starfish, and/or trilobites you control", "special: target players mill for each crab", Aim::None, 1.5),
+    sp("any number of target players each mill x cards, where x is twice the number of crabs, lobsters, nautiluses, starfish, and/or trilobites you control", "special: target players mill for each crab", Aim::Player, 1.5),
     sp("put a tide counter on ~. then if there are four or more tide counters on ~, remove them", "special: the tide rises or falls", Aim::None, 1.0),
     sp("create two tokens that are copies of that creature, except they're 2/2 and they aren't legendary", "special: two 2/2 copies of the dead", Aim::None, 4.0),
     sp("they mill that many cards. then for each opponent, put a creature card from that player's graveyard that was put there from their library this turn onto the battlefield under your control", "special: mills, and takes a creature from each", Aim::None, 5.0),
-    sp("create a 0/0 black phyrexian germ creature token, then attach that equipment to it", "special: a germ for that equipment", Aim::None, 1.5),
     sp("target opponent may draw four cards. if they do, look at that player's hand and you may cast a spell from their hand without paying its mana cost. if they don't, put two +1/+1 counters on ~", "special: four cards for a spell of theirs, or two counters", Aim::Player, 2.0),
     sp("they may discard their hand. if they do, they draw seven cards and get a contract counter. for as long as they have a contract counter, when they lose the game, for each artifact and creature they controlled, create a token that's a copy of it", "special: a contract for seven cards", Aim::None, 1.0),
-    sp("for each opponent, put an odor counter on up to one target creature that player controls without an odor counter on it. each of those creatures has \"at the beginning of your upkeep, you lose 2 life\" for as long as it has an odor counter on it", "special: an odor counter for each opponent", Aim::None, 2.0),
+    sp("for each opponent, put an odor counter on up to one target creature that player controls without an odor counter on it. each of those creatures has \"at the beginning of your upkeep, you lose 2 life\" for as long as it has an odor counter on it", "special: an odor counter for each opponent", Aim::Perm("creature an opponent controls", true), 2.0),
     sp("each opponent exiles the top two cards of their library. until end of turn, you may play those cards without paying their mana costs", "special: their top two cards, free this turn", Aim::None, 6.0),
     sp("sacrifice him unless you sacrifice three creatures, pay 3 life, and have target opponent draw three cards", "special: him or three creatures, 3 life and three cards", Aim::Player, 0.5),
     sp("discover x, where x is the amount of mana spent to cast ~", "special: discover the mana spent", Aim::None, 3.0),
@@ -121,9 +120,9 @@ pub const SPECIALS: &[Special] = &[
         4.0,
     ),
     sp(
-        "choose up to five {p} worth of modes. you may choose the same mode more than once. {p} — target creature gets +1/+0 and gains deathtouch until end of turn. {p}{p} — until end of turn, target creature gains \"when ~ dies, return it to the battlefield tapped under its owner's control.\" {p}{p}{p} — destroy each non-zombie creature with power 3 or less",
+        "choose up to five {p} worth of modes. you may choose the same mode more than once. {p} — target creature gets +1/+0 and gains deathtouch until end of turn. {p}{p} — if target creature dies this turn, it comes back tapped under its owner's control. {p}{p}{p} — destroy each non-zombie creature with power 3 or less",
         "special: five pawprints of hela's modes",
-        Aim::None,
+        Aim::Perm("creature", false),
         4.0,
     ),
     sp("you may transform ~", "special: may transform", Aim::None, 1.0),
@@ -224,6 +223,7 @@ pub const STATICS: &[&str] = &[
     JANDOR,
     OPEN,
     SMILE,
+    LIVING,
     JABS,
     ENGINES,
     "~ has shadow",
@@ -252,6 +252,7 @@ const MOUNTS: &[&str] = &["beast", "camel", "horse", "elephant", "wolf"];
 /// Sash and Waistcoat.
 const OPEN: &str = "any player may activate ~'s ability";
 /// Dragon's Smile.
+const LIVING: &str = "each equipment you control has living weapon";
 const SMILE: &str = "once during each of your turns, you may pay {0} rather than pay the mana cost for a spell you cast from exile";
 /// Jabs.
 const JABS: &str = "if a triggered ability of a permanent you control but don't own triggers, that ability triggers an additional time";
@@ -274,9 +275,11 @@ const MUCKSLINGERS: &str = "each other creature you control gets +3/+3 as long a
 const MONOCOLORED: &str = "nephilim you control can't be blocked by monocolored creatures";
 
 /// See `later::LATERS`.
-pub const LATERS: &[&str] = &["put that exiled land onto the battlefield tapped", "conjure a chitterspitter", ODOR, MASSIMO, ASSISTED, GREMLIN];
+pub const LATERS: &[&str] = &["put that exiled land onto the battlefield tapped", "conjure a chitterspitter", ODOR, MASSIMO, ASSISTED, GREMLIN, GERM];
 /// Olinda's creatures say so.
 const ASSISTED: &str = "you and that player each draw a card";
+/// An Equipment's living weapon.
+const GERM: &str = "create a 0/0 black phyrexian germ, then attach ~ to it";
 const GREMLIN: &str = "create a 1/1 red gremlin";
 const MASSIMO: &str = "cast a copy of the exiled card";
 const ODOR: &str = "you lose 2 life for the odor";
@@ -384,10 +387,6 @@ pub fn split(line: &str) -> Option<Vec<String>> {
     if line.starts_with("rulebreaker — ") || line == "~ can be your commander." {
         return Some(Vec::new());
     }
-    // (The trigger is the Equipment's; here Ekthi's own.)
-    if line == "each equipment you control has living weapon." {
-        return Some(vec!["whenever an equipment you control enters, create a 0/0 black phyrexian germ creature token, then attach that equipment to it.".into()]);
-    }
     if line == "the first nonlegendary creature spell you cast each turn has demonstrate." {
         return Some(vec![format!("{DEMONSTRATE}, you may copy it. if you do, choose an opponent to also copy it.")]);
     }
@@ -452,7 +451,16 @@ pub fn pays_itself(text: &str) -> bool {
 
 /// Modes that cost pawprints are one ability: on one line.
 pub fn joined(text: String) -> String {
-    if text.contains("{p} worth of modes") { text.replace("\n{p}", " {p}") } else { text }
+    if !text.contains("{p} worth of modes") {
+        return text;
+    }
+    let mut out = text.replace("\n{p}", " {p}");
+    // (A mode's quoted ability isn't one of the spell's own.)
+    if let (Some(from), Some(to)) = (out.find("until end of turn, target creature gains \"when"), out.find("under its owner's control.\"")) {
+        let end = to + "under its owner's control.\"".len();
+        out.replace_range(from..end, "if target creature dies this turn, it comes back tapped under its owner's control.");
+    }
+    out
 }
 
 /// "{T}, Sacrifice ~: Add three mana of any one color": the ability that does.
@@ -515,7 +523,15 @@ pub struct Mbc {
     /// Auras attached to players.
     pub curses: Vec<(u32, u8)>,
     /// Cards put into graveyards from libraries this turn.
-    pub milled: Vec<CardRef>,
+    /// (With `grave_stamp`: one that left and came back another way isn't one of them.)
+    pub milled: Vec<(CardRef, u16)>,
+    /// The X a person chose for the ability being activated (Jet Collector).
+    pub x_wanted: Option<i32>,
+    /// The modes chosen for Hela's Arcanum as it was cast, by card: a copy of the spell has
+    /// the same ones (CR 707.10).
+    pub plans: Vec<(CardRef, Vec<u8>)>,
+    /// The spell choosing its targets now is a copy.
+    pub copied: bool,
     /// Spells each player cast from exile for {0} this turn (Dragon's Smile).
     pub smiled: [u8; 8],
     /// Attacking player and defender: can't attack them on their next turn (Zagorka).
@@ -598,6 +614,78 @@ impl<'a> Game<'a> {
                 self.pending.push(q);
             }
         }
+    }
+
+    /// Card `c` was just put into player `p`'s graveyard from their library.
+    pub(crate) fn mbc_from_library(&mut self, p: usize, c: u16) {
+        if self.ext.later.on {
+            self.ext.mbc.milled.push(((p as u8, c), self.players[p].grave_stamp(c)));
+        }
+    }
+
+    /// `x` entered: an Equipment has living weapon under Ekthi (once for each of them).
+    pub(crate) fn mbc_entered(&mut self, x: &Perm) {
+        if !x.is(T_EQUIPMENT) {
+            return;
+        }
+        let p = x.ctrl as usize;
+        for _ in 0..self.statics(p, None, LIVING) {
+            let card = x.card.unwrap_or((p as u8, NO_CARD));
+            let mut q = self.pending_of(p, card, super::later::LATER_BASE + super::later::later_index(GERM));
+            q.source = Some(x.id);
+            q.snapshot = x.is_token().then(|| x.clone());
+            self.pending.push(q);
+        }
+    }
+
+    /// "Any number of target players" (one `SlotKind::Player` slot): announced, those chosen
+    /// then who are still legal targets (CR 608.2b); while announcing, chosen and made
+    /// targets, and nobody; otherwise chosen now.
+    fn many_players(&mut self, ctx: &Ctx, choose: impl FnOnce(&Self) -> Vec<usize>) -> Vec<usize> {
+        if !self.ext.announcing && self.ext.stored_targets.is_some() {
+            let ids = self.take_stored_slot().unwrap_or_default();
+            return ids
+                .into_iter()
+                .filter_map(subject_player)
+                .filter(|&o| self.players[o].alive && (o == ctx.ctrl || !self.player_hexproof(o)))
+                .collect();
+        }
+        let chosen = choose(self);
+        if self.ext.announcing {
+            for o in chosen {
+                self.player_target(ctx, |_| Some(o));
+            }
+            return Vec::new();
+        }
+        chosen
+    }
+
+    /// Player `p` picks the creature card Jet Collector's {X}{B} returns before its cost is
+    /// paid: X is its mana value (`Game::choose_x`). (A bot takes the best it can pay for.)
+    pub(crate) fn mbc_pick_x(&mut self, p: usize, i: usize, k: usize) {
+        self.ext.mbc.x_wanted = None;
+        let asks = self.ability_at(&self.perms[i], k).is_some_and(|a| a.text.contains("mana value x from your graveyard"));
+        if !asks || !self.is_human(p) {
+            return;
+        }
+        let pl = &self.players[p];
+        let all: Vec<(usize, i32)> = (0..pl.graveyard.len())
+            .map(|at| (at, &pl.cards[pl.graveyard[at] as usize]))
+            .filter(|(_, c)| c.is(T_CREATURE))
+            .map(|(at, c)| (at, c.mv as i32))
+            .collect();
+        let mut can = Vec::new();
+        for (at, x) in all {
+            self.ext.mbc.x_wanted = Some(x);
+            if self.activation_plan(p, i, k).is_some_and(|plan| plan.1 == Some(x)) {
+                can.push(at);
+            }
+        }
+        let pl = &self.players[p];
+        let mv = |at: usize| pl.cards[pl.graveyard[at] as usize].mv as i32;
+        let best = can.iter().copied().max_by_key(|&at| mv(at));
+        let picked = self.h_card(p, p, super::human::Pile::Graveyard, &can, "Return which creature card? (X is its mana value)", best, false);
+        self.ext.mbc.x_wanted = picked.map(mv);
     }
 
     /// Player `p`'s upkeep begins: the odor counters on their creatures.
@@ -1049,6 +1137,7 @@ impl<'a> Game<'a> {
         o == me
             && match label {
                 "special: exiles a one-mana spell for a creature" => c.is(T_INSTANT | T_SORCERY) && c.mv == 1,
+                "special: a creature of mana value x back" => c.is(T_CREATURE),
                 _ => false,
             }
     }
@@ -1493,17 +1582,25 @@ impl<'a> Game<'a> {
             }
             // Dyfed, the Guiding Hand: X is chosen, and paid, as it resolves.
             "special: x loyalty to untap artifacts" => {
-                let have = src.map_or(0, |i| self.perms[i].loyalty.max(0));
-                for _ in 0..have {
-                    let mut cands = self.mine(me, |x| x.is(T_ARTIFACT) && x.tapped);
-                    let bot = self.best_of(&cands).filter(|_| src.is_some_and(|i| self.perms[i].loyalty > 2));
-                    if self.is_human(me) {
-                        cands = (0..self.perms.len()).filter(|&i| self.perms[i].is(T_ARTIFACT) && self.perms[i].tapped).collect();
+                // (X is the number of targets chosen, and paid with them. A bot keeps two.)
+                let t = crate::abilities::target_of("artifact", false);
+                let ids = self.many_targets(ctx, &t, |g| {
+                    let have = src.map_or(0, |i| (g.perms[i].loyalty as i32).max(0)) as usize;
+                    let mut bot = g.mine(me, |x| x.is(T_ARTIFACT) && x.tapped);
+                    bot.sort_by(|&a, &b| g.worth(b).total_cmp(&g.worth(a)));
+                    bot.truncate(have.saturating_sub(2));
+                    let mut cands: Vec<usize> = (0..g.perms.len()).filter(|&i| g.perms[i].is(T_ARTIFACT)).collect();
+                    cands.retain(|&i| g.legal_now(ctx, &t, g.perms[i].id));
+                    let picks = g.h_pick_n(me, &cands, "Untap which artifacts, for one loyalty each?", &bot, 0, have);
+                    if let Some(s) = src {
+                        g.perms[s].loyalty = stat_add(g.perms[s].loyalty, -(picks.len() as i32));
+                        g.ext.last_loyalty_cost = picks.len() as u8;
                     }
-                    let Some(i) = self.h_pick(me, &cands, "Untap which artifact, for one loyalty? (or none)", bot, true) else { break };
-                    self.untap_one(i);
-                    if let Some(s) = self.src_idx(ctx) {
-                        self.perms[s].loyalty -= 1;
+                    picks.iter().map(|&i| g.perms[i].id).collect()
+                });
+                for id in ids.unwrap_or_default() {
+                    if let Some(i) = self.idx(id) {
+                        self.untap_one(i);
                     }
                 }
             }
@@ -1650,8 +1747,9 @@ impl<'a> Game<'a> {
                     .filter(|&o| self.players[o].alive && (o == me || !self.player_hexproof(o)))
                     .collect();
                 let who = |o: usize| if o == me { "you".to_string() } else { format!("P{o}") };
-                let chosen: Vec<usize> =
-                    all.into_iter().filter(|&o| self.h_yes(me, &format!("Mill {n}: target {}?", who(o)), o != me)).collect();
+                let chosen = self.many_players(ctx, |g| {
+                    all.into_iter().filter(|&o| g.h_yes(me, &format!("Mill {n}: target {}?", who(o)), o != me)).collect()
+                });
                 for o in chosen {
                     self.mill(o, n);
                 }
@@ -1686,7 +1784,7 @@ impl<'a> Game<'a> {
                 for o in self.opponents(me) {
                     let pl = &self.players[o];
                     let cands: Vec<usize> = (0..pl.graveyard.len())
-                        .filter(|&k| self.ext.mbc.milled.contains(&(o as u8, pl.graveyard[k])))
+                        .filter(|&k| self.ext.mbc.milled.contains(&((o as u8, pl.graveyard[k]), pl.grave_stamp(pl.graveyard[k]))))
                         .filter(|&k| pl.cards[pl.graveyard[k] as usize].is(T_CREATURE))
                         .collect();
                     let v = |k: usize| pl.cards[pl.graveyard[k] as usize].value;
@@ -1699,23 +1797,6 @@ impl<'a> Game<'a> {
                         self.players[o].graveyard.remove(k);
                         self.emit(Ev::LeavesGraveyard, o, None);
                         self.enter_card(o, c, me, false);
-                    }
-                }
-            }
-            // Ekthi.
-            "special: a germ for that equipment" => {
-                let equipment = ctx.subject.filter(|&id| self.idx(id).is_some());
-                if let Some(g) = self.new_token(me, me, None, Tok::Germ) {
-                    let x = &mut self.perms[g];
-                    x.sick = true;
-                    x.colors = 1 << 2;
-                    x.subtypes = vec!["phyrexian".into(), "germ".into()];
-                    let id = self.perms[g].id;
-                    if let Some(e) = equipment.and_then(|id| self.idx(id)) {
-                        self.attach_to(e, id);
-                    }
-                    if let Some(g) = self.idx(id) {
-                        self.after_enter(g);
                     }
                 }
             }
@@ -1763,23 +1844,24 @@ impl<'a> Game<'a> {
                     self.ext.mbc.contracts.push((o as u8, me as u8));
                 }
             }
-            // Olinda: the creatures are chosen as it resolves.
+            // Olinda: one slot, up to one creature of each opponent.
             "special: an odor counter for each opponent" => {
-                let black = 1 << 2;
-                for o in self.opponents(me) {
-                    let cands: Vec<usize> = self
-                        .mine(o, |x| x.is_creature() && !x.has(HEXPROOF | SHROUD) && x.protection & (black | PROT_ALL) == 0)
-                        .into_iter()
-                        .filter(|&i| !self.ext.mbc.odor.contains(&self.perms[i].id))
-                        .collect();
-                    let best = self.best_of(&cands);
-                    let Some(i) = self.h_pick(me, &cands, "Put an odor counter on which creature? (or none)", best, true) else { continue };
-                    let id = self.perms[i].id;
-                    if self.pay_ward(me, i) {
-                        if let Some(i) = self.idx(id) {
-                            self.put_other_counters(i, me, 1);
-                            self.ext.mbc.odor.push(id);
-                        }
+                let t = crate::abilities::target_of("creature an opponent controls", false);
+                let ids = self.many_targets(ctx, &t, |g| {
+                    let mut out = Vec::new();
+                    for o in g.opponents(me) {
+                        let mut cands = g.mine(o, |x| x.is_creature() && !g.ext.mbc.odor.contains(&x.id));
+                        cands.retain(|&i| g.legal_now(ctx, &t, g.perms[i].id));
+                        let best = g.best_of(&cands);
+                        let pick = g.h_pick(me, &cands, "Put an odor counter on which creature? (or none)", best, true);
+                        out.extend(pick.map(|i| g.perms[i].id));
+                    }
+                    out
+                });
+                for id in ids.unwrap_or_default() {
+                    if let Some(i) = self.idx(id).filter(|_| !self.ext.mbc.odor.contains(&id)) {
+                        self.put_other_counters(i, me, 1);
+                        self.ext.mbc.odor.push(id);
                     }
                 }
             }
@@ -1877,18 +1959,22 @@ impl<'a> Game<'a> {
                     self.enter_card(me, c, me, false);
                 }
             }
-            // Jet Collector: a card of mana value X (`Game::choose_x`).
+            // Jet Collector: a card of mana value X (`Game::choose_x`, `mbc_pick_x`).
             "special: a creature of mana value x back" => {
-                let pl = &self.players[me];
-                let all: Vec<usize> = (0..pl.graveyard.len())
-                    .filter(|&k| {
-                        let c = &pl.cards[pl.graveyard[k] as usize];
-                        c.is(T_CREATURE) && Some(c.mv as i32) == ctx.x
-                    })
-                    .collect();
-                let v = |k: usize| pl.cards[pl.graveyard[k] as usize].value;
-                let best = all.iter().copied().max_by(|&a, &b| v(a).total_cmp(&v(b)));
-                if let Some(k) = self.h_card(me, me, super::human::Pile::Graveyard, &all, "Return which creature card?", best, false) {
+                let target = self.grave_target(ctx, |g| {
+                    let pl = &g.players[me];
+                    let all: Vec<usize> = (0..pl.graveyard.len())
+                        .filter(|&k| {
+                            let c = &pl.cards[pl.graveyard[k] as usize];
+                            c.is(T_CREATURE) && Some(c.mv as i32) == ctx.x
+                        })
+                        .collect();
+                    let v = |k: usize| pl.cards[pl.graveyard[k] as usize].value;
+                    let best = all.iter().copied().max_by(|&a, &b| v(a).total_cmp(&v(b)));
+                    let pick = g.h_card(me, me, super::human::Pile::Graveyard, &all, "Return which creature card?", best, false);
+                    pick.map(|k| (me, k))
+                });
+                if let Some((_, k)) = target {
                     let c = self.players[me].graveyard.remove(k);
                     self.emit(Ev::LeavesGraveyard, me, None);
                     if let Some(i) = self.enter_card(me, c, me, false) {
@@ -2072,6 +2158,21 @@ impl<'a> Game<'a> {
                 self.draw(me, 1);
                 if let Some(o) = ctx.x.map(|o| o as usize).filter(|&o| self.players[o].alive) {
                     self.draw(o, 1);
+                }
+            }
+            GERM => {
+                if let Some(g) = self.new_token(me, me, None, Tok::Germ) {
+                    let x = &mut self.perms[g];
+                    x.sick = true;
+                    x.colors = 1 << 2;
+                    x.subtypes = vec!["phyrexian".into(), "germ".into()];
+                    let id = self.perms[g].id;
+                    if let Some(e) = self.src_idx(ctx) {
+                        self.attach_to(e, id);
+                    }
+                    if let Some(g) = self.idx(id) {
+                        self.after_enter(g);
+                    }
                 }
             }
             GREMLIN => {
@@ -2471,63 +2572,51 @@ impl<'a> Game<'a> {
         }
     }
 
-    /// Hela's Arcanum: its modes, up to five pawprints of them, and what they target are
-    /// chosen as it resolves, and done in the printed order.
+    /// Hela's Arcanum: its modes, up to five pawprints of them, and their targets, chosen as
+    /// it is cast (one slot: a target for each mode that has one, in the printed order).
     fn helas_arcanum(&mut self, ctx: &Ctx) {
-        let me = ctx.ctrl;
         let dies = |x: &Perm| x.is_creature() && x.p <= 3 && !x.subtypes.iter().any(|s| s == "zombie");
-        let sum = |g: &Self, f: &dyn Fn(&Perm) -> bool| -> f32 {
-            (0..g.perms.len()).filter(|&i| f(&g.perms[i])).map(|i| g.worth(i)).sum()
-        };
-        let theirs = sum(self, &|x| dies(x) && x.ctrl as usize != me && !x.has(INDESTRUCTIBLE));
-        let ours = sum(self, &|x| dies(x) && x.ctrl as usize == me && !x.has(INDESTRUCTIBLE));
-        let wipe = theirs > ours;
-        // (Three for the wipe and two to bring one of ours back; else our attackers or
-        // blockers can't be fought for free.)
-        let mut plan: Vec<u8> = if wipe { vec![3, 2] } else { vec![2, 2, 1] };
-        if self.is_human(me) {
-            plan.clear();
-            let mut left = 5u8;
-            while left > 0 {
-                let modes = ["+1/+0 and deathtouch (1)", "It comes back tapped if it dies (2)", "Destroy each non-Zombie creature with power 3 or less (3)"];
-                let most = modes.len().min(left as usize);
-                let list = || modes[..most].iter().map(|s| s.to_string()).collect();
-                let Some(k) = self.h_choose(me, &format!("Which mode? ({left} pawprints left, or none)"), list, None, true) else { break };
-                plan.push(k as u8 + 1);
-                left -= k as u8 + 1;
-            }
-        }
-        plan.sort_unstable();
         let t = crate::abilities::target_of("creature", false);
-        let mut back: Vec<u32> = Vec::new();
+        // What was chosen as it was cast, or is chosen now.
+        let stored = match &self.ext.stored_targets {
+            Some(a) if !self.ext.announcing => Some(a.division.clone()),
+            _ => None,
+        };
+        let (plan, targets): (Vec<u8>, Vec<Option<u32>>) = match stored {
+            Some(plan) => {
+                let ids = self.take_stored_slot().unwrap_or_default();
+                let ids = ids.into_iter().map(|id| Some(id).filter(|&id| self.legal_now(ctx, &t, id))).collect();
+                (plan.into_iter().map(|m| m as u8).collect(), ids)
+            }
+            None => self.helas_plan(ctx, &t, &dies),
+        };
+        if self.ext.announcing {
+            self.ext.announce_division = plan.iter().map(|&m| m as i32).collect();
+            let mut seen = Vec::new();
+            for id in targets.into_iter().flatten() {
+                // (A creature chosen for two modes becomes the spell's target once.)
+                if seen.contains(&id) {
+                    self.ext.announce_out.push(id);
+                } else {
+                    self.perm_target(ctx, &t, |g| g.idx(id));
+                    seen.push(id);
+                }
+            }
+            return;
+        }
+        let mut targets = targets.into_iter();
         for m in plan {
             match m {
                 1 | 2 => {
-                    let all = self.candidates(ctx, &t, false);
-                    let own: Vec<usize> = all
-                        .iter()
-                        .copied()
-                        .filter(|&i| self.perms[i].ctrl as usize == me && !back.contains(&self.perms[i].id))
-                        .filter(|&i| m == 1 || !self.perms[i].is_token())
-                        .filter(|&i| m == 1 || !wipe || dies(&self.perms[i]))
-                        .collect();
-                    let bot = self.best_of(&own);
-                    let mut cands = all;
-                    let more = self.other_legal_targets(ctx, &t, &cands);
-                    cands.extend(more);
-                    let prompt = if m == 1 { "+1/+0 and deathtouch: which creature?" } else { "Which creature comes back if it dies?" };
-                    let Some(i) = self.h_pick(me, &cands, prompt, bot, false) else { continue };
-                    let id = self.perms[i].id;
+                    let Some(i) = targets.next().flatten().and_then(|id| self.idx(id)) else { continue };
                     if m == 1 {
                         let ts = self.stamp();
                         self.perms[i].temp_p = stat_add(self.perms[i].temp_p, 1);
                         self.perms[i].grant_eot(DEATHTOUCH, ts);
                         self.recalc();
                     } else {
-                        back.push(id);
                         self.perms[i].returns_on_death |= RETURNS;
                     }
-                    self.emit_targeted(id);
                 }
                 _ => {
                     let ids: Vec<u32> = self.perms.iter().filter(|x| dies(x)).map(|x| x.id).collect();
@@ -2535,5 +2624,70 @@ impl<'a> Game<'a> {
                 }
             }
         }
+    }
+
+    /// The modes chosen for Hela's Arcanum (a copy has its original's), by pawprints, and the
+    /// target of each that has one.
+    fn helas_plan(&mut self, ctx: &Ctx, t: &crate::abilities::Target, dies: &dyn Fn(&Perm) -> bool) -> (Vec<u8>, Vec<Option<u32>>) {
+        let me = ctx.ctrl;
+        let sum = |g: &Self, f: &dyn Fn(&Perm) -> bool| -> f32 {
+            (0..g.perms.len()).filter(|&i| f(&g.perms[i])).map(|i| g.worth(i)).sum()
+        };
+        let theirs = sum(self, &|x| dies(x) && x.ctrl as usize != me && !x.has(INDESTRUCTIBLE));
+        let ours = sum(self, &|x| dies(x) && x.ctrl as usize == me && !x.has(INDESTRUCTIBLE));
+        let copied = ctx.card_ref.filter(|_| self.ext.mbc.copied);
+        let copied = copied.and_then(|r| self.ext.mbc.plans.iter().find(|x| x.0 == r).map(|x| x.1.clone()));
+        let wipe = copied.as_ref().map_or(theirs > ours, |p| p.contains(&3));
+        let mut plan: Vec<u8> = match copied {
+            Some(p) => p,
+            None if self.is_human(me) => {
+                let mut plan = Vec::new();
+                let mut left = 5u8;
+                while left > 0 {
+                    let modes = ["+1/+0 and deathtouch (1)", "It comes back tapped if it dies (2)", "Destroy each non-Zombie creature with power 3 or less (3)"];
+                    let most = modes.len().min(left as usize);
+                    let list = || modes[..most].iter().map(|s| s.to_string()).collect();
+                    let Some(k) = self.h_choose(me, &format!("Which mode? ({left} pawprints left, or none)"), list, None, true) else { break };
+                    plan.push(k as u8 + 1);
+                    left -= k as u8 + 1;
+                }
+                plan
+            }
+            // (Three for the wipe and two to bring one of ours back; else our attackers or
+            // blockers can't be fought for free.)
+            None if wipe => vec![3, 2],
+            None => vec![2, 2, 1],
+        };
+        plan.sort_unstable();
+        let mut back: Vec<u32> = Vec::new();
+        let mut targets = Vec::new();
+        plan.retain(|&m| {
+            if m > 2 {
+                return true;
+            }
+            let all: Vec<usize> = (0..self.perms.len()).filter(|&i| self.legal_now(ctx, t, self.perms[i].id)).collect();
+            let own: Vec<usize> = all
+                .iter()
+                .copied()
+                .filter(|&i| self.perms[i].ctrl as usize == me && !back.contains(&self.perms[i].id))
+                .filter(|&i| m == 1 || !self.perms[i].is_token())
+                .filter(|&i| m == 1 || !wipe || dies(&self.perms[i]))
+                .collect();
+            let bot = self.best_of(&own);
+            let prompt = if m == 1 { "+1/+0 and deathtouch: which creature?" } else { "Which creature comes back if it dies?" };
+            // (A mode without a target isn't chosen, CR 700.2a.)
+            let Some(i) = self.h_pick(me, &all, prompt, bot, false) else { return false };
+            let id = self.perms[i].id;
+            if m == 2 {
+                back.push(id);
+            }
+            targets.push(Some(id));
+            true
+        });
+        if let Some(r) = ctx.card_ref.filter(|_| !self.ext.mbc.copied) {
+            self.ext.mbc.plans.retain(|x| x.0 != r);
+            self.ext.mbc.plans.push((r, plan.clone()));
+        }
+        (plan, targets)
     }
 }

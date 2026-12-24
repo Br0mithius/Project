@@ -11,6 +11,7 @@ use super::*;
 const FREE: CastOpts = CastOpts {
     back: false, free: true, teamwork: false, gift: false, offspring: false, convoke: false,
     kicker: false, overload: false, sneak: false, copies: None, x: None,
+    full_cost: false,
 };
 
 /// Player 0's turn against two opponents, all with the same list.
