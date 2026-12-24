@@ -13,13 +13,13 @@ test first has to prove it can see a synergy we planted.
 
 | | Step | Owner | State |
 |---|---|---|---|
-| 1 | The test, checked on a planted synergy | Find card synergies that win games | see Status |
-| 2a | Synergy with Thanos himself, first his odd-or-even power-up | same | see Status |
-| 2b | Every pair of cards already in Brom's deck, at once | same | see Status |
-| 2c | Themes at 4, 8, 12 and 16 cards | same | see Status |
-| 2d | Clashes, like Fumigate in a creature deck | same | see Status |
-| 3 | Packs and a synergy view in the app, from `data/theme_packs.tsv` | Add theme packs to the deck builder | building on an empty file |
-| 4 | Deep optimise tries a pack as one move | Make the app build stronger decks | only if step 2 confirms a pack |
+| 1 | The test, checked on a planted synergy | Find card synergies that win games | done; all-pairs sizes only rank |
+| 2a | Synergy with Thanos himself, first his odd-or-even power-up | same | done |
+| 2b | Every pair of cards already in Brom's deck, at once | same | done: ten pairs confirmed |
+| 2c | Themes, screened at 8 and 16 cards (Jace at 4) | same | done: none beats the list |
+| 2d | Clashes, like Fumigate in a creature deck | same | done: Fumigate null, six clashing pairs confirmed |
+| 3 | Packs and a synergy view in the app, from `data/theme_packs.tsv` | Add theme packs to the deck builder | page is in; file holds the null and screened rows |
+| 4 | Deep optimise tries a pack as one move | Make the app build stronger decks | closed: no pack confirmed |
 
 All final numbers wait for the league's own mulligan rule (SIM 89): draw 10, bottom any number, end
 with 7. Everything before that is a trial of the method and is never quoted as a gain.
@@ -240,4 +240,23 @@ sizes with a gain to measure all read below zero, from -0.3 ± 0.15 (artifacts 8
 only a hint: villains 16 +1.8 ± 0.4, artifacts 16 +1.3 ± 0.5, villains 8 +1.0 ± 0.3; and against itself, legends 16 -7.2 ± 0.5, big creatures 16 -4.6 ± 0.5
 and 8 -3.5 ± 0.3, even 16 -2.4 ± 0.5. Villains do work together, but Brom's extra ones are too weak to pay for it.
 
-Next: the 6 pack gains with better cuts, both halves; then the pack file for the app.
+**The last try: null for all six** (8 seeds x 20,000 games, both tables, `research/data/synergy/gains_sim89/`). Gain over the list, points:
+
+| Pack | Reviewer | Author | Reviewer, realistic / stress |
+|---|---|---|---|
+| Artifacts 8 (one swap: Iron Man for Thor, God of Thunder) | -0.26 ± 0.10 | -0.20 ± 0.10 | -0.32 / -0.19 |
+| Jace 4 | -0.75 ± 0.15 | -1.21 ± 0.15 | -0.88 / -0.63 |
+| Legends 8 (one swap: Óin for Arbiter of Woe) | -0.76 ± 0.10 | -0.90 ± 0.10 | -0.49 / -1.03 |
+| Legends 16 | -0.96 ± 0.16 | -1.11 ± 0.16 | -0.81 / -1.11 |
+| Even 16 | -1.30 ± 0.16 | -1.37 ± 0.16 | -0.99 / -1.61 |
+| Odd 16 | -3.53 ± 0.18 | -3.76 ± 0.18 | -2.29 / -4.76 |
+
+One-sided 95% upper limits (reviewer): artifacts 8 -0.09, the others below -0.5. No placebos were played, since no gain cleared. **None of the tested packs, made from
+cards Brom owns, improves this list.** That isn't "synergy never pays": the even and odd ceilings show it exists, but his spare cards of those
+kinds are weaker than what they replace.
+
+`data/theme_packs.tsv` (`rows.py`) holds the six as null and the other eight measured sizes as screened. Sizes 4 and 12 were not tested (Jace
+has only 4), nor were the sizes his list already holds in full. The confirmed pairs are not in the file: at 0.3 points on the deck they are no
+reason to change a slot. Step 4, packs as moves in Deep optimise, stays closed.
+
+Worth another look when Brom gets new cards of a kind (Villains first: they showed the most synergy, unmatched to placebos), or for other commanders.
