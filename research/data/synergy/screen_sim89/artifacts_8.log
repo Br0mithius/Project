@@ -1,0 +1,3 @@
+card values: 1206 cards use stale values (measured on simulator version 30 or older; the code is at 89): re-measure to refresh them
+480000 games in 964 s (29865 a minute)
+artifacts_8	packs/artifacts_8.none.txt	Stasis Snare=Sol Ring/Predictive Preparations=Arcane Signet/Ghalta the Unstoppable=The Mind Stone/Red Hulk=Thought Vessel/Warrior's Blades=Doctor Doom/Vinelasher Adept=Saheeli, Jewel of Avishkar/Borough Backup=Iron Man, Master of Machines/Pet Avengers=Dáin, Lord of the Iron Hills	deck=league_data/decks/Brom - Thanos 75-card singleton (Dec 24).txt;deck=packs/artifacts_8.gain.txt	in Iron Man, Master of Machines out Patient Instructor
