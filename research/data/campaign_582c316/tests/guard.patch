@@ -1,0 +1,14 @@
+diff --git a/src/playtest/resolve.rs b/src/playtest/resolve.rs
+index 959db4a6..9cdb5856 100644
+--- a/src/playtest/resolve.rs
++++ b/src/playtest/resolve.rs
+@@ -4211,6 +4211,9 @@ impl<'a> Game<'a> {
+             let mut a = self.ext.stored_targets.take().unwrap();
+             let groups = ab.mode_groups();
+             for (m, n) in modes {
++                if m >= groups.len() {
++                    continue; // test guard (campaign_582c316): the source has other abilities by now
++                }
+                 let slots: std::collections::VecDeque<Vec<u32>> = a.slots.drain(..n.min(a.slots.len())).collect();
+                 let own = (!slots.is_empty()).then(|| Announced {
+                     slots,

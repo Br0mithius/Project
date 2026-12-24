@@ -218,3 +218,15 @@ main 0112e997 (SIM 82), not on the campaign's commit. The bot has changed twice 
 last and aimed at the leader, SIM 82), and the values would ship to that bot. If they only helped the old one they should fail.
 Seeds, sizes, bars, the 30/50 choice and the fallback stay as written. The gate's tested list is Brom's current one (24 Dec, five
 swaps); the gate is read paired, so the list cancels but for noise. Rows keep the stamp 72 they were measured under.
+
+## Tests (main 0112e997, SIM 82; raw output in `tests/`)
+- **30% or 50%:** at Brom's table mix N50's draft is level with N30's: 0.00 ± 0.10 (6 seeds x 20,000 games). It isn't ahead, so
+  **N is N30**. The stress table can't change that, so its seeds 56007-56012 weren't used for the choice (56007 was started and dropped).
+- **Thanos gate** (seeds 1301-1306, 6,000 games, paired with main's values): **+0.14 ± 0.17**. Mean + 2 se = +0.47 (>= 0) and
+  mean - 2.02 se = -0.20 (>= -0.25): **passes**, though not by much on the second bar.
+  Per seed +0.78, +0.29, +0.36, -0.24, -0.13, -0.22. Against Brom's current list: main's draft -0.31, N's -0.17.
+- **Not planned, seen on the way:** at Brom's own table mix main's draft is 10.85 ± 0.19 points behind N's (same six seeds). It is
+  ahead against the peer field, which counts 70% in the gate, so the two nearly cancel there.
+- **Bench crash:** the first try stopped at seed 1001 with main's values: the engine panicked (resolve.rs:4220, a "choose
+  one" trigger of Kykar resolved with another ability). Reported to the rulings thread. The bench runs with `tests/guard.patch`, which
+  skips the mismatched mode, for both values files alike.
