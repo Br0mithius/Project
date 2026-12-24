@@ -160,6 +160,34 @@ mod contrast_tests {
         assert_eq!(o.contrast(&[]).gain, 0.0);
     }
 
+    /// A split job sees the games already played, as one process does: a time budget spends
+    /// them (`Progress::left`).
+    #[test]
+    fn farm_counts_the_games_already_played() {
+        use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+        let job = || {
+            let (done, cancel) = (AtomicUsize::new(0), AtomicBool::new(false));
+            let play = |games: u32| {
+                farm::intercept(2, games, &done, &cancel, |g| vec![g % 3 == 0, g % 2 == 0])
+                    .unwrap_or_else(|| {
+                        done.fetch_add(2 * games as usize, Ordering::Relaxed);
+                        Outcomes {
+                            games,
+                            wins: vec![
+                                (0..games).map(|g| g % 3 == 0).collect(),
+                                (0..games).map(|g| g % 2 == 0).collect(),
+                            ],
+                        }
+                    })
+            };
+            play(10);
+            let left = 60 - done.load(Ordering::Relaxed);
+            play(left as u32).games
+        };
+        assert_eq!(job(), 40);
+        assert_eq!(farm::simulate(3, job), 40);
+    }
+
     /// `farm::cached` gives every replay of a farmed job (any slice) the value its first run
     /// worked out, and the split job the same answer as the job in one process.
     #[test]

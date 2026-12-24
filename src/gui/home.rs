@@ -36,8 +36,15 @@ pub(super) fn card(ui: &mut Ui, title: &str, body: impl FnOnce(&mut Ui)) {
         });
 }
 
+impl HomeState {
+    /// The game log changed: read it again now.
+    pub(super) fn forget_log(&mut self) {
+        self.log = None;
+    }
+}
+
 impl GuiApp {
-    fn game_log(&mut self) -> crate::games::GameLog {
+    pub(super) fn game_log(&mut self) -> crate::games::GameLog {
         let fresh = self
             .home
             .log
@@ -83,7 +90,7 @@ impl GuiApp {
             );
             let (tx, rx) = std::sync::mpsc::channel();
             #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
-            let on_workers = crate::webjobs::forecast(&deck, &self.coll, &rules, 600, rev, tx.clone());
+            let on_workers = crate::webjobs::forecast(&deck, &[], &self.coll, &rules, 600, rev, tx.clone());
             #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
             let on_workers = false;
             if !on_workers {
@@ -320,6 +327,10 @@ impl GuiApp {
                     );
                     ui.add_space(4.0);
                     ui.horizontal_wrapped(|ui| {
+                        let going = this.night.game.playing();
+                        if ui.button(if going { "Back to the game" } else { "Start a game" }).clicked() {
+                            this.tab = Tab::Night;
+                        }
                         if ui.button("Log a game / my table").clicked() {
                             this.tab = Tab::Season;
                         }

@@ -7272,7 +7272,7 @@ fn look_ahead(
     if moves.len() < 3 {
         return pick;
     }
-    let best = super::search::best(g, p, moves.len(), cfg, |c, m| match moves[m] {
+    let make = |c: &mut Game, m: usize| match moves[m] {
         Some(k) => {
             // (Only the plan's own first action has mana set aside for what follows it.)
             if m > 0 {
@@ -7282,7 +7282,12 @@ fn look_ahead(
             take_act(c, p, opts[k].2);
         }
         None => c.end_main_phase(),
+    };
+    // (In the Play tab a game played again takes what it chose before.)
+    let best = g.looked(super::search::deal_seed(g, p, 0), || {
+        super::search::best(g, p, moves.len(), cfg, make)
     });
+    let best = if best < moves.len() { best } else { 0 };
     if best > 0 {
         g.ext.reserve.set(0);
         g.ext.follow.set(Mana::default());
@@ -8622,7 +8627,12 @@ pub fn end_of_turn(g: &mut Game, p: usize, next: bool) {
         // Instant-speed abilities: card draw, Clues, mana sinks.
         let mut acted = false;
         for i in 0..g.perms.len() {
-            if i >= g.perms.len() || g.perms[i].ctrl as usize != p {
+            if i >= g.perms.len()
+                || g.perms[i].ctrl as usize != p
+                || !g
+                    .activatable(&g.perms[i])
+                    .any(|(_, a)| matches!(a.trig, Trig::Activated { .. } | Trig::Loyalty(_)))
+            {
                 continue;
             }
             let x = g.perms[i].clone();
@@ -9112,8 +9122,11 @@ impl Blocking<'_, '_> {
         // (attacker dies, blocker dies) when `b` alone blocks `a` (the same combat model as
         // everywhere else: combat power, double strike).
         let duel = |a: usize, b: usize| -> (bool, bool) {
-            let c = clash(g, a, &[b]);
-            (c.att_dies, c.dead.contains(&b))
+            let bits = g.duel_memo(a, b, || {
+                let c = clash(g, a, &[b]);
+                c.att_dies as u8 | (c.dead.contains(&b) as u8) << 1
+            });
+            (bits & 1 != 0, bits & 2 != 0)
         };
         for &a in atts {
             let at = &g.perms[a];
@@ -9644,6 +9657,7 @@ fn plan_blocks(
     log: bool,
     skip: Option<usize>,
 ) -> Option<(f32, BlockPlan)> {
+    let _board = g.ext.sources_memo.scope();
     let mut atts: Vec<usize> = attacks.iter().filter_map(|at| g.idx(at.attacker)).collect();
     if atts.is_empty() {
         return None;
@@ -10602,6 +10616,7 @@ fn declare_attacks_inner(
     me: usize,
     mut why: Option<&mut Vec<String>>,
 ) -> Vec<(u32, Def)> {
+    let _board = g.ext.sources_memo.scope();
     let name = |i: usize| g.perm_name(&g.perms[i]);
     let mut ready: Vec<usize> = (0..g.perms.len())
         .filter(|&i| g.perms[i].ctrl as usize == me && g.can_attack(i))

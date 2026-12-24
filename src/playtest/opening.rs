@@ -573,19 +573,24 @@ mod tests {
         assert!(d.hand_indices(&["Black Lotus".to_string()]).is_err());
         let rules = Rules::default();
         let table = crate::table::peer_field(&db, &rules);
-        let ask = |run, hand: Option<Vec<String>>| Ask {
+        // No time at all: exactly one game a call, on the side that is behind, however slow the
+        // machine.
+        let ask = |run, hand: Option<&Vec<String>>, have| Ask {
             deck: deck.clone(),
-            hand,
+            hand: hand.cloned(),
             taken: 0,
             seat: Some(1),
-            have: (0, 0),
+            have,
             run,
-            ms: 300,
+            ms: 0,
         };
-        let (k, m) = ask(0, Some(hand)).play(&table, &db, &rules).unwrap();
-        assert!(k.games > 0 && m.games > 0 && k.games.abs_diff(m.games) <= 1);
-        let (k, m) = ask(1, None).play(&table, &db, &rules).unwrap();
-        assert!(k.games == 0 && m.games > 0);
-        assert!(ask(0, None).play(&[], &db, &rules).is_none());
+        let games = |a: Ask| {
+            let (k, m) = a.play(&table, &db, &rules).unwrap();
+            (k.games, m.games)
+        };
+        assert_eq!(games(ask(0, Some(&hand), (0, 0))), (1, 0));
+        assert_eq!(games(ask(0, Some(&hand), (1, 0))), (0, 1));
+        assert_eq!(games(ask(1, None, (0, 0))), (0, 1));
+        assert!(ask(0, None, (0, 0)).play(&[], &db, &rules).is_none());
     }
 }
