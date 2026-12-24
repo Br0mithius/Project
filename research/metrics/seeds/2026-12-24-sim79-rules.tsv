@@ -1,0 +1,5 @@
+purpose	first	last	used_by	date	note
+checked	9561	9561	SIM 79 (author): checked build, Thanos 75 with Winter, Team Player, Go Nuts!, Bite Down, Graft Surgeon and Progenitus as hero vs the peer field, 3k	2026-12-24	no mismatch or crash
+fuzz	788	788	SIM 79 (author): checked human_fuzz 300, the same list with Andrew, Thomas and Spencer	2026-12-24	0 failures
+identity	7840	7840	PR 260 review: 6k peer games vs main 6a9e82ad, on a7609f08	2026-12-24	identical (reviewer)
+identity	7841	7841	PR 260 review: 6k league games of nine decks vs main 90254505, on 789bddaf	2026-12-24	identical (reviewer)
