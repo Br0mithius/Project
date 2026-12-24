@@ -652,7 +652,7 @@ impl<'a> Game<'a> {
     /// "If one or more artifact tokens would be created under your control, that many 5/5
     /// red Dragon creature tokens with flying are created instead" (Draconic Visitor): the
     /// creature token player `p`'s artifact tokens become.
-    pub fn artifact_tokens_become(&self, p: usize) -> Option<(i32, i32, u32, Vec<String>)> {
+    pub fn artifact_tokens_become(&self, p: usize) -> Option<(i32, i32, u32, Vec<String>, u8)> {
         self.tokens_become(p, true, false)
     }
 
@@ -660,13 +660,13 @@ impl<'a> Game<'a> {
     /// that many 5/5 Dragons instead" (Draconic Visitor), "creature tokens would be created
     /// under your control, that many 4/4 white Angel creature tokens with flying are created
     /// instead" (Divine Visitation): what a token of player `p` that is an artifact and/or a
-    /// creature becomes.
+    /// creature becomes (its size, keywords, kind and colours).
     pub fn tokens_become(
         &self,
         p: usize,
         artifact: bool,
         creature: bool,
-    ) -> Option<(i32, i32, u32, Vec<String>)> {
+    ) -> Option<(i32, i32, u32, Vec<String>, u8)> {
         self.perms
             .iter()
             .filter(|x| x.ctrl as usize == p)
@@ -700,6 +700,7 @@ impl<'a> Game<'a> {
                         t.parse().ok()?,
                         kw,
                         vec![kind.to_string()],
+                        colors_in(kinds),
                     ))
                 })
             })
@@ -4882,8 +4883,9 @@ impl<'a> Game<'a> {
 
     /// `make_item`, entering tapped or not; returns the token's id.
     pub fn make_item_tapped(&mut self, ctrl: usize, kind: &str, tapped: bool) -> Option<u32> {
-        if let Some((p, t, kw, subs)) = self.artifact_tokens_become(ctrl) {
+        if let Some((p, t, kw, subs, colors)) = self.artifact_tokens_become(ctrl) {
             let i = self.make_token(ctrl, p, t, kw, subs)?;
+            self.perms[i].colors = colors;
             self.perms[i].tapped = tapped;
             let id = self.perms[i].id;
             self.after_enter(i);
@@ -5179,6 +5181,7 @@ impl<'a> Game<'a> {
                     t,
                     kw,
                     subtypes,
+                    colors,
                     ..
                 } => {
                     if !self.players[ctrl as usize].alive {
@@ -5187,13 +5190,17 @@ impl<'a> Game<'a> {
                     let n = self.tokens_made(ctrl as usize, n as i32, true);
                     let angels = self.tokens_become(ctrl as usize, false, true);
                     for _ in 0..n.min(20) {
-                        let (p, t, kw, subs) =
-                            angels
-                                .clone()
-                                .unwrap_or((p as i32, t as i32, kw, subtypes.clone()));
+                        let (p, t, kw, subs, colors) = angels.clone().unwrap_or((
+                            p as i32,
+                            t as i32,
+                            kw,
+                            subtypes.clone(),
+                            colors,
+                        ));
                         let Some(i) = self.make_token(ctrl as usize, p, t, kw, subs) else {
                             break;
                         };
+                        self.perms[i].colors = colors;
                         self.after_enter(i);
                     }
                 }
@@ -7770,6 +7777,8 @@ impl<'a> Game<'a> {
                                 0,
                                 vec!["human".into(), "soldier".into()],
                             ) {
+                                // (A white one.)
+                                self.perms[i].colors = 1;
                                 self.after_enter(i);
                             }
                         }
@@ -8050,6 +8059,7 @@ impl<'a> Game<'a> {
                 };
                 let kw = keyword_bits(keywords);
                 let subs = token_subtypes(text);
+                let colors = token_colors(text);
                 // "At the beginning of the next upkeep, create a 4/4 Bird ...".
                 if text.contains("at the beginning of the next upkeep, create") {
                     if n > 0 {
@@ -8061,6 +8071,7 @@ impl<'a> Game<'a> {
                             t: *toughness as i8,
                             kw,
                             subtypes: subs,
+                            colors,
                         });
                     }
                     return;
@@ -8085,10 +8096,11 @@ impl<'a> Game<'a> {
                     20
                 };
                 for _ in 0..n.min(cap) {
-                    if let Some((p, t, kw, subs)) = dragons.clone() {
+                    if let Some((p, t, kw, subs, colors)) = dragons.clone() {
                         let Some(i) = self.make_token(me, p, t, kw, subs) else {
                             break;
                         };
+                        self.perms[i].colors = colors;
                         made.push(self.perms[i].id);
                         self.after_enter(i);
                         continue;
@@ -8096,6 +8108,7 @@ impl<'a> Game<'a> {
                     let Some(i) = self.make_token(me, *power, *toughness, kw, subs.clone()) else {
                         break;
                     };
+                    self.perms[i].colors = colors;
                     if artifact {
                         self.perms[i].types |= T_ARTIFACT;
                     }
@@ -10042,6 +10055,8 @@ impl<'a> Game<'a> {
                         let Some(i) = self.new_token(me, me, None, Tok::Jace) else {
                             return;
                         };
+                        // ("A blue Jace planeswalker token".)
+                        self.perms[i].colors = 1 << 1;
                         self.after_enter(i);
                         self.perms
                             .iter()
@@ -12982,6 +12997,7 @@ impl<'a> Game<'a> {
                 let Some(i) = self.make_token(o, p, t, kw, token_subtypes(text)) else {
                     return;
                 };
+                self.perms[i].colors = token_colors(text);
                 // Abilities in quotes, a name ("The Void, a legendary ... token with "The
                 // Void attacks each combat if able""): the card's token.
                 if let Some(r) = ctx
@@ -13284,6 +13300,7 @@ impl<'a> Game<'a> {
                 if let (Some(o), [p, t]) = (ctrl, pt.as_slice()) {
                     if self.players.get(o).is_some_and(|pl| pl.alive) {
                         if let Some(i) = self.make_token(o, *p, *t, 0, token_subtypes(text)) {
+                            self.perms[i].colors = token_colors(text);
                             self.after_enter(i);
                         }
                     }
@@ -14700,6 +14717,24 @@ fn type_ok(x: &Perm, phrase: &str) -> bool {
         }
     }
     !any
+}
+
+/// The colours named among `words` ("white", "black and green"), as a WUBRG mask.
+pub(super) fn colors_in(words: &str) -> u8 {
+    ["white", "blue", "black", "red", "green"]
+        .iter()
+        .enumerate()
+        .filter(|(_, c)| words.split([' ', ',']).any(|w| w == **c))
+        .fold(0, |m, (k, _)| m | 1 << k)
+}
+
+/// The colours of the creature token(s) `text` creates (CR 111.3): "create a 1/1 black and
+/// green Insect creature token".
+fn token_colors(text: &str) -> u8 {
+    text.split("create")
+        .skip(1)
+        .find_map(|made| made.split_once(" creature token"))
+        .map_or(0, |(made, _)| colors_in(made))
 }
 
 /// "Draw two cards, then discard a card" -> (2, 1); X draws are -1.

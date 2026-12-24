@@ -67,3 +67,6 @@ sim	card	what
 71	Ajani Unrelenting	starts with 5 loyalty, not 6
 71	Ajani, Caller of the Pride	starts with 4 loyalty, not 3
 71	The Theorist, Jace Beleren	starts with 3 loyalty, not 4
+75	Heraldic Banner	counts tokens of the chosen colour
+75	Linden, the Steadfast Queen	counts white tokens attacking
+75	Knight of Grace	counts black tokens as black permanents

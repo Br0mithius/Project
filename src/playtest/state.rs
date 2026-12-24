@@ -1811,6 +1811,7 @@ pub enum Delayed {
         t: i8,
         kw: u32,
         subtypes: Vec<String>,
+        colors: u8,
     },
 }
 
@@ -5040,7 +5041,7 @@ impl<'a> Game<'a> {
         };
         // Head of the Hunt: "... exile it instead. When you do, create a 2/2 green Wolf
         // creature token" - for each opponent whose permanent replaced the death this way.
-        let wolves: Vec<(usize, i32, i32, String)> =
+        let wolves: Vec<(usize, i32, i32, String, u8)> =
             if garruk && !perm.finality && to == Zone::Exile {
                 self.perms
                     .iter()
@@ -5053,10 +5054,12 @@ impl<'a> Game<'a> {
                                 .nth(1)?;
                             let (pt, rest) = rest.split_once(' ')?;
                             let (p, t) = pt.split_once('/')?;
-                            let kind = rest.split(" creature token").next()?.rsplit(' ').next()?;
-                            Some((p.parse().ok()?, t.parse().ok()?, kind.to_string()))
+                            let kinds = rest.split(" creature token").next()?;
+                            let kind = kinds.rsplit(' ').next()?.to_string();
+                            let colors = super::resolve::colors_in(kinds);
+                            Some((p.parse().ok()?, t.parse().ok()?, kind, colors))
                         })?;
-                        Some((y.ctrl as usize, made.0, made.1, made.2))
+                        Some((y.ctrl as usize, made.0, made.1, made.2, made.3))
                     })
                     .collect()
             } else {
@@ -5215,11 +5218,12 @@ impl<'a> Game<'a> {
             self.players[owner].library = lib;
             self.note(|| format!("  (shuffled into P{}'s library instead)", owner));
         }
-        for (ctrl, p, t, kind) in wolves {
+        for (ctrl, p, t, kind, colors) in wolves {
             if self.players[ctrl].alive {
                 let Some(w) = self.make_token(ctrl, p, t, 0, vec![kind]) else {
                     continue;
                 };
+                self.perms[w].colors = colors;
                 self.note(|| {
                     format!(
                         "  P{} creates a {}/{} token (death exiled instead)",

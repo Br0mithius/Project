@@ -464,7 +464,11 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    Andrew 15.33 -> 16.16 (se 0.55), no other deck moves by more than 0.6.
 // 72: The eight league opponents rebuilt from cards each player can own (trade log and pack
 //    openings, research/opponent_decks_2026-12-23.md); no engine change.
-pub const SIM_VERSION: u32 = 72;
+// 75: Created creature tokens have the colours their text gives them, and so has Jace (CR 111.3;
+//    token_color_tests.rs): Heraldic Banner, Linden, Knight of Grace and protection count them.
+//    vs SIM 72 (a8f93386): 77 of 4k league and 168 of 4k peer logs change (7001 / 7002); no deck
+//    moves by more than 0.3.
+pub const SIM_VERSION: u32 = 75;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
