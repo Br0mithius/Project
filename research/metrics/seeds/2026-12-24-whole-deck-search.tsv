@@ -1,0 +1,13 @@
+deck_search	60010	60012	whole-deck search: smoke runs	2026-12-24	trial only
+deck_search	60100	60106	whole-deck search, owned cards (6 generations, 14 starts)	2026-12-24	all starts meet at one deck
+deck_search	60200	60203	whole-deck search with Brom's wishes (Saheeli in, plain bodies out)	2026-12-24	screen
+deck_search	60300	60305	whole-deck search with trade and shop cards, 100 VP, 3 rares	2026-12-24	screen
+pod_compare	61001	61001	whole-deck finals vs Dec 17 list, both tables	2026-12-24	+17.0 / +1.8
+pod_compare	61010	61041	whole-deck checks: ablation, focus, wipes, burst, play habits	2026-12-24	see research/whole_deck/README.md
+pod_compare	62001	62030	whole-deck checks with the look-ahead bot	2026-12-24	see research/whole_deck/README.md
+pod_compare	63001	63007	swap ladder over 7 conditions	2026-12-24	see research/whole_deck/README.md
+pod_compare	63101	63101	look-ahead run that hit its time limit	2026-12-24	no result read
+pod_compare	64001	64050	shared finalists: heavy wipes, trade lists	2026-12-24	see research/whole_deck/README.md
+pod_compare	64101	64102	look-ahead run stopped for a new list of decks	2026-12-24	no result read
+pod_compare	64201	64201	sim76 finalists: heavy wipes, both bots	2026-12-24	see research/whole_deck/README.md
+pod_compare	64301	64303	finalists with the look-ahead bot	2026-12-24	see research/whole_deck/README.md

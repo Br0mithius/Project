@@ -1,0 +1,68 @@
+# Whole-deck search for Thanos (24 Dec 2026)
+
+Question (Brom): does a very different 75-card deck beat the Dec 17 list, not just the list with a
+swap or two? All numbers are SIM 72, focus on Brom 1.3, points gained over the Dec 17 list on the
+same games unless noted. "Realistic" is `research/tools/pods/brom_top_table.tsv`, "stress" is
+`stress_table.tsv` (stronger old Will and Drake, not real lists).
+
+## Answer
+
+- **In the simulator, yes at the realistic table, no at the stress table.** The best deck from owned
+  cards gains about +17 realistic and +1.8 stress, and nothing once opponents hold six strong wipes.
+- **So take a handful of swaps, not the rebuild.** Most of the gain comes from the first eight.
+- **Trades are what move the stress table** (+5 to +8).
+
+## Method
+
+`research/tools/deck_search.py` with `examples/deck_batch.rs`. Fourteen unlike starts (ramp, removal,
+low curve, flyers, artifacts, creatures, big, card draw, 29 to 37 lands, other colours, random). Each
+generation plays 1,100 random variants of every start, 4 realistic and 4 stress games each, fits one
+ridge model of the win rate to every deck so far, and moves each start to the best deck within 12
+swaps. 92,400 decks, 740,000 games. Then a run with Brom's wishes (Saheeli kept; Kree Sentinel, Pet
+Avengers and other plain bodies barred) and one with trade and shop cards (at most 100 VP, 3 rares).
+The model only proposes: every number below comes from `pod_compare` on seeds the search never used.
+
+All 14 starts reached nearly the same deck, so there is one good plan here, not several. The products
+of deck totals barely improve held-out prediction (R2 0.224 against 0.223 for cards alone): cards add
+up, and no package was found that only works together.
+
+## Results, standard bot
+
+6,000 games per cell, seeds 63001-63007 (se 0.4 to 0.8). `CF` = creatures cast before other spells.
+"Wipes own" gives each opponent two wipes from sets the league plays; "wipes hard" gives six strong
+ones, ownable or not; "burst" gives Will four Were-Worms and four Dáins and Drake four Overruns.
+
+| deck | realistic | stress | realistic CF | stress CF | wipes own | wipes hard | burst |
+|---|---|---|---|---|---|---|---|
+| Dec 17 list, win rate | 44.1% | 23.1% | 47.4% | 23.1% | 50.2% | 57.9% | 45.4% |
+| best 2 swaps | +3.9 | +0.8 | +4.0 | +0.9 | +3.0 | +1.3 | +4.9 |
+| best 4 (`ladder_4.txt`) | +7.0 | 0.0 | +7.6 | +0.1 | +5.0 | +1.2 | +9.5 |
+| best 6 | +9.7 | +0.6 | +9.6 | +0.9 | +6.6 | +0.9 | +10.8 |
+| best 8 (`ladder_8.txt`) | +11.7 | +0.6 | +10.7 | +0.3 | +8.4 | +1.1 | +13.1 |
+| best 12 | +14.6 | -0.2 | +13.0 | +0.1 | +9.8 | +0.1 | +16.4 |
+| wishes (`wishes.txt`) | +15.1 | +0.6 | +12.5 | -0.4 | +10.4 | -0.2 | +17.2 |
+| no wishes (`free.txt`) | +16.6 | +1.6 | +15.4 | +0.1 | +11.5 | +1.4 | +17.6 |
+
+The free deck also leads with no focus (+12.9), focus on Will (+9.0), focus 2 (+15.8) and against the
+league's simulated season (+5.0 ± 0.8). Its gain is the spells, not the lands: the new lands with the
+old spells gain about 1.
+
+The best trade rebuild (`with_trades.txt`, 64 VP) gains +21.4 realistic and +5.2 stress, against +15.4
+and +6.3 on the same games for ladder 4 plus Smaug, Fellwar Stone, Drogskol Reaver and Exotic Orchard.
+
+## Is it a simulator quirk? Partly
+
+- **The bot gets nothing from spot removal.** The Dec 17 list wins 43.8%; forbidden to cast instant
+  and sorcery removal it wins 44.2%. At the stress table removal is worth about 1 point.
+- **A better pilot gets a little.** With the quick look-ahead bot in Thanos's seat, forbidding removal
+  costs 3.3 points (59.4% to 56.1%, 1,800 games, se of the difference not measured, at most 1.7).
+- **The gain survives that pilot at the realistic table only.** Look-ahead: free +12.9 ± 1.4, wishes
+  +11.3 ± 1.4, best 4 +4.9 ± 1.0; stress -2.8 ± 1.7, -2.6 ± 1.7, -0.2 ± 1.5.
+- **No opponent list at the realistic table holds a sweeper that kills a wide board.** Real players may.
+
+Removal is undersold by a few points, not by 16.
+
+## Limits
+
+Opponents' lists are reconstructions. Every seat is a bot. The look-ahead cells are small. The
+habits and wipes tables were chosen after seeing the first result, as attempts to break it.
