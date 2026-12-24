@@ -1,0 +1,2 @@
+purpose	first	last	used_by	date	note
+identity	8026	8041	PR 253 (reviewer 2): league 8026, peer 8027, self-checks 8039-8040, deliberate breaks 8041	2026-12-24	all identical; 22 of 26 breaks caught, tests for the other 4 follow
