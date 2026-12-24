@@ -2306,6 +2306,13 @@ scored on held-out hands (10-fold). Points of win rate per hand.
 - The bot is not picky enough while the mulligan is free. Thanos, first hand, 3-5 lands: no mana
   rock -2.0 ± 0.5 against a mulligan, one rock +7.5 ± 0.7, two +13.9 ± 2.0. Two lands: no rock
   -8.1 ± 1.2, one +3.1 ± 1.3. Once a mulligan costs a card, 3-5 lands is a clear keep.
+- Repeated with bots that cast creatures first (SIM 78, fresh seeds 75007-75008, same list and
+  table): the advice holds. Thanos, first hand, 3-5 lands: no mana rock -1.5 ± 0.5 (399 hands),
+  one +9.0 ± 0.7 (207), two +13.5 ± 1.8 (34); two lands: no rock -9.1 ± 1.0 (123), one
+  +4.8 ± 1.2 (97). Four lands without a rock is a toss-up (-0.4 ± 1.0, 144 hands). A mulligan
+  is worth 45.7% (was 41.8) and the next one 37.7% (was 34.8). On the second hand 3-5 lands
+  without a rock is still a keep (+5.6 ± 0.8). The ceiling over the bot's rule is unchanged:
+  +2.76 ± 0.19 a first hand.
 - This does not contradict the 13 Dec audit (`ai/mulligan_audit.md`): that compared averages by
   land count, where good and bad hands with the same lands cancel out.
 - A lead, not a rule: the features were chosen after seeing these hands. A bot rule needs
