@@ -17,6 +17,7 @@ Start with `STATE.md` (what is true now), then `ROADMAP.md` (what is left).
 | pc_jobs/ | Jobs queued for the PC (`NN_name.sh`) and their card lists |
 | pc_results/ | What the PC pushed back, one folder per job (`DONE`, `log.txt`, results) |
 | s5_setup/, s6_setup/ | The current league settings and table (identical since 11 Dec 2026: 75-card singleton, Session 6 on). `s5_setup` keeps its name because tools, campaigns and notes point to it; Session 5's 60-card rules live on in the frozen campaign inputs (`data/campaign_*/inputs/data/rules.json`) |
+| ai/ | The look-ahead bot (`lookahead-bot.md`) and the Play tab's "What should I play?" (`play-hint.md`) |
 | audit/ | Rules audits (findings_0..17), the valuation scan, the log audit of bot play |
 | data/ | Raw outputs behind the findings; `MANIFEST.tsv` indexes them; `results.tsv` is the one table of results (each campaign's card and land values in `campaign_<commit>/results.tsv`, listed in `results_index.txt`; `tools/results.py` reads them as one) |
 | tools/ | `results.py` (the results table and its views), `manifest.py` (the index), analysis scripts |

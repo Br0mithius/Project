@@ -1,0 +1,6 @@
+purpose	first	last	used_by	date	note
+play_hint_ab	300000	300007	What should I play: first look (author), Thanos Dec 24, 8 games	2026-12-24	to read the hints
+play_hint_ab	300100	300499	What should I play: settings (author), Thanos Dec 24 against Will, Drake, JD, Andrew	2026-12-24	exploration: 24 or 64 deals, 1 or 2 rounds
+play_hint_ab	301000	301399	What should I play: confirmation (author), Thanos Dec 24, 400 paired games, 32 deals, 1 round	2026-12-24	pre-stated 11:20 UTC: ship if the 95% interval of hint minus bot is above 0
+play_hint_ab	301400	301999	What should I play: Drake, Will, Andrew, Spencer, 150 paired games each, same settings	2026-12-24	pre-stated: their mean must not be below 0; single decks are too noisy to judge
+web play	302001	302001	What should I play: time and look in the web build (author)	2026-12-24	one game at phone and desktop size

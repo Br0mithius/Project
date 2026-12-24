@@ -4315,6 +4315,40 @@ fn inspect_at_sees_the_game_at_a_question() {
     assert!(round >= 1 && perms > 0);
 }
 
+/// "What should I play?" at a main phase of a real game: every play on the menu gets tried,
+/// and shared out over workers the tries are the same.
+#[test]
+fn a_play_hint_tries_the_menu_of_a_real_game() {
+    use crate::playtest::play_hint;
+    let db = db();
+    let setup = test_setup(&db, 29);
+    let io = Rc::new(ScriptIo::new(Vec::new()));
+    let (_, answers, _) = play_with(&setup, &db, Box::new(SharedIo(io)));
+    let all = Report { note: String::new(), setup: setup.clone(), answers: answers.clone() };
+    let asks = replay(&all, &db).asks;
+    let k = (0..asks.len().min(answers.len()))
+        .find(|&k| play_hint::plays(&asks[k]).len() >= 4)
+        .expect("a main phase with two plays");
+    let plays = play_hint::plays(&asks[k]);
+    let report = Report { note: String::new(), setup, answers: answers[..k].to_vec() };
+    let run = |idx: Vec<u32>| {
+        play_hint::tries(&report, &db, &plays, play_hint::ROUNDS, idx.into_iter(), None, Default::default(), Default::default())
+    };
+    let t = run(vec![0, 1, 2]);
+    assert_eq!(t.len(), 3);
+    assert!(t.iter().all(|(_, r)| r.iter().all(|o| o.is_some())), "{plays:?} {t:?}");
+    let mut shared = run(vec![0, 2]);
+    shared.extend(run(vec![1]));
+    shared.sort_by_key(|x| x.0);
+    assert_eq!(t, shared);
+    let v = play_hint::verdict(&plays, &t).unwrap();
+    assert_eq!(v.chances.len(), plays.len() - 1);
+    // Out of time: no hint, rather than one from half the plays.
+    let late = web_time::Instant::now();
+    let t = play_hint::tries(&report, &db, &plays, 1, 0..3, Some(late), Default::default(), Default::default());
+    assert_eq!(play_hint::verdict(&plays, &t), None);
+}
+
 /// Brom's game: Vindictive Triumph on an opponent's Sanctum Lurker. It comes back under our
 /// control until the end step, and its "planeswalkers you control have [+2]" is ours now:
 /// our Jace offers the [+2], theirs doesn't (CR 613.1f, the controller's planeswalkers).
