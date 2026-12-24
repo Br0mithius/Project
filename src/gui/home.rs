@@ -199,7 +199,7 @@ impl GuiApp {
                         }
                         // In a row, so the button is its own width (the panel stretches
                         // controls placed straight in it).
-                        ui.horizontal(|ui| {
+                        ui.horizontal_wrapped(|ui| {
                             if ui.button("Choose a commander").clicked() {
                                 this.tab = Tab::Commanders;
                             }
@@ -230,7 +230,7 @@ impl GuiApp {
                                 ui.label(RichText::new("No forecast: tick the people at your next table first.").weak());
                             }
                             None => {
-                                ui.horizontal(|ui| {
+                                ui.horizontal_wrapped(|ui| {
                                     ui.spinner();
                                     ui.label(RichText::new("Forecasting against your next table...").weak());
                                 });
@@ -322,7 +322,7 @@ impl GuiApp {
                         .small(),
                     );
                     ui.add_space(4.0);
-                    ui.horizontal(|ui| {
+                    ui.horizontal_wrapped(|ui| {
                         if ui.button("Log a game / my table").clicked() {
                             this.tab = Tab::Season;
                         }

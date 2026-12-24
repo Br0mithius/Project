@@ -488,8 +488,9 @@ pub struct GuiApp {
     memo: Memo,
     /// The Play tab's game.
     play: play::PlayState,
-    /// The control sizes in use: touch-sized on a phone-width screen (Some(true)).
-    touch_style: Option<bool>,
+    /// The control sizes in use: touch-sized on a phone-width screen (true), and how wide a
+    /// hint may be.
+    touch_style: Option<(bool, u32)>,
     /// The last playtest lab report against my next table.
     lab_table: Option<crate::lab::LabReport>,
     /// Show the table report (when both exist).
@@ -1415,9 +1416,35 @@ impl GuiApp {
         }
     }
 
-    /// The Settings menu: card images, ratings data, zoom, readability.
-    #[allow(unused_variables)]
+    /// The Settings button. Its menu stays open while things in it are changed, until a click
+    /// beside it.
+    fn settings_button(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
+        let stay = egui::containers::menu::MenuConfig::new()
+            .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside);
+        egui::containers::menu::MenuButton::new("Settings")
+            .config(stay)
+            .ui(ui, |ui| self.settings_menu(ui, acts));
+    }
+
+    /// The Settings menu. It never grows past the window and scrolls when it's longer, so at
+    /// a large text size the control that set it stays in reach.
     fn settings_menu(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
+        let screen = ui.ctx().content_rect();
+        ui.set_max_width((screen.width() - 24.0).min(460.0));
+        let height = (screen.height() - 70.0).max(120.0);
+        ScrollArea::vertical()
+            .id_salt("settings_menu")
+            .max_height(height)
+            // (Else a popup's own limit, about 400 px, cuts it short.)
+            .min_scrolled_height(height)
+            .show(ui, |ui| self.settings_items(ui, acts));
+    }
+
+    /// What the Settings menu holds: card images, ratings data, zoom, readability.
+    #[allow(unused_variables)]
+    fn settings_items(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
+        // A phone gets - and + instead of sliders: a swipe that began on a slider changed it.
+        let narrow = Self::narrow(ui);
         #[cfg(target_arch = "wasm32")]
         if Self::narrow(ui) {
             // On a computer this note is on the header's "web preview" label.
@@ -1528,28 +1555,49 @@ impl GuiApp {
         }
         ui.add_enabled_ui(self.settings.hover_zoom, |ui| {
             ui.label("Zoomed card size");
-            if ui.add(egui::Slider::new(&mut self.settings.zoom_width, 260.0..=620.0)).changed() {
+            let v = &mut self.settings.zoom_width;
+            let changed = if narrow {
+                stepper(ui, v, 260.0..=620.0, 20.0, |v| format!("{:.0}", v))
+            } else {
+                ui.add(egui::Slider::new(v, 260.0..=620.0)).changed()
+            };
+            if changed {
                 self.save_settings();
             }
         });
         ui.separator();
         ui.label(RichText::new("Readability").strong());
-        ui.horizontal(|ui| {
+        let size = ui.horizontal_wrapped(|ui| {
             ui.label("Text and controls size");
+            if narrow {
+                ui.end_row();
+                if stepper(ui, &mut self.settings.text_scale, 0.8..=1.8, 0.1, |v| format!("{:.0}%", v * 100.0)) {
+                    ui.ctx().set_zoom_factor(self.settings.text_scale);
+                    self.save_settings();
+                }
+                return;
+            }
+            // The new size applies when the slider is let go: applied during the drag, it moved
+            // the slider under the finger and the value ran away.
+            let id = egui::Id::unique("text_scale_drag");
+            let mut v = ui.data(|d| d.get_temp(id)).unwrap_or(self.settings.text_scale);
             let r = ui.add(
-                egui::Slider::new(&mut self.settings.text_scale, 0.8..=1.8)
+                egui::Slider::new(&mut v, 0.8..=1.8)
                     .step_by(0.05)
                     .custom_formatter(|v, _| format!("{:.0}%", v * 100.0)),
             );
-            if r.changed() {
-                ui.ctx().set_zoom_factor(self.settings.text_scale);
-            }
             if r.drag_stopped() || (r.changed() && !r.dragged()) {
+                ui.data_mut(|d| d.remove::<f32>(id));
+                self.settings.text_scale = v;
+                ui.ctx().set_zoom_factor(v);
                 self.save_settings();
+            } else if r.dragged() {
+                ui.data_mut(|d| d.insert_temp(id, v));
             }
-        })
-        .response
-        .on_hover_text("Ctrl and + / Ctrl and - also change it, Ctrl and 0 resets it.");
+        });
+        if !narrow {
+            size.response.on_hover_text("Ctrl and + / Ctrl and - also change it, Ctrl and 0 resets it.");
+        }
         if ui
             .checkbox(&mut self.settings.high_contrast, "High-contrast text (brighter notes and hints)")
             .changed()
@@ -1559,7 +1607,13 @@ impl GuiApp {
         }
         ui.separator();
         ui.label("Card size in lists");
-        if ui.add(egui::Slider::new(&mut self.settings.card_width, 100.0..=240.0)).changed() {
+        let v = &mut self.settings.card_width;
+        let changed = if narrow {
+            stepper(ui, v, 100.0..=240.0, 10.0, |v| format!("{:.0}", v))
+        } else {
+            ui.add(egui::Slider::new(v, 100.0..=240.0)).changed()
+        };
+        if changed {
             self.save_settings();
         }
     }
@@ -1580,7 +1634,7 @@ impl GuiApp {
                     });
                 }
             });
-            ui.menu_button("Settings", |ui| self.settings_menu(ui, acts));
+            self.settings_button(ui, acts);
             if self.play.on_table() {
                 let label = if self.play.side_open { "Close log" } else { "Game & log" };
                 if ui.selectable_label(self.play.side_open, label).clicked() {
@@ -1674,7 +1728,7 @@ impl GuiApp {
                     }
                     ui.menu_button("Export", |ui| self.export_menu(ui, acts));
                 });
-                ui.menu_button("Settings", |ui| self.settings_menu(ui, acts));
+                self.settings_button(ui, acts);
                 return;
             }
             ui.separator();
@@ -1691,7 +1745,7 @@ impl GuiApp {
                 acts.push(Action::Undo);
             }
             ui.menu_button("Export", |ui| self.export_menu(ui, acts));
-            ui.menu_button("Settings", |ui| self.settings_menu(ui, acts));
+            self.settings_button(ui, acts);
         });
         ui.add_space(2.0);
         // Sections, then the current section's pages.
@@ -1761,7 +1815,7 @@ impl GuiApp {
             let frac = (total as f32 / size.max(1) as f32).min(1.0);
             ui.add(
                 egui::ProgressBar::new(frac)
-                    .desired_width(150.0)
+                    .desired_width(ui.available_width().min(150.0))
                     .text(format!("{}/{} cards", total, size)),
             );
             if errors.is_empty() {
@@ -2329,7 +2383,9 @@ impl GuiApp {
         let narrow = Self::narrow(ui);
         // Commander row.
         ui.horizontal(|ui| {
-            let cmd_w = 118.0;
+            // A small phone, or a phone at a large text size: a smaller card leaves room for
+            // the buttons beside it.
+            let cmd_w = if ui.available_width() < 320.0 { 72.0 } else { 118.0 };
             let commanders: Vec<String> = self.deck.commanders().into_iter().cloned().collect();
             if commanders.is_empty() {
                 let (rect, resp) = ui.allocate_exact_size(card_size(cmd_w), Sense::click());
@@ -5633,8 +5689,11 @@ impl eframe::App for GuiApp {
         // least 36 px tall with 8 px between rows (about 44 px per tap target, the usual
         // touch guideline); the desktop keeps its compact sizes.
         let narrow = ctx.content_rect().width() < NARROW_WIDTH;
-        if self.touch_style != Some(narrow) {
-            self.touch_style = Some(narrow);
+        // Hints wrap inside a phone's screen instead of running off its edge, also at a large
+        // text size. (Read here: asking `ctx` inside `global_style_mut` hangs.)
+        let hint = (ctx.content_rect().width() - 28.0).clamp(160.0, 320.0) as u32;
+        if self.touch_style != Some((narrow, hint)) {
+            self.touch_style = Some((narrow, hint));
             ctx.global_style_mut(|s| {
                 if narrow {
                     s.spacing.button_padding = vec2(12.0, 9.0);
@@ -5642,8 +5701,7 @@ impl eframe::App for GuiApp {
                     s.spacing.item_spacing = vec2(8.0, 8.0);
                     s.spacing.icon_width = 20.0;
                     s.spacing.icon_width_inner = 12.0;
-                    // Hints wrap inside the screen instead of running off its edge.
-                    s.spacing.tooltip_width = 320.0;
+                    s.spacing.tooltip_width = hint as f32;
                 } else {
                     let d = egui::style::Spacing::default();
                     s.spacing.button_padding = vec2(10.0, 5.0);
@@ -5978,6 +6036,37 @@ pub(super) fn small_btn(ui: &mut Ui, text: impl Into<egui::WidgetText>) -> egui:
     }
 }
 
+/// A setting's value between - and + buttons, `step` at a time. True when it changed.
+fn stepper(
+    ui: &mut Ui,
+    v: &mut f32,
+    range: std::ops::RangeInclusive<f32>,
+    step: f32,
+    show: impl Fn(f32) -> String,
+) -> bool {
+    let old = *v;
+    ui.horizontal(|ui| {
+        // Filled: a menu's own buttons have no background until touched.
+        let fill = Color32::from_gray(58);
+        let button = |t: &str| egui::Button::new(t.to_string()).fill(fill).min_size(vec2(40.0, 36.0));
+        if ui.add(button("-")).clicked() {
+            *v = stepped(old, -step, &range);
+        }
+        ui.label(show(old));
+        if ui.add(button("+")).clicked() {
+            *v = stepped(old, step, &range);
+        }
+    });
+    *v != old
+}
+
+/// The next multiple of `step` in its direction (113 and +10 -> 120), within the range.
+fn stepped(v: f32, step: f32, range: &std::ops::RangeInclusive<f32>) -> f32 {
+    let n = v / step.abs();
+    let n = if step > 0.0 { (n + 0.01).floor() + 1.0 } else { (n - 0.01).ceil() - 1.0 };
+    (n * step.abs()).clamp(*range.start(), *range.end())
+}
+
 /// A small - or + button: compact on the desktop, finger-sized on a phone.
 fn step_button(ui: &mut Ui, text: &str) -> egui::Response {
     if GuiApp::narrow(ui) {
@@ -6003,4 +6092,22 @@ pub(super) fn text_row<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
         ui.horizontal_wrapped(add).inner
     })
     .inner
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_step_lands_on_the_next_round_value_and_stays_in_range() {
+        assert_eq!(stepped(100.0, 20.0, &(100.0..=240.0)), 120.0);
+        assert_eq!(stepped(113.0, 10.0, &(100.0..=240.0)), 120.0);
+        assert_eq!(stepped(113.0, -10.0, &(100.0..=240.0)), 110.0);
+        assert_eq!(stepped(100.0, -10.0, &(100.0..=240.0)), 100.0);
+        let mut v = 0.8f32;
+        for want in [0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.8] {
+            v = stepped(v, 0.1, &(0.8..=1.8));
+            assert!((v - want).abs() < 0.001, "{v} is not {want}");
+        }
+    }
 }
