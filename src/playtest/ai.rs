@@ -7619,6 +7619,11 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
         spell.types
     };
     let spell_colors = spell.colors;
+    // (The X chosen for the spell counts in its mana value: CR 202.3e.)
+    let countered_x = g
+        .cur_x
+        .filter(|_| g.casting == Some((card, back)))
+        .map_or(0, |x| x.clamp(0, 100) as u8);
     for k in 1..n {
         let o = (caster + k) % n;
         if !g.players[o].alive {
@@ -7795,14 +7800,7 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
         g.players[o].hand.remove(h);
         g.spell_to_graveyard(o, counter_idx);
         // "If that spell's mana value was 2 or less, recruit" (Sound the Trumpets).
-        g.ext.countered_mv = Some(if back {
-            spell
-                .back
-                .as_ref()
-                .map_or(spell.mv, |b| b.cost.total() as u8)
-        } else {
-            spell.mv
-        });
+        g.ext.countered_mv = Some(spell.face_mv(back) + countered_x);
         g.ext.counter_how = if text.starts_with("return target spell to its owner's hand") {
             Some((1, o as u8))
         } else if text.contains("if a permanent spell is countered this way, exile it instead") {
@@ -7813,7 +7811,12 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
         // "Its controller creates two Treasure tokens" (An Offer You Can't Refuse).
         g.ext.countered_caster = Some(caster as u8);
         g.ext.casting_from_hand = true;
+        // (What it is and what was paid for it, for the triggers that ask.)
+        let outer = (g.casting, g.cur_x, g.ext.mana_spent_cast);
+        (g.casting, g.cur_x, g.ext.mana_spent_cast) =
+            (Some(((o as u8, counter_idx), false)), None, cost.total() as i32);
         g.on_cast(o, counter);
+        (g.casting, g.cur_x, g.ext.mana_spent_cast) = outer;
         g.ext.casting_from_hand = false;
         // Other effects on the counterspell (draw a card, etc.).
         for (k2, a) in counter.abilities.iter().enumerate() {
