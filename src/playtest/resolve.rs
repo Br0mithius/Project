@@ -4988,8 +4988,7 @@ impl<'a> Game<'a> {
     /// stopped being a copy, transformed or lost its abilities.
     fn pending_abilities(&self, pend: &Pending) -> Option<&'a [SimAbility]> {
         if pend.card.1 == NO_CARD {
-            // A token without a card: what it is (`tok`, `tok_src`) never changes, even while
-            // it's a copy of a card.
+            // A token without a card, as it was then (`Pending::snapshot`).
             let perm = pend.snapshot.as_ref().or_else(|| {
                 let i = self.idx(pend.source?)?;
                 Some(&self.perms[i])

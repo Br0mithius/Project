@@ -946,7 +946,7 @@ impl<'a> Game<'a> {
                     ctrl: x.ctrl,
                     source: Some(id),
                     card: own,
-                    back: false,
+                    back: x.transformed,
                     ability: k as u16,
                     snapshot: None,
                     subject: Some(player_subject(p)),
