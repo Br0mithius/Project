@@ -340,3 +340,29 @@ fn a_trigger_outlives_a_transformation() {
         assert_eq!(life(&g, 0), before + 2, "transforms: {transforms}, {:?}", g.log);
     }
 }
+
+/// A transformed permanent's combat triggers are its back face's (King T'Challa's front face
+/// gains life here instead of drawing, to tell the two apart).
+#[test]
+fn a_back_faces_combat_triggers() {
+    for when in ["deals combat damage to a player", "attacks"] {
+        let mut king = db().get("King T'Challa").unwrap().clone();
+        king.oracle_text = king
+            .oracle_text
+            .replace("each turn, you draw a card", "each turn, you gain 2 life")
+            .replace("deals combat damage to a player", when);
+        let d = prep(&[card("Forest", "", "Basic Land — Forest", "", None), king]);
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        g.players[0].library = vec![0; 30].into();
+        g.players[1].library = vec![0; 30].into();
+        let t = put(&mut g, 0, 1);
+        let i = at(&g, t);
+        g.transform(i);
+        g.perms[i].sick = false;
+        g.combat(0);
+        // (Double strike: two hits, one attack.)
+        let cards = if when == "attacks" { 1 } else { 2 };
+        assert_eq!(drawn(&g, 0), cards, "{when}: {:?}", g.log);
+    }
+}
