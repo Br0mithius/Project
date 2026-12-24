@@ -8608,7 +8608,12 @@ pub fn end_of_turn(g: &mut Game, p: usize, next: bool) {
         // Instant-speed abilities: card draw, Clues, mana sinks.
         let mut acted = false;
         for i in 0..g.perms.len() {
-            if i >= g.perms.len() || g.perms[i].ctrl as usize != p {
+            if i >= g.perms.len()
+                || g.perms[i].ctrl as usize != p
+                || !g
+                    .activatable(&g.perms[i])
+                    .any(|(_, a)| matches!(a.trig, Trig::Activated { .. } | Trig::Loyalty(_)))
+            {
                 continue;
             }
             let x = g.perms[i].clone();
@@ -9098,8 +9103,11 @@ impl Blocking<'_, '_> {
         // (attacker dies, blocker dies) when `b` alone blocks `a` (the same combat model as
         // everywhere else: combat power, double strike).
         let duel = |a: usize, b: usize| -> (bool, bool) {
-            let c = clash(g, a, &[b]);
-            (c.att_dies, c.dead.contains(&b))
+            let bits = g.duel_memo(a, b, || {
+                let c = clash(g, a, &[b]);
+                c.att_dies as u8 | (c.dead.contains(&b) as u8) << 1
+            });
+            (bits & 1 != 0, bits & 2 != 0)
         };
         for &a in atts {
             let at = &g.perms[a];
@@ -9630,6 +9638,7 @@ fn plan_blocks(
     log: bool,
     skip: Option<usize>,
 ) -> Option<(f32, BlockPlan)> {
+    let _board = g.ext.sources_memo.scope();
     let mut atts: Vec<usize> = attacks.iter().filter_map(|at| g.idx(at.attacker)).collect();
     if atts.is_empty() {
         return None;
@@ -10588,6 +10597,7 @@ fn declare_attacks_inner(
     me: usize,
     mut why: Option<&mut Vec<String>>,
 ) -> Vec<(u32, Def)> {
+    let _board = g.ext.sources_memo.scope();
     let name = |i: usize| g.perm_name(&g.perms[i]);
     let mut ready: Vec<usize> = (0..g.perms.len())
         .filter(|&i| g.perms[i].ctrl as usize == me && g.can_attack(i))
