@@ -1504,8 +1504,12 @@ impl<'a> Game<'a> {
     /// Does `candidates` find any? Stops at the first one.
     pub(super) fn any_candidate(&self, ctx: &Ctx, t: &Target, harmful: bool) -> bool {
         let words = aim_words(ctx.text);
-        // (These leave some out afterwards. `keep_greatest` always keeps one.)
-        if !self.ext.not_targets.is_empty() || words & (aim::HIT_PLAYERS | aim::EXCEPT_TOKENS) != 0 {
+        // (`candidates` leaves some out afterwards for these, and may for cards of the later
+        // sets. `keep_greatest` always keeps one.)
+        if !self.ext.not_targets.is_empty()
+            || words & (aim::HIT_PLAYERS | aim::EXCEPT_TOKENS) != 0
+            || self.ext.later.on
+        {
             return !self.candidates(ctx, t, harmful).is_empty();
         }
         let any = !self.candidates_all(ctx, t, harmful, words, true).is_empty();

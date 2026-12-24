@@ -210,7 +210,13 @@ fn a_seats_weights_are_the_same_from_one_look() {
     let d = prep(&[
         card("Mountain", "", "Basic Land — Mountain", "", None),
         card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
-        card("Angel", "{3}{W}{W}", "Creature — Angel", "Flying, vigilance", Some(("4", "4"))),
+        card(
+            "Angel",
+            "{3}{W}{W}",
+            "Creature — Angel",
+            "Flying, vigilance",
+            Some(("4", "4")),
+        ),
         card("Rock", "{1}", "Artifact", "{T}: Add {C}{C}.", None),
     ]);
     let mut g = game(&[&d, &d, &d, &d]);
@@ -221,9 +227,8 @@ fn a_seats_weights_are_the_same_from_one_look() {
     }
     g.players[1].life = 7;
     g.recalc();
-    let look = |g: &Game| -> Vec<f32> {
-        (0..16).map(|k| ai::weight_peek(g, k / 4, k % 4)).collect()
-    };
+    let look =
+        |g: &Game| -> Vec<f32> { (0..16).map(|k| ai::weight_peek(g, k / 4, k % 4)).collect() };
     let before = look(&g);
     let filled: Vec<f32> = (0..16).map(|k| ai::weight(&g, k / 4, k % 4)).collect();
     assert_eq!(before, filled);
@@ -234,4 +239,80 @@ fn a_seats_weights_are_the_same_from_one_look() {
     let before = look(&g);
     let filled: Vec<f32> = (0..16).map(|k| ai::weight(&g, k / 4, k % 4)).collect();
     assert_eq!(before, filled);
+}
+
+/// The mana sources remembered while a turn is planned are each player's own.
+#[test]
+fn remembered_mana_is_each_players_own() {
+    let d = prep(&[card("Mountain", "", "Basic Land — Mountain", "", None)]);
+    let mut g = game(&[&d, &d]);
+    for (p, n) in [(0, 3), (1, 1)] {
+        for _ in 0..n {
+            put(&mut g, p, 0);
+        }
+    }
+    g.recalc();
+    let _on = g.ext.sources_memo.scope();
+    for _ in 0..2 {
+        assert!(g.can_pay(0, &Mana::generic(3)) && !g.can_pay(0, &Mana::generic(4)));
+        assert!(g.can_pay(1, &Mana::generic(1)) && !g.can_pay(1, &Mana::generic(2)));
+    }
+}
+
+/// Two creatures with different wards: each is a target only if its own amount can be paid.
+#[test]
+fn each_ward_is_paid_at_its_own_amount() {
+    let d = prep(&[
+        card("Mountain", "", "Basic Land — Mountain", "", None),
+        card(
+            "Small Ward",
+            "{1}{G}",
+            "Creature — Bear",
+            "Ward {1}",
+            Some(("2", "2")),
+        ),
+        card(
+            "Big Ward",
+            "{1}{G}",
+            "Creature — Bear",
+            "Ward {3}",
+            Some(("2", "2")),
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 0);
+    put(&mut g, 0, 0);
+    let theirs = [1, 2, 1].map(|c| put(&mut g, 1, c));
+    g.recalc();
+    let ctx = resolve::Ctx {
+        ctrl: 0,
+        src: None,
+        snap: None,
+        card: None,
+        card_ref: None,
+        subject: None,
+        text: "destroy target creature.",
+        until_eot: false,
+        overload: false,
+        card_restr: Default::default(),
+        x: None,
+        paid: None,
+        teamwork: false,
+        about: None,
+    };
+    let any_creature = crate::abilities::Target {
+        kind: crate::abilities::Kind::Creature,
+        whose: crate::abilities::Whose::Any,
+        mass: false,
+        other: false,
+        restricted: false,
+        count: 1,
+        restr: Default::default(),
+    };
+    let ids: Vec<u32> = g
+        .candidates(&ctx, &any_creature, true)
+        .iter()
+        .map(|&i| g.perms[i].id)
+        .collect();
+    assert_eq!(ids, [theirs[0], theirs[2]]);
 }

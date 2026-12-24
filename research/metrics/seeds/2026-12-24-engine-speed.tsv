@@ -1,3 +1,5 @@
 purpose	first	last	used_by	date	note
 identity	8101	8104	win back engine speed, author	2026-12-24	8101 also callgrind
 identity	8111	8113	win back engine speed, author	2026-12-24	with verify-facts and verify-copy
+identity	8121	8121	win back engine speed, author	2026-12-24	on SIM 84
+identity	8050	8053	win back engine speed, reviewer 2	2026-12-24	8053 with the later sets on
