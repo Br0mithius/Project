@@ -44,7 +44,7 @@ comparing games by the *place* of two cards is a fair test. Comparing games by w
 3. **A pack test (themes).** Each game four times: a deck with no theme card ("none"), the same deck with the pack's N cards
    for its N weakest, a random half of those swaps, the other half. None + all - half - half cancels each card's own
    value. What is left is how the swaps work together: new cards with each other, *plus* the pushed-out
-   cards with each other, *minus* new with pushed-out. Placebo packs, which push out the same kind of cards,
+   cards with each other, *minus* new with pushed-out. Placebo packs, which push out the same cards,
    are what separates the theme from the rest. The factor 2(n-1)/n is exact for pairs; an effect that needs three cards
    counts 1.5 times.
 4. **The gain** is a different number: Brom's list with the pack cards it lacks put in for its weakest others, minus
@@ -97,12 +97,14 @@ Follows METHODOLOGY 1-4b, with one difference in the unit. Tables: `brom_top_tab
   creature pack goes to confirmation whatever its screen says, inside the 6.
 - **Pairs.** The 10 largest |z| in the all-pairs screen go on.
 - **Packs.** Screen: every theme at 8 and 16 (Jace, which has 4 cards, at 4), the gain and the synergy. The 6 with the best gain in standard
-  errors go on; if one of them is confirmed, its theme's sizes 4 and 12 are measured on fresh seeds at the same bar to
-  find the smallest size that pays, and count as 2 more (bar for 8: z >= 2.73).
+  errors go on. A confirmed pack's sizes 4 and 12 are then measured on fresh seeds, each at z >= 2.87 (the pack passes
+  its own share of the 5% on, split in two), to find the smallest size that pays.
   - "Confirmed" means the gain clears its bar. Cards can be good without synergy; the two numbers are reported apart.
-  - Synergy counts only beyond **10 placebos made for that pack**: random other cards, creature for creature and spell for spell at
-    the nearest costs Brom's cards allow (average cost off by up to 1.4 for the packs of the most expensive cards). Theme minus placebo mean, with error sqrt(SE^2 + tau^2 + s^2/10): SE is the theme's own, s^2 the variance
-    of the placebos' results, tau^2 what of it their own errors don't explain (`synergy.py beyond`).
+  - 14 theme sizes are already in Brom's list in full (spells, big, enters, even and odd at 8 among them). They have no
+    gain to measure and can't be confirmed as a pack; their synergy is still screened, as information.
+  - Synergy counts only beyond **10 placebos made for that pack**: random cards from the whole card list, in the same
+    slots of the same deck, so the same cards are pushed out; creature for creature, spell for spell, average cost within
+    0.3. Theme minus placebo mean, with error sqrt(SE^2 + tau^2 + s^2/10): SE is the theme's own, s^2 the variance of the placebos' results, tau^2 what of it their own errors don't explain (`synergy.py beyond`).
 - **Wipe clash.** The average raw interaction of Fumigate with our creatures (`synergy.py pairs --group`), over all games of the all-pairs runs, with card averages left in.
 - Nulls are written down with their upper limit ("at most x points"), not as "no synergy". A pack size not tested is
   "not tested", never "doesn't pay".

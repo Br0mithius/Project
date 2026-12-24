@@ -474,6 +474,18 @@ impl<'a> Game<'a> {
             let mut lib = std::mem::take(&mut g.players[p].library);
             lib.shuffle(&mut g.rng);
             g.players[p].library = lib;
+            // (A given order takes the shuffled one's place; the hand is then drawn from it by
+            // the table's own rule, like everyone's.)
+            let start = match start {
+                Some((seat, opening::Opening::Order(cards))) => {
+                    if seat == p {
+                        debug_assert_eq!(cards.len(), g.players[p].library.len());
+                        g.players[p].library = cards.clone().into();
+                    }
+                    None
+                }
+                other => other,
+            };
             if g.is_human(p) {
                 g.human_mulligan(p);
             } else if let Some((_, o)) = start.filter(|s| s.0 == p) {

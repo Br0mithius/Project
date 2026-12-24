@@ -17,9 +17,9 @@ deck puts in and cuts. Decks:
 none, pack and its halves measure synergy; gain minus list is the gain. Lands never change; mana rocks
 and Saheeli (Brom's wish) are never cut from the list.
 
---placebo N: for each theme and size also N packs of random cards, creature for creature
-and spell for spell with costs as close as the cards allow (seeded, so the same each time). They
-have no gain deck. Printed: the worst difference in average cost.
+--placebo N: for each theme and size also N placebo packs: random cards of the whole card list in
+place of the theme's, in the same slots of the same "none" deck, creature for creature and spell for
+spell, average cost within 0.3. They needn't be the player's cards, only random. No gain deck.
 """
 import json
 import os
@@ -79,25 +79,27 @@ def main():
     creature = lambda n: "Creature" in by[n]["type_line"]
     cost = lambda n: by[n]["cmc"]
 
-    def matched(pack, seed):
-        """Random cards outside the theme, each of the type of the one it stands for and near its cost."""
+    def matched(pack, none, theme, seed):
+        """Random cards that stand for the pack's: same type, nearly the same average cost."""
         rng = random.Random(seed)
-        free = [n for n in order if n not in pack and n not in ROCKS]
-        got = {}
-        for c in rng.sample(pack, len(pack)):
-            same = [n for n in free if creature(n) == creature(c)]
-            near = min(max(1, sorted(abs(cost(n) - cost(c)) for n in same)[min(3, len(same) - 1)]), 9)
-            pick = rng.choice([n for n in same if abs(cost(n) - cost(c)) <= near])
-            free.remove(pick)
-            got[c] = pick
-        return [got[c] for c in pack]
+        ban = set(none) | set(theme) | BARRED | {commander}
+        free = [n for n in sorted(by) if n not in ban and not land(n)]
+        near = {}
+        for c in pack:
+            same = sorted((abs(cost(n) - cost(c)), n) for n in free if creature(n) == creature(c))
+            reach = max(1, same[9][0])
+            near[c] = [n for d, n in same if d <= reach]
+        while True:
+            got = [rng.choice(near[c]) for c in pack]
+            off = abs(sum(map(cost, got)) - sum(map(cost, pack))) / len(pack)
+            if len(set(got)) == len(got) and off <= 0.3:
+                return got
 
     def write(f, spells_):
         body = [f"1 {c}" for c in spells_] + [f"{k} {c}" for c, k in lands]
         open(f, "w", encoding="utf-8").write(f"Commander\n1 {commander}\n\nDeck\n" + "\n".join(body) + "\n")
 
     os.makedirs(out, exist_ok=True)
-    worst = 0.0
     with open(f"{out}/jobs.tsv", "w", encoding="utf-8") as jobs:
         for t, _, c in themes:
             if only and t not in only:
@@ -108,17 +110,15 @@ def main():
             for n in sizes:
                 if n > len(theme):
                     continue
-                packs = [(f"{t}_{n}", theme)]
-                for i in range(placebo):
-                    q = matched(theme[:n], f"{t} {n} {i}")
-                    worst = max(worst, abs(sum(map(cost, q)) - sum(map(cost, theme[:n]))) / n)
-                    packs.append((f"{t}_{n}_placebo{i + 1}", q))
-                for name, pack in packs:
-                    none = [x for x in order if x not in pack][:len(spells)]
-                    write(f"{out}/{name}.none.txt", none)
+                none = [x for x in order if x not in theme][:len(spells)]
+                write(f"{out}/{t}_{n}.none.txt", none)
+                packs = [(f"{t}_{n}", theme[:n])]
+                packs += [(f"{t}_{n}_placebo{i + 1}", matched(theme[:n], none, theme, f"{t} {n} {i}"))
+                          for i in range(placebo)]
+                for k, (name, pack) in enumerate(packs):
                     swaps = "/".join(f"{o}={i}" for o, i in zip(none[len(spells) - n:], pack))
                     variants, change = [], ""
-                    if pack is theme:
+                    if k == 0:
                         new = [x for x in theme[:n] if x not in spells]
                         weak = [x for x in reversed(order) if x in spells and x not in theme[:n] and x not in KEEP]
                         cut = weak[:len(new)]
@@ -129,9 +129,7 @@ def main():
                         else:
                             why = "the deck has all of them" if not new else "too few cards can go"
                             print(f"{name}: no gain deck, {why}")
-                    jobs.write("\t".join([name, f"{out}/{name}.none.txt", swaps, ";".join(variants), change]) + "\n")
-    if placebo:
-        print(f"placebos: average cost off by at most {worst:.2f}")
+                    jobs.write("\t".join([name, f"{out}/{t}_{n}.none.txt", swaps, ";".join(variants), change]) + "\n")
 
 
 main()

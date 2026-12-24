@@ -27,7 +27,7 @@ pub enum Opening {
     /// Put them back and draw seven new ones.
     Mulligan { taken: u8 },
     /// The shuffled library is in this order (indices into `Prepared::cards`, the top card
-    /// last); the bot mulligans from there as in any game. See `dealt`.
+    /// last), and the seat draws its opening hand as in any other game. See `dealt`.
     Order(Vec<u16>),
 }
 
@@ -54,11 +54,7 @@ pub(crate) fn deal(g: &mut Game, p: usize, o: &Opening) {
             ai::bottom_cards(g, p, *taken);
         }
         Opening::Mulligan { taken } => ai::mulligan_from(g, p, taken + 1),
-        Opening::Order(cards) => {
-            debug_assert_eq!(cards.len(), g.players[p].library.len());
-            g.players[p].library = cards.clone().into();
-            ai::mulligan(g, p);
-        }
+        Opening::Order(_) => unreachable!("Game::new_inner orders the library and deals as usual"),
     }
 }
 

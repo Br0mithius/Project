@@ -120,6 +120,28 @@ mod tests {
         }
     }
 
+    /// A game given the very order its shuffle came out in is the same game, hand, library and
+    /// winner: our seat draws its opening hand by the table's rule, whichever that is.
+    #[test]
+    fn a_dealt_seat_opens_by_the_same_rule_as_the_table() {
+        let d = deck();
+        for seed in 0..20 {
+            // The first seat's shuffle is the first thing the game's random stream is used for.
+            let mut lib: Vec<u16> = (0..d.library_len()).map(|s| d.library_card(s)).collect();
+            Rng::new(seed).shuffle(&mut lib);
+            let (table, r) = ([&d, &d, &d, &d], Rules::default());
+            let mut a = Game::new(&table, &r, Rng::new(seed));
+            let mut b = Game::new_opening(&table, &r, Rng::new(seed), 0, &Opening::Order(lib));
+            for p in 0..4 {
+                assert_eq!(a.players[p].hand, b.players[p].hand, "seed {seed}, seat {p}");
+                assert_eq!(a.players[p].library, b.players[p].library);
+            }
+            if seed < 3 {
+                assert_eq!(play(&mut a), play(&mut b));
+            }
+        }
+    }
+
     /// Orders are shuffles (every slot once), differ from game to game, and replay.
     #[test]
     fn orders_are_shuffles_and_games_replay() {

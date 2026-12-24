@@ -72,6 +72,7 @@ jobs:
           path: bin
       - name: Play
         run: |
+          set -o pipefail
           pip install -q numpy
           chmod +x bin/synergy_lab
           data="$RUNNER_TEMP/data"; mkdir -p "$data" out
@@ -89,6 +90,8 @@ jobs:
             --split "$(cut -f3 <<< "$line")" "${args[@]}" 2>&1 | tee "out/$ROW.log"
           echo "$line" >> "out/$ROW.log"
           python3 research/tools/synergy/synergy.py tally games.bin "out/$ROW.json"
+          # Every game asked for is there.
+          jq -e --argjson n "$games" '[.tally[][]] | add == $n' "out/$ROW.json"
           python3 research/tools/synergy/synergy.py arms "out/$ROW.json" | tee "out/$ROW.txt"
       - uses: actions/upload-artifact@v4
         with:
