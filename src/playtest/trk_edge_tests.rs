@@ -505,3 +505,29 @@ fn a_kicked_rite_beside_two_doublers_makes_twenty() {
     cast(&mut g, 8, CastOpts { free: true, kicker: true, ..plain() });
     assert_eq!(g.perms.iter().filter(|x| x.is_token()).count(), 20, "{:?}", g.log);
 }
+
+/// CR 614.12a: Zefram Cochrane and a Spacecraft that enter together: he wasn't there yet, so
+/// it gets no charge counters. The same for "if you control" on the counters it enters with.
+#[test]
+fn what_enters_with_a_card_gives_it_no_counters() {
+    let d = deck_and(
+        &["Zefram Cochrane, Warp Pioneer", "D-7 Battle Cruiser"],
+        vec![
+            card("Scion", "{G}", "Creature — Elf", "This creature enters with two +1/+1 counters on it if you control an artifact.", Some(("1", "1"))),
+        ],
+    );
+    let entered = |first: &[u16], cards: &[u16]| {
+        let mut g = table(&d, 0);
+        g.ext.later.on = true;
+        for &c in first {
+            put(&mut g, 0, c);
+        }
+        let (ids, _) = g.enter_all(0, cards, false);
+        let x = perm(&g, *ids.last().unwrap());
+        (x.counters, x.other_counters)
+    };
+    assert_eq!(entered(&[7], &[8]), (0, 2));
+    assert_eq!(entered(&[], &[7, 8]), (0, 0));
+    assert_eq!(entered(&[8], &[9]), (2, 0));
+    assert_eq!(entered(&[], &[8, 9]), (0, 0));
+}
