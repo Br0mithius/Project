@@ -2555,9 +2555,10 @@ up), stress +0.48 ± 0.12 (7 of 8), eight league decks +0.21 ± 0.05 (8 of 8). E
 seat using the rule Thanos moves +0.4 ± 0.2 realistic and -0.7 ± 0.2 stress, as the stress opponents gain more
 than he does. With the bit off, 8,000 games have the same logs as main.
 
-Two known mistakes, to fix in a later SIM: a creature with a power-up is counted twice among the uses of the mana
-(alone and with its power-up), so the bot can think a mana helps when it doesn't; and "enters tapped unless you
-control two or more other lands" reads as tapped with exactly two lands out, when it would enter untapped.
+SIM 92 corrects two mistakes the review found: a creature with a power-up counted twice among the uses of the mana
+(alone and with its power-up), and "enters tapped unless you control two or more other lands" read as tapped with
+exactly two lands out. One seat on SIM 92 against SIM 91's choice (author, 8 seeds): Thanos realistic 0.00 ± 0.02,
+stress -0.02 ± 0.02, league decks +0.01 ± 0.00. No measurable change in win rate; the plays are right now.
 
 Author's numbers, plan written before the runs (one seat with the rule against the same seat without,
 `flag_ab`, SIM 89, ± is SE over 8 seeds):
