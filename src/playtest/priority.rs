@@ -247,11 +247,17 @@ impl<'a> Game<'a> {
         }) {
             return true;
         }
-        if pl.command.iter().any(|&(k, _)| instant(&pl.cards[k as usize]))
+        // (An Adventure may be cast from the command zone and exile too, CR 716.3d; of
+        // an opponent's card in exile only the front face.)
+        let other_face = |c: &SimCard| c.back_castable() && back_instant(c);
+        if pl.command.iter().any(|&(k, _)| {
+            let c = &pl.cards[k as usize];
+            instant(c) || other_face(c)
+        })
             || pl.adventure.iter().any(|&k| instant(&pl.cards[k as usize]))
             || pl.playable.iter().any(|x| {
                 let c = self.card(x.card);
-                !c.is(T_LAND) && instant(c)
+                !c.is(T_LAND) && instant(c) || x.card.0 as usize == p && other_face(c)
             })
         {
             return true;
@@ -262,11 +268,13 @@ impl<'a> Game<'a> {
                 || instant(c)
                     && (pl.recast.contains(&k)
                         || c.flashback.is_some()
-                        || self.graveyard_type_free(p, c).is_some())
+                        || self.graveyard_type_free(p, c).is_some()
+                        || self.beam_cost(p, c).is_some())
         }) {
             return true;
         }
-        if self.rules[p % 8] & R_CREATURES_FROM_TOP != 0
+        if (self.rules[p % 8] & R_CREATURES_FROM_TOP != 0
+            || pl.library.last().is_some_and(|&k| self.top_artifact(p, &pl.cards[k as usize])))
             && pl.library.last().is_some_and(|&k| instant(&pl.cards[k as usize]))
         {
             return true;

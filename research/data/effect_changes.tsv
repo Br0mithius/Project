@@ -1,0 +1,78 @@
+# Cards whose effect an engine fix changed since the shipped values were measured (SIM 22), read
+# from the SIM_VERSION notes in src/playtest/simvalues.rs: they did nothing, less, more or something
+# else before. Not here: cards that only choose their targets earlier, and changes to how bots play.
+# `sim` is the first version with the right effect; values measured before it are left out
+# (export_values.py --changes). research/tools/changed_cards.py lists candidates for new rows.
+sim	card	what
+23	Scavenging Ooze	grows and gains life only for a creature card
+23	Confiscate	control ends when it leaves
+23	Jace's Machinations	its Jaces act at instant speed
+23	Shuri, Wakandan Inventor	a copy takes every copiable value
+23	Absorbing Man	a copy takes every copiable value
+23	Taskmaster, Mercenary Mimic	a copy takes every copiable value
+23	Boughside Wanderers	takes only a permanent card, not any card
+24	Arc Reactor	improvise taps artifact creatures too
+24	Ironheart, Clever Champion	improvise taps artifact creatures too
+24	M.O.D.O.K.	no longer activated on other players' turns
+24	Rescue Girl, First Responder	no longer activated on other players' turns
+24	Snowslope Hunter	no longer activated on other players' turns
+24	Scientist Supreme of A.I.M.	no longer activated on other players' turns
+24	Wishclaw Talisman	no longer activated on other players' turns
+27	Theorist's Proxy	the next spell can't be countered
+28	Puppet Crafting	adds Construct
+28	Sorcerous Spyglass	also stops abilities in graveyards and hands
+28	Grim Reaper, Lethal Legionnaire	the creature enters attacking
+28	Fishing Pole	its granted ability works
+28	Supper for Spiders	its cards enter as Food with the Food ability
+29	Baron Helmut Zemo	casts his copies
+29	Uldaros Theorix	casts its copies
+29	Thranduil, the Elvenking	has the abilities of Elf cards in the graveyard
+43	Elrond, Moon-Reader	blinks two permanents instead of exiling them for good
+43	Death to Our Enemies	damage divided among one or two
+43	Justice, Vance Astrovik	reaches noncreature permanents
+43	Wiccan, Rising Magician	reaches noncreature permanents, anyone's
+43	The Black Arrow	the Dragon it announces dies
+44	Secret Invasion	copies nothing when nothing was exiled
+45	I Am Iron Man	needs a target, anyone's artifact or creature
+46	Stingcaster Mage	gives a card flashback (did nothing)
+46	Sphinx of Forgotten Lore	gives a card flashback (did nothing)
+48	Tomik, Orzhov Lawmage	its flying reaches the target
+48	Garruk, Curse Breaker	untaps two lands, not one
+49	Trickster's Stratagem	its last connive counter lands
+51	Abyssal Harvester	only a creature card put there this turn
+61	Hapatra, the Desert Fang	X counts cards in the graveyard, not permanents
+61	Wood Elves	finds a Forest card, not any land
+61	Verdant Kraken	its Tentacles are lands that tap for {G}
+61	Origin of the Avengers	II puts a Hero onto the battlefield, or draws
+62	Smaug the Magnificent	counts Treasures (dealt no damage)
+62	Loot, the Nexus	mana for each different power
+62	Quick-Draw Katana	its bonus applies
+62	Kid Loki	gives hexproof to what got a counter
+62	Sphinx of False Conclusions	a token copy leaves no copy
+62	The Misty Mountains Cold	counts the Treasure it makes
+62	Mild-Mannered Librarian	becomes a Werewolf
+63	Gilded Lotus	pays several symbols of one colour
+63	Doc Samson, Super Psychiatrist	pays several symbols of one colour
+63	Loot, the Nexus	pays several symbols of one colour
+63	New Horizons	its two mana are one colour
+63	Ramos, Dragon Engine	two mana of each colour, not ten of any
+63	Kwia Vigorbloom	its Lotus tokens pay several symbols of one colour
+63	Baxter Building	its filter pays several symbols (a land: measured again in the lands stage)
+64	Worlds Within Worlds	exiles itself
+65	Nick Fury, Agent of S.H.I.E.L.D.	takes the best card, not a random one
+65	Loot, Exuberant Explorer	takes the best card, not a random one
+66	Speedball, New Warrior	chooses new targets
+69	Bolt Bend	answers one-target spells, damage and Auras; the new target's ward is paid
+71	Ajani Resolute	starts with 2 loyalty, not 3
+71	Ajani Unrelenting	starts with 5 loyalty, not 6
+71	Ajani, Caller of the Pride	starts with 4 loyalty, not 3
+71	The Theorist, Jace Beleren	starts with 3 loyalty, not 4
+75	Heraldic Banner	counts tokens of the chosen colour
+75	Linden, the Steadfast Queen	counts white tokens attacking
+75	Knight of Grace	counts black tokens as black permanents
+75	Terminal Criticism	may destroy blue and red tokens (Jace, Goblins)
+75	Deathmark	may destroy green and white tokens
+75	Essence Burn	sees tokens of its colours
+75	Wilt-Leaf Liege	gives green and white tokens +1/+1
+75	Knight of Malice	counts white tokens as white permanents
+75	Mischievous Mystic	its token is a blue Faerie

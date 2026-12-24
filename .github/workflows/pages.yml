@@ -5,7 +5,17 @@ name: pages
 on:
   push:
     branches: [main]
+    paths-ignore: # as in test.yml
+      - "**.md"
+      - research/audit/**
+      - research/metrics/*.tsv
+      - research/metrics/seeds/*.tsv
   pull_request:
+    paths-ignore:
+      - "**.md"
+      - research/audit/**
+      - research/metrics/*.tsv
+      - research/metrics/seeds/*.tsv
   workflow_dispatch:
 
 permissions:
@@ -24,7 +34,11 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
+      # Its own cache: the Linux release job is also called "build", and the two shared one
+      # entry, so whichever saved first left the other to build every dependency again.
       - uses: Swatinem/rust-cache@v2
+        with:
+          key: web
       - name: Install trunk
         run: |
           curl -sSfL -o trunk.tgz https://github.com/trunk-rs/trunk/releases/download/v0.22.2/trunk-x86_64-unknown-linux-gnu.tar.gz

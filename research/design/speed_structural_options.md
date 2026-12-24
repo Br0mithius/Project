@@ -105,5 +105,49 @@ Measure a prototype search before choosing.
   `cast_inner` (rules thread's area). Making `Ctx.text` an `&AbText` would let them use `has!`.
   About 5% of instructions, clock gain unproven.
 - The source list is cloned on every `SourcesMemo` hit. Not profiled as a cost.
-- Inputs that force a recalc without a board change: `drawn_this_turn`, `casting`, life,
-  `last_targets`. Narrowing what `recalc_run` reads from them would raise the skip rate.
+
+## Copies of a game (23 December 2026, SIM 70)
+
+The third lever above is done: `src/playtest/copy.rs`. `Game::copy_into` takes about 4
+microseconds (peer field, release build, one cloud core), because a copy is written over an
+earlier one and nearly nothing is allocated. `Game::play_on` carries on from a main phase to
+the end of the turn, a number of turns, or the end of the game; where the turn is
+(`TurnAt`) is part of the state, since the calls a turn runs in can't be copied.
+
+What a play-out costs (`examples/copy_bench --time`, 835 positions of 15 peer games):
+
+| Play-out | Time |
+| --- | --- |
+| to the end of the turn | 0.25 ms |
+| 4 turns, one round | 1.7 ms |
+| 8 turns | 3.0 ms |
+| the whole game | 13 ms |
+
+So the copy is about 0.2% of a one-round play-out, and a searching bot's budget is
+spent on ordinary play: options A and B above are what would make it cheaper.
+
+Proof that a copy is exact: `examples/copy_bench <data dir> <games>` plays copies on and
+compares the ends; `--features verify-copy` swaps a copy in before every main phase action,
+and `baseline --log-hash` must write the same file with and without it.
+
+## What a board reads (23 December 2026, SIM 70)
+
+`recalc` used to run again whenever anything it could possibly read differed: a drawn card or
+a spell being cast forced a run on every board (28% of the runs, 100 peer games). Each card now says what
+its static abilities read apart from permanents (`SimCard::static_reads`: whose turn it is, life
+totals and enduring stories, or the rest), and only what a card in play reads is compared.
+On most boards the 60-odd inputs aren't looked at. A new `Cond` doesn't compile until
+`Cond::reads` classifies it, and every skipped run is still checked in tests and with
+`--features verify-recalc`. Instructions per peer game: 13% fewer (25 games, seed 2).
+
+Play-outs got 27% cheaper with it and the target words (`copy_bench --time`, 15 peer games, before
+and after in alternating order): one round 1.9 to 1.4 ms, a whole game 15.2 to 11.0 ms.
+
+A second round (24 December, SIM 72) took another 19% of the instructions out of a one-round
+play-out (7.6 to 6.2 million each, 446 play-outs of 4 peer games), with the same play. `recalc`
+leaves out the steps no card in play needs (`SimCard::static_work`), the phrases `count_of` and
+`candidates` look for are read once per text, and the AI remembers a player's mana sources and
+one-against-one blocks while it weighs attacks on one board (`SourcesMemo`).
+
+The largest costs left are `ai::options` (option A, 20%), the runs themselves (option B, 12%) and
+payment planning (11%).

@@ -174,7 +174,8 @@ fn paired(base: &Deck, base_prep: &Prepared, deck: &Deck, db: &CardDb) -> Option
 }
 
 /// Each deck's gain over `base` on the same games (paired when it differs from `base` by
-/// swaps, otherwise on the same opponents and seats).
+/// swaps, otherwise on the same opponents and seats): `games` against the table and as many
+/// against the league.
 #[allow(clippy::too_many_arguments)]
 pub fn compare(
     base: &Deck,
@@ -183,6 +184,44 @@ pub fn compare(
     opp: &Opponents,
     rules: &Rules,
     games: u32,
+    seed: u64,
+    progress: &Progress,
+) -> Vec<Gain> {
+    compare_games(base, decks, db, opp, rules, [games; 2], seed, progress)
+}
+
+/// `compare` with `games` in all, shared between the table and the league by their weights:
+/// for a weighted score that is the most precise split.
+#[allow(clippy::too_many_arguments)]
+pub fn compare_shared(
+    base: &Deck,
+    decks: &[Deck],
+    db: &CardDb,
+    opp: &Opponents,
+    rules: &Rules,
+    games: u32,
+    seed: u64,
+    progress: &Progress,
+) -> Vec<Gain> {
+    let w = opp.w();
+    let table = (w * games as f32).round() as u32;
+    let split = match w {
+        w if w <= 0.0 => [0, games],
+        w if w >= 1.0 => [games, 0],
+        _ => [table.max(1), games.saturating_sub(table).max(1)],
+    };
+    compare_games(base, decks, db, opp, rules, split, seed, progress)
+}
+
+/// `compare` with its own number of games against the table and against the league.
+#[allow(clippy::too_many_arguments)]
+fn compare_games(
+    base: &Deck,
+    decks: &[Deck],
+    db: &CardDb,
+    opp: &Opponents,
+    rules: &Rules,
+    [table_games, league_games]: [u32; 2],
     seed: u64,
     progress: &Progress,
 ) -> Vec<Gain> {
@@ -205,10 +244,11 @@ pub fn compare(
     }
     let refs: Vec<&Prepared> = preps.iter().collect();
     let cancel = &progress.cancel;
-    let run = |g: &[Prepared]| {
-        (!g.is_empty()).then(|| play_all(&refs, g, rules, games, seed, &progress.done, cancel))
+    let run = |g: &[Prepared], games: u32| {
+        (!g.is_empty() && games > 0)
+            .then(|| play_all(&refs, g, rules, games, seed, &progress.done, cancel))
     };
-    let (t, l) = (run(&opp.table), run(&opp.league));
+    let (t, l) = (run(&opp.table, table_games), run(&opp.league, league_games));
     let w = opp.w();
     (1..preps.len())
         .map(|i| {
@@ -1228,7 +1268,12 @@ pub fn test_claims(
         .as_deref()
         .and_then(|c| db.get(c))
         .is_some_and(crate::analysis::cohesive_plan);
+    // A land is tried in place of a basic, so the deck keeps its land count.
+    let basic = crate::picks::most_basic(deck, db);
     let cuts_for = |add: &str| -> Vec<String> {
+        if db.get(add).is_some_and(|c| c.is_land()) {
+            return basic.iter().cloned().collect();
+        }
         weakest
             .iter()
             .filter(|cut| !guard || crate::cohesion::swap_keeps_plan(deck, db, cut, add, 1))
@@ -1242,7 +1287,7 @@ pub fn test_claims(
     for n in names {
         match db.get(n) {
             Some(c)
-                if !c.is_land()
+                if !c.is_basic()
                     && c.identity().is_subset_of(id)
                     && deck.count_of(&c.name) == 0
                     && deck.commander.as_deref() != Some(c.name.as_str()) =>

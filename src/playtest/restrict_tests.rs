@@ -306,7 +306,7 @@ fn duel<'a>(d: &'a super::Prepared) -> super::Game<'a> {
     );
     for p in g.players.iter_mut() {
         p.hand.clear();
-        p.library = vec![0; 20];
+        p.library = vec![0; 20].into();
         p.graveyard.clear();
         p.command.clear();
     }
@@ -316,6 +316,7 @@ fn duel<'a>(d: &'a super::Prepared) -> super::Game<'a> {
 
 fn prepared(db: &CardDb, names: &[&str]) -> super::Prepared {
     super::Prepared {
+        family: crate::playtest::new_family(),
         cards: names
             .iter()
             .map(|n| super::compile::compile(db.get(n).unwrap()))

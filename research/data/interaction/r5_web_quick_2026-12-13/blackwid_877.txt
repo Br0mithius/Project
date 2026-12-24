@@ -1,0 +1,73 @@
+refine stage: 425 s, changed the auto-build
+app quick optimiser: 176 s, 48000 deck-games (budget 46800), changed the start
+optimiser took 601 s
+thorough swap search: 1277 s, 350240 deck-games, changed the start
+judged [search opponents] optimised vs start: +1.64 ± 0.43 (table +1.53 ± 0.60, league +1.68 ± 0.56; 6000 games per set)
+judged [search opponents] thorough swap search vs start: +1.64 ± 0.43 (table +1.53 ± 0.60, league +1.68 ± 0.56; 6000 games per set)
+judged [search opponents] auto-build vs start: -0.97 ± 0.26 (table -1.08 ± 0.35, league -0.92 ± 0.34; 6000 games per set)
+judged [held-out peer half] optimised vs start: +1.48 ± 0.55 (table -, league +1.48 ± 0.55; 6000 games per set)
+judged [held-out peer half] thorough swap search vs start: +1.48 ± 0.55 (table -, league +1.48 ± 0.55; 6000 games per set)
+judged [held-out peer half] auto-build vs start: -0.93 ± 0.35 (table -, league -0.93 ± 0.35; 6000 games per set)
+judged [built-in test gauntlet] optimised vs start: +1.40 ± 0.68 (table -, league +1.40 ± 0.68; 6000 games per set)
+judged [built-in test gauntlet] thorough swap search vs start: +1.40 ± 0.68 (table -, league +1.40 ± 0.68; 6000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -0.45 ± 0.40 (table -, league -0.45 ± 0.40; 6000 games per set)
+final deck (Black Widow, Double Agent):
+1 Ajani, Caller of the Pride
+1 Along the Crooked Way
+1 Arbiter of Woe
+1 Archive Arbiter
+1 Austere Command
+1 Avengers Tower
+1 Baxter Building
+1 Bojuka Bog
+1 Cast Away Doubt
+1 Celebrate the Mountain-king
+1 Cloak and Dagger, Entwined
+1 Command Tower
+1 Cosmic Cube
+1 Dáin, Lord of the Iron Hills
+1 Exotic Orchard
+1 Felidar Retreat
+1 Fisk Tower
+1 Fumigate
+1 Generous Revival
+1 Ghalta the Immovable
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Hero in Training
+1 Inspiring Overseer
+1 Marauding Blight-Priest
+1 Massacre Wurm
+1 Mazemind Tome
+1 Meticulous Commons
+1 Myojin of Night's Reach
+1 Nullpriest of Oblivion
+1 Orzhov Guildgate
+1 Overwrite the Multiverse
+1 Path of Ancestry
+1 Phyrexian Arena
+9 Plains
+1 Political Triumph
+1 Rewrite Regrets
+1 Sanctum Lurker
+1 Sanguine Indulgence
+1 Scoured Barrens
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sire of Seven Deaths
+1 Sol Ring
+1 Super-Adaptoid
+1 Surveillance Room
+9 Swamp
+1 Temple of Silence
+1 The Kingpin of Crime
+1 The Master of Lake-town
+1 The Sentry, Golden Guardian
+1 The Vision
+1 Vampire Nighthawk
+1 Villainous Hideout
+1 Visions of Villainy
+1 Way of the Mentor
+1 Zetalpa, Primal Dawn
+1 Zombify
+

@@ -27,17 +27,30 @@ mod audit_triggers_tests;
 mod audit_zones_tests;
 pub mod combat;
 pub mod compile;
+pub mod copy;
 #[cfg(test)]
 mod conformance_tests;
+#[cfg(test)]
+mod cr_tests;
+#[cfg(test)]
+mod cr_cast_tests;
+#[cfg(test)]
+mod cr_combat_tests;
+#[cfg(test)]
+mod cr_trigger_tests;
 #[cfg(test)]
 mod burst_tests;
 pub mod coverage;
 pub mod coverage_audit;
 pub mod human;
 #[cfg(test)]
+mod human_menu_tests;
+#[cfg(test)]
 mod human_tests;
 pub mod lab;
 pub mod layers;
+pub mod library;
+pub mod opening;
 pub mod priority;
 pub mod probe;
 pub mod resolve;
@@ -45,19 +58,51 @@ pub mod resolve;
 mod restrict_tests;
 #[cfg(test)]
 mod rule_label_tests;
+#[cfg(test)]
+mod league_cards_tests;
+#[cfg(test)]
+mod trk_tests;
+#[cfg(test)]
+mod trk_card_tests;
+#[cfg(test)]
+mod trk_limit_tests;
+#[cfg(test)]
+mod trk_simple_tests;
+#[cfg(test)]
+mod trk_mech_tests;
+#[cfg(test)]
+mod token_color_tests;
+#[cfg(test)]
+mod payment_tests;
+#[cfg(test)]
+mod pool_cards_tests;
+#[cfg(test)]
+mod rulings_gap_tests;
+#[cfg(test)]
+mod rulings_marvel_tests;
+#[cfg(test)]
+mod rulings_tests;
+#[cfg(test)]
+mod speed_tests;
 pub mod review;
+pub mod search;
 pub mod simvalues;
+pub mod later;
+pub mod special;
 pub mod state;
 pub mod synergy;
 pub mod targets;
+pub mod textfind;
 #[cfg(test)]
 mod tests;
 
+use textfind::Txt;
 use crate::analysis::Rng;
 use crate::db::{CardDb, Rules};
 use crate::deck::Deck;
 use crate::has;
 use compile::*;
+use copy::Place;
 use priority::Step;
 use state::*;
 
@@ -74,6 +119,8 @@ pub struct Prepared {
     /// The play settings of this deck (`ai::deck_profile`): `ai::exp` rules flipped for
     /// its seat while `ai::exp::DECK_PROFILE` is on. 0 = plays like every other deck.
     pub ai_profile: ai::exp::Bits,
+    /// Which `Prepared::new` this deck came from: a deck and its `with_swaps` copies share it.
+    family: u64,
 }
 
 impl Prepared {
@@ -129,8 +176,16 @@ impl Prepared {
             commanders,
             ai_flags: 0,
             ai_profile,
+            family: new_family(),
         }
     }
+}
+
+/// A number no other `Prepared::family` has.
+pub(crate) fn new_family() -> u64 {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    NEXT.fetch_add(1, Ordering::Relaxed)
 }
 
 /// Where a spell is cast from.
@@ -198,6 +253,19 @@ pub struct CastOpts {
     pub x: Option<u16>,
 }
 
+/// Can a card of this deck block several attackers (`GameExtra::multi_block_cards`)?
+fn multi_block_cards(cards: &[SimCard]) -> bool {
+    cards.iter().any(|c| {
+        c.abilities
+            .iter()
+            .chain(c.back.iter().flat_map(|b| b.abilities.iter()))
+            .any(|a| {
+                has!(a.text, "can block an additional")
+                    || has!(a.text, "can block any number of creatures")
+            })
+    })
+}
+
 impl<'a> Game<'a> {
     pub fn new(decks: &[&'a Prepared], rules: &Rules, rng: Rng) -> Game<'a> {
         Game::new_audited(decks, rules, rng, false, false)
@@ -212,7 +280,7 @@ impl<'a> Game<'a> {
         log: bool,
         stats: bool,
     ) -> Game<'a> {
-        Game::new_inner(decks, rules, rng, log, stats, None)
+        Game::new_inner(decks, rules, rng, log, stats, None, None)
     }
 
     /// A game with seat `human.seat` played by a person (the Play tab), logged.
@@ -222,7 +290,19 @@ impl<'a> Game<'a> {
         rng: Rng,
         human: human::HumanLink,
     ) -> Game<'a> {
-        Game::new_inner(decks, rules, rng, true, true, Some(Box::new(human)))
+        Game::new_inner(decks, rules, rng, true, true, Some(Box::new(human)), None)
+    }
+
+    /// A game where `seat` starts from `start` (a given opening hand, or a mulligan already
+    /// decided on) instead of its own first seven cards: see `opening`.
+    pub fn new_opening(
+        decks: &[&'a Prepared],
+        rules: &Rules,
+        rng: Rng,
+        seat: usize,
+        start: &opening::Opening,
+    ) -> Game<'a> {
+        Game::new_inner(decks, rules, rng, false, false, None, Some((seat, start)))
     }
 
     fn new_inner(
@@ -232,6 +312,7 @@ impl<'a> Game<'a> {
         log: bool,
         stats: bool,
         human: Option<Box<human::HumanLink>>,
+        start: Option<(usize, &opening::Opening)>,
     ) -> Game<'a> {
         let life = rules.starting_life.max(1) as i32;
         let players = decks
@@ -240,7 +321,7 @@ impl<'a> Game<'a> {
                 cards: &d.cards,
                 life,
                 poison: 0,
-                library: d.library.clone(),
+                library: d.library.clone().into(),
                 hand: Vec::new(),
                 graveyard: Vec::new(),
                 exile: Vec::new(),
@@ -341,6 +422,7 @@ impl<'a> Game<'a> {
             dmg_flag: false,
             quiet_enter: false,
             human,
+            mains: None,
         };
         if log {
             g.log = Some(Vec::new());
@@ -350,8 +432,11 @@ impl<'a> Game<'a> {
                 s.players[p].commander = d.commanders_names().join(" + ");
             }
         }
+        g.later_on();
         for p in 0..g.players.len() {
             g.players[p].px.chosen_type = g.most_common_type(p);
+            // (`lab::unseen_swap` checks what this start reads of the whole deck itself.)
+            g.players[p].library.forget_seen();
             g.players[p].px.identity = decks[p]
                 .commanders
                 .iter()
@@ -365,10 +450,12 @@ impl<'a> Game<'a> {
         }
         for p in 0..g.players.len() {
             let mut lib = std::mem::take(&mut g.players[p].library);
-            g.rng.shuffle(&mut lib);
+            lib.shuffle(&mut g.rng);
             g.players[p].library = lib;
             if g.is_human(p) {
                 g.human_mulligan(p);
+            } else if let Some((_, o)) = start.filter(|s| s.0 == p) {
+                opening::deal(&mut g, p, o);
             } else {
                 ai::mulligan(&mut g, p);
             }
@@ -397,35 +484,45 @@ impl<'a> Game<'a> {
             }
             g.pending.clear();
         }
-        g.ext.multi_block_cards = g.players.iter().any(|pl| {
-            pl.cards.iter().any(|c| {
-                c.abilities
-                    .iter()
-                    .chain(c.back.iter().flat_map(|b| b.abilities.iter()))
-                    .any(|a| {
-                        a.text.contains("can block an additional")
-                            || a.text.contains("can block any number of creatures")
-                    })
-            })
+        g.ext.flyer_bar_cards = g.players.iter().flat_map(|pl| pl.cards).any(|c| {
+            let token = c.token.iter().flat_map(|t| &t.abilities);
+            let back = c.back.iter().flat_map(|b| &b.abilities);
+            c.abilities
+                .iter()
+                .chain(back)
+                .chain(token)
+                .any(|a| has!(a.text, "creatures with flying can't attack you"))
         });
+        g.ext.multi_block_cards = g.players.iter().any(|pl| multi_block_cards(pl.cards));
         g
     }
 
     /// The card a cast would use, and whether it's the back face.
     pub fn spell_card(&self, p: usize, src: Src, opts: CastOpts) -> Option<(u16, bool)> {
         let pl = &self.players[p];
+        // Only a card in hand, a commander in the command zone or one's own card played from
+        // exile has the choice (an Adventure, or the back of a modal double-faced card).
+        let other = |c: u16| opts.back && pl.cards[c as usize].back_castable();
         Some(match src {
             Src::Hand(h) => (*pl.hand.get(h)?, opts.back),
-            Src::Command(k) => (pl.command.get(k)?.0, false),
+            Src::Command(k) => {
+                let c = pl.command.get(k)?.0;
+                (c, other(c))
+            }
             Src::Graveyard(k) => (*pl.graveyard.get(k)?, false),
+            // (Not as an Adventure again: CR 716.3d.)
             Src::Adventure(k) => (*pl.adventure.get(k)?, false),
-            Src::Exile(k) => (pl.playable.get(k)?.card.1, false),
+            Src::Exile(k) => {
+                let r = pl.playable.get(k)?.card;
+                (r.1, r.0 as usize == p && other(r.1))
+            }
             Src::Top => {
                 let &c = pl.library.last()?;
                 let card = &pl.cards[c as usize];
-                if self.rules[p % 8] & R_CREATURES_FROM_TOP == 0
+                if (self.rules[p % 8] & R_CREATURES_FROM_TOP == 0
                     || !card.is(T_CREATURE)
-                    || card.is(T_LAND)
+                    || card.is(T_LAND))
+                    && !self.top_artifact(p, card)
                 {
                     return None;
                 }
@@ -460,6 +557,13 @@ impl<'a> Game<'a> {
     /// The permanent type Muldrotha would use to cast card `c` from the graveyard this
     /// turn (a type bit not used yet), if she lets `p` cast it.
     pub fn graveyard_type_free(&self, p: usize, c: &SimCard) -> Option<u16> {
+        // (No type is used up: `cast_with_finality`.)
+        if self.finality_permit(p, c).is_some() {
+            return Some(0);
+        }
+        if c.is_permanent() && !c.is(T_LAND) && self.holodeck(p).is_some() {
+            return Some(0);
+        }
         if self.active != p
             || self.rules[p % 8] & R_PERMANENTS_FROM_GY == 0
             || c.is(T_LAND)
@@ -471,6 +575,56 @@ impl<'a> Game<'a> {
         [T_CREATURE, T_ARTIFACT, T_ENCHANTMENT, T_PLANESWALKER]
             .into_iter()
             .find(|&t| c.is(t) && used & t == 0)
+    }
+
+    /// Can `p` cast card `c` from their graveyard for a beam me up cost (CR 702.196), its own
+    /// or the one Scotty gives: that cost, and a creature they could return for it. (The
+    /// `bool`: Scotty's, for which he can't be the one returned.)
+    #[inline]
+    pub fn beam_cost(&self, p: usize, c: &SimCard) -> Option<(Mana, bool)> {
+        if !self.ext.later.on || c.is_permanent() {
+            return None;
+        }
+        self.beam_cost_now(p, c)
+    }
+
+    fn beam_cost_now(&self, p: usize, c: &SimCard) -> Option<(Mana, bool)> {
+        let own = c.beam.map(|m| (m, false));
+        // "During your main phase, each card in your graveyard has beam me up. The beam me
+        // up cost is equal to that spell's mana cost."
+        let main = self.active == p
+            && matches!(self.ext.step, priority::Step::Setup | priority::Step::Main1 | priority::Step::Main2);
+        let scotty = main
+            && self.perms.iter().any(|x| {
+                x.ctrl as usize == p
+                    && !x.blank
+                    && !x.no_abilities
+                    && x.card.is_some_and(|r| self.card(r).beam_rule == 2)
+            });
+        let given = scotty.then_some((c.cost, true));
+        [own, given]
+            .into_iter()
+            .flatten()
+            .filter(|&(_, s)| !self.beamable(p, s).is_empty())
+            .min_by_key(|(m, _)| m.total())
+    }
+
+    /// The creatures `p` can return to their owners' hands for a beam me up cost (`given`:
+    /// one Scotty gave).
+    pub(crate) fn beamable(&self, p: usize, given: bool) -> Vec<usize> {
+        (0..self.perms.len())
+            .filter(|&i| {
+                let x = &self.perms[i];
+                let rule = |y: &Perm| match y.card {
+                    Some(r) if !y.blank && !y.no_abilities => self.card(r).beam_rule,
+                    _ => 0,
+                };
+                x.ctrl as usize == p
+                    && x.is_creature()
+                    && !(given && rule(x) == 2)
+                    && !self.perms.iter().any(|y| y.attached == Some(x.id) && rule(y) == 1)
+            })
+            .collect()
     }
 
     /// What casting from `src` costs right now (tax, reductions, extras), if it's allowed.
@@ -590,7 +744,11 @@ impl<'a> Game<'a> {
             && c.flashback.is_none()
             && self.graveyard_type_free(p, c).is_some();
         if let Src::Graveyard(_) = src {
-            if !self.players[p].recast.contains(&idx) && c.flashback.is_none() && !muldrotha {
+            if !self.players[p].recast.contains(&idx)
+                && c.flashback.is_none()
+                && !muldrotha
+                && self.beam_cost(p, c).is_none()
+            {
                 return None;
             }
             // "Flashback—{1}{U/R}{U/R}, Discard a card".
@@ -613,6 +771,13 @@ impl<'a> Game<'a> {
             muldrotha,
         ) {
             (fb, c.types, &c.subtypes)
+        } else if let (Src::Graveyard(_), Some((m, _)), false, false) = (
+            src,
+            self.beam_cost(p, c).filter(|_| c.flashback.is_none()),
+            self.players[p].recast.contains(&idx),
+            muldrotha,
+        ) {
+            (m, c.types, &c.subtypes)
         } else if opts.overload && c.overload.is_some() {
             (c.overload.unwrap(), c.types, &c.subtypes)
         } else if opts.sneak && c.sneak.is_some() && self.sneak_window(p) {
@@ -651,7 +816,7 @@ impl<'a> Game<'a> {
             && !cost.x
             && (self.rules[p % 8] & R_FREE_FROM_HAND != 0
                 || self.rules[p % 8] & R_FREE_BY_CREATURES != 0 && {
-                    let mv = if back { cost.total() } else { c.mv as u32 };
+                    let mv = c.face_mv(back) as u32;
                     let creatures = self
                         .perms
                         .iter()
@@ -663,7 +828,7 @@ impl<'a> Game<'a> {
             Src::Exile(k) => Some(&self.players[p].playable[k]),
             _ => None,
         };
-        if exiled.is_some_and(|x| x.pay_life) && self.players[p].life <= c.mv as i32 + 5 {
+        if exiled.is_some_and(|x| x.pay_life) && self.players[p].life <= c.face_mv(back) as i32 + 5 {
             return None;
         }
         let no_mana_cost = opts.free
@@ -778,8 +943,8 @@ impl<'a> Game<'a> {
             }
         }
         // "Spells you cast cost {N} less" (and the like).
-        for x in self.perms.iter().filter(|x| x.ctrl as usize == p) {
-            let Some(r) = x.card else { continue };
+        for y in self.perms.iter().filter(|y| y.ctrl as usize == p) {
+            let Some(r) = y.card else { continue };
             let card = self.card(r);
             // "The first creature spell you cast each turn" (Radagast).
             if card.reduction_first && self.players[p].creature_spells_turn > 0 {
@@ -791,7 +956,12 @@ impl<'a> Game<'a> {
             if let Some((n, f)) = &card.cost_reduction {
                 // "{X} less, where X is ~'s power" (The Scarlet Witch).
                 let n = if card.reduction_by_power {
-                    x.p.max(0) as u32
+                    match y.attached {
+                        Some(on) if y.is(T_EQUIPMENT) => {
+                            self.idx(on).map_or(0, |i| self.perms[i].p.max(0) as u32)
+                        }
+                        _ => y.p.max(0) as u32,
+                    }
                 } else {
                     *n as u32
                 };
@@ -803,8 +973,11 @@ impl<'a> Game<'a> {
                         .as_ref()
                         .is_none_or(|s| subtypes.iter().any(|t| t == s))
                 } else {
-                    let d = self.dyn_values(&f.restr, None, p, Some(x.id));
-                    Game::card_ok(&f.restr, c, &d)
+                    let d = self.dyn_values(&f.restr, None, p, Some(y.id));
+                    // The spell's own mana value: with the X chosen for it (CR 202.3e), and the
+                    // Adventure's rather than its card's (CR 716.3b).
+                    let mv = c.face_mv(back) as u32 + x.unwrap_or(0).max(0) as u32;
+                    Game::spell_ok(&f.restr, c, types, subtypes, mv.min(255) as u8, &d)
                 };
                 if type_ok && not_ok && sub_ok {
                     less += n;
@@ -822,7 +995,7 @@ impl<'a> Game<'a> {
         let extra = if back {
             c.back.as_ref().and_then(|b| b.extra_cost.as_ref())
         } else {
-            c.extra_cost.as_ref()
+            c.extra_cost.as_ref().or(c.kick_extra.as_deref().filter(|_| opts.kicker))
         };
         let mut pay = None;
         if let Some(e) = extra {
@@ -840,15 +1013,19 @@ impl<'a> Game<'a> {
         if exiled.is_some_and(|x| x.own_turn || x.needs_src.is_some()) {
             cost = Mana::generic(cost.total());
         }
+        if let Some(x) = exiled.filter(|_| self.ext.later.on) {
+            cost = self.exile_cost(x.card, cost);
+        }
         // Vizier of the Menagerie: any mana pays for creature spells.
         if !back && c.is(T_CREATURE) && self.rules[p % 8] & R_ANY_MANA_CREATURES != 0 {
             let x = cost.x;
             cost = Mana::generic(cost.total());
             cost.x = x;
         }
-        // Convoke / improvise: each creature or artifact tapped pays for {1} of the total.
+        // Convoke / improvise: the creatures or artifacts tapped pay for part of the total.
         if opts.convoke && (c.convoke || self.improvises(p, c)) {
-            cost = cost.minus_generic(self.convoke_tappers(p, c).len() as u32);
+            let why = Purpose::Spell { card: (list as u8, idx), from_hand: matches!(src, Src::Hand(_)) };
+            cost = self.convoke_plan(p, c, cost, why).1;
         }
         // A warded target is only worth it when the ward can be paid on top of the spell:
         // with what's left after casting it, there must still be a target (CR 702.21a).
@@ -929,17 +1106,15 @@ impl<'a> Game<'a> {
             return true;
         }
         let activated = matches!(a.trig, Trig::Activated { .. });
-        if activated || has!(a.text, "up to") {
-            let body = body();
-            if !body.contains("target") || body.contains("up to") {
-                return true;
-            }
+        if (activated || has!(a.text, "up to")) && a.body_needs_no_target() {
+            return true;
         }
         self.effects_targets_exist(p, c, src, a, &a.text, &a.effects)
     }
 
-    /// Has the first target among `effects` (of ability `a`, or one of its modes, worded
-    /// `text`) a legal choice for `p`?
+    /// Has every target among `effects` (of ability `a`, or one of its modes, worded `text`)
+    /// a legal choice for `p` (CR 601.2c)? (Only the first, when the others belong to what
+    /// happens "when you do" or "if you do".)
     pub fn effects_targets_exist(
         &self,
         p: usize,
@@ -949,26 +1124,173 @@ impl<'a> Game<'a> {
         text: &str,
         effects: &[crate::abilities::Effect],
     ) -> bool {
-        use crate::abilities::{Effect as E, Kind as K, Whose as W};
-        if !text.contains("target") || text.contains("up to") {
+        use crate::abilities::Effect as E;
+        if let Some(slots) = special::slot_of(effects) {
+            return slots
+                .into_iter()
+                .all(|slot| self.special_target_exists(p, c, src, a, text, effects, slot));
+        }
+        let words = a.target_words(text);
+        if !words.target || words.first_optional {
             return true;
         }
-        // The first target the ability names.
-        let first = effects.iter().find_map(|e| match e {
-            E::Destroy(t) | E::Bounce(t) | E::GainControl(t) | E::Fight(t) => Some((t, true)),
-            E::Exile { target, .. } | E::Lock { target, .. } => Some((target, true)),
-            E::Damage { to, .. } | E::Shrink { to, .. } => Some((to, true)),
-            E::PlusCounters { to, .. } | E::Pump { to, .. } | E::Grant { to, .. } => {
-                Some((to, false))
+        // A counter mode ("counter target creature or legendary spell" - Icy Reception): a
+        // spell on the stack other than this one, or an ability where it says so. (Not asked
+        // of a card held for a later spell, `ai::holdup`.)
+        if a.modal && effects.contains(&E::CounterSpell) && !self.ext.for_later.get() {
+            let ability = text.contains("ability");
+            return self.stack.iter().any(|x| {
+                Some(x.id) != self.ext.announcing_id
+                    && (ability || matches!(x.kind, StackKind::Spell(_)))
+            });
+        }
+        // Bolt Bend: a spell or ability on the stack to redirect. (One being answered as it
+        // resolves has left the engine's stack: `ai::redirect` says it is there.)
+        if effects.iter().any(|e| matches!(e, E::Rule(l) if l == "redirects a spell")) {
+            return !self.stack.is_empty() || self.ext.redirecting.get();
+        }
+        // "Two target creatures controlled by different players" (Run Away Together).
+        if words.two_players {
+            let ctx = self.target_ctx(p, c, src, a, text);
+            let t = &*compile::ANY_CREATURE;
+            let mut owners: Vec<u8> = [true, false]
+                .into_iter()
+                .flat_map(|harmful| self.candidates(&ctx, t, harmful))
+                .map(|i| self.perms[i].ctrl)
+                .collect();
+            owners.sort_unstable();
+            owners.dedup();
+            return owners.len() >= 2;
+        }
+        // "Return target creature card from your graveyard ..." (Decoy Ploy, Deadly Plot): a
+        // card there that fits (a mode by its own words).
+        if effects.iter().any(|e| matches!(e, E::Regrowth | E::Reanimate))
+            && words.from_graveyard
+        {
+            let restr = a.mode_views.iter().find(|v| *v.text == *text).map_or(a.card_restr, |v| v.card_restr);
+            // ("If this spell was cast using teamwork, instead choose target creature card" -
+            // Too Evil to Stay Dead: any creature card, with the creatures to tap for it.)
+            let teamwork = text.starts_with("choose target")
+                && c.and_then(|c| c.teamwork)
+                    .is_some_and(|n| !ai::teamwork_tappers(self, p, n as i16).is_empty());
+            let restr = if teamwork {
+                Default::default()
+            } else {
+                restr
+            };
+            let d = self.dyn_values(&restr, None, p, src);
+            return if effects.contains(&E::Reanimate) {
+                ai::reanimate_choice(self, p, false, &restr, &d).is_some()
+            } else {
+                // ("Exile this card from your graveyard: return another target creature card"
+                // - Theoretical Necromancer: not itself.)
+                let itself = c.filter(|_| text.contains("another target")).and_then(|c| {
+                    let pl = &self.players[p];
+                    pl.graveyard.iter().position(|&k| std::ptr::eq(&pl.cards[k as usize], c))
+                });
+                let creature = text.contains("creature card");
+                ai::regrowth_choice_but(self, p, creature, &restr, &d, itself).is_some()
+            };
+        }
+        // A creature card put into a graveyard this turn (Abyssal Harvester).
+        if words.fresh_card {
+            return self.fresh_creature_card().is_some();
+        }
+        // Two artifacts of ours (Shuri); two permanents that share a type (Burglar's Plot).
+        if words.second_target {
+            return self.perms.iter().filter(|x| x.ctrl as usize == p && x.is(T_ARTIFACT) && !x.has(SHROUD)).count() >= 2;
+        }
+        if words.exchanges {
+            let ctx = self.target_ctx(p, c, src, a, text);
+            return !self.exchange_pairs(&ctx, true, self.is_human(p)).is_empty();
+        }
+        // "Target opponent gains control of target permanent you control" (Harmless Offering).
+        if words.gives_away {
+            return self.opponents(p).into_iter().any(|o| !self.player_hexproof(o))
+                && self.perms.iter().any(|x| x.ctrl as usize == p);
+        }
+        // (Of a text with an "up to" after its first target, only that one is needed. A player
+        // - Restorative Technique, Cloak and Dagger - isn't checked here.)
+        let some_optional = words.up_to;
+        if some_optional && words.first_player {
+            return true;
+        }
+        // (Each with whether it is harmful, and whether the bot has a use for it on either side:
+        // a copy of anyone's; "gets -4/-0. Draw a card".)
+        let named = effects.iter().filter_map(|e| match e {
+            // ("Fights up to one target creature" - Yoshimaru - may have no opponent.)
+            E::Fight(_) if some_optional => None,
+            E::Destroy(t) | E::Bounce(t) | E::GainControl(t) | E::Fight(t) => Some((t, true, false)),
+            E::Exile { target, .. } | E::Lock { target, .. } => Some((target, true, false)),
+            E::Damage { to, .. } | E::Shrink { to, .. } => Some((to, true, false)),
+            // (Biogenic Upgrade: "three target creatures", anyone's for a person.)
+            E::PlusCounters { .. } if self.is_human(p) && compile::distributes_counters(text) => {
+                Some((&*compile::ANY_CREATURE, false, false))
             }
-            E::Untap(t) => Some((t, false)),
+            E::PlusCounters { to, .. } | E::Pump { to, .. } | E::Grant { to, .. } => {
+                Some((to, false, false))
+            }
+            E::Untap(t) => Some((t, false, false)),
+            // (Effects that hold no target of their own: the slot they announce.)
+            E::Rule(l) if l.starts_with("weakens a") && text.contains("target creature") => {
+                let draws = c.is_some_and(|c| c.abilities.iter().flat_map(|a| &a.effects).any(|e| matches!(e, E::Draw { .. })));
+                Some((compile::weakened_creature(text), true, draws))
+            }
+            E::Rule(l) if l == "sets base power/toughness" && text.starts_with("target creature has base") => {
+                // (Small is for theirs, big for ours: `Game::set_base_pt`.)
+                let small = resolve::base_pt_of(text).is_some_and(|(p, t)| p + t <= 2);
+                Some((&*compile::ANY_CREATURE, small, false))
+            }
+            E::Rule(l) if l == "returns when it dies" && compile::lends_a_return(text) => {
+                Some((&*compile::ANY_CREATURE, false, false))
+            }
+            E::Rule(_) if compile::makes_an_artifact_creature(text) => {
+                Some((&*compile::ARTIFACT_OR_CREATURE, false, true))
+            }
+            E::ItemTokens { kind, .. } if kind == "copy" && compile::copies_target_creature(text) => {
+                Some((compile::copied_creature(text), false, true))
+            }
             _ => None,
         });
-        let Some((t, harmful)) = first else {
-            return true;
-        };
+        // ("Target creature you control deals damage equal to its power to ..." - Bite Down -
+        // and "fights ...": the effect holds only the other creature.)
+        if words.fighter
+            && !self.one_target_exists(p, c, src, a, text, compile::biter(text), false)
+        {
+            return false;
+        }
+        // (No more of them than the text has targets: "put a +1/+1 counter on a creature you
+        // control" isn't one.)
+        // (Nor those after an "up to": only the first is needed - Trickster's Stratagem.)
+        let n = if words.later || some_optional { 1 } else { words.targets as usize };
+        named
+            .take(n)
+            .all(|(t, harmful, either)| {
+                let strict = self.ext.wanted_side.get();
+                self.ext.wanted_side.set(strict && !either);
+                let found = self.one_target_exists(p, c, src, a, text, t, harmful);
+                self.ext.wanted_side.set(strict);
+                found
+            })
+    }
+
+    /// Has the target `t` a legal choice? (True for what isn't one permanent.)
+    #[allow(clippy::too_many_arguments)]
+    fn one_target_exists(
+        &self,
+        p: usize,
+        c: Option<&SimCard>,
+        src: Option<u32>,
+        a: &SimAbility,
+        text: &str,
+        t: &crate::abilities::Target,
+        harmful: bool,
+    ) -> bool {
+        use crate::abilities::{Kind as K, Whose as W};
         // "Target Dwarf you control" (Iron Hills): a creature type names the kind.
-        let typed = t.kind == K::Other && t.restr.subtypes[0] != 0;
+        // ("Destroy target token" - The Ruinous Wrecking Crew.)
+        let typed = t.kind == K::Other
+            && (t.restr.subtypes[0] != 0 || t.restr.has(crate::restrict::TOKEN));
         if t.mass
             || t.restr.has(crate::restrict::PREV)
             || !typed
@@ -987,7 +1309,25 @@ impl<'a> Game<'a> {
         {
             return true;
         }
-        let ctx = resolve::Ctx {
+        let ctx = self.target_ctx(p, c, src, a, text);
+        !self.candidates(&ctx, t, harmful).is_empty()
+            || t.whose == W::Any
+                && !self.ext.wanted_side.get()
+                && !self.candidates(&ctx, t, !harmful).is_empty()
+            // (For a person, one whose ward they can't pay too: a legal target, CR 702.21a.)
+            || !self.ext.wanted_side.get() && !self.other_legal_targets(&ctx, t, &[]).is_empty()
+    }
+
+    /// What `candidates` reads to say what ability `a`, worded `text`, could target.
+    fn target_ctx<'c>(
+        &self,
+        p: usize,
+        c: Option<&'c SimCard>,
+        src: Option<u32>,
+        a: &SimAbility,
+        text: &'c str,
+    ) -> resolve::Ctx<'c> {
+        resolve::Ctx {
             ctrl: p,
             src,
             snap: None,
@@ -1002,25 +1342,85 @@ impl<'a> Game<'a> {
             paid: None,
             teamwork: false,
             about: None,
-        };
-        !self.candidates(&ctx, t, harmful).is_empty()
-            || t.whose == W::Any && !self.candidates(&ctx, t, !harmful).is_empty()
+        }
     }
 
-    /// Creatures (convoke) or artifacts (improvise) that could be tapped to help pay.
-    fn convoke_tappers(&self, p: usize, c: &SimCard) -> Vec<u32> {
+    /// Which creatures (convoke) or artifacts (improvise) are tapped to help pay `cost` for
+    /// spell `c`, and what is left to pay: a creature pays for {1} or one mana of its colour
+    /// (CR 702.51a), an artifact for {1} (CR 702.126a). As many coloured symbols as possible
+    /// are paid this way first. One that taps for mana this spell (`why`) can be paid with isn't
+    /// counted: it pays as a source.
+    /// Known gaps, both only refusing a legal cast: such a creature never pays its own colour
+    /// instead (a red one that taps for {G} can't help with {R}), and a helper of two colours
+    /// takes the first symbol it fits, not the one the lands can't pay.
+    fn convoke_plan(&self, p: usize, c: &SimCard, mut cost: Mana, why: Purpose) -> (Vec<u32>, Mana) {
         let improvise = self.improvises(p, c);
-        self.perms
+        let outer = self.ext.paying.replace(why);
+        let sources: Vec<usize> = self.sources(p).into_iter().map(|s| s.0).collect();
+        self.ext.paying.set(outer);
+        // Each with the colours it can pay for.
+        let helpers: Vec<(u32, u8)> = self
+            .perms
             .iter()
-            .filter(|x| {
-                x.ctrl as usize == p
+            .enumerate()
+            .filter_map(|(i, x)| {
+                let creature = c.convoke && x.is_creature();
+                let helps = x.ctrl as usize == p
                     && !x.tapped
-                    && ((c.convoke && x.is_creature())
-                        || (improvise && x.is(T_ARTIFACT)))
+                    && (creature || improvise && x.is(T_ARTIFACT))
+                    // (A Sculpture Treasure is a creature: it may convoke while summoning sick,
+                    // and is a source of mana after that.)
                     && x.tok != Tok::Treasure
+                    && !sources.contains(&i);
+                helps.then_some((x.id, if creature { x.colors & 0x1f } else { 0 }))
             })
-            .map(|x| x.id)
-            .collect()
+            .collect();
+        // The coloured and hybrid symbols, each with the colours that pay it.
+        let symbols: Vec<u8> = (0..5)
+            .flat_map(|k| std::iter::repeat_n(1u8 << k, cost.pips[k] as usize))
+            .chain(cost.hybrid.into_iter().filter(|&h| h != 0))
+            .collect();
+        // The helper that pays each symbol (the most of them: augmenting paths).
+        fn place(s: usize, symbols: &[u8], helpers: &[(u32, u8)], seen: &mut [bool], by: &mut [Option<usize>]) -> bool {
+            for h in 0..helpers.len() {
+                if helpers[h].1 & symbols[s] == 0 || std::mem::replace(&mut seen[h], true) {
+                    continue;
+                }
+                let other = by.iter().position(|&b| b == Some(h));
+                if other.is_none_or(|o| place(o, symbols, helpers, seen, by)) {
+                    by[s] = Some(h);
+                    return true;
+                }
+            }
+            false
+        }
+        let mut by: Vec<Option<usize>> = vec![None; symbols.len()];
+        for s in 0..symbols.len() {
+            place(s, &symbols, &helpers, &mut vec![false; helpers.len()], &mut by);
+        }
+        let mut s = 0;
+        for k in 0..5 {
+            for _ in 0..cost.pips[k] {
+                cost.pips[k] -= u8::from(by[s].is_some());
+                s += 1;
+            }
+        }
+        for h in cost.hybrid.iter_mut().filter(|h| **h != 0) {
+            if by[s].is_some() {
+                *h = 0;
+            }
+            s += 1;
+        }
+        let mut tapped = Vec::new();
+        for (h, &(id, _)) in helpers.iter().enumerate() {
+            if by.contains(&Some(h)) {
+                tapped.push(id);
+            } else if cost.generic > 0 {
+                cost.generic -= 1;
+                tapped.push(id);
+            }
+        }
+        (tapped, cost)
     }
 
     /// World War Hulk: is this the next red or green creature spell, cast free?
@@ -1061,7 +1461,10 @@ impl<'a> Game<'a> {
             &mut self.cause,
             audit::Cause::Card((list as u8, idx), p as u8),
         );
+        let outer_price = self.ext.full_price;
+        self.ext.full_price = self.h_full_price(p, src, opts);
         let ok = self.cast_inner(p, src, opts);
+        self.ext.full_price = outer_price;
         self.cause = outer;
         ok
     }
@@ -1081,6 +1484,62 @@ impl<'a> Game<'a> {
                 self.gain_control(t, me, ControlEnds::WhileOn(src));
             }
         }
+    }
+
+    /// What `c` must target to be cast for less now (`GameExtra::must_target`); 0: it isn't.
+    fn discount_target(&self, p: usize, c: &SimCard) -> u8 {
+        c.self_reduce
+            .iter()
+            .find_map(|r| match r {
+                SelfReduce::If(_, cond @ Cond::TappedCreatureToTarget)
+                    if self.cond_holds(cond, p, None) =>
+                {
+                    Some(1)
+                }
+                SelfReduce::If(_, cond @ Cond::AttackingCreatureToTarget(nontoken))
+                    if self.cond_holds(cond, p, None) =>
+                {
+                    Some(if *nontoken { 3 } else { 2 })
+                }
+                _ => None,
+            })
+            .unwrap_or(0)
+    }
+
+    /// "This spell costs {3} less to cast if it targets a tapped creature": does the player at
+    /// the table aim it at another creature instead, for its full cost? Asked only when both
+    /// can be done.
+    fn h_full_price(&mut self, p: usize, src: Src, opts: CastOpts) -> bool {
+        if !self.is_human(p) || opts.free || opts.back {
+            return false;
+        }
+        let Some((idx, false)) = self.spell_card(p, src, opts) else {
+            return false;
+        };
+        let c: &SimCard = &self.players[self.spell_list(p, src)].cards[idx as usize];
+        let must = self.discount_target(p, c);
+        let name = c.name.clone();
+        let another = |x: &Perm| {
+            x.is_creature()
+                && !Self::earns_discount(must, x)
+                && !x.has(SHROUD)
+                && (x.ctrl as usize == p || !x.has(HEXPROOF))
+        };
+        if must == 0 || !self.perms.iter().any(another) {
+            return false;
+        }
+        let outer = std::mem::replace(&mut self.ext.full_price, true);
+        let affordable = self.cast_plan(p, src, opts).is_some_and(|(cost, ..)| self.can_pay(p, &cost));
+        self.ext.full_price = outer;
+        let kind = ["", "a tapped", "an attacking", "an attacking nontoken"][must as usize];
+        affordable
+            && self.h_choose(
+                p,
+                &format!("{name}: what will it target?"),
+                || vec![format!("{kind} creature, for less mana"), "any creature, for its full cost".into()],
+                Some(0),
+                false,
+            ) == Some(1)
     }
 
     fn cast_inner(&mut self, p: usize, src: Src, opts: CastOpts) -> bool {
@@ -1103,26 +1562,7 @@ impl<'a> Game<'a> {
         }
         // "This spell costs {3} less to cast if it targets a tapped creature": cast for less,
         // it must target one (CR 601.2f).
-        let must_target = if back || opts.free {
-            0
-        } else {
-            c.self_reduce
-                .iter()
-                .find_map(|r| match r {
-                    SelfReduce::If(_, cond @ Cond::TappedCreatureToTarget)
-                        if self.cond_holds(cond, p, None) =>
-                    {
-                        Some(1)
-                    }
-                    SelfReduce::If(_, cond @ Cond::AttackingCreatureToTarget(nontoken))
-                        if self.cond_holds(cond, p, None) =>
-                    {
-                        Some(if *nontoken { 3 } else { 2 })
-                    }
-                    _ => None,
-                })
-                .unwrap_or(0)
-        };
+        let must_target = if back || opts.free { 0 } else { self.discount_target(p, c) };
         // Muldrotha: a permanent type used up for this turn.
         let gy_type = match src {
             Src::Graveyard(_)
@@ -1135,6 +1575,11 @@ impl<'a> Game<'a> {
         let by_flashback = matches!(src, Src::Graveyard(_))
             && !self.players[p].recast.contains(&idx)
             && gy_type.is_none();
+        // Beam me up: whose cost is paid (Scotty's or its own).
+        let beam = (by_flashback && c.flashback.is_none())
+            .then(|| self.beam_cost(p, c))
+            .flatten()
+            .map(|b| b.1);
         // X paid (for "enters with X counters" and the spell's own X).
         let x_paid = x;
         // Pyromancer's Goggles: its mana casting a red instant or sorcery copies it.
@@ -1170,8 +1615,9 @@ impl<'a> Game<'a> {
                     x.ctrl as usize == p
                         && !x.tapped
                         && self.abilities_of(x).iter().any(|a| {
-                            a.text.contains(
-                                "when that mana is spent to cast a creature spell that shares a creature type with your commander, scry 1",
+                            has!(
+                                a.text,
+                                "when that mana is spent to cast a creature spell that shares a creature type with your commander, scry 1"
                             )
                         })
                 })
@@ -1190,11 +1636,10 @@ impl<'a> Game<'a> {
                     x.ctrl as usize == p
                         && !x.tapped
                         && self.abilities_of(x).iter().any(|a| {
-                            a.text
-                                .split("if that mana is spent on a ")
-                                .nth(1)
+                            Some(&a.text)
+                                .filter(|t| has!(t, " creature spell, it gains haste"))
+                                .and_then(|t| t.split("if that mana is spent on a ").nth(1))
                                 .and_then(|r| r.split(" creature spell, it gains haste").next())
-                                .filter(|_| has!(a.text, " creature spell, it gains haste"))
                                 .is_some_and(|kind| c.has_subtype(kind))
                         })
                 })
@@ -1206,7 +1651,7 @@ impl<'a> Game<'a> {
         let treasures = |g: &Game| {
             g.perms
                 .iter()
-                .filter(|x| x.ctrl as usize == p && x.tok == Tok::Treasure)
+                .filter(|x| x.ctrl as usize == p && x.is_treasure())
                 .count()
         };
         let treasures_before = treasures(self);
@@ -1217,8 +1662,7 @@ impl<'a> Game<'a> {
         };
         // Convoke / improvise: tap helpers first (the cost already counts them).
         if opts.convoke && (c.convoke || self.improvises(p, c)) {
-            let tappers = self.convoke_tappers(p, c);
-            let mut base = self
+            let base = self
                 .cast_cost(
                     p,
                     src,
@@ -1228,13 +1672,13 @@ impl<'a> Game<'a> {
                     },
                 )
                 .unwrap_or(cost);
+            let (tappers, base) = self.convoke_plan(p, c, base, why);
+            if !self.can_pay_for(p, &base, why) {
+                return false;
+            }
             for id in tappers {
-                if base.generic == 0 {
-                    break;
-                }
                 if let Some(i) = self.idx(id) {
                     self.perms[i].tapped = true;
-                    base.generic -= 1;
                     self.became_tapped(id);
                 }
             }
@@ -1305,9 +1749,20 @@ impl<'a> Game<'a> {
         } else {
             None
         };
+        // Beam me up: a creature returns to its owner's hand as part of the cost (CR
+        // 702.196a).
+        if let Some(given) = beam {
+            if let Some(i) = self.h_beam_returns(p, given) {
+                if self.log.is_some() {
+                    let d = self.perm_desc(&self.perms[i]);
+                    self.note(|| format!("  P{} beams up {}", p, d));
+                }
+                self.leave(i, Zone::Hand, false);
+            }
+        }
         if let Src::Exile(k) = src {
             if self.players[p].playable[k].pay_life {
-                self.lose_life(p, c.mv as i32);
+                self.lose_life(p, c.face_mv(back) as i32);
             }
         }
         if self.next_spell_free(p, c, back) {
@@ -1350,6 +1805,9 @@ impl<'a> Game<'a> {
                 }
                 if let Some(t) = gy_type {
                     self.players[p].gy_types_used |= t;
+                    if t == 0 {
+                        self.cast_with_finality(p, (list as u8, idx));
+                    }
                 }
                 self.emit(Ev::LeavesGraveyard, p, None);
             }
@@ -1376,8 +1834,17 @@ impl<'a> Game<'a> {
             }
             Src::Adventure(k) => {
                 self.players[p].adventure.remove(k);
+                // One's commander on an Adventure is still the commander.
+                let px = &mut self.players[p].px;
+                if let Some(k) = px.commander_away.iter().position(|x| x.0 == idx) {
+                    commander_slot = px.commander_away.remove(k).1;
+                }
             }
             Src::Top => {
+                let c = &self.players[p].cards[idx as usize];
+                if !(c.is(T_CREATURE) && self.rules[p % 8] & R_CREATURES_FROM_TOP != 0) {
+                    self.ext.later.cast_top |= 1 << (p % 8);
+                }
                 self.players[p].library.pop();
             }
             Src::Prepared(id) => {
@@ -1395,7 +1862,7 @@ impl<'a> Game<'a> {
                     let types = match if back {
                         c.back.as_ref().and_then(|b| b.extra_cost.as_ref())
                     } else {
-                        c.extra_cost.as_ref()
+                        c.extra_cost.as_ref().or(c.kick_extra.as_deref())
                     } {
                         Some(ExtraCost::Sacrifice(t) | ExtraCost::SacrificeOrPay(t, _)) => *t,
                         _ => 0,
@@ -1405,8 +1872,7 @@ impl<'a> Game<'a> {
                             .filter(|&i| {
                                 let x = &self.perms[i];
                                 x.ctrl as usize == p
-                                    && (x.types & types != 0
-                                        || types & T_CREATURE != 0 && x.is_creature())
+                                    && x.fits_types(types)
                             })
                             .collect();
                         let prompt = format!("{}: sacrifice which permanent?", c.name);
@@ -1495,6 +1961,8 @@ impl<'a> Game<'a> {
                         overloaded: false,
                         x,
                         cast: false,
+                        that_player: None,
+                        reflexive: false,
                     });
                 }
             }
@@ -1628,18 +2096,27 @@ impl<'a> Game<'a> {
             return;
         };
         let (p, list, idx, back) = (sp.ctrl, sp.list, sp.idx, sp.back);
+        let how = compile::CastAs {
+            kicked: sp.kicked,
+            gift: sp.gift,
+            teamwork: sp.teamwork,
+            from_graveyard: sp.from_graveyard,
+        };
         let c: &'a SimCard = &self.players[list].cards[idx as usize];
-        if back || sp.overloaded {
+        if sp.overloaded {
             return;
         }
-        if c.is(T_AURA) {
+        if !back && c.is(T_AURA) {
             self.announce_aura(id);
             return;
         }
-        let Some(ab) = announced_spell(c) else {
+        let Some(ab) = compile::announced_face_as(c, back, how) else {
             return;
         };
-        let Some(slots) = announce_slots(ab) else {
+        // (A copy has the modes of the spell it copies, CR 707.10.)
+        let modes = sp.targets.as_ref().and_then(|a| a.modes.clone());
+        let slots = if ab.modes_announce { Some(Vec::new()) } else { announce_slots(ab) };
+        let Some(slots) = slots else {
             return;
         };
         let ctx = resolve::Ctx {
@@ -1664,10 +2141,17 @@ impl<'a> Game<'a> {
             watch.map(|w| CastWatch { live: true, ..w }),
         );
         let outer_must = std::mem::replace(&mut self.ext.must_target, must_target);
+        let outer_kicked = std::mem::replace(&mut self.ext.resolving_kicked, how.kicked);
         let oi = self.ext.announcing_id.replace(id);
-        let announced = self.announce_targets_of(&ctx, ab, &slots, ((list as u8, idx), back));
+        let card = ((list as u8, idx), back);
+        let announced = if ab.modes_announce {
+            self.announce_modes(&ctx, ab, modes, card)
+        } else {
+            self.announce_targets_of(&ctx, ab, &slots, card)
+        };
         self.ext.announcing_id = oi;
         self.ext.must_target = outer_must;
+        self.ext.resolving_kicked = outer_kicked;
         let watch = std::mem::replace(&mut self.ext.cast_watch, outer_watch);
         // (The stack may have grown above the spell; it is still there.)
         if let Some(k) = self.stack.iter().rposition(|x| x.id == id) {
@@ -1754,6 +2238,39 @@ impl<'a> Game<'a> {
                 .perms
                 .iter()
                 .any(|h| self.aura_spell_target_legal(p, card, h))
+    }
+
+    /// Can `p` cast card `r`, or a copy of it, without paying as an ability resolves: has
+    /// each target it requires a legal choice (CR 601.2c)? A counterspell needs a spell on
+    /// the stack.
+    pub(crate) fn free_cast_legal(&self, p: usize, r: CardRef) -> bool {
+        let c = self.card(r);
+        if c.is_permanent() {
+            return self.has_targets(p, r);
+        }
+        let counters = c.abilities.iter().any(|a| {
+            matches!(a.trig, Trig::Spell)
+                && !a.modal
+                && a.effects.contains(&crate::abilities::Effect::CounterSpell)
+        });
+        (!counters || self.stack.iter().any(|x| matches!(x.kind, StackKind::Spell(_))))
+            && self.targets_exist(p, c, &c.abilities)
+    }
+
+    /// `free_cast_legal`, and the bot would find each target on the side it wants: not a
+    /// removal spell with only our own creatures to take, or a pump with only theirs.
+    pub(crate) fn free_cast_useful(&self, p: usize, r: CardRef) -> bool {
+        let c = self.card(r);
+        if !self.free_cast_legal(p, r) {
+            return false;
+        }
+        if c.is_permanent() {
+            return !c.is(T_AURA) || ai::aura_target(self, p, r).is_some();
+        }
+        let outer = self.ext.wanted_side.replace(true);
+        let useful = self.targets_exist(p, c, &c.abilities);
+        self.ext.wanted_side.set(outer);
+        useful
     }
 
     /// An Aura spell whose target was chosen as it was cast: why it doesn't resolve, if it
@@ -1930,10 +2447,7 @@ impl<'a> Game<'a> {
                 // Sphinx of Forgotten Lore, Stingcaster Mage) is exiled when it leaves the
                 // stack, countered or not.
                 Src::Graveyard(_) if !permanent => self.players[p].exile.push(idx),
-                _ => {
-                    self.spell_to_graveyard(list, idx);
-                    self.shuffle_away_from_graveyard(list, idx);
-                }
+                _ => self.spell_to_graveyard(list, idx),
             }
             self.run_pending();
             self.ext.countered_caster = None;
@@ -1944,7 +2458,17 @@ impl<'a> Game<'a> {
 
     /// The spell resolves (CR 608): a permanent spell enters the battlefield, an instant
     /// or sorcery does what it says and goes to its owner's graveyard (or where it says).
-    fn resolve_spell(&mut self, sp: SpellOnStack) -> bool {
+    fn resolve_spell(&mut self, mut sp: SpellOnStack) -> bool {
+        let c = &self.players[sp.list].cards[sp.idx as usize];
+        let safe = sp.protected || self.uncounterable(sp.ctrl, c, sp.spell_types);
+        let outer = std::mem::replace(&mut self.ext.resolving_uncounterable, safe);
+        self.offer_aura_redirect(&mut sp);
+        let r = self.resolve_spell_inner(sp);
+        self.ext.resolving_uncounterable = outer;
+        r
+    }
+
+    fn resolve_spell_inner(&mut self, sp: SpellOnStack) -> bool {
         if let Some(why) = self.aura_fails(&sp) {
             self.ext.not_resolving = true;
             self.spell_off_stack(sp, Some(why));
@@ -2008,6 +2532,13 @@ impl<'a> Game<'a> {
             };
             self.ext.entering_cast = false;
             self.ext.entering_from_hand = false;
+            if let Some(i) = entered {
+                let r = (list as u8, idx);
+                if matches!(src, Src::Graveyard(_)) && self.ext.later.finality_cast.contains(&r) {
+                    self.perms[i].finality = true;
+                }
+                self.ext.later.finality_cast.retain(|x| *x != r);
+            }
             self.ext.last_cast_perm = entered.map(|i| self.perms[i].id);
             let Some(i) = entered else {
                 self.run_pending();
@@ -2074,10 +2605,11 @@ impl<'a> Game<'a> {
                 }
             }
             if offspring && c.offspring.is_some() {
-                let t = self.new_perm(p, p, Some((list as u8, idx)), Tok::Other);
-                self.perms[t].base_p = 1;
-                self.perms[t].base_t = 1;
-                self.after_enter(t);
+                if let Some(t) = self.new_token(p, p, Some((list as u8, idx)), Tok::Other) {
+                    self.perms[t].base_p = 1;
+                    self.perms[t].base_t = 1;
+                    self.after_enter(t);
+                }
             }
         } else {
             let abilities: &'a [SimAbility] = if back {
@@ -2091,11 +2623,7 @@ impl<'a> Game<'a> {
             // "When you next cast an instant or sorcery spell this turn, copy that spell"
             // (Loki: mana value up to his power) and Pyromancer's Goggles.
             if spell_types & (T_INSTANT | T_SORCERY) != 0 && !copy {
-                let mv = if back {
-                    c.back.as_ref().map_or(c.mv, |b| b.cost.total() as u8)
-                } else {
-                    c.mv
-                };
+                let mv = c.face_mv(back) + self.cur_x.unwrap_or(0).clamp(0, 100) as u8;
                 // ("Mana value less than or equal to Loki's power": his power now, as the
                 // spell is cast.)
                 let fits = |g: &Self, e: &(u8, Option<u32>)| {
@@ -2105,14 +2633,15 @@ impl<'a> Game<'a> {
                     };
                     mv <= limit
                 };
+                let modes = targets.as_ref().and_then(|a| a.modes.clone());
                 let pos = (0..self.players[p].copy_next.len())
                     .find(|&k| fits(self, &self.players[p].copy_next[k]));
                 if let Some(k) = pos {
                     self.players[p].copy_next.remove(k);
-                    self.copy_spell_as(p, ((list as u8, idx), back), (x, kicked, overloaded));
+                    self.copy_spell_as(p, ((list as u8, idx), back), (x, kicked, overloaded), modes.clone());
                 }
                 if goggles.is_some() {
-                    self.copy_spell_as(p, ((list as u8, idx), back), (x, kicked, overloaded));
+                    self.copy_spell_as(p, ((list as u8, idx), back), (x, kicked, overloaded), modes);
                 }
             }
             for (k, a) in abilities.iter().enumerate() {
@@ -2145,6 +2674,8 @@ impl<'a> Game<'a> {
                         overloaded,
                         x,
                         cast: true,
+                        that_player: None,
+                        reflexive: false,
                     });
                 }
             }
@@ -2152,7 +2683,14 @@ impl<'a> Game<'a> {
             let outer_watch = std::mem::replace(&mut self.ext.cast_watch, watch);
             // (The spell's own ability takes its announced targets: `resolve_pending`.)
             let outer_targets = std::mem::replace(&mut self.ext.spell_targets, targets);
+            // (`run_pending` keeps `not_resolving` set from the spell's targeted ability to
+            // the rest of its abilities, CR 608.2b; that ability's stack entry is what is
+            // recorded as not resolving, as before.)
+            let outer_nr = self.ext.not_resolving;
             self.run_pending();
+            // (None of its targets was legal: it didn't resolve, so nothing it says about
+            // itself happens either.)
+            let fizzled = std::mem::replace(&mut self.ext.not_resolving, outer_nr);
             self.ext.spell_targets = outer_targets;
             self.ext.cast_watch = outer_watch;
             self.ext.must_target = 0;
@@ -2164,15 +2702,23 @@ impl<'a> Game<'a> {
             match src {
                 _ if copy => {}
                 Src::Prepared(_) => {}
-                Src::Hand(_) if back && kind == Some(BackKind::Adventure) => {
-                    self.players[p].adventure.push(idx)
+                // On an Adventure only if it resolved (CR 716.3d); otherwise the graveyard
+                // (CR 608.2b).
+                _ if back && kind == Some(BackKind::Adventure) && !fizzled && list == p => {
+                    self.players[p].adventure.push(idx);
+                    if commander_slot > 0 {
+                        // (Its owner may put it into the command zone: `commanders_away`.)
+                        self.players[p].px.commander_away.push((idx, commander_slot, false));
+                    }
                 }
                 Src::Graveyard(_) => self.players[p].exile.push(idx),
                 _ if commander_slot > 0 => self.players[p].command.push((idx, commander_slot)),
-                // "Exile ~." as the spell's last line (Finale of Revelation): not to the
-                // graveyard.
-                _ if abilities.iter().any(|a| {
-                    matches!(a.trig, Trig::Spell) && a.text.trim_end_matches('.') == "exile ~"
+                // "Exile ~." as the spell's last line (Finale of Revelation) or last sentence
+                // (Worlds Within Worlds): not to the graveyard.
+                _ if !fizzled && abilities.iter().any(|a| {
+                    let text = a.text.trim_end_matches('.');
+                    matches!(a.trig, Trig::Spell)
+                        && (text == "exile ~" || text.ends_with(". exile ~"))
                 }) =>
                 {
                     self.players[list].exile.push(idx)
@@ -2180,6 +2726,9 @@ impl<'a> Game<'a> {
                 _ => self.spell_to_graveyard(list, idx),
             }
         }
+        // Only now state-based actions, then the triggers (CR 608.2m, 704.3): an instant that
+        // is the first in a graveyard makes Tarmogoyf bigger before its damage counts.
+        self.sba();
         self.run_pending();
         self.sba();
         (self.casting, self.cur_x) = outer;
@@ -2222,18 +2771,46 @@ impl<'a> Game<'a> {
     /// loyalty ability this turn and can pay, the one with the most loyalty.
     pub fn loyalty_host(&self, p: usize, n: i8) -> Option<usize> {
         (0..self.perms.len())
-            .filter(|&i| {
-                let x = &self.perms[i];
-                x.ctrl as usize == p
-                    && x.is(T_PLANESWALKER)
-                    && x.loyalty_turn != self.ext.turn_no + 1
-                    && x.loyalty + n as i16 >= 0
-            })
+            .filter(|&i| self.can_host(p, i, n))
             .max_by_key(|&i| self.perms[i].loyalty)
+    }
+
+    /// Can permanent `i` of player `p` pay for a granted loyalty ability with cost `n`: a
+    /// planeswalker they control that hasn't used a loyalty ability this turn and has the
+    /// loyalty.
+    pub fn can_host(&self, p: usize, i: usize, n: i8) -> bool {
+        let x = &self.perms[i];
+        x.ctrl as usize == p
+            && x.is(T_PLANESWALKER)
+            && x.loyalty_turn != self.ext.turn_no + 1
+            && x.loyalty + n as i16 >= 0
+    }
+
+    /// The loyalty abilities other permanents of planeswalker `perm`'s controller grant it
+    /// ('Planeswalkers you control have "[+2]: ..."', Sanctum Lurker): each as (the granting
+    /// permanent's id, its ability index). The planeswalker has them, so the
+    /// table lists them on it.
+    pub fn granted_loyalty(&self, perm: &Perm) -> Vec<(u32, usize)> {
+        if !perm.is(T_PLANESWALKER) || perm.no_abilities || perm.blank {
+            return Vec::new();
+        }
+        let mut out = Vec::new();
+        for y in &self.perms {
+            if y.ctrl != perm.ctrl || y.id == perm.id || y.is(T_PLANESWALKER) {
+                continue;
+            }
+            for (j, a) in self.abilities_of(y).iter().enumerate() {
+                if matches!(a.trig, Trig::Loyalty(_)) {
+                    out.push((y.id, j));
+                }
+            }
+        }
+        out
     }
 
     /// The kinds of permanent an activated "sacrifice a ..." cost takes.
     fn sac_types(text: &str) -> u16 {
+        let text = Txt(text);
         // "Sacrifice an artifact or creature" (Kingpin's Enforcers, Gollum the Abandoned),
         // "sacrifice another creature or planeswalker" (Loot, the Anomaly): either kind.
         let either = text
@@ -2267,7 +2844,7 @@ impl<'a> Game<'a> {
         } else if text.contains("sacrifice a land") {
             T_LAND
         } else {
-            0xFFFF & !T_LAND
+            T_NONLAND
         }
     }
 
@@ -2294,8 +2871,8 @@ impl<'a> Game<'a> {
                 x.ctrl as usize == p
                     && x.id != src_id
                     && match kind {
-                        Some(k) => x.commander == 0 && x.subtypes.iter().any(|s| s == k),
-                        None => x.types & types != 0 || types & T_CREATURE != 0 && x.is_creature(),
+                        Some(k) => x.subtypes.iter().any(|s| s == k),
+                        None => x.fits_types(types),
                     }
             })
             .collect();
@@ -2337,17 +2914,28 @@ impl<'a> Game<'a> {
                     .any(|x| x.id == src_id && x.subtypes.iter().any(|s| s == k))
             })
         {
+            let person = self.is_human(p);
             return (0..self.perms.len())
                 .filter(|&i| {
                     let x = &self.perms[i];
                     x.ctrl as usize == p
                         && x.id != src_id
-                        && x.commander == 0
+                        && (x.commander == 0 || person)
                         && x.subtypes.iter().any(|s| s == kind)
                 })
                 .min_by(|&a, &b| ai::perm_value(self, a).total_cmp(&ai::perm_value(self, b)));
         }
-        ai::fodder(self, p, types, src_id)
+        // (A bot keeps what is worth more than the ability; the player at the table may give
+        // up anything legal, `h_sac_cost`, so the ability is offered then too.)
+        ai::fodder(self, p, types, src_id).or_else(|| {
+            (0..self.perms.len())
+                .filter(|_| self.is_human(p))
+                .filter(|&i| {
+                    let x = &self.perms[i];
+                    x.ctrl as usize == p && x.id != src_id && x.fits_types(types)
+                })
+                .min_by(|&a, &b| ai::perm_value(self, a).total_cmp(&ai::perm_value(self, b)))
+        })
     }
 
     /// "Sacrifice an artifact or discard a (nonland) card": the cheaper of the two - Ok(the
@@ -2405,19 +2993,28 @@ impl<'a> Game<'a> {
         let mut c: Vec<&Perm> = self
             .perms
             .iter()
-            .filter(|x| {
-                x.ctrl as usize == p
-                    && x.id != src_id
-                    && !x.tapped
-                    && (x.is(e.tap_types) || e.tap_types & T_CREATURE != 0 && x.is_creature())
-                    && e.tap_subtype
-                        .as_ref()
-                        .is_none_or(|s| x.subtypes.iter().any(|t| t == s))
-            })
+            .filter(|x| x.ctrl as usize == p && Self::taps_for(x, src_id, e))
             .collect();
+        if e.station {
+            // (0 power adds nothing, but may be tapped for it.)
+            let best = ai::station_pick(self, p, src_id).map(|(_, id)| id);
+            let least = || c.iter().max_by_key(|x| x.p.max(0)).map(|x| x.id);
+            return best.or_else(least).into_iter().collect();
+        }
         // Spare the mana makers and the biggest attackers.
         c.sort_by_key(|x| (x.card.is_some_and(|r| self.card(r).mana_ability), x.p + x.t));
         c.iter().take(e.tap_others as usize).map(|x| x.id).collect()
+    }
+
+    /// May `x` be tapped for the cost `e` of an ability of `src_id`?
+    fn taps_for(x: &Perm, src_id: u32, e: &ActCost) -> bool {
+        (x.id != src_id || e.tap_source_too)
+            && !x.tapped
+            && (x.is(e.tap_types) || e.tap_types & T_CREATURE != 0 && x.is_creature())
+            && (!e.tap_artifact_creatures || x.is(T_ARTIFACT))
+            && e.tap_subtype
+                .as_ref()
+                .is_none_or(|s| x.subtypes.iter().any(|t| t == s))
     }
 
     /// `tap_helpers`, or the permanents the player at the table taps for the cost.
@@ -2427,16 +3024,7 @@ impl<'a> Game<'a> {
             return bot;
         }
         let cands: Vec<usize> = (0..self.perms.len())
-            .filter(|&i| {
-                let x = &self.perms[i];
-                x.ctrl as usize == p
-                    && x.id != src_id
-                    && !x.tapped
-                    && (x.is(e.tap_types) || e.tap_types & T_CREATURE != 0 && x.is_creature())
-                    && e.tap_subtype
-                        .as_ref()
-                        .is_none_or(|s| x.subtypes.iter().any(|t| t == s))
-            })
+            .filter(|&i| self.perms[i].ctrl as usize == p && Self::taps_for(&self.perms[i], src_id, e))
             .collect();
         if cands.len() <= bot.len() {
             return bot;
@@ -2669,7 +3257,7 @@ impl<'a> Game<'a> {
                 }
                 // No limit in the rules: a loop guard only. Abilities that cost mana or a tap
                 // limit themselves; free ones stop at 3 a turn.
-                let free = !*tap && cost.total() == 0 && extra.x == 0;
+                let free = !*tap && cost.total() == 0 && extra.x == 0 && !extra.station;
                 if x.activations >= if free { 3 } else { 20 } {
                     return None;
                 }
@@ -2682,6 +3270,9 @@ impl<'a> Game<'a> {
                     if have < extra.remove as i16 {
                         return None;
                     }
+                }
+                if extra.remove_among > 0 && self.counters_among_creatures(p) < extra.remove_among as i32 {
+                    return None;
                 }
                 if extra.tap_others > 0
                     && self.tap_helpers(p, x.id, extra).len() < extra.tap_others as usize
@@ -2737,6 +3328,14 @@ impl<'a> Game<'a> {
                     .and_then(|what| self.count_of(p, Some(x.id), what))
                 {
                     cost = cost.minus_generic(n.max(0) as u32);
+                }
+                // "This ability costs {X} less to activate, where X is the number of ..."
+                // (Suus Mahna Practitioner).
+                if has!(ab.text, "this ability costs {x} less to activate, where x is ") {
+                    let what = ab.text.split("less to activate, where x is ").nth(1).unwrap_or("");
+                    if let Some(n) = self.count_of(p, Some(x.id), what) {
+                        cost = cost.minus_generic(n.max(0) as u32);
+                    }
                 }
                 // "This ability costs {1} less to activate if it targets a creature with
                 // power 3 or less" (Raft Security Officer): the target is chosen as it
@@ -2855,6 +3454,14 @@ impl<'a> Game<'a> {
 
     /// Activates ability `k` of permanent `id` (paying all its costs). False if it couldn't.
     pub fn activate(&mut self, p: usize, id: u32, k: usize) -> bool {
+        self.activate_via(p, id, k, None)
+    }
+
+    /// `activate`, with the planeswalker `host` paying for a loyalty ability that permanent
+    /// `id` grants to its controller's planeswalkers (Sanctum Lurker: the player picked
+    /// "Jace: [+2]: ..." on the table). Without a host (or one that can't pay), the engine
+    /// picks one (`loyalty_host`).
+    pub fn activate_via(&mut self, p: usize, id: u32, k: usize, host: Option<u32>) -> bool {
         let Some(i) = self.idx(id) else { return false };
         let cause = match (self.perms[i].card, self.perms[i].tok) {
             (Some(r), Tok::None | Tok::Creature | Tok::Other) => audit::Cause::Card(r, p as u8),
@@ -2865,7 +3472,7 @@ impl<'a> Game<'a> {
         }
         let name = self.stats.is_some().then(|| self.perm_name(&self.perms[i]));
         let outer = std::mem::replace(&mut self.cause, cause);
-        let ok = self.activate_inner(p, id, k);
+        let ok = self.activate_inner(p, id, k, host);
         self.cause = outer;
         if let (true, Some(name), Some(s)) = (ok, name, self.stats.as_mut()) {
             s.cards.push(audit::CardEvent::Activate {
@@ -2877,8 +3484,9 @@ impl<'a> Game<'a> {
         ok
     }
 
-    fn activate_inner(&mut self, p: usize, id: u32, k: usize) -> bool {
+    fn activate_inner(&mut self, p: usize, id: u32, k: usize, host: Option<u32>) -> bool {
         let Some(i) = self.idx(id) else { return false };
+        let mut klingon = false;
         let Some((cost, x_paid)) = self.activation_plan(p, i, k) else {
             return false;
         };
@@ -2922,6 +3530,8 @@ impl<'a> Game<'a> {
         let lent = (k >= BORROW_BASE).then(|| self.borrowed(&x).get(k - BORROW_BASE).copied()).flatten();
         let Some(ab) = self.ability_at(&x, k) else { return false };
         let mut snapshot = None;
+        // The creature tapped to station, and its power for when it's gone as this resolves.
+        let mut stationed: Option<(u32, i32)> = None;
         match &ab.trig {
             Trig::Activated {
                 tap,
@@ -2961,6 +3571,7 @@ impl<'a> Game<'a> {
                         y.other_counters = stat_add(y.other_counters, -(n as i32));
                     }
                 }
+                self.remove_among_creatures(p, extra.remove_among as i32);
                 match extra.add_counter {
                     1 => self.perms[i].stun += 1,
                     2 => self.add_other_counters(i, 1),
@@ -2968,6 +3579,9 @@ impl<'a> Game<'a> {
                 }
                 for t in self.h_tap_helpers(p, id, extra) {
                     if let Some(j) = self.idx(t) {
+                        if extra.station {
+                            stationed = Some((t, self.perms[j].p as i32));
+                        }
                         self.perms[j].tapped = true;
                         self.became_tapped(t);
                     }
@@ -3017,6 +3631,9 @@ impl<'a> Game<'a> {
                     }
                     if *sac_other {
                         if let Some(f) = self.h_sac_cost(p, id, &ab.text) {
+                            // ("If you sacrificed a Klingon this way": Gowron.)
+                            klingon = self.perms[f].subtypes.iter().any(|s| s == "klingon")
+                                && ab.text.contains("if you sacrificed a klingon this way");
                             self.sacrifice(f);
                         }
                     }
@@ -3052,20 +3669,16 @@ impl<'a> Game<'a> {
                 let (i, id) = if self.perms[i].is(T_PLANESWALKER) {
                     (i, id)
                 } else {
-                    let Some(h) = self.loyalty_host(p, *n) else {
+                    let chosen = host.and_then(|h| self.idx(h)).filter(|&h| self.can_host(p, h, *n));
+                    let Some(h) = chosen.or_else(|| self.loyalty_host(p, *n)) else {
                         return false;
                     };
                     // (The player at the table says which of their planeswalkers pays.)
-                    let h = if self.is_human(p) {
-                        let cands: Vec<usize> = (0..self.perms.len())
-                            .filter(|&i| {
-                                let x = &self.perms[i];
-                                x.ctrl as usize == p
-                                    && x.is(T_PLANESWALKER)
-                                    && x.loyalty_turn != self.ext.turn_no + 1
-                                    && x.loyalty + *n as i16 >= 0
-                            })
-                            .collect();
+                    let h = if chosen.is_some() {
+                        h
+                    } else if self.is_human(p) {
+                        let cands: Vec<usize> =
+                            (0..self.perms.len()).filter(|&i| self.can_host(p, i, *n)).collect();
                         if cands.len() > 1 {
                             self.h_pick(
                                 p,
@@ -3112,14 +3725,16 @@ impl<'a> Game<'a> {
             back: false,
             ability: k as u16,
             snapshot,
-            subject: None,
+            subject: stationed.map(|s| s.0),
             teamwork: false,
             gift: false,
             from_graveyard: false,
             kicked: false,
             overloaded: false,
-            x: x_paid,
+            x: stationed.map(|s| s.1).or(x_paid).or(klingon.then_some(1)),
             cast: false,
+            that_player: None,
+            reflexive: false,
         });
         self.run_pending();
         self.sba();
@@ -3225,6 +3840,12 @@ impl<'a> Game<'a> {
             slots.push(gk);
         }
         self.exile_from_graveyard(p, slots);
+        if extra.to_library {
+            if let Some(k) = self.players[p].exile.iter().rposition(|&c| c == idx) {
+                self.players[p].exile.remove(k);
+                self.players[p].library.insert(0, idx);
+            }
+        }
         self.note(|| format!("P{} activates {} from the graveyard", p, c.name));
         self.pending.push(Pending {
             ctrl: p as u8,
@@ -3241,6 +3862,8 @@ impl<'a> Game<'a> {
             overloaded: false,
             x: None,
             cast: false,
+            that_player: None,
+            reflexive: false,
         });
         self.run_pending();
         self.sba();
@@ -3341,6 +3964,8 @@ impl<'a> Game<'a> {
             overloaded: false,
             x: None,
             cast: false,
+            that_player: None,
+            reflexive: false,
         });
         self.run_pending();
         self.sba();
@@ -3585,6 +4210,7 @@ impl<'a> Game<'a> {
         } else if gy {
             let c = self.players[p].graveyard.remove(k);
             self.players[p].gy_types_used |= T_LAND;
+            self.land_from_graveyard(p);
             self.emit(Ev::LeavesGraveyard, p, None);
             c
         } else {
@@ -3628,6 +4254,7 @@ impl<'a> Game<'a> {
     /// Triggers of "at the beginning of" a phase for the active player `a`.
     fn phase_triggers(&mut self, a: usize, phase: Phase) {
         self.run_delayed(phase);
+        self.later_phase(a, phase);
         let mut add = Vec::new();
         for x in &self.perms {
             for (k, ab) in self.abilities_of(x).iter().enumerate() {
@@ -3665,6 +4292,8 @@ impl<'a> Game<'a> {
                             overloaded: false,
                             x: None,
                             cast: false,
+                            that_player: None,
+                            reflexive: false,
                         });
                     }
                 }
@@ -3704,6 +4333,8 @@ impl<'a> Game<'a> {
                                 overloaded: false,
                                 x: None,
                                 cast: false,
+                                that_player: None,
+                                reflexive: false,
                             });
                         }
                     }
@@ -3798,6 +4429,10 @@ impl<'a> Game<'a> {
                     })
                     // "Can't become untapped for as long as you control ~" (Spider-Woman).
                     || !self.ext.while_on.is_empty() && self.cant_become_untapped(x.id)
+                    // "You may choose not to untap ~" (Lwaxana Troi): while what she chose is
+                    // there.
+                    || self.ext.later.twice.iter().any(|t| t.0 == x.id && self.idx(t.1).is_some())
+                        && self.h_yes(a, "Leave Lwaxana Troi tapped?", true)
             })
             .map(|x| x.id)
             .collect();
@@ -3854,6 +4489,11 @@ impl<'a> Game<'a> {
         if self.players[a].alive {
             self.main_turn(a, hijacked);
         }
+        self.finish_turn(a);
+    }
+
+    /// Player `a`'s turn after the main phases and combats: end step and cleanup.
+    fn finish_turn(&mut self, a: usize) {
         // A player eliminated during their own turn: the turn goes on without them (end step
         // triggers of the others, damage and "until end of turn" effects wear off - CR 800.4a).
         if self.alive_count() <= 1 {
@@ -3917,37 +4557,58 @@ impl<'a> Game<'a> {
             }
         }
         if hijacked {
-            // An opponent runs this turn (MSH Plans): they play a land and nothing useful.
+            self.ext.at.place = Place::Hijacked;
             self.priority_window();
-            if let Some(h) = self.players[a]
-                .hand
-                .iter()
-                .position(|&c| self.players[a].cards[c as usize].is(T_LAND))
-            {
-                self.play_land(a, h);
-            }
+            self.keep_copy();
+            self.hijacked_main(a);
         } else {
             self.phase_triggers(a, Phase::Main);
             self.priority_window_except(1 << a);
+            self.ext.at.place = Place::First;
+            self.ext.at.combats = 0;
+            self.ext.at.second_main = false;
             if self.is_human(a) {
                 self.human_main(a, false);
             } else {
                 ai::main_phase(self, a, false);
             }
-            self.empty_pools();
-            // Extra combats added during a combat ("after this phase, there is an additional
-            // combat phase") count too (CR 505.1a); at most five in a turn (loops).
-            // An additional main phase granted with an additional combat follows one of
-            // the combats (CR 505.1a, 500.8): between combats while more are to come, else
-            // after the second main phase (an extra combat granted during it).
+            self.after_main(a);
+        }
+    }
+
+    /// An opponent runs this turn of player `a` (MSH Plans): they play a land and nothing
+    /// useful.
+    fn hijacked_main(&mut self, a: usize) {
+        if let Some(h) = self.players[a]
+            .hand
+            .iter()
+            .position(|&c| self.players[a].cards[c as usize].is(T_LAND))
+        {
+            self.play_land(a, h);
+        }
+        self.ext.at.place = Place::NotMain;
+    }
+
+    /// The rest of player `a`'s combats and main phases, once the main phase `GameExtra::at`
+    /// names is over. (Where the turn is stays in the game, so that a copy taken during a
+    /// main phase can play on from it: `Game::play_on`.)
+    fn after_main(&mut self, a: usize) {
+        self.empty_pools();
+        let mut ended = self.ext.at.place;
+        // Extra combats added during a combat ("after this phase, there is an additional
+        // combat phase") count too (CR 505.1a); at most five in a turn (loops).
+        // An additional main phase granted with an additional combat follows one of
+        // the combats (CR 505.1a, 500.8): between combats while more are to come, else
+        // after the second main phase (an extra combat granted during it).
+        if ended == Place::First {
             self.players[a].extra_combats = self.players[a].extra_combats.saturating_add(1);
-            let mut combats = 0;
-            let mut second_main = false;
-            let going = |g: &Self| g.alive_count() > 1 && g.players[a].alive && !g.end_turn;
-            'phases: loop {
-                while self.players[a].extra_combats > 0 && combats < 5 {
+        }
+        let going = |g: &Self| g.alive_count() > 1 && g.players[a].alive && !g.end_turn;
+        'phases: loop {
+            if ended != Place::Last {
+                while self.players[a].extra_combats > 0 && self.ext.at.combats < 5 {
                     self.players[a].extra_combats -= 1;
-                    combats += 1;
+                    self.ext.at.combats += 1;
                     if !going(self) {
                         break 'phases;
                     }
@@ -3961,33 +4622,37 @@ impl<'a> Game<'a> {
                     self.empty_pools();
                     if self.players[a].extra_mains > 0
                         && self.players[a].extra_combats > 0
-                        && combats < 5
+                        && self.ext.at.combats < 5
                         && going(self)
                     {
                         self.players[a].extra_mains -= 1;
+                        self.ext.at.place = Place::Between;
                         self.post_combat_main(a);
                     }
                 }
                 if !going(self) {
                     break;
                 }
-                if !second_main {
-                    second_main = true;
+                if !self.ext.at.second_main {
+                    self.ext.at.second_main = true;
                 } else if self.players[a].extra_mains > 0 {
                     self.players[a].extra_mains -= 1;
                 } else {
                     break;
                 }
+                self.ext.at.place = Place::Last;
                 self.post_combat_main(a);
-                if self.players[a].extra_combats == 0 && self.players[a].extra_mains == 0
-                    || combats >= 5
-                {
-                    break;
-                }
             }
-            self.players[a].extra_combats = 0;
-            self.players[a].extra_mains = 0;
+            ended = Place::Between;
+            if self.players[a].extra_combats == 0 && self.players[a].extra_mains == 0
+                || self.ext.at.combats >= 5
+            {
+                break;
+            }
         }
+        self.players[a].extra_combats = 0;
+        self.players[a].extra_mains = 0;
+        self.ext.at.place = Place::NotMain;
     }
 
     /// A main phase after a combat (the second main phase, or an additional one).
@@ -4016,8 +4681,18 @@ impl<'a> Game<'a> {
     pub fn take_turns(&mut self, a: usize, first_turn: bool) {
         self.take_turn(a, first_turn);
         self.sba();
+        self.more_turns(a);
+    }
+
+    /// Player `a`'s extra turns, after a turn of theirs.
+    fn more_turns(&mut self, a: usize) {
         while self.players[a].alive && self.players[a].extra_turns > 0 && self.alive_count() > 1 {
+            // (A copy playing on may stop between turns.)
+            if self.stops_before(a) {
+                return;
+            }
             self.players[a].extra_turns -= 1;
+            self.ext.later.extra_turn |= 1 << (a % 8);
             self.players[a].no_powerups = true;
             self.take_turn(a, false);
             self.players[a].no_powerups = false;
@@ -4051,6 +4726,7 @@ impl<'a> Game<'a> {
         self.ext.hand_power.clear();
         self.ext.attack_plains_pumps.clear();
         self.ext.eot_hit_triggers.clear();
+        self.later_cleanup();
         self.ext.sac_on_combat_damage.clear();
         for id in std::mem::take(&mut self.ext.temp_artifacts) {
             if let Some(i) = self.idx(id) {
@@ -4102,8 +4778,12 @@ impl<'a> Game<'a> {
                 x.temp_creature = false;
                 // "Becomes a Dinosaur Hero ... until end of turn": the types it gained go.
                 x.types &= !std::mem::take(&mut x.temp_types);
+                // (And the ones it lost for the turn come back: `Perm::lose_types_eot`.)
                 for s in std::mem::take(&mut x.temp_subtypes) {
-                    x.subtypes.retain(|t| *t != s);
+                    match s.strip_prefix('-') {
+                        Some(lost) => x.subtypes.push(lost.to_string()),
+                        None => x.subtypes.retain(|t| *t != s),
+                    }
                 }
                 x.temp_blank = false;
                 x.returns_on_death = 0;
@@ -4345,36 +5025,65 @@ pub fn play_observed(g: &mut Game, at_round: &mut dyn FnMut(&Game)) -> usize {
     if g.log.is_some() && g.stats.is_none() {
         g.stats = Some(Box::new(audit::Stats::new(g.players.len())));
     }
-    let n = g.players.len();
     for round in 1..=MAX_ROUNDS {
         g.round = round;
         at_round(g);
-        for a in 0..n {
-            if !g.players[a].alive {
-                continue;
-            }
-            g.take_turns(a, skips_first_draw(n, round, a));
-            // A replay that has shown its player what it needed stops here (the browser's
-            // Play tab, `human::ReplayIo`).
-            if g.human.as_ref().is_some_and(|h| h.io.finished()) {
-                return NO_WINNER;
-            }
-            // (Everything put on the stack has resolved or been countered by now.)
-            debug_assert!(g.stack.is_empty(), "the stack is empty when a turn ends");
-            let alive: Vec<usize> = (0..n).filter(|&i| g.players[i].alive).collect();
-            match alive.len() {
-                0 => {
-                    g.audit_game_end(NO_WINNER, false, true);
-                    return NO_WINNER;
-                }
-                1 => {
-                    g.audit_game_end(alive[0], false, false);
-                    return alive[0];
-                }
-                _ => {}
-            }
+        if let Some(w) = round_from(g, 0) {
+            return w;
         }
     }
+    round_limit(g)
+}
+
+/// The turns of this round from seat `from` on; the winner if the game ended. (A copy that
+/// stops between turns - `Game::play_on` - returns None with `TurnAt::stopped` set.)
+fn round_from(g: &mut Game, from: usize) -> Option<usize> {
+    let n = g.players.len();
+    for a in from..n {
+        if !g.players[a].alive {
+            continue;
+        }
+        if g.stops_before(a) {
+            return None;
+        }
+        g.take_turns(a, skips_first_draw(n, g.round, a));
+        if let Some(w) = after_turns(g) {
+            return Some(w);
+        }
+        if g.ext.at.stopped {
+            return None;
+        }
+    }
+    None
+}
+
+/// After a player's turn (and extra turns): the winner if the game has ended.
+fn after_turns(g: &mut Game) -> Option<usize> {
+    // A replay that has shown its player what it needed stops here (the browser's
+    // Play tab, `human::ReplayIo`).
+    if g.human.as_ref().is_some_and(|h| h.io.finished()) {
+        return Some(NO_WINNER);
+    }
+    // (Everything put on the stack has resolved or been countered by now.)
+    debug_assert!(g.stack.is_empty(), "the stack is empty when a turn ends");
+    let mut alive = (0..g.players.len()).filter(|&i| g.players[i].alive);
+    let (first, second) = (alive.next(), alive.next());
+    match (first, second) {
+        (None, _) => {
+            g.audit_game_end(NO_WINNER, false, true);
+            Some(NO_WINNER)
+        }
+        (Some(w), None) => {
+            g.audit_game_end(w, false, false);
+            Some(w)
+        }
+        _ => None,
+    }
+}
+
+/// The game hit the round limit: the best standing wins.
+fn round_limit(g: &mut Game) -> usize {
+    let n = g.players.len();
     let w = (0..n)
         .max_by(|&x, &y| g.standing(x).partial_cmp(&g.standing(y)).unwrap())
         .unwrap_or(0);

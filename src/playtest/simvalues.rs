@@ -188,7 +188,340 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    colours, fitted toward his real record; Drake rebuilt from a smaller pool (same ramp,
 //    counters and World War Hulk) toward his (both in-sample; research/burst_turns_2026-12-13.md).
 //    Card values and benches measured against the old table are stale.
-pub const SIM_VERSION: u32 = 32;
+// 33: token copies made by one effect enter together (CR 111.1, 603.6a: one recalc, then
+//    each copy's enter triggers, seeing the others; a copied "whenever another creature you
+//    control enters" counts every copy made with it), the token-doubler count is made once
+//    per effect, and no player gets more than 1,000 tokens (resolve::TOKEN_CAP, a safety
+//    net: Homunculus Horde's self-copies hung builder bench seed 753 at 17,679 permanents).
+//    40 of 10k league games (seed 7001) and 35 of 10k peer games (seed 7002) change; win
+//    rates move by 0.1 point at most; hero Thanos S5 29.98 and Thanos 75 23.59, the same as
+//    SIM 32 (20k, seeds 9410/9411) (PR 172).
+// 34: trample lethal damage (CR 702.19b, 702.2c): counts the combat damage other creatures
+//    assign to the same creature in the same step, and with deathtouch is 0, not 1, for a
+//    creature that already has lethal damage marked (combat::assign_lethal; the Play tab
+//    prompt uses the same amounts). 2 of 10k league (seed 7001) and 1 of 10k peer (seed
+//    7002) games change; reviewer fresh seeds 7729/7730: 1 and 3 (all a deathtouch Zetalpa
+//    trampling over an indestructible blocker) (PR 177).
+// 35: bots adopt SAC_HOLD (ai::exp bit 73): a sacrifice counts what the permanent holds
+//    exiled "until it leaves" (opponents' cards go back to them), so Celebrate the
+//    Mountain-king is kept over a 1/1 token (Brom's Play tab, 15 Dec). Flat on 8 league
+//    decks (seed 99701); Thanos 75 one seat +0.036 +- 0.015 over 8 seeds (99710-99717);
+//    every seat -0.05 +- 0.05 (99718); reviewer +0.027 +- 0.012 (99630-99637), every
+//    seat +0.003 (99638) (PR 178).
+// 36: bots adopt ETB_PAYABLE (bit 72, 15 Dec, Brom's Play tab game): a blink (The Mind
+//    Stone's end-step blink) or a copy of our own legend counts an enters ability's "you
+//    may pay ..." part only when that cost (mana, life, a discard) can be paid now. With no
+//    mana open the Mind Stone blinked Lich's Relic (its {2} removal can't happen) over
+//    Stony-Voiced Goblins. 187 of 10k league games change (seed 7001), peer games are
+//    identical (seed 7002); one seat Thanos 75 +0.11 +- 0.03 (seeds 99650-99657), the other
+//    panel decks 0. The Play tab's "pay the cost?" question says when the cost can't be
+//    paid.
+// 37: bots adopt LETHAL_KW (ai::exp bit 74): the lethal predictors (lethal_through,
+//    cmdr_through) count a deathtouch trampler's 1 per blocker and both hits of double
+//    strike. Flat on 8 league decks (seed 99702); Thanos 75 one seat +0.018 +- 0.017 over 8
+//    seeds (99730-99737); every seat T75 +0.03 (99738), JD +0.10 +- 0.08 (99739) (pilot).
+// 38: 23 more abilities choose targets on announcement (CR 601.2c, 603.3d): "target
+//    opponent discards / sacrifices", a drain with "you gain N life", "another" only in the
+//    trigger, removal followed by surveil or a Food, taps and stuns (SlotKind::Pick), and
+//    Equipment "attach it to target creature you control" (SlotKind::Attach, now Perm). League
+//    identical (seed 7001); 2,277 of 10k peer games change (seed 7002); Thanos 75 hero
+//    23.71 unchanged (seed 9413).
+// 39: 13 more cards choose targets on announcement: "return target ... card from your
+//    graveyard", Duress and Pilfer, bounce triggers, Captain America's Shield's tap,
+//    "becomes prepared", and copy-of-target-creature tokens (which now respect hexproof),
+//    through SlotKind::Perm and `Game::perm_target`. League results equal within 0.11
+//    (seed 7001; differing logs only move a resolve line), peer within 0.27 (7002);
+//    Thanos 75 hero 18.39 vs 18.37 (seed 9414).
+// 40: 46 more cards choose targets on announcement (S3a batch 3): spells whose other
+//    abilities choose nothing ("... Draw a card", loot, Empower, Amass), kicker / teamwork /
+//    gift / flashback spells by the ability that will happen (`compile::announced_spell_as`;
+//    the others of a spell whose targets are all illegal don't happen, CR 608.2b), gated
+//    riders ("if it's a Zombie card, draw a card"), "another target creature you control",
+//    "if it was kicked" enter triggers, untap targets, -N/-0, removal riders (Feed the
+//    Swarm, Prophesied End), Tribute to Hunger, "its owner puts it on the top or bottom";
+//    bounce and blink triggers in more wordings. A copy of target creature passes over a
+//    hexproof best pick. League results within 0.11 (seed 7001; differing logs add
+//    "targets" lines), peer within 0.26 (7002); Thanos 75 hero 18.20 vs 18.19 (9415).
+// 41: 18 more cards choose targets on announcement (S3a batch 4): one card exiled from a
+//    graveyard (`Game::grave_target`), a Saga chapter's discard, riders that choose
+//    nothing after a bounce or a graveyard return (surveil, a counter on ~, life),
+//    "you may pay {B}. If you do, target ..." triggers (mana only), counters on one or two
+//    targets, "attach it ... Untap that creature", top-or-bottom tucks by "the owner of".
+//    League results identical (seed 7001; 1,351 logs reorder lines), peer within 0.06
+//    (7002); Thanos 75 hero 18.54 both (9416).
+// 42: several targets chosen on announcement: a player and a creature (Panther Pounce;
+//    "target player investigates" now gives the Clue to the targeted player), three damage
+//    targets none of them twice (Drakuseth), one -X/-X pick per opponent with X read from
+//    the game (Hapatra, the Desert Fang), the damaged player's permanent (Trygon
+//    Predator). League results within 0.14 (seed 7001; 4,258 logs differ), peer within
+//    0.25 (7002); Thanos 75 hero 19.38 vs 19.36 (9417).
+//    Also in 42 (second part, PR 194), one-offs choosing on announcement: divided damage
+//    with its split (Gandalf, Spark
+//    Starter; Chandra, Flameshaper - CR 601.2d; an illegal target's share goes nowhere,
+//    `Announced::division`), "target player draws three cards and loses 3 life" (one
+//    player for both), "... Target player gains 2 life", "tap one or two target
+//    creatures", a graveyard exile with "each opponent loses 2 life" (Gollum the
+//    Abandoned). Trygon Predator's "that player" is the player it hit as it triggered
+//    (`Pending::that_player`, CR 603.7c). Against the first part: peer games identical
+//    (seed 7002), league 1 of 10k changes (7001); Thanos 75 hero 19.07 both
+//    (9419).
+// 43: reflexive triggers (CR 603.12): what follows "when you do" goes on the stack as a
+//    trigger of its own once the part before it is done (`Pending::reflexive`,
+//    `compile::reflexive_split` / `reflexive_view`) and chooses its targets then - after a
+//    cost paid as it resolves (Ant-Man, Bullseye, Killmonger, Lich's Relic, Speed,
+//    Spider-Man, Tether Technician) or after effects (Red Hulk, Faebloom Trick, Dáin
+//    Ironfoot). Plan counters' reflexive abilities announce (Claim the Kingdom's
+//    indestructible counter, Death to Our Enemies' damage divided among one or two). Also
+//    River's Rebuke (its player), Old Fat Spider chapter I, Beorn's trample counter, Rite
+//    of Replication kicked (five copies of one target). League 6,505 / peer 7,385 of 10k
+//    games change (7001 / 7002), every deck within one SE (max 0.58); Thanos 75 hero
+//    19.04 vs 19.06 (9443). Then one-offs by how often they appear in the peer field:
+//    Hapatra, the Desert Frost (a tap and stun per opponent), Justice and Wiccan ("nonland,
+//    nontoken permanent" now reaches noncreature permanents), Azog (amass after the
+//    destroy), Extravagant Replication (another nonland permanent of ours), The Black
+//    Arrow (the Dragon it announces dies), Gleaming Splendor (two players, one slot). vs PR
+//    194 head: league 6,505 / peer 9,056 of 10k change, every deck within one SE (max
+//    0.87); Thanos 75 hero 18.77 vs 18.86 (9444). League one-offs: World War Hulk III
+//    (its creature announced), Wiccan (anyone's permanent, announced), Elrond's
+//    {5}{U}{U} (read as exiling two of our permanents for good; now they come back at the
+//    next end step, and "up to two" may pick fewer), and a "nonland" blink never picks a
+//    basic land. vs PR 194 head: league 8,096 / peer 9,273 of 10k change; John (Elrond)
+//    +1.31 league / +3.03 peer from the Elrond fix, every other deck within 1.3 SE;
+//    Thanos 75 hero 18.98 vs 18.81 (9445).
+// 44: the last league one-offs announce their targets: Secret Invasion (and, with nothing
+//    exiled, it copies nothing, not whatever left the battlefield last), Old Fat Spider
+//    Can't See Me chapter II, I Am Iron Man (anyone's artifact or creature; it needs a
+//    target, so with none of ours worth it, an opponent's creature). vs SIM 43 (2c29ea7): league
+//    3,306 / peer 3,831 of 10k logs change (7001 / 7002), every deck within 0.25 SE;
+//    Thanos 75 hero 19.09 vs 19.07 (9447).
+// 45: a spell whose effect holds no target of its own still needs a legal one to be cast
+//    (CR 601.2c): I Am Iron Man, "a copy of target creature".
+//    Emrakul's hand ability (its land), Powerful Broker (a permanent or a player), Face
+//    Yourself (its player) and Elrond's blink (up to two permanents) announce. vs SIM 44
+//    (5301bcc): league 3,590 / peer 2,590 of 10k logs change (7001 / 7002), every deck
+//    within 0.15 SE; Thanos 75 hero 19.14 vs 19.14 (9449).
+// 46: 40 pool one-offs announce their targets (The Theorist, Vindictive Triumph, Chaos Warp,
+//    Maelstrom Pulse, Evil's Thrall, Alesha, both Teyos ...). Stingcaster Mage and Sphinx of
+//    Forgotten Lore give a card flashback (they did nothing). "A copy of target creature you
+//    control" needs one of ours to be cast; an announced player who gains hexproof is no
+//    longer a legal target. vs SIM 45 (b8e4fa4): league 500 / peer 3,349 of 10k logs change
+//    (7001 / 7002), no deck's win rate moves; Thanos 75 hero 18.87 vs 18.87 (9451).
+// 47: 11 more pool cards announce their targets, some two in one slot: two graveyard cards
+//    (Sanguine Indulgence, Macabre Waltz, Rewrite History), a fighter and its opponent
+//    (Yoshimaru, The Super Hero Civil War III), an Equipment and its creature (Iron Hills
+//    Stalwart, Swordsman), and Hall of Echoes, Absorbing Man, Klaw, Stinging Vitriol (one
+//    player for its damage and its discard). "Another" in a trigger's condition or a cost no
+//    longer keeps the source from being a target, nor does "another counter" (Powerful
+//    Broker). vs SIM 46 (193b442): league 2 / peer 646
+//    of 10k logs change (7001 / 7002), every deck within 0.1 SE; Thanos 75 hero 18.88 vs
+//    18.88 (9453).
+// 48: 12 more pool cards announce their targets: Garruk (who now untaps two lands, not one),
+//    Paradox Shaper, Immersturm Predator, Run Away Together, Gone Fishing (Lake-town
+//    Mariners), Tomik (whose flying now reaches the target), Desperate Futurescribe, Felling
+//    Blow, Twisted Fates, Way of the Warlord, Harmless Offering, Settle the Wreckage. A basic
+//    or legendary land is no "nonland permanent" to sacrifice (`Perm::fits_types`). vs SIM 47
+//    (b9db0fe): no log of 10k league (7001) or 10k peer (7002) games changes; Thanos 75 hero
+//    18.73 vs 18.73 (9455).
+// 49: a spell or ability needs a legal choice for every target it has, not only the first (CR
+//    601.2c): a bite needs our creature too, Run Away Together two players' creatures,
+//    Harmless Offering an opponent without hexproof. The bot counts its own creature against
+//    Run Away Together. Kiora, Zimone, Null Summoner, Clash of Elements and Trickster's
+//    Stratagem announce (the last one's connive counter now lands). vs SIM 48 (c20db3c):
+//    league 0 / peer 272 of 10k logs change (7001 / 7002), every deck within 0.1 SE; Thanos
+//    75 hero 18.68 vs 18.68 (9457).
+// 50: modal ("choose one") spells and abilities choose their modes, and each mode its
+//    targets, as they go on the stack (CR 601.2b-c, 603.3c; `Game::announce_modes`), 48 of
+//    the pool's 49 with a targeting mode (Hawkeye's arrows are paid for as they resolve); a
+//    mode reads its own words only (`SimAbility::mode_views`), so a bite needs a creature of
+//    ours to be chosen; a copy keeps the modes it copies (707.10). "Target creature you
+//    control fights target creature ..." announces both. A target before the text's "up to"
+//    is required (Trickster's Stratagem). vs SIM 49 (4bec2d5): league 8,765 / peer 9,617 of
+//    10k logs change (7001 / 7002; most only add the choice or move its line), every deck
+//    within 0.25 SE; Thanos 75 hero 19.03 vs 18.98 (9459).
+// 51: 22 more cards choose their targets as they go on the stack (`compile::one_card_slots`):
+//    Shuri, Bilbo's Burglar's Plot, The Eagles Are Coming!, Hidetsugu's Second Rite, Cruel
+//    Calculations, Sting, Vow to Erebor, Flourishing Grapple, Primal Witchstalker, Grim
+//    Reaper, Construct a Cosmic Cube, Doom Reigns Supreme, Inside Information, Restorative
+//    Technique, Cloak and Dagger, Heroic Feast, Divine Resilience, The Super Hero Civil War,
+//    Eagle's Rescue, Abyssal Harvester (which now needs a creature card put into a graveyard
+//    this turn, not just any), Fiery Annihilation and Soul-Shackled Zombie. "Return target
+//    ... card from your graveyard" and "destroy target token" need one to be cast or chosen
+//    (Shipwreck Dowser's trigger is removed without one), and The Vision's trigger with every
+//    mode used leaves the stack (CR 603.3c-d). A spell cast as a card's second face
+//    (Burglar's Plot and 13 more, such as Seed Suture) announces like any other. A creature whose
+//    enters modes have no target yet is worth its body (Fateshaper Aspirant). vs SIM 50
+//    (c0f81b5): league 2,067 / peer 5,509 of 10k logs change (7001 / 7002), every deck
+//    within 0.4 SE; Thanos 75 hero 19.16 vs 19.18 (9463).
+// 52: the last cards that chose their targets late announce them: Super-Soldier Serum, Thorin
+//    (Mountain-king), Taskmaster (a creature or a card in a graveyard; not one with
+//    hexproof), Uldaros Theorix and Biogenic Upgrade (the split too, CR 601.2d); Bolg's
+//    damage, Thorin's and Seasoned Cryomancer's taps are reflexive triggers with their own
+//    targets (CR 603.12). An Adventure that doesn't resolve goes to the graveyard, not to
+//    exile (CR 608.2b, 715.3d). The bot pays no
+//    ward for Taskmaster's copy. vs SIM 51 (c07aa18): 0 of 10k league and 10k peer logs
+//    change (7001 / 7002; no such deck plays these cards), Thanos 75 hero 18.68 vs 18.68
+//    (9465); with the cards swapped into it 11.25 vs 11.43 (9475).
+// 53: a triggered ability's damage is aimed at something whenever a target is legal (CR
+//    603.3d): an opponent's permanent that survives it, else one of ours, or ourselves for
+//    "any target" (Bolg, Thor, The Black Arrow with every opponent out of reach). vs SIM 52
+//    (c0e5e39): league 4 / peer 5 of 10k logs change (7001 / 7002), no win rate moves;
+//    Thanos 75 hero 18.92 vs 18.92 (9479).
+// 54: a damage trigger that must have a target may take one whose ward its controller can't
+//    pay (it is countered), before one of its controller's own. "3 damage to each of up to two
+//    other targets" (Drakuseth) is never aimed at a player with hexproof (CR 702.11c) and may
+//    hit its source. In the Play tab only: no hexproof or already chosen player is offered for
+//    damage, and divided damage may mix players and permanents (Gandalf). vs SIM 53 (ee5fb00):
+//    league 6 / peer 3 of 10k logs change (7001 / 7002), no win rate moves; Thanos 75 hero
+//    19.18 vs 19.18 (9483).
+// 55: a forced damage trigger with only warded targets takes one whose ward its controller
+//    can't pay, not one it pays for. In the Play tab only: "target creature" offers every
+//    legal one (either side, a ward that can't be paid), and a spell that costs less for its
+//    target (Magnificent End) keeps to that target or is cast for its full cost. vs SIM 54
+//    (a9bc4dd): league 1 / peer 0 of 10k logs change (7001 / 7002), no win rate moves;
+//    Thanos 75 hero 18.86 vs 18.86 (9485).
+// 56: a creature that can't be targeted (hexproof, shroud) earns a bot no discount on a spell
+//    that costs less for its target: Luminous Rebuke was cast at nothing. "Target creature
+//    gets -4/-0" (Depower, Fleeting Distraction, Burrog Befuddler) needs a legal target. vs
+//    SIM 55 (4ef8e9b): league 0 / peer 95 of 10k logs change (7001 / 7002), 88 of them only
+//    in the line for a Befuddler without a target; no win rate moves by more than 0.06 SE;
+//    Thanos 75 hero 18.46 vs 18.46 (9487).
+// 57: a bot that must weaken a creature of its own (Fleeting Distraction with no other target)
+//    takes the least valuable; a modal counterspell's counter mode needs a spell on the stack
+//    (Icy Reception). vs SIM 56 (730fd8c): 0 of 10k league and 10k peer logs change (7001 /
+//    7002); Thanos 75 hero 19.17 vs 19.17 (9489).
+// 58: a spell cast without paying as an ability resolves needs its legal targets too (CR
+//    601.2c): Etali and Cosmic Cube no longer cast a counterspell at nothing. vs SIM 57
+//    (e80f1f4): league 71 / peer 87 of 10k logs change (7001 / 7002), no win rate moves by
+//    more than 0.17 SE; Thanos 75 hero 19.13 vs 19.12 (9492).
+// 59: a bot declines a free cast whose only targets are on the wrong side (removal with only
+//    its own creatures to take); Undying Malice, Multiply by Zero and Perfected Theory need a
+//    creature to target. vs SIM 58 (be46d64): league 3 / peer 1 of 10k logs change (7001 /
+//    7002); Thanos 75 hero 19.74 vs 19.74 (9494).
+// 60: a bot no longer picks a mode whose only target is on the wrong side when another mode
+//    does something; Bolt Bend needs something on the stack to redirect. vs SIM 59 (f0a2619):
+//    league 1 / peer 0 of 10k logs change (7001 / 7002: HULK SMASH!); Thanos 75 hero 18.80 vs 18.80 (9496).
+// 61: four cards against their text: X for Hapatra, the Desert Fang counts the cards in the
+//    graveyard, not our permanents; Wood Elves finds a Forest card, not any land; Verdant
+//    Kraken's Forest Tentacles are lands that tap for {G}; Origin of the Avengers II puts a
+//    Hero onto the battlefield, or else draws. A land that is a creature too now counts as a
+//    creature in how strong a board looks to the bots. vs SIM 60 (ce40375): league 4,850 /
+//    peer 3,504 of 10k logs change (7001 / 7002); John (Verdant Kraken) as hero +0.46 and
+//    +0.74 (9503-9504), reviewer +0.78 over four seeds (9499-9502); no other deck by more
+//    than 1.4 SE; Thanos 75 hero 19.34 vs 19.33 (9505).
+// 62: eight cards of the wider pool against their text: Treasure, Food, Clue, Map, Blood and
+//    Heartwood tokens have their artifact type, so Smaug the Magnificent counts Treasures (he
+//    dealt nothing); Loot, the Nexus makes mana for each different power, not its own; Quick-Draw
+//    Katana's bonus applies; Kid Loki gives hexproof to what got a counter this turn; a token
+//    copy of Sphinx of False Conclusions leaves no copy; The Misty Mountains Cold counts the
+//    Treasure it makes; Mild-Mannered Librarian becomes a Werewolf. vs SIM 61: 0 of 10k league
+//    and 10k peer logs change (7001 / 7002).
+// 63: a source of several mana of one colour pays several symbols of that colour (Gilded Lotus,
+//    Kwia's Lotus tokens, Doc Samson, Loot; it paid one), and New Horizons' two mana are one
+//    colour; Ramos makes two of each colour, not ten of any; Baxter Building's filter pays all
+//    the symbols it can, leaving the lands for its {4}. vs SIM 62 (79e5fd8): league 2,455 /
+//    peer 2,379 of 10k logs change (7001 / 7002), no deck by more than 0.92 SE; Thanos 75 hero
+//    19.27 vs 19.16 (9511); Andrew 5.92 vs 5.81, Spencer 2.93 vs 2.94 (9512).
+// 64: Worlds Within Worlds exiles itself; a filter (Baxter Building) pays all the symbols it can
+//    in the payment planner's fallback too. vs SIM 63 (3f42d77): 0 of 10k
+//    league and 10k peer logs change (7001 / 7002).
+// 65: Nick Fury and Loot, Exuberant Explorer put the best card they find onto the battlefield (it
+//    was a random one: "the rest on the bottom in a random order" was read as the choice). In the
+//    Play tab, declining a "you may" skips only that part, and a choice of keywords is asked for.
+//    vs SIM 64 (7f2eb6c): league 1,201 / peer 731 of 10k logs change (7001 / 7002), no deck by
+//    more than 0.50 SE; Thanos 75 hero 19.28 vs 19.25 (9517).
+// 66: Speedball's controller may choose new targets for a spell that targets him (a bot sends an
+//    opponent's harmful spell at the best permanent that isn't its own). No league or peer deck
+//    holds him. vs SIM 65 (c62be55): 0 of 10k league and 10k peer logs change (7001 / 7002).
+// 67: Bolt Bend answers only what has one target in all (bots sent away one of two), and a spell
+//    aimed at a player as it resolves, not as it is cast; Plan for All Outcomes can't choose
+//    itself. No league or peer deck holds them. vs SIM 66 (2923ae3): 0 of 10k league and 10k
+//    peer logs change (7001 / 7002).
+// 68: Bolt Bend also answers burn and other damage, harmful Aura spells, Cloak and Dagger aimed
+//    at a player alone, and what shrinks a creature's base power (Multiply by Zero); a bot keeps
+//    it when the damage wouldn't kill its creature, or is 1 or 2 to its face. No league or peer
+//    deck holds it. vs SIM 67 (209ba30): 0 of 10k league and
+//    10k peer logs change (7001 / 7002).
+// 69: A bot sends burn that would kill it elsewhere with Bolt Bend, however small; the new
+//    target's ward has to be paid; "target player or planeswalker" (Boros Charm, Viashino
+//    Pyromancer) may hit a planeswalker. (Drafted, but in no current list: Bolt Bend by Will,
+//    Boros Charm by Spencer.)
+//    vs SIM 68 (e7dc276): 0 of 10k league and 10k peer logs change (7001 / 7002).
+// 70: Mostly the Play tab. Garruk, Veiled Butcher's +2 may target any creature; Burglar's Plot
+//    exchanges any two permanents that share a type (two opponents' too), and nothing happens
+//    with two of one player's (CR 701.12b); a spell may be cast at a creature whose ward its
+//    caster can't pay. Bots: Burglar's Plot respects protection; a bot's Speedball may move it
+//    onto more permanents. No league or peer deck holds them.
+//    vs SIM 69 (cb757a2): 0 of 10k league and 10k peer logs change (7001 / 7002).
+// 71: Rules without a test until now (cr_tests.rs). A commander's Adventure may be cast from the
+//    command zone, and one of a card played from exile (`exp::CMDR_ADVENTURE` for bots: Andrew's
+//    Gandalf); planeswalkers start with their printed loyalty, not a guess from their cost (The
+//    Theorist, Jace Beleren 3, not 4; three Ajanis); an exiled and returned creature, and a
+//    token animated the turn it is made, is summoning sick (CR 302.6); what a player who leaves
+//    the game put onto the battlefield from others' graveyards is exiled (CR 800.4a); a shield
+//    counter heals nothing and doesn't stop state-based actions (CR 122.1c); a planeswalker that
+//    is a creature is dealt damage both ways (CR 120.3c).
+//    vs SIM 70 (348bf0d): 5,113 of 10k league and 3,108 of 10k peer logs change (7001 / 7002);
+//    Andrew 15.33 -> 16.16 (se 0.55), no other deck moves by more than 0.6.
+// 72: The eight league opponents rebuilt from cards each player can own (trade log and pack
+//    openings, research/opponent_decks_2026-12-23.md); no engine change.
+// 73: Darksteel Colossus and Progenitus, on their way to a graveyard, are shuffled into their
+//    owner's library even if something else would exile them (Garruk, Veiled Butcher, a finality
+//    counter, Rest in Peace): the affected permanent's controller, or the card's owner, chooses
+//    (CR 616.1). Play tab: Biogenic Upgrade may target any creature, one whose ward can't be
+//    paid too.
+//    A token copy of one is shuffled away too, so it doesn't die; one that has lost its
+//    abilities goes to the graveyard.
+//    vs SIM 72 (07cc412): 0 of 10k league and 23 of 10k peer logs change (7001 / 7002).
+// 75: Created creature tokens have the colours their text gives them, and so has Jace (CR 111.3;
+//    token_color_tests.rs): Heraldic Banner, Linden, Knight of Grace, Terminal Criticism and
+//    protection count them. Mischievous Mystic's text was missing "creature": its Faerie is one.
+//    vs SIM 73 (b231151d): 77 of 4k league and 168 of 4k peer logs change (7001 / 7002) by
+//    colours; the Mystic's text alone makes that 643 and 459. No deck moves by more than 0.3.
+// 76: Cards against their official rulings (rulings_tests.rs). A spell does all it says and is put
+//    into its graveyard before state-based actions and what it set off (CR 608.2m, 704.3). The X
+//    chosen, and an Adventure's own cost, count in a spell's mana value (The Scarlet Witch, Thor,
+//    Ovika, Loki). What an effect puts onto the battlefield at once enters at once (Genesis Wave,
+//    Supper for Spiders); a returned card has its counters and types as it enters (Thunderbolts
+//    Conspiracy). Robot Domination counts cards put there together once; Head of the Hunt and
+//    Necrodominance exile what dies with them; Iron Man and Avengers Assemble! remember what left;
+//    Ares returns the card that died; Wolverine takes damage dealt together in full; Ultron's copy
+//    enters as an artifact; Chaos Warp leaves an Aura with nothing to enchant on the library; a
+//    token's mana value is 0 for Lunar Insight.
+//    vs SIM 75 (8b5c1a1): 2,120 of 10k league and 5,310 of 10k peer logs change (7001 / 7002); no
+//    league deck moves by more than 0.4, Thanos 75 as hero 49.52 -> 49.56 (20k paired, se 0.35).
+// 78: Bots cast the creatures in their hand before their other plays of the turn
+//    (`exp::CREATURES_FIRST`), and a deck whose commander has a power-up no longer puts card
+//    draw first. One seat: Thanos 75 +3.9 at the realistic table, the league decks +1.5 on
+//    average at league tables (`exp::ADOPTED`).
+//    vs the same build with both switched off: all of 10k league and 10k peer logs change
+//    (7001 / 7002; the logs also show the higher values).
+// 79: A creature tapped for convoke pays for one mana of its colour too, not only {1} (CR
+//    702.51a: Winter, Team Player), and one that taps for mana, or such an artifact with
+//    improvise, pays once, not twice. Our own creature that can't be targeted (Progenitus)
+//    isn't chosen to fight, to bite, or for Equipment or counters.
+//    vs SIM 73 (b231151): 0 of 10k league and 10k peer logs change (7001 / 7002).
+// 80: Second batch of rulings (rulings_marvel_tests.rs) and card texts brought up to Scryfall's:
+//    Vraska's Sculpture Treasures make mana (curly quotes hid it); Glóin the Mighty and
+//    Glamdring, Foe-hammer added; deathtouch damage counts only the first time it is looked at
+//    (CR 704.5h); Reptil's new creature types replace Human (CR 205.1a); "enters tapped unless"
+//    lands don't count lands entering with them.
+//    vs SIM 76: no league deck's result changes (7001, 5k games, the logs differ only by Clash of
+//    Elements' words); 1,402 of 5k peer logs change (7002), no deck by more than 0.8; Thanos 75 as
+//    hero 26.41 -> 26.16 (9603, 10k paired, league and peer decks, se 0.44).
+// 81: Attackers tap before an attack tax is paid (CR 508.1f, 508.1i: Propaganda, Dáin), so an
+//    attacking mana creature doesn't pay for it; one with vigilance that does still attacks.
+//    Play tab: teamwork, convoke and improvise offered only with something to tap for them;
+//    choices and attack targets name their permanents (`Ask::Pick::perms`).
+//    vs SIM 80 (22553852): 133 of 10k league and 363 of 10k peer logs change (7001 / 7002); no
+//    league deck moves by more than 0.11.
+// 82: Bots cast one-for-one removal after the turn's other plays and aim removal at the opponent
+//    likeliest to win (`exp::REMOVAL_LAST`); a counterspell answers any spell that would take
+//    the last of its holder's life (`exp::COUNTER_LETHAL`). One seat, reviewer's seeds: +0.21 on
+//    average over nine decks, Thanos 75 +0.6 at the realistic table, +0.2 at the stress table
+//    (`exp::ADOPTED`).
+//    vs the same build with both switched off: 8,949 of 9k league and peer logs change
+//    (110151-110153; the logs also show the changed worths).
+pub const SIM_VERSION: u32 = 82;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
@@ -500,6 +833,15 @@ impl SimValues {
             own
         };
         Some(combine(&use_))
+    }
+
+    /// `land_power` from `commander`'s own decks only: another deck's colours say little
+    /// about what a land is worth in this one.
+    pub fn own_land_power(&self, card: &str, commander: Option<&str>) -> Option<Power> {
+        let c = commander?;
+        let own: Vec<&Measurement> =
+            self.lands.get(card)?.iter().filter(|m| m.deck.contains(c)).collect();
+        (!own.is_empty()).then(|| combine(&own))
     }
 
     /// A card's power for a deck led by `commander`: the measurements in decks with that
@@ -1076,13 +1418,23 @@ mod tests {
             // independent, the contrast counts their shared games once.
             assert!(b.se > 0.0);
         }
-        assert_eq!(run(&vec![Vec::new(); 7]), old);
+        // Each measurement carries the day it was taken: a run that crosses midnight UTC
+        // dates the two sides differently (CI, 18 Dec), so compare them without the date.
+        let undated = |v: Vec<Measurement>| -> Vec<Measurement> {
+            v.into_iter()
+                .map(|m| Measurement {
+                    date: String::new(),
+                    ..m
+                })
+                .collect()
+        };
+        assert_eq!(undated(run(&vec![Vec::new(); 7])), undated(old));
         // Split over 3 web workers (`lab::farm`): the same measurements.
         let farmed = crate::playtest::lab::farm::simulate(3, || {
             let (done, cancel) = (AtomicUsize::new(0), AtomicBool::new(false));
             measure_typical("t", deck, &[extra], opps, &rules, 40, 5, &done, &cancel, &own, &vanillas)
         });
-        assert_eq!(farmed, same);
+        assert_eq!(undated(farmed), undated(same));
     }
 
     fn m(card: &str, deck: &str, value: f32, se: f32) -> Measurement {

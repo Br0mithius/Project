@@ -28,6 +28,13 @@ pub fn append(p: impl AsRef<std::path::Path>, bytes: &[u8]) -> std::io::Result<(
     std::fs::OpenOptions::new().create(true).append(true).open(p)?.write_all(bytes)
 }
 
+/// Takes in what another tab of the page has written to the file since this one last read or
+/// wrote it; true if there was something new. (Natively files are read from disk each time.)
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+pub fn refresh(_: impl AsRef<std::path::Path>) -> bool {
+    false
+}
+
 #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 pub use web::*;
 
@@ -42,6 +49,11 @@ mod web {
     /// Files larger than this stay in memory only (localStorage holds about 5 MB in all).
     const KEEP_MAX: usize = 256 * 1024;
     const PREFIX: &str = "clo-vfs:";
+    /// Real games can't be made again: their log may grow larger, and when a new version of
+    /// one of these files can't be kept, the last one that was stays for the next visit.
+    const LOG: &str = "/games.json";
+    const LOG_MAX: usize = 1024 * 1024;
+    const KEEP_LAST: [&str; 2] = [LOG, "/game_night.json"];
 
     thread_local! {
         static FILES: RefCell<Option<BTreeMap<String, Vec<u8>>>> = const { RefCell::new(None) };
@@ -91,6 +103,28 @@ mod web {
     thread_local! {
         /// Files the browser refused to keep (storage full), for the app to warn about.
         static NOT_KEPT: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+        /// Files whose copy in memory is newer than the one the browser holds.
+        static AHEAD: RefCell<std::collections::BTreeSet<String>> =
+            const { RefCell::new(std::collections::BTreeSet::new()) };
+    }
+
+    /// Takes in what another tab has written to the file since this one last read or wrote it;
+    /// true if there was something new. A file this tab couldn't store is left as it is here.
+    pub fn refresh(p: impl AsRef<Path>) -> bool {
+        let k = key(p.as_ref());
+        if AHEAD.with(|a| a.borrow().contains(&k)) {
+            return false;
+        }
+        let Some(Ok(Some(now))) = storage().map(|s| s.get_item(&format!("{}{}", PREFIX, k))) else {
+            return false;
+        };
+        with(|m| {
+            if m.get(&k).is_some_and(|v| v == now.as_bytes()) {
+                return false;
+            }
+            m.insert(k, now.into_bytes());
+            true
+        })
     }
 
     /// Takes the files written since the last call that won't be there next visit:
@@ -103,12 +137,18 @@ mod web {
         let Some(s) = storage() else { return };
         let item = format!("{}{}", PREFIX, k);
         let kept = match std::str::from_utf8(bytes) {
-            Ok(text) if bytes.len() <= KEEP_MAX => s.set_item(&item, text).is_ok(),
+            Ok(text) if bytes.len() <= if k.ends_with(LOG) { LOG_MAX } else { KEEP_MAX } => s.set_item(&item, text).is_ok(),
             _ => false,
         };
+        AHEAD.with(|a| {
+            let mut a = a.borrow_mut();
+            if kept { a.remove(k) } else { a.insert(k.to_string()) }
+        });
         if !kept {
-            // Never leave an older copy to come back next visit.
-            let _ = s.remove_item(&item);
+            // Never leave an older copy to come back next visit (but see `KEEP_LAST`).
+            if !KEEP_LAST.iter().any(|f| k.ends_with(f)) {
+                let _ = s.remove_item(&item);
+            }
             // (The compiled-in files come back by themselves; the opponents' cache is rebuilt.)
             let user_file = !["cards.json", "sim_card_values_default.tsv", "gauntlet_cache"]
                 .iter()

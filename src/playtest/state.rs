@@ -2,6 +2,7 @@
 //! state-based actions (CR 704) that keep it legal.
 
 use super::compile::*;
+use super::library::Question;
 use super::layers::{push_parts, Change, NOT_ABILITIES};
 use crate::abilities::{Effect, Whose};
 use crate::analysis::Rng;
@@ -29,6 +30,8 @@ pub enum Tok {
     Heartwood,
     /// A Lotus: "{T}, Sacrifice this token: Add three mana of any one color".
     Lotus,
+    /// "A Planet land token named New Planet with "{T}: Add one mana of any color.""
+    NewPlanet,
     /// An Equipment token ("Axe" - "Equipped creature gets +1/+0", equip {2}).
     Equip(i8, i8),
 }
@@ -40,8 +43,10 @@ pub enum CounterKind {
     Plus,
     /// -1/-1 counters.
     Minus,
-    /// Any other kind (loyalty, shield, charge...).
+    /// Any other kind (loyalty, shield...).
     Other,
+    /// Charge counters on an artifact (Lt. Cmdr. Geordi La Forge).
+    Charge,
 }
 
 /// A part of the game state that notes when it may have been changed: any mutable access
@@ -368,10 +373,14 @@ struct RecalcPlayerValues {
     noncombat_damaged_turn: bool,
     noncombat_damaged_last_turn: bool,
     milled_turn: u16,
+    dilemmas_turn: u16,
+    no_attack_turn: u32,
     mountain_bonus: u32,
     jace_instant: u32,
     next_uncounterable: u32,
     identity: u8,
+    entered_types: u16,
+    hero_turn: bool,
 }
 
 /// One player's part of `RecalcInputs`: the plain values and the zones, card by card.
@@ -393,6 +402,30 @@ struct RecalcPlayer {
     commander_types: Vec<String>,
     chosen_type: Option<String>,
     gy_start: Vec<u16>,
+}
+
+/// The creature type most of these creature cards share.
+pub(super) fn most_common_type<'b>(
+    deck: &[SimCard],
+    cards: impl Iterator<Item = &'b u16>,
+) -> Option<String> {
+    let mut counts: Vec<(&str, usize)> = Vec::new();
+    for &c in cards {
+        let card = &deck[c as usize];
+        if !card.is(T_CREATURE) {
+            continue;
+        }
+        for s in &card.subtypes {
+            match counts.iter_mut().find(|e| e.0 == s) {
+                Some(e) => e.1 += 1,
+                None => counts.push((s, 1)),
+            }
+        }
+    }
+    counts
+        .into_iter()
+        .max_by_key(|e| e.1)
+        .map(|e| e.0.to_string())
 }
 
 /// Two lists differ. (Written out: most of these lists are empty or a few entries long, and
@@ -481,6 +514,7 @@ impl RecalcInputs {
             // (Read by the game log alone.)
             quiet_enter: _,
             human: _,
+            mains: _,
         } = g;
         // (Field by field against the game's own values: a copy built here and compared
         // whole stalls on its freshly written bytes.)
@@ -567,6 +601,7 @@ impl RecalcInputs {
         );
         let GameExtra {
             multi_block_cards: _,
+            flyer_bar_cards: _,
             destroying: _,
             attack_plains_pumps: _,
             counter_how: _,
@@ -580,6 +615,8 @@ impl RecalcInputs {
             prev_targets: _,
             blocked_only_by_haste: _,
             exile_at_end: _,
+            later: _,
+            end_step_mark: _,
             last_tokens: _,
             must_be_blocked: _,
             split_second: _,
@@ -604,6 +641,7 @@ impl RecalcInputs {
             announced_fighter: _,
             effects: _,
             forced_pick: _,
+            needs_target: _,
             next_timestamp: _,
             step: _,
             resolving_depth: _,
@@ -611,6 +649,8 @@ impl RecalcInputs {
             protect_offered: _,
             not_resolving: _,
             one_player_pick: _,
+            pair: _,
+            chosen_creature: _,
             hated: _,
             turn_no: _,
             gone: _,
@@ -623,8 +663,10 @@ impl RecalcInputs {
             delayed: _,
             dmg_hits: _,
             not_targets: _,
-            fetch_gates: _,
+            fetch_also: _,
+            fetch_type: _,
             resolving_kicked: _,
+            that_player: _,
             while_on,
             control: _,
             cast_watch: _,
@@ -663,8 +705,10 @@ impl RecalcInputs {
             unblocked: _,
             sneaked: _,
             enter_as_food: _,
+            arriving: _,
             block_of: _,
             must_target: _,
+            full_price: _,
             defer_damaged: _,
             first_struck: _,
             ward_countered: _,
@@ -672,6 +716,8 @@ impl RecalcInputs {
             deaths_announced: _,
             resolving: _,
             no_regen: _,
+            at: _,
+            playout: _,
             // (L0's tally, written after a recalc; S3a's target announcement, read while a
             // spell is cast or resolves and by the search for targets.)
             layer_count: _,
@@ -679,11 +725,19 @@ impl RecalcInputs {
             announcing_id: _,
             spell_targets: _,
             stored_targets: _,
+            target_total: _,
+            resolving_uncounterable: _,
             announce_out: _,
+            announce_division: _,
             fight_bonus: _,
             ability_targets: _,
             ability_stored: _,
+            step_targets: _,
+            step_now: _,
             legal_check: _,
+            for_later: _,
+            wanted_side: _,
+            redirecting: _,
             // (Answers remembered from the board, not a value of the game.)
             sources_memo: _,
         } = ext;
@@ -797,6 +851,8 @@ impl RecalcInputs {
                 noncombat_damaged_turn,
                 noncombat_damaged_last_turn,
                 milled_turn,
+                dilemmas_turn,
+                no_attack_turn,
                 commander_types,
                 chosen_type,
                 gy_start,
@@ -804,6 +860,8 @@ impl RecalcInputs {
                 jace_instant,
                 next_uncounterable,
                 identity,
+                entered_types,
+                hero_turn,
                 grave_in: _,
             } = px;
             piece!(to.values.life != *life, to.values.life = *life);
@@ -937,6 +995,11 @@ impl RecalcInputs {
                 to.values.no_max_hand = *no_max_hand
             );
             piece!(
+                to.values.entered_types != *entered_types,
+                to.values.entered_types = *entered_types
+            );
+            piece!(to.values.hero_turn != *hero_turn, to.values.hero_turn = *hero_turn);
+            piece!(
                 to.values.drew_from_empty != *drew_from_empty,
                 to.values.drew_from_empty = *drew_from_empty
             );
@@ -951,6 +1014,14 @@ impl RecalcInputs {
             piece!(
                 to.values.milled_turn != *milled_turn,
                 to.values.milled_turn = *milled_turn
+            );
+            piece!(
+                to.values.dilemmas_turn != *dilemmas_turn,
+                to.values.dilemmas_turn = *dilemmas_turn
+            );
+            piece!(
+                to.values.no_attack_turn != *no_attack_turn,
+                to.values.no_attack_turn = *no_attack_turn
             );
             piece!(
                 to.values.mountain_bonus != *mountain_bonus,
@@ -969,8 +1040,8 @@ impl RecalcInputs {
                 to.values.identity = *identity
             );
             piece!(
-                differ(&to.library, library),
-                copy_into(&mut to.library, library)
+                differ(&to.library, library.unseen()),
+                copy_into(&mut to.library, library.unseen())
             );
             piece!(differ(&to.hand, hand), copy_into(&mut to.hand, hand));
             piece!(
@@ -1035,6 +1106,28 @@ thread_local! {
     pub static SBA_SKIPS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 }
 
+impl<T> Tracked<T> {
+    /// Becomes a copy of `o`, marks included: `f` copies the value (reusing its storage).
+    pub(crate) fn copy_from(&mut self, o: &Tracked<T>, f: impl FnOnce(&mut T, &T)) {
+        f(&mut self.v, &o.v);
+        self.touched = o.touched;
+    }
+}
+
+impl RecalcState {
+    /// Nothing is known about the last run any more: the next `recalc` does its work (which
+    /// changes nothing if a skip was due). The storage stays.
+    pub(crate) fn forget(&mut self) {
+        self.settled = false;
+        self.skipped = false;
+    }
+
+    #[cfg(test)]
+    pub(crate) fn forgotten(&self) -> bool {
+        !self.settled && !self.skipped
+    }
+}
+
 /// What `recalc` remembers of its last run (`Game::recalc`).
 #[derive(Debug, Clone, Default)]
 pub struct RecalcState {
@@ -1042,7 +1135,13 @@ pub struct RecalcState {
     settled: bool,
     /// The last call skipped its work (`Game::sba` reads it).
     skipped: bool,
-    /// The inputs as they were after the last run.
+    /// What the last run's board reads apart from the battlefield (`Game::recalc_reads`).
+    reads: u8,
+    /// Whose turn it was at the last run.
+    active: usize,
+    /// The life totals and enduring stories at the last run.
+    life: [(i32, bool); 8],
+    /// The inputs as they were after the last run whose board reads them (`READS_REST`).
     inputs: RecalcInputs,
     /// Scratch space: the results before a run.
     results: Vec<RecalcResult>,
@@ -1255,6 +1354,17 @@ impl Perm {
         self.copy_back.as_ref().map_or(self.card, |b| b.card)
     }
 
+    /// Does it have a counter of any kind on it?
+    pub fn has_counters(&self) -> bool {
+        self.counters != 0
+            || self.other_counters > 0
+            || self.shield > 0
+            || self.stun > 0
+            || self.kw_counters != 0
+            || self.finality
+            || self.loyalty > 0 && self.is(T_PLANESWALKER)
+    }
+
     /// The power and toughness its "until your next turn" effects add, all players' together.
     pub fn till_pt(&self) -> (i16, i16) {
         self.till.iter().fold((0, 0), |(p, t), e| {
@@ -1282,6 +1392,15 @@ impl Perm {
         self.types & t != 0
     }
 
+    /// Is it a permanent of one of these card types ("sacrifice an artifact or creature")?
+    /// `T_NONLAND` is any permanent that isn't a land (a basic land's `T_BASIC` is in it).
+    pub fn fits_types(&self, types: u16) -> bool {
+        if types == super::compile::T_NONLAND {
+            return !self.is(super::compile::T_LAND);
+        }
+        self.is(types) || types & super::compile::T_CREATURE != 0 && self.is_creature()
+    }
+
     /// Card types and creature types it has until end of turn (only those it lacks; they go
     /// at the cleanup step).
     pub fn add_types_eot(&mut self, types: u16, subtypes: &[String]) {
@@ -1294,6 +1413,33 @@ impl Perm {
                 self.temp_subtypes.push(s.clone());
             }
         }
+    }
+
+    /// Creature types it loses until end of turn, all but `keep`: noted in `temp_subtypes`
+    /// with a "-", for the cleanup to give back.
+    pub fn lose_types_eot(&mut self, keep: &[String]) {
+        // (On a creature that isn't a land or an artifact, every subtype is a creature type.)
+        if self.is(T_LAND) || self.is(T_ARTIFACT) || self.is(T_ENCHANTMENT) {
+            return;
+        }
+        for s in std::mem::take(&mut self.subtypes) {
+            if keep.contains(&s) {
+                self.subtypes.push(s);
+            } else if let Some(k) = self.temp_subtypes.iter().position(|t| *t == s) {
+                self.temp_subtypes.remove(k);
+            } else {
+                self.temp_subtypes.push(format!("-{s}"));
+            }
+        }
+    }
+
+    /// A Treasure: the usual token, or a creature that is one too (Vraska's Sculpture
+    /// Treasure), with "{T}, Sacrifice this token: Add one mana of any color".
+    pub fn is_treasure(&self) -> bool {
+        self.tok == Tok::Treasure
+            || self.tok == Tok::Creature
+                && self.is(T_ARTIFACT)
+                && self.subtypes.iter().any(|s| s == "treasure")
     }
 
     pub fn is_creature(&self) -> bool {
@@ -1309,6 +1455,14 @@ impl Perm {
     }
 }
 
+impl Player<'_> {
+    /// `PlayerExtra::chosen_type`, noted as an answer about the whole deck (`Library::ask`).
+    pub fn deck_type(&self) -> &Option<String> {
+        self.library.ask(Question::Type);
+        &self.px.chosen_type
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct Player<'a> {
     pub cards: &'a [SimCard],
@@ -1318,7 +1472,7 @@ pub struct Player<'a> {
     pub ai_profile: super::ai::exp::Bits,
     pub life: i32,
     pub poison: u8,
-    pub library: Vec<u16>,
+    pub library: super::library::Library,
     pub hand: Vec<u16>,
     pub graveyard: Vec<u16>,
     pub exile: Vec<u16>,
@@ -1459,6 +1613,13 @@ pub struct Pending {
     /// One of a cast spell's own abilities (not a copy's): the targets it chooses are the
     /// spell's targets (`GameExtra::cast_watch`).
     pub cast: bool,
+    /// "Whenever ~ deals combat damage to a player, ... that player": the player it hit,
+    /// fixed as it triggered (CR 603.7c), whatever happens to the source after.
+    pub that_player: Option<u8>,
+    /// The reflexive part of an ability that pays as it resolves ("you may pay {1}. When
+    /// you do, ..."): put on the stack once paid (CR 603.12), it pays nothing and does only
+    /// what follows "when you do" (`compile::reflexive_view`).
+    pub reflexive: bool,
 }
 
 /// One object on the stack (CR 405.1), the top of the stack last in `Game::stack`.
@@ -1492,6 +1653,12 @@ pub struct Announced {
     pub slots: std::collections::VecDeque<Vec<u32>>,
     /// A target's ward was not paid: the spell is countered when it would resolve.
     pub warded: bool,
+    /// Damage divided among the targets of its slot (CR 601.2d): one amount for each id of
+    /// the `SlotKind::Divided` slot, in order.
+    pub division: Vec<i32>,
+    /// A modal spell or ability: the modes chosen (CR 601.2b), each with the number of
+    /// `slots` its targets take.
+    pub modes: Option<Vec<(usize, usize)>>,
 }
 
 /// A spell on the stack: what was decided and paid as it was cast (CR 601.2b-h), kept for
@@ -1542,6 +1709,18 @@ pub struct SpellOnStack {
     /// This spell can't be countered ("the next spell you cast this turn can't be
     /// countered": Theorist's Proxy).
     pub protected: bool,
+}
+
+impl SpellOnStack {
+    /// What its abilities' cast conditions read (`compile::announced_spell_as`).
+    pub fn cast_as(&self) -> super::compile::CastAs {
+        super::compile::CastAs {
+            kicked: self.kicked,
+            gift: self.gift,
+            teamwork: self.teamwork,
+            from_graveyard: self.from_graveyard,
+        }
+    }
 }
 
 /// Context for resolving a spell's own abilities.
@@ -1640,6 +1819,10 @@ pub struct Game<'a> {
     pub quiet_enter: bool,
     /// The seat a person plays by hand (the Play tab), if any (`human`).
     pub human: Option<Box<super::human::HumanLink>>,
+    /// When set, a copy of the game is added at every point it can play on from
+    /// (`Game::keep_copy`), for looking at the decisions afterwards (`examples/copy_bench`).
+    /// None in play.
+    pub mains: Option<Vec<Game<'a>>>,
 }
 
 pub const NO_CARD: u16 = u16::MAX;
@@ -1696,6 +1879,7 @@ pub enum Delayed {
         t: i8,
         kw: u32,
         subtypes: Vec<String>,
+        colors: u8,
     },
 }
 
@@ -1883,6 +2067,10 @@ pub struct GameExtra {
     /// the bot's choice to make or not (it doesn't cast or activate without a target it
     /// wants), so they aren't forced.
     pub forced_pick: bool,
+    /// Step S3a: the target being announced comes before the text's "up to", so it isn't
+    /// optional ("target creature an opponent controls ... Then up to one target creature
+    /// you control connives" - Trickster's Stratagem).
+    pub needs_target: bool,
     /// Step L2: the last timestamp given out (CR 613.7; `Game::stamp`).
     pub next_timestamp: u32,
     /// Design step S4: the step or phase the game is in (`priority::Step`).
@@ -1910,9 +2098,16 @@ pub struct GameExtra {
     pub spell_targets: Option<Announced>,
     /// The announced targets of the ability resolving now (`choose_new` reads them).
     pub stored_targets: Option<Announced>,
+    /// How many different targets the ability resolving now announced in all (0: it chooses as
+    /// it resolves). "A spell or ability with a single target" (Bolt Bend) has one.
+    pub target_total: usize,
+    /// The spell resolving now can't be countered (nor by a ward its new target has).
+    pub resolving_uncounterable: bool,
     /// While `announcing`: what an effect that chooses its own way (damage) settled on,
     /// for `announce_targets_of` to store.
     pub announce_out: Vec<u32>,
+    /// While `announcing`: how divided damage is split among `announce_out` (CR 601.2d).
+    pub announce_division: Vec<i32>,
     /// While a fight is announced: the power and toughness the ability gives its creature
     /// before it fights (`SlotKind::Fight`).
     pub fight_bonus: (i16, i16),
@@ -1921,10 +2116,26 @@ pub struct GameExtra {
     pub ability_targets: Vec<(u32, Announced)>,
     /// The announced targets of the triggered ability `run_pending` is about to resolve.
     pub ability_stored: Option<Announced>,
+    /// The targets of an ability's further steps (`Trig::Then`), by stack object id and
+    /// the step's place among the card's abilities; `step_now`: of the one resolving.
+    pub step_targets: Vec<(u32, u16, Announced)>,
+    pub step_now: Vec<(u16, Announced)>,
     /// `candidates` is asked what is a legal target now (for an announced target as its
     /// ability resolves), not what the caster would choose: ward it could not pay again
     /// and a cost reduction's "must target" don't count.
     pub legal_check: std::cell::Cell<bool>,
+    /// A counterspell is priced to be held for a later turn: there needn't be a spell to
+    /// counter now (`ai::holdup`).
+    pub for_later: std::cell::Cell<bool>,
+    /// `effects_targets_exist` counts only targets on the side the effect is meant for: ours
+    /// for a pump, theirs for removal (`Game::free_cast_useful`).
+    pub wanted_side: std::cell::Cell<bool>,
+    /// A targeted player or permanent's owner is answering with Bolt Bend (`ai::redirect`).
+    pub redirecting: std::cell::Cell<bool>,
+    /// Some card in this game says "creatures with flying can't attack you" (Storm,
+    /// Windrider): set once when the game is built, so `Game::flyers_barred` looks for one
+    /// in no other game.
+    pub flyer_bar_cards: bool,
     /// Some card in this game lets a creature block more than one attacker ("can block an
     /// additional creature", "any number of creatures"): set once when the game is built,
     /// so the blocking AI skips its multi-block pass (and `max_blocks`' text search) in
@@ -1971,6 +2182,11 @@ pub struct GameExtra {
     pub blocked_only_by_haste: Vec<u32>,
     /// Permanents exiled at the beginning of the next end step (Vindictive Triumph).
     pub exile_at_end: Vec<u32>,
+    /// Delayed triggers and counts of the cards `special` plays.
+    pub later: super::later::Later,
+    /// While an ability resolves whose tokens go at the next end step: the first id it could
+    /// give one, and whether they are exiled rather than sacrificed.
+    pub end_step_mark: Option<(u32, bool)>,
     /// The creature tokens the last "create ..." effect made ("put a +1/+1 counter on each
     /// of them": Recursive Recruitment).
     pub last_tokens: Vec<u32>,
@@ -2027,6 +2243,12 @@ pub struct GameExtra {
     /// Playtest lab: (our seat, how much more every opponent weighs it as a target).
     /// The player the human named for "... target player controls" (`Game::choose`).
     pub one_player_pick: Option<u8>,
+    /// The two targets of "target artifact you control becomes a copy of a second target
+    /// artifact" (Shuri), as it resolves.
+    pub pair: Option<(u32, u32)>,
+    /// "Choose target opponent and up to one target creature they control" (Cloak and
+    /// Dagger), as it resolves: the creature announced, if any.
+    pub chosen_creature: Option<Option<u32>>,
     pub hated: Option<(usize, f32)>,
     /// Counts the turns (for "you may play that card this turn / until your next turn").
     pub turn_no: u32,
@@ -2054,10 +2276,15 @@ pub struct GameExtra {
     pub dmg_hits: Vec<super::ai::Hit>,
     pub not_targets: Vec<u32>,
     /// A search for "basic land cards and/or Gate cards" (Circuitous Route): Gates count.
-    pub fetch_gates: bool,
+    pub fetch_also: Option<&'static str>,
+    /// The land type a search is for ("a Forest card": Wood Elves).
+    pub fetch_type: Option<&'static str>,
     /// The resolving spell was kicked ("if this spell was kicked, instead choose any number
     /// of target creatures you own": The Eagles Are Coming!).
     pub resolving_kicked: bool,
+    /// The player the trigger announcing or resolving now names as "that player"
+    /// (`Pending::that_player`).
+    pub that_player: Option<u8>,
     /// "For as long as ~ remains on the battlefield" effects, undone when it leaves.
     pub while_on: Vec<WhileOn>,
     /// Control-changing effects in force (`Game::gain_control`).
@@ -2159,11 +2386,15 @@ pub struct GameExtra {
     /// The card entering now is a Food artifact as it enters (Supper for Spiders), so it
     /// never enters as a creature (CR 614.12).
     pub enter_as_food: bool,
+    /// Cards an effect is putting onto the battlefield at once (`Game::enter_together`).
+    pub arriving: Option<Vec<u32>>,
     /// This combat's blocks: (blocker, the attacker it blocks), for the Play tab's arrows.
     pub block_of: Vec<(u32, u32)>,
     /// A spell cast for less because "it targets a tapped creature" (1) / "an attacking
     /// creature" (2) / "an attacking nontoken creature" (3) must target one.
     pub must_target: u8,
+    /// The player at the table casts such a spell at another target, for its full cost.
+    pub full_price: bool,
     /// Combat damage is being dealt: permanents dealt damage, for one "is dealt damage"
     /// event each once it's all dealt (simultaneous damage is one event).
     pub defer_damaged: Option<Vec<(u32, i32)>>,
@@ -2182,6 +2413,12 @@ pub struct GameExtra {
     pub resolving: Vec<u32>,
     /// The resolving effect says "it can't be regenerated" (Wrath of God).
     pub no_regen: bool,
+    /// Where in the turn the game is, while a main phase is being played: a copy of the game
+    /// plays on from there (`copy`).
+    pub at: super::copy::TurnAt,
+    /// This game is a copy being played out to compare choices (`Game::copy`): a bot in it
+    /// doesn't try moves out itself.
+    pub playout: bool,
     /// `sources` answers remembered while the game is only being looked at (`SourcesMemo`).
     pub sources_memo: SourcesMemo,
 }
@@ -2190,18 +2427,34 @@ pub struct GameExtra {
 type Short<T> = smallvec::SmallVec<[T; 24]>;
 
 /// One answer of `Game::sources`.
-type Sources = Vec<(usize, u8, u8, bool)>;
+type Source = (usize, u8, u8, bool);
+type Sources = Vec<Source>;
 
-/// What `Game::sources` answered, remembered while a function that only reads the game is
-/// weighing many payments on the same board (`ai::options` asks about 4,000 times a game).
-/// It is switched on by `SourcesMemo::scope` for as long as the caller holds the game by
-/// shared reference, so nothing can change under it; `GameExtra::paying`, the one input
-/// that does change meanwhile, is part of the key. A copy of the game starts with it off.
+/// A mana source before asking what is being paid for.
+#[derive(Debug, Clone, PartialEq)]
+struct RawSource {
+    /// Its place in `sources_for`'s order: `Game::source_key`, then the order it was found in.
+    key: u16,
+    at: u16,
+    /// What it makes, if anything, for what its mana may be spent on.
+    makes: Option<Source>,
+    /// Restricted mana: the card whose `SpendOnly` says what it may be spent on, and what it
+    /// makes for anything else.
+    limit: Option<(CardRef, Option<Source>)>,
+}
+
+/// What `Game::sources` and the blocking AI's duels read off the board, remembered while a function that
+/// only reads the game is weighing many payments or blocks on the same board (`ai::options`
+/// asks about 4,000 times a game). It is switched on by `SourcesMemo::scope` for as long as
+/// the caller holds the game by shared reference, so nothing can change under it. A copy of
+/// the game starts with it off.
 #[derive(Default)]
 pub struct SourcesMemo {
     on: std::cell::Cell<bool>,
-    /// (player, what was being paid for if the answer depended on it, the answer).
-    seen: std::cell::RefCell<Vec<(usize, Option<Purpose>, Sources)>>,
+    /// (player, their sources before asking what is being paid for).
+    raw: std::cell::RefCell<Vec<(usize, Vec<RawSource>)>>,
+    /// One attacker against one blocker, by their places on the battlefield (`Game::duel_memo`).
+    duels: std::cell::RefCell<Vec<u8>>,
 }
 
 impl Clone for SourcesMemo {
@@ -2235,7 +2488,8 @@ impl Drop for SourcesScope<'_> {
     fn drop(&mut self) {
         if self.opened {
             self.memo.on.set(false);
-            self.memo.seen.borrow_mut().clear();
+            self.memo.raw.borrow_mut().clear();
+            self.memo.duels.borrow_mut().clear();
         }
     }
 }
@@ -2267,9 +2521,14 @@ pub struct PlayerExtra {
     pub noncombat_damaged_last_turn: bool,
     /// Cards milled from this player's library this turn.
     pub milled_turn: u16,
+    /// Dilemmas this player has faced this turn (CR 700.17).
+    pub dilemmas_turn: u16,
+    /// This player can't attack: the turn it lasts plus one, 0 for none.
+    pub no_attack_turn: u32,
     /// The creature types of this player's commanders (Path of Ancestry).
     pub commander_types: Vec<String>,
-    /// The creature type chosen "as ~ enters" (the deck's most common one).
+    /// The creature type chosen "as ~ enters" (the deck's most common one). Read it with
+    /// `Player::deck_type`.
     pub chosen_type: Option<String>,
     /// The graveyard as the turn began (what's new in it was put there this turn).
     pub gy_start: Vec<u16>,
@@ -2283,30 +2542,38 @@ pub struct PlayerExtra {
     pub next_uncounterable: u32,
     /// The commanders' colour identity (Command Tower's colours).
     pub identity: u8,
+    /// The card types (`T_*`) of the permanents that entered under this player's control this
+    /// turn, gone or not ("if an artifact entered ... this turn": Iron Man).
+    pub entered_types: u16,
+    /// A Hero entered under their control or attacked for them this turn (Avengers Assemble!).
+    pub hero_turn: bool,
 }
 
 /// Creature types the league's cards care about (what a changeling counts as).
 pub const CHANGELING_TYPES: &[&str] = &[
     "hero", "villain", "robot", "human", "dwarf", "elf", "goblin", "hobbit", "halfling", "wizard",
     "warrior", "soldier", "zombie", "dragon", "vampire", "beast", "spider", "mutant", "avenger",
-    "inhuman", "army", "orc", "wolf", "cat", "bird", "knight", "rogue", "spy",
+    "inhuman", "army", "orc", "wolf", "cat", "bird", "knight", "rogue", "spy", "borg", "officer",
+    "klingon",
 ];
 
 /// Pays each mana symbol (`units`: the colours, or `COLORLESS`, that may pay it) from a
 /// different source (`cap`: how many symbols each may pay - several only for a source of
 /// mixed colours such as Ramos): a bipartite matching by augmenting paths, trying the
 /// cheapest-to-lose sources first (not Treasures, not the colours `reserve` keeps, fewest
-/// colours). How many symbols each source pays, or None if no assignment pays them all.
+/// colours). `first` pays all it can (a filter: its activation costs the same either way).
+/// How many symbols each source pays, or None if no assignment pays them all.
 fn match_symbols(
     units: &[u8],
     srcs: &[(usize, u8, u8, bool)],
     cap: &[u32],
     reserve: u8,
+    first: Option<usize>,
 ) -> Option<Vec<u32>> {
     let mut order: Vec<usize> = (0..srcs.len()).collect();
     order.sort_by_key(|&i| {
         let s = &srcs[i];
-        (s.3, s.1 & reserve != 0, s.1.count_ones())
+        (Some(i) != first, s.3, s.1 & reserve != 0, s.1.count_ones())
     });
     // Which source pays each symbol.
     let mut by: Vec<Option<usize>> = vec![None; units.len()];
@@ -2351,6 +2618,84 @@ fn match_symbols(
     Some(paid)
 }
 
+/// How a source that makes several mana may spend them on coloured symbols.
+#[derive(Clone, Copy, PartialEq)]
+enum Makes {
+    /// All of one colour ("add three mana of any one color": Gilded Lotus).
+    One,
+    /// This many of each colour (Ramos, Dragon Engine).
+    Each(u8),
+    /// Any combination of colours (Baxter Building's filter).
+    Any,
+}
+
+/// `match_symbols` with each source's own rule (`Makes`): a source of several mana of one
+/// colour is tried with each colour the cost asks for.
+fn match_kinds(
+    units: &[u8],
+    srcs: &[(usize, u8, u8, bool)],
+    kind: &dyn Fn(usize) -> Makes,
+    reserve: u8,
+) -> Option<Vec<u32>> {
+    // (Ramos counts as five sources, one for each colour.)
+    let mut parts: Vec<(usize, u8, u8, bool)> = Vec::new();
+    let mut cap: Vec<u32> = Vec::new();
+    let mut whose: Vec<usize> = Vec::new();
+    let mut choose: Vec<usize> = Vec::new();
+    let mut first = None;
+    let asked = units.iter().fold(0, |a, u| a | u);
+    for (i, s) in srcs.iter().enumerate() {
+        if let Makes::Each(n) = kind(i) {
+            for c in 0..5 {
+                parts.push((s.0, 1 << c, n, s.3));
+                cap.push(n as u32);
+                whose.push(i);
+            }
+            continue;
+        }
+        if kind(i) == Makes::Any {
+            first = Some(parts.len());
+        }
+        if kind(i) == Makes::One && s.2 > 1 && (s.1 & asked).count_ones() > 1 {
+            choose.push(parts.len());
+        }
+        parts.push(*s);
+        cap.push(s.2 as u32);
+        whose.push(i);
+    }
+    let fold = |by_part: Vec<u32>| {
+        let mut paid = vec![0; srcs.len()];
+        for (k, n) in by_part.into_iter().enumerate() {
+            paid[whose[k]] += n;
+        }
+        paid
+    };
+    // Not payable even if each could mix its colours: no choice of colours helps.
+    let mixed = match_symbols(units, &parts, &cap, reserve, first)?;
+    if choose.is_empty() {
+        return Some(fold(mixed));
+    }
+    // (Past three such sources the others pay one symbol each.)
+    for &k in choose.iter().skip(3) {
+        cap[k] = 1;
+    }
+    choose.truncate(3);
+    let colors: Vec<Vec<u8>> = choose
+        .iter()
+        .map(|&k| (0..6).map(|c| 1u8 << c).filter(|b| parts[k].1 & asked & b != 0).collect())
+        .collect();
+    let ways: usize = colors.iter().map(Vec::len).product();
+    (0..ways).find_map(|mut w| {
+        let mut one = parts.clone();
+        for (&k, cs) in choose.iter().zip(&colors) {
+            one[k].1 = cs[w % cs.len()];
+            w /= cs.len();
+        }
+        match_symbols(units, &one, &cap, reserve, first)
+    })
+    .map(fold)
+}
+
 /// The tokens that have an entry in `token_abilities`' table. The table's builder asserts that
 /// each of its keys is listed here, so a new entry cannot be silently unreachable.
 fn token_has_abilities(tok: Tok) -> bool {
@@ -2360,7 +2705,7 @@ fn token_has_abilities(tok: Tok) -> bool {
     )
 }
 
-fn token_abilities(tok: Tok) -> &'static [SimAbility] {
+pub(super) fn token_abilities(tok: Tok) -> &'static [SimAbility] {
     // (Asked for every permanent, hundreds of thousands of times a game, and most tokens -
     // Treasures, creature tokens - have no entry in the table below.)
     if !token_has_abilities(tok) {
@@ -2388,6 +2733,8 @@ fn token_abilities(tok: Tok) -> &'static [SimAbility] {
             modes: Vec::new(),
             mode_texts: Vec::new(),
             mode_restr: Vec::new(),
+            mode_views: Vec::new(),
+            modes_announce: false,
             effects,
             text: text.into(),
             until_eot: false,
@@ -2399,6 +2746,7 @@ fn token_abilities(tok: Tok) -> &'static [SimAbility] {
             card_restr: Default::default(),
             pay: None,
             gate: None,
+            memo: Default::default(),
         };
         let it = Target {
             kind: crate::abilities::Kind::Creature,
@@ -2418,6 +2766,8 @@ fn token_abilities(tok: Tok) -> &'static [SimAbility] {
             modes: Vec::new(),
             mode_texts: Vec::new(),
             mode_restr: Vec::new(),
+            mode_views: Vec::new(),
+            modes_announce: false,
             effects,
             text: text.into(),
             until_eot: false,
@@ -2429,6 +2779,7 @@ fn token_abilities(tok: Tok) -> &'static [SimAbility] {
             card_restr: Default::default(),
             pay: None,
             gate: None,
+            memo: Default::default(),
         };
         let table = vec![
             (
@@ -2603,7 +2954,7 @@ impl<'a> Game<'a> {
 
     /// The graveyard card whose mana ability a permanent without its own uses (`borrowed`'s
     /// mana abilities): plain "{T}: Add ..." abilities only, the most mana first.
-    fn borrowed_mana(&self, perm: &Perm, own: &'a SimCard) -> Option<&'a SimCard> {
+    fn borrowed_mana(&self, perm: &Perm, own: &'a SimCard) -> Option<CardRef> {
         let sub = own.borrows_gy.as_deref()?;
         if own.mana_ability || perm.no_abilities || perm.blank {
             return None;
@@ -2612,8 +2963,9 @@ impl<'a> Game<'a> {
         self.players[p]
             .graveyard
             .iter()
-            .map(|&gk| self.card((p as u8, gk)))
-            .filter(|c| {
+            .map(|&gk| (p as u8, gk))
+            .filter(|&r| {
+                let c = self.card(r);
                 c.has_subtype(sub)
                     && c.mana_ability
                     && !c.chooses_color
@@ -2621,7 +2973,8 @@ impl<'a> Game<'a> {
                     && !c.mana_opp_lands
                     && c.counter_mana.is_none()
             })
-            .max_by_key(|c| {
+            .max_by_key(|&r| {
+                let c = self.card(r);
                 let n = match &c.mana_count {
                     Some(w) if w.contains("power") => perm.p.clamp(0, 10) as u8,
                     Some(w) => self.count_of(p, Some(perm.id), w).map_or(c.mana_amount, |k| k.clamp(0, 10) as u8),
@@ -2730,7 +3083,8 @@ impl<'a> Game<'a> {
     ///
     /// Most calls come when nothing has changed since the last one (state-based actions call
     /// it on every pass), so it does the work only if the battlefield was touched since its
-    /// last run (`Tracked`), if anything else it reads differs (`RecalcInputs`), or if that
+    /// last run (`Tracked`), if anything else this board's static abilities read differs
+    /// (`SimCard::static_reads`, `RecalcInputs`), or if that
     /// run still changed a result (a second run can then change more: an anthem that turns
     /// on a "power 4 or greater" condition). Otherwise the results already stand.
     pub fn recalc(&mut self) {
@@ -2748,13 +3102,22 @@ impl<'a> Game<'a> {
         {
             self.recalc_state.now = self.recalc_state.inputs.clone();
         }
-        // One pass compares the remembered inputs with the game, in place, and brings them
-        // up to date. (A copy of all the inputs on every call, compared afterwards, cost more
-        // time than the skipped runs saved.)
-        let mut inputs = std::mem::take(&mut self.recalc_state.inputs);
-        let same_inputs = inputs.sync(self);
-        self.recalc_state.inputs = inputs;
-        let skip = self.recalc_state.settled && !self.perms.touched() && same_inputs;
+        // The board says which of the rest matters: most have no static ability that reads
+        // anything but permanents, and then a drawn card or a lost life point changes nothing
+        // here. (Inputs nothing read are left as they were: a board that reads them now, and
+        // didn't at the last run, runs again rather than compare with old ones.)
+        let settled = self.recalc_state.settled && !self.perms.touched();
+        let reads = self.recalc_state.reads | self.lists_read();
+        let mut synced = false;
+        let skip = settled
+            && if reads & READS_REST != 0 {
+                synced = self.recalc_state.reads & READS_REST != 0;
+                synced && self.sync_recalc_inputs()
+            } else {
+                (reads & READS_TURN == 0 || self.recalc_state.active == self.active)
+                    && (reads & READS_LIFE == 0
+                        || self.recalc_state.life == self.life_totals())
+            };
         self.recalc_state.skipped = skip;
         if skip {
             #[cfg(any(test, feature = "verify-recalc"))]
@@ -2818,6 +3181,15 @@ impl<'a> Game<'a> {
         let mut before = std::mem::take(&mut self.recalc_state.results);
         before.clear();
         before.extend(self.perms.iter().map(RecalcResult::of));
+        let reads = self.recalc_reads();
+        self.recalc_state.reads = reads;
+        self.recalc_state.active = self.active;
+        if reads & READS_LIFE != 0 {
+            self.recalc_state.life = self.life_totals();
+        }
+        if reads & READS_REST != 0 && !synced {
+            self.sync_recalc_inputs();
+        }
         let rules = self.rules;
         let moved = self.recalc_run();
         let same = !moved
@@ -2830,10 +3202,8 @@ impl<'a> Game<'a> {
         self.recalc_state.results = before;
         self.recalc_state.settled = same;
         // (The run may have given a player an enduring story, which is an input too.)
-        if moved {
-            let mut inputs = std::mem::take(&mut self.recalc_state.inputs);
-            inputs.sync(self);
-            self.recalc_state.inputs = inputs;
+        if moved && reads & READS_REST != 0 {
+            self.sync_recalc_inputs();
         }
         #[cfg(feature = "recalc-trace")]
         {
@@ -2841,6 +3211,49 @@ impl<'a> Game<'a> {
             self.recalc_state.seen = format!("{:?}", *self.perms);
         }
         self.perms.clear_touched();
+    }
+
+    /// Brings the remembered inputs up to date with the game; true if they already were. One
+    /// pass compares and keeps, in place. (A copy of all the inputs on every call, compared
+    /// afterwards, cost more time than the skipped runs saved.)
+    fn sync_recalc_inputs(&mut self) -> bool {
+        let mut inputs = std::mem::take(&mut self.recalc_state.inputs);
+        let same = inputs.sync(self);
+        self.recalc_state.inputs = inputs;
+        same
+    }
+
+    fn life_totals(&self) -> [(i32, bool); 8] {
+        let mut life = [(0, false); 8];
+        for (l, p) in life.iter_mut().zip(self.players.iter()) {
+            *l = (p.life, p.enduring_story);
+        }
+        life
+    }
+
+    /// What a run on this board reads apart from the battlefield (`READS_*`).
+    fn recalc_reads(&self) -> u8 {
+        self.perms.iter().fold(self.lists_read(), |m, x| {
+            let Some(r) = x.card else { return m };
+            let own = match x.tok {
+                Tok::None | Tok::Creature | Tok::Other => 0,
+                // (Its abilities are the token's, which nobody has sorted: `abilities_of`.)
+                t if token_abilities(t).iter().any(|a| matches!(a.trig, Trig::Static)) => READS_REST,
+                _ => 0,
+            };
+            m | own | self.card(r).static_reads
+        })
+    }
+
+    /// `READS_REST` if there is an emblem, or an effect kept in a list of its own that a run
+    /// applies ("equal to the number of cards in your hand", "for as long as ~ remains").
+    #[inline]
+    fn lists_read(&self) -> u8 {
+        let any = !self.ext.hand_power.is_empty()
+            || !self.ext.land_pt.is_empty()
+            || !self.ext.while_on.is_empty()
+            || self.players.iter().any(|p| !p.emblems.is_empty());
+        if any { READS_REST } else { 0 }
     }
 
     /// `recalc` is about to skip its work: check that doing it would change nothing.
@@ -2889,19 +3302,40 @@ impl<'a> Game<'a> {
     /// design step L1 turns each into the effects of its layer.
     fn recalc_run(&mut self) -> bool {
         let mut moved = false;
-        self.recalc_reset();
-        let based = self.recalc_attached(&mut moved);
-        self.recalc_layer4(&mut moved);
-        self.recalc_statics(&based);
-        self.recalc_rules();
-        self.recalc_story(&mut moved);
+        let work = self.recalc_reset();
+        let based = self.recalc_attached(work, &mut moved);
+        self.recalc_layer4(work, &mut moved);
+        self.recalc_statics(work, &based);
+        self.recalc_rules(work);
+        self.recalc_story(work, &mut moved);
         moved
     }
 
-    /// Every permanent back to its own values: base (or set base) P/T, counters, effects
-    /// from resolved spells and abilities, its own keywords, wards and protections.
+    /// Does this step of `recalc` have anything to do, by what is on the battlefield (`work`:
+    /// `SimCard::static_work` and `recalc_reset`)? Tests do every step, and `found_work` then
+    /// checks that a step left out would have found nothing.
     #[inline]
-    fn recalc_reset(&mut self) {
+    fn has_work(work: u16, step: u16) -> bool {
+        cfg!(any(test, feature = "verify-facts")) || work & step != 0
+    }
+
+    /// A step found something to do: `work` must have said so.
+    #[inline]
+    fn found_work(work: u16, step: u16) {
+        if cfg!(any(test, feature = "verify-facts")) {
+            assert!(work & step != 0, "recalc would have left out step {step:#x}");
+        }
+    }
+
+    /// Every permanent back to its own values: base (or set base) P/T, counters, effects
+    /// from resolved spells and abilities, its own keywords, wards and protections. Returns
+    /// which later steps have something to do (`WORK_*`).
+    #[inline]
+    fn recalc_reset(&mut self) -> u16 {
+        let mut work = 0;
+        if self.ext.while_on.iter().any(|w| matches!(w.what, WhileWhat::NoAbilities)) {
+            work |= WORK_ATTACHED;
+        }
         // Lands each player controls, for "power and toughness are each equal to the number
         // of lands you control" (counted only when something has that ability).
         let mut lands = [0i16; 8];
@@ -2912,6 +3346,7 @@ impl<'a> Game<'a> {
         }
         let (hand_power, players) = (&self.ext.hand_power, &self.players);
         let land_pt = &self.ext.land_pt;
+        let later = self.ext.later.on;
         for x in self.perms.iter_mut() {
             let (mut bp, mut bt) = x.temp_base.unwrap_or((x.base_p, x.base_t));
             // Characteristic-defining P/T (layer 7a) is overridden by an effect that sets
@@ -2937,17 +3372,39 @@ impl<'a> Game<'a> {
                 x.ward = c.ward;
                 x.protection = c.protection;
                 x.hexproof_from = c.hexproof_from;
+                // A Spacecraft with enough charge counters is a creature (CR 722.2b), also
+                // when it has lost its abilities (that's a later layer: CR 613.6).
+                if later {
+                    x.animated = c.station_at > 0
+                        && x.other_counters >= c.station_at
+                        && !x.transformed
+                        && !x.is(T_CREATURE);
+                }
+                work |= c.static_work;
+                // (A card that is a token of another kind has that token's abilities: no kind of
+                // token has a static one, `no_token_kind_has_a_static_ability`.)
             } else {
                 // Tokens have no printed ward; granted ward is re-applied below.
                 x.ward = 0;
             }
+            // (What such an Aura did is undone in the same step once it's gone.)
+            if x.temp_blank || x.retyped || x.aura_sub.is_some() {
+                work |= WORK_ATTACHED;
+            }
+            if x.hone > 0 || matches!(x.tok, Tok::Equip(..)) {
+                work |= WORK_EQUIPMENT;
+            }
         }
+        work
     }
 
     /// Auras that set what their permanent is (layers 4, 5, 6 and 7b) and effects that
     /// take all abilities away (layer 6). Returns the permanents whose base P/T an Aura sets.
     #[inline]
-    fn recalc_attached(&mut self, moved: &mut bool) -> Vec<u32> {
+    fn recalc_attached(&mut self, work: u16, moved: &mut bool) -> Vec<u32> {
+        if !Self::has_work(work, WORK_ATTACHED) {
+            return Vec::new();
+        }
         // Auras that make their permanent something else ("loses all abilities and is a 1/1
         // Skeleton", "is a 5/5 Construct creature"): before other statics, which a blanked
         // creature no longer has.
@@ -2981,6 +3438,13 @@ impl<'a> Game<'a> {
                         }
                     }
                 }
+                // "Enchanted creature ... is a Salamander" (De-evolve): its colours stay.
+                if self.card(r).special && !x.no_abilities {
+                    let salamander = self.card(r).abilities.iter().any(|ab| ab.text.starts_with(super::later::SALAMANDER));
+                    if let Some(i) = self.idx(a).filter(|_| salamander) {
+                        retypes.push((a, self.perms[i].colors, "salamander".into()));
+                    }
+                }
                 // "Enchanted creature loses all abilities" (Enchanted River's Grasp).
                 if self.card(r).attached_blank && !x.no_abilities {
                     blanked.push((a, x.timestamp));
@@ -3001,6 +3465,7 @@ impl<'a> Game<'a> {
             }
         }
         for (a, ts) in blanked {
+            Self::found_work(work, WORK_ATTACHED);
             if let Some(i) = self.idx(a) {
                 let x = &mut self.perms[i];
                 x.blank = true;
@@ -3019,6 +3484,7 @@ impl<'a> Game<'a> {
         // effect was created. Design step L2.
         sets.sort_by_key(|e| e.2);
         for (a, s, ts) in sets {
+            Self::found_work(work, WORK_ATTACHED);
             let Some(i) = self.idx(a) else { continue };
             based.push(a);
             let x = &mut self.perms[i];
@@ -3066,6 +3532,7 @@ impl<'a> Game<'a> {
             if want == self.perms[i].aura_sub {
                 continue;
             }
+            Self::found_work(work, WORK_ATTACHED);
             *moved = true;
             let printed: Vec<String> = self.perms[i]
                 .card
@@ -3097,6 +3564,7 @@ impl<'a> Game<'a> {
                     x.subtypes = vec![sub.clone()];
                 }
                 (None, true) => {
+                    Self::found_work(work, WORK_ATTACHED);
                     let printed = self.perms[i].card.map(|r| {
                         let c = self.card(r);
                         (c.colors, c.subtypes.clone())
@@ -3117,7 +3585,10 @@ impl<'a> Game<'a> {
 
     /// Type-changing statics of the permanents themselves (layer 4).
     #[inline]
-    fn recalc_layer4(&mut self, moved: &mut bool) {
+    fn recalc_layer4(&mut self, work: u16, moved: &mut bool) {
+        if !Self::has_work(work, WORK_TYPES) {
+            return;
+        }
         // Layer 4 (CR 613.1d): type-changing statics apply before the statics that read types
         // in layers 6 and 7 ("Knights you control get +1/+1" sees Skyknight Squire as a
         // Knight in the same run). Design step L1.
@@ -3166,6 +3637,7 @@ impl<'a> Game<'a> {
             }
         }
         for (i, on, sub) in subs {
+            Self::found_work(work, WORK_TYPES);
             *moved = true;
             if on {
                 self.perms[i].subtypes.push(sub.to_string());
@@ -3174,6 +3646,7 @@ impl<'a> Game<'a> {
             }
         }
         for (i, on) in flips {
+            Self::found_work(work, WORK_TYPES);
             *moved = true;
             let printed: &[String] = match self.perms[i].card {
                 Some(r) => &self.players[r.0 as usize].cards[r.1 as usize].subtypes,
@@ -3197,12 +3670,13 @@ impl<'a> Game<'a> {
     /// Static abilities that grant abilities (layer 6) and set or change P/T (7a, 7c):
     /// collected first (they read the board), then applied.
     #[inline]
-    fn recalc_statics(&mut self, based: &[u32]) {
+    fn recalc_statics(&mut self, work: u16, based: &[u32]) {
         // Collect static effects first (they read the board), then apply. (The list is
         // kept between calls so that it isn't allocated each time.)
         let mut fx = std::mem::take(&mut self.ext.effects);
         fx.clear();
-        for si in 0..self.perms.len() {
+        let sources = if Self::has_work(work, WORK_EFFECTS) { self.perms.len() } else { 0 };
+        for si in 0..sources {
             let src = &self.perms[si];
             // Characteristic-defining power/toughness ("~'s power and toughness are each
             // equal to the number of creatures you control").
@@ -3214,6 +3688,7 @@ impl<'a> Game<'a> {
                 // Lignify) overrides it (CR 613.4b) rather than adding to it.
                 .filter(|_| src.temp_base.is_none() && !based.contains(&src.id))
             {
+                Self::found_work(work, WORK_EFFECTS);
                 let k = self
                     .count_of(src.ctrl as usize, Some(src.id), &cda.phrase)
                     .map_or(0, |k| stat(k as i32));
@@ -3237,15 +3712,27 @@ impl<'a> Game<'a> {
                 continue;
             }
             for a in self.abilities_of(src) {
-                if !matches!(a.trig, Trig::Static)
-                    || !self.cond_holds(&a.cond, src.ctrl as usize, Some(si))
-                {
+                if self.ext.later.on && a.text.starts_with(super::later::SALAMANDER) {
+                    if let Some(t) = src.attached.and_then(|id| self.idx(id)) {
+                        push_parts(&mut fx, t, -4, 0, CANT_BLOCK, false, false, src.timestamp);
+                    }
                     continue;
                 }
-                let attached_text =
-                    a.text.starts_with("equipped") || a.text.starts_with("enchanted");
-                for e in &a.effects {
-                    let (dp, dt, kw, lock, target) = match e {
+                let effects = a.static_effects();
+                if effects.is_empty() || !self.cond_holds(&a.cond, src.ctrl as usize, Some(si)) {
+                    continue;
+                }
+                Self::found_work(work, WORK_EFFECTS);
+                // ("During your turn, equipped creature gets +2/+0": Quick-Draw Katana.)
+                let attached_text = a.text.starts_with("equipped")
+                    || a.text.starts_with("enchanted")
+                    || a.text.starts_with("during your turn, equipped");
+                // "Each creature you control that you've put one or more +1/+1 counters on this
+                // turn has hexproof" (Kid Loki).
+                let countered =
+                    has!(a.text, "that you've put one or more +1/+1 counters on this turn");
+                for &(k, granted) in effects {
+                    let (dp, dt, kw, lock, target) = match &a.effects[k as usize] {
                         Effect::Pump {
                             power,
                             toughness,
@@ -3281,10 +3768,10 @@ impl<'a> Game<'a> {
                             until_eot: false,
                         } => (-amount.n as i16, -amount.n as i16, 0, false, Some(to)),
                         Effect::Grant {
-                            keywords,
                             to,
                             until_eot: false,
-                        } => (0, 0, keyword_bits(keywords), false, Some(to)),
+                            ..
+                        } => (0, 0, granted, false, Some(to)),
                         Effect::Lock {
                             target,
                             lasting: true,
@@ -3314,7 +3801,14 @@ impl<'a> Game<'a> {
                             {
                                 continue;
                             }
-                        } else if !t.is_creature() && filt.types & !T_CREATURE == 0 {
+                        } else if !t.is_creature()
+                            && filt.types & !T_CREATURE == 0
+                            // ("Spacecraft you control have hexproof", stationed or not.)
+                            && !(to.kind == crate::abilities::Kind::Permanent && r.subtypes[0] != 0)
+                        {
+                            continue;
+                        }
+                        if countered && !t.countered_turn {
                             continue;
                         }
                         if (to.other || filt.other) && ti == si {
@@ -3345,12 +3839,16 @@ impl<'a> Game<'a> {
         }
         // "Each hone counter on an Equipment grants +1/+0 to equipped creature" (Sting), and
         // Equipment tokens' bonuses ("Equipped creature gets +1/+0").
-        for x in &self.perms {
+        let equipment: &[Perm] =
+            if Self::has_work(work, WORK_EQUIPMENT) { &self.perms } else { &[] };
+        for x in equipment {
             if let (Tok::Equip(p, t), Some(a)) = (x.tok, x.attached.and_then(|id| self.idx(id))) {
+                Self::found_work(work, WORK_EQUIPMENT);
                 push_parts(&mut fx, a, p as i16, t as i16, 0, false, false, x.timestamp);
             }
             // (The counters carry the rule: Dwalin's hone counters on any Equipment count.)
             if x.hone > 0 && x.is(T_EQUIPMENT) {
+                Self::found_work(work, WORK_EQUIPMENT);
                 if let Some(t) = x.attached.and_then(|id| self.idx(id)) {
                     push_parts(&mut fx, t, x.hone, 0, 0, false, false, x.timestamp);
                 }
@@ -3358,7 +3856,8 @@ impl<'a> Game<'a> {
         }
         // "Equipped creature gets +2/+2 and has ward {1}" (Dwarven Mattock, Super Strength).
         let mut wards: Vec<(usize, u8)> = Vec::new();
-        for x in &self.perms {
+        let givers: &[Perm] = if Self::has_work(work, WORK_WARD) { &self.perms } else { &[] };
+        for x in givers {
             let (Some(r), Some(t)) = (x.card, x.attached.and_then(|id| self.idx(id))) else {
                 continue;
             };
@@ -3377,6 +3876,7 @@ impl<'a> Game<'a> {
             }
         }
         for (t, n) in wards {
+            Self::found_work(work, WORK_WARD);
             self.perms[t].ward = self.perms[t].ward.max(n);
         }
         // Emblems' static abilities ("creatures you control get +2/+2").
@@ -3430,14 +3930,17 @@ impl<'a> Game<'a> {
 
     /// Rule-changing statics, per controller.
     #[inline]
-    fn recalc_rules(&mut self) {
+    fn recalc_rules(&mut self, work: u16) {
         // Rule-changing statics, per controller.
         let mut rules = [0u32; 8];
-        for x in &self.perms {
+        let perms: &[Perm] = if Self::has_work(work, WORK_RULES) { &self.perms } else { &[] };
+        for x in perms {
             if x.card
                 .is_some_and(|r| self.card(r).rules != 0 || self.card(r).back.is_some())
             {
-                rules[x.ctrl as usize % 8] |= self.perm_rules(x);
+                Self::found_work(work, WORK_RULES);
+                let not_yet = if self.ext.later.on { self.rules_to_come(x) } else { 0 };
+                rules[x.ctrl as usize % 8] |= self.perm_rules(x) & !not_yet;
             }
         }
         self.rules = rules;
@@ -3445,9 +3948,10 @@ impl<'a> Game<'a> {
 
     /// Enduring story, then the wards that depend on it.
     #[inline]
-    fn recalc_story(&mut self, moved: &mut bool) {
+    fn recalc_story(&mut self, work: u16, moved: &mut bool) {
         // Enduring story (Storied): three or more artifacts, legendaries and/or Sagas.
-        for p in 0..self.players.len() {
+        let storied = if Self::has_work(work, WORK_STORIED) { self.players.len() } else { 0 };
+        for p in 0..storied {
             // (Only while the player controls a permanent with storied: without one, three
             // such permanents give no enduring story - ruling 2026-06-29.)
             if !self.players[p].enduring_story
@@ -3464,6 +3968,7 @@ impl<'a> Game<'a> {
                     .filter(|x| x.ctrl as usize == p && x.is(T_ARTIFACT | T_LEGENDARY | T_SAGA))
                     .count();
                 if n >= 3 {
+                    Self::found_work(work, WORK_STORIED);
                     self.players[p].enduring_story = true;
                     *moved = true;
                 }
@@ -3472,7 +3977,9 @@ impl<'a> Game<'a> {
         // "As long as you have an enduring story, artifacts and creatures you control have
         // ward {1}" (Thorin Oakenshield): after the story is known.
         let mut group_wards: Vec<(usize, u8)> = Vec::new();
-        for x in &self.perms {
+        let givers: &[Perm] =
+            if Self::has_work(work, WORK_GROUP_WARD) { &self.perms } else { &[] };
+        for x in givers {
             let Some(r) = x.card else { continue };
             if x.no_abilities || x.blank {
                 continue;
@@ -3494,6 +4001,7 @@ impl<'a> Game<'a> {
             }
         }
         for (p, n) in group_wards {
+            Self::found_work(work, WORK_GROUP_WARD);
             for y in self.perms.iter_mut() {
                 if y.ctrl as usize == p && (y.is(T_ARTIFACT) || y.is_creature()) {
                     y.ward = y.ward.max(n);
@@ -3586,6 +4094,8 @@ impl<'a> Game<'a> {
             Cond::Not(inner) => !self.cond_holds(inner, p, src),
             Cond::Storied => pl.enduring_story,
             Cond::AttackedThisTurn => pl.attacked_this_turn,
+            Cond::SourceAttacked => src.is_some_and(|s| self.perms[s].attacked_turn),
+            Cond::Later(k) => self.later_cond(super::later::CONDS[*k as usize], p, src),
             Cond::CreatureDiedThisTurn => self.died_this_turn > 0,
             Cond::Graveyard(n, creatures) => {
                 let k = if *creatures {
@@ -3655,7 +4165,7 @@ impl<'a> Game<'a> {
             Cond::CountersAtLeast(n) => src.is_some_and(|s| self.perms[s].counters >= *n),
             Cond::PowerAtMost(n) => src.is_some_and(|s| self.perms[s].p <= *n),
             Cond::HasShield => src.is_some_and(|s| self.perms[s].shield > 0),
-            Cond::Treasures(n) => mine().filter(|x| x.tok == Tok::Treasure).count() >= *n as usize,
+            Cond::Treasures(n) => mine().filter(|x| x.is_treasure()).count() >= *n as usize,
             Cond::ControlCount(n, what) => {
                 mine()
                     .filter(|x| match what.as_str() {
@@ -3667,6 +4177,9 @@ impl<'a> Game<'a> {
                     })
                     .count()
                     >= *n as usize
+            }
+            Cond::CountAtLeast(n, what) => {
+                self.count_of(p, src.map(|s| self.perms[s].id), what).unwrap_or(0) >= *n as i32
             }
             Cond::TotalPower(n) => {
                 mine()
@@ -3716,11 +4229,14 @@ impl<'a> Game<'a> {
             Cond::SourceNeverHit => src.is_some_and(|s| !self.perms[s].ever_hit),
             Cond::Scried => pl.scried_turn,
             Cond::AttacksAlone => mine().filter(|x| x.attacking).count() == 1,
+            // (Whether or not it is still there, still theirs or still a Hero.)
             Cond::AttackedOrEntered(w) => {
-                mine().any(|x| x.subtypes.contains(w) && (x.attacked_turn || x.entered_turn))
+                w == "hero" && pl.px.hero_turn
+                    || mine().any(|x| x.subtypes.contains(w) && (x.attacked_turn || x.entered_turn))
             }
             Cond::AttackersAtLeast(n) => mine().filter(|x| x.attacking).count() >= *n as usize,
-            Cond::TypeEnteredThisTurn(types) => mine().any(|x| x.entered_turn && x.is(*types)),
+            // (Whether or not it is still there: a Treasure already spent counts.)
+            Cond::TypeEnteredThisTurn(types) => pl.px.entered_types & types != 0,
             Cond::AttackerSubtype(w) => mine().any(|x| x.attacking && x.subtypes.contains(w)),
             Cond::AttackingPower(n) => {
                 mine()
@@ -3778,14 +4294,12 @@ impl<'a> Game<'a> {
                             && !(other && src.is_some_and(|s| self.perms[s].id == x.id))
                     })
             }
-            Cond::TappedCreatureToTarget => self
-                .perms
-                .iter()
-                .any(|x| x.ctrl as usize != p && x.is_creature() && x.tapped),
-            Cond::AttackingCreatureToTarget(nontoken) => self
-                .perms
-                .iter()
-                .any(|x| x.ctrl as usize != p && x.attacking && !(*nontoken && x.is_token())),
+            // (The player at the table may aim such a spell at one of their own, or at another
+            // creature for its full cost; the bots do neither.)
+            Cond::TappedCreatureToTarget => self.discount_aim(p, |x| x.is_creature() && x.tapped),
+            Cond::AttackingCreatureToTarget(nontoken) => {
+                self.discount_aim(p, |x| x.attacking && !(*nontoken && x.is_token()))
+            }
             Cond::GainedLifeAtLeast(n) => pl.life_gained_turn >= *n,
             Cond::CastNoncreatureThisTurn => pl.noncreature_spells_turn > 0,
             // (`Perm::powered` marks a harnessed Infinity Stone.)
@@ -3797,42 +4311,130 @@ impl<'a> Game<'a> {
         }
     }
 
+    /// Is there a creature `fits` finds for `p` to aim a spell at that costs less for it?
+    fn discount_aim(&self, p: usize, fits: impl Fn(&Perm) -> bool) -> bool {
+        let person = self.is_human(p);
+        if person && self.ext.full_price {
+            return false;
+        }
+        self.perms.iter().any(|x| {
+            fits(x)
+                && if x.ctrl as usize == p {
+                    person && !x.has(SHROUD)
+                } else {
+                    !x.has(SHROUD | HEXPROOF)
+                }
+        })
+    }
+
     // ------------------------------------------------------------ mana
 
     /// Untapped mana sources: (perm index, colours, amount, sacrificed when used).
     pub fn sources(&self, p: usize) -> Vec<(usize, u8, u8, bool)> {
-        let memo = &self.ext.sources_memo;
-        if !memo.on.get() {
-            return self.sources_now(p).0;
-        }
-        let paying = self.ext.paying.get();
-        let known = memo
-            .seen
-            .borrow()
-            .iter()
-            .find(|k| k.0 == p && k.1.is_none_or(|why| why == paying))
-            .map(|k| k.2.clone());
-        if let Some(known) = known {
-            #[cfg(any(test, feature = "verify-facts", feature = "verify-recalc"))]
-            assert_eq!(
-                known,
-                self.sources_now(p).0,
-                "a remembered `sources` went stale"
-            );
-            return known;
-        }
-        let (out, asked) = self.sources_now(p);
-        memo.seen
-            .borrow_mut()
-            .push((p, asked.then_some(paying), out.clone()));
-        out
+        self.with_sources(p, |raw| self.sources_for(raw, p))
     }
 
-    /// `sources`, worked out; and whether the answer depended on what is being paid for
-    /// (`GameExtra::paying`, through restricted mana).
-    fn sources_now(&self, p: usize) -> (Vec<(usize, u8, u8, bool)>, bool) {
-        let mut out = Vec::new();
-        let mut asked = false;
+    /// Rok-Tahk's 'Creatures you control have "{T}: Add {G}{G}"'.
+    fn creatures_tap_for_green(&self, p: usize) -> bool {
+        self.statics(p, None, "creatures you control have \"{t}: add {g}{g}.\"") > 0
+    }
+
+    /// Whether making mana with permanent `i` sacrifices it: a Treasure, unless it is a creature
+    /// tapped for Rok-Tahk's {G}{G} (which `sources` offers in place of its own ability).
+    pub(super) fn sacrificed_for_mana(&self, i: usize) -> bool {
+        let x = &self.perms[i];
+        x.tok == Tok::Lotus
+            || x.is_treasure()
+                && !(x.is_creature() && self.creatures_tap_for_green(x.ctrl as usize))
+    }
+
+    /// `f` of player `p`'s sources before asking what is being paid for: the remembered ones
+    /// while `SourcesMemo` is on.
+    fn with_sources<T>(&self, p: usize, f: impl FnOnce(&[RawSource]) -> T) -> T {
+        let memo = &self.ext.sources_memo;
+        if !memo.on.get() {
+            return f(&self.sources_raw(p));
+        }
+        let at = memo.raw.borrow().iter().position(|r| r.0 == p);
+        let at = at.unwrap_or_else(|| {
+            let now = self.sources_raw(p);
+            let mut raw = memo.raw.borrow_mut();
+            raw.push((p, now));
+            raw.len() - 1
+        });
+        let raw = memo.raw.borrow();
+        #[cfg(any(test, feature = "verify-facts", feature = "verify-recalc"))]
+        assert_eq!(raw[at].1, self.sources_raw(p), "remembered sources went stale");
+        f(&raw[at].1)
+    }
+
+    /// What `f` says of the permanents at `a` and `b` (at most 7 bits), asked once while
+    /// `SourcesMemo` is on. All callers must ask the same question.
+    pub(super) fn duel_memo(&self, a: usize, b: usize, f: impl Fn() -> u8) -> u8 {
+        let memo = &self.ext.sources_memo;
+        if !memo.on.get() {
+            return f();
+        }
+        let n = self.perms.len();
+        let mut duels = memo.duels.borrow_mut();
+        if duels.is_empty() {
+            duels.resize(n * n, u8::MAX);
+        }
+        let held = &mut duels[a * n + b];
+        if *held == u8::MAX {
+            *held = f();
+        }
+        #[cfg(any(test, feature = "verify-facts", feature = "verify-recalc"))]
+        assert_eq!(*held, f(), "a remembered duel went stale");
+        *held
+    }
+
+    /// `sources` for what is being paid for now (`GameExtra::paying`), from `sources_raw`.
+    fn sources_for(&self, raw: &[RawSource], p: usize) -> Sources {
+        let barred = |s: &RawSource| {
+            s.limit.is_some_and(|(r, _)| {
+                !self.card(r).spend_only.as_ref().is_none_or(|so| self.spend_ok(so, p))
+            })
+        };
+        if !raw.iter().any(|s| s.limit.is_some_and(|l| l.1.is_some()) && barred(s)) {
+            // (Leaving some out keeps the order.)
+            let mut out = Vec::with_capacity(raw.len());
+            out.extend(raw.iter().filter(|s| !barred(s)).filter_map(|s| s.makes));
+            #[cfg(any(test, feature = "verify-facts"))]
+            assert_eq!(out, self.sources_sorted(raw, barred), "sources kept out of order");
+            return out;
+        }
+        self.sources_sorted(raw, barred)
+    }
+
+    /// `sources_for`, put in order from the start.
+    fn sources_sorted(&self, raw: &[RawSource], barred: impl Fn(&RawSource) -> bool) -> Sources {
+        let mut out: Vec<(u16, u16, Source)> = raw
+            .iter()
+            .filter_map(|s| match s.limit {
+                Some((_, rest)) if barred(s) => rest.map(|m| (self.source_key(&m), s.at, m)),
+                _ => s.makes.map(|m| (s.key, s.at, m)),
+            })
+            .collect();
+        out.sort_unstable_by_key(|s| (s.0, s.1));
+        out.into_iter().map(|s| s.2).collect()
+    }
+
+    /// Cheapest-to-lose first: single-colour lands before rainbow sources, Treasures last.
+    /// (A land token that is a creature could attack or block: after the other lands.)
+    fn source_key(&self, s: &Source) -> u16 {
+        let body = self.perms[s.0].card.is_none() && self.perms[s.0].is(T_LAND);
+        (s.3 as u16) << 15 | (body as u16) << 14 | (s.1.count_ones() as u16) << 8 | s.2 as u16
+    }
+
+    /// Player `p`'s untapped mana sources, in the order they are spent in.
+    fn sources_raw(&self, p: usize) -> Vec<RawSource> {
+        let mut found: Vec<RawSource> = Vec::new();
+        let mut add = |makes: Option<Source>, limit| {
+            let key = makes.map_or(0, |m| self.source_key(&m));
+            let at = found.len() as u16;
+            found.push(RawSource { key, at, makes, limit });
+        };
         // 'Enchanted land has "{T}: Add two mana of any one color."' (New Horizons): the
         // lands under such an Aura, and how much they make.
         let land_mana: Vec<(u32, u8)> = self
@@ -3844,6 +4446,9 @@ impl<'a> Game<'a> {
                 (n > 0).then_some((y.attached?, n))
             })
             .collect();
+        // Quark: "you can't sacrifice Treasure tokens".
+        let gives_green = self.creatures_tap_for_green(p);
+        let keeps_treasures = self.statics(p, None, "you can't sacrifice treasure tokens") > 0;
         for (i, x) in self.perms.iter().enumerate() {
             if x.ctrl as usize != p {
                 continue;
@@ -3851,7 +4456,7 @@ impl<'a> Game<'a> {
             // Ramos: removing counters needs no tap, once each turn.
             if let Some((need, colors, amount)) = x.card.and_then(|r| self.card(r).counter_mana) {
                 if x.counters >= need && x.fired & COUNTER_MANA_USED == 0 {
-                    out.push((i, colors, amount, false));
+                    add(Some((i, colors, amount, false)), None);
                 }
             }
             if x.tapped {
@@ -3863,38 +4468,64 @@ impl<'a> Game<'a> {
             if x.is_creature() && x.sick && !x.has(HASTE) {
                 continue;
             }
+            if gives_green && x.is_creature() && !x.no_abilities {
+                // (Its own mana ability is worth keeping only if it makes more.)
+                add(Some((i, 0b10000, 2, false)), None);
+                continue;
+            }
             match x.tok {
-                Tok::Treasure => {
-                    out.push((i, 0b11111, 1, true));
+                // (One that lost its abilities is still a Treasure, but makes no mana.)
+                Tok::Treasure | Tok::Creature
+                    if x.is_treasure() && !x.no_abilities && !x.blank =>
+                {
+                    if keeps_treasures {
+                        continue;
+                    }
+                    add(Some((i, 0b11111, 1, true)), None);
                     continue;
                 }
                 Tok::Heartwood => {
-                    out.push((i, 0b11000, 1, false));
+                    add(Some((i, 0b11000, 1, false)), None);
                     continue;
                 }
                 Tok::Lotus => {
-                    out.push((i, 0b11111, 3, true));
+                    add(Some((i, 0b11111, 3, true)), None);
+                    continue;
+                }
+                Tok::NewPlanet if !x.no_abilities => {
+                    add(Some((i, 0b11111, 1, false)), None);
                     continue;
                 }
                 _ => {}
             }
             if let Some(&(_, n)) = land_mana.iter().find(|m| m.0 == x.id && x.is(T_LAND)) {
-                out.push((i, 0b11111, n, false));
+                add(Some((i, 0b11111, n, false)), None);
+                continue;
+            }
+            // A token with basic land types has their mana abilities (CR 305.6: Verdant Kraken's
+            // Forest Tentacles).
+            if x.card.is_none() && x.is(T_LAND) && !x.no_abilities {
+                let colors = ["plains", "island", "swamp", "mountain", "forest"]
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, w)| x.subtypes.iter().any(|s| s == *w))
+                    .fold(0, |a, (k, _)| a | 1 << k);
+                if colors != 0 {
+                    add(Some((i, colors, 1, false)), None);
+                }
                 continue;
             }
             let Some(r) = x.card else { continue };
             // (Emrakul's "{T}: Add {C}{C}" on this land.)
             if x.cc_until_cast.is_some() && x.is(T_LAND) {
-                out.push((i, COLORLESS, 2, false));
+                add(Some((i, COLORLESS, 2, false)), None);
                 continue;
             }
             let c = self.card(r);
             // Thranduil, the Elvenking: a mana ability of an Elf card in the graveyard (the
             // one making the most; each is "{T}: Add ...", and it taps once).
-            let c = match self.borrowed_mana(x, c) {
-                Some(b) => b,
-                None => c,
-            };
+            let r = self.borrowed_mana(x, c).unwrap_or(r);
+            let c = self.card(r);
             let land = x.is(T_LAND);
             // 'Lands you control have "{T}: Add one mana of any color."' (Chromatic
             // Lantern): every land is a source of any colour.
@@ -3902,12 +4533,16 @@ impl<'a> Game<'a> {
             // A land without a mana ability (Evolving Wilds) isn't a source.
             let land = land && (c.produces != 0 || c.mana_ability);
             if rainbow && !land {
-                out.push((i, 0b11111, 1, false));
+                add(Some((i, 0b11111, 1, false)), None);
                 continue;
             }
             if land || c.mana_ability {
-                let mut amount = match &c.mana_count {
-                    Some(what) if what.contains("power") => x.p.clamp(0, 10) as u8,
+                let amount = match &c.mana_count {
+                    // ("Each different power among creatures you control" is a count: Loot,
+                    // the Nexus.)
+                    Some(what) if what.contains("power") && !what.contains("different power") => {
+                        x.p.clamp(0, 10) as u8
+                    }
                     Some(what) => self
                         .count_of(p, Some(x.id), what)
                         .map_or(c.mana_amount, |k| k.clamp(0, 10) as u8),
@@ -3956,44 +4591,42 @@ impl<'a> Game<'a> {
                 {
                     colors |= c.cond_produces;
                 }
-                // Restricted mana ("spend this mana only to cast a Hero spell"): for anything
-                // else only its plain {C} counts.
-                if let Some(so) = &c.spend_only {
-                    asked = true;
-                    if !self.spend_ok(so, p) {
-                        if c.free_mask == 0 {
-                            continue;
-                        }
-                        colors = c.free_mask;
-                        amount = 1;
-                    }
-                }
                 // "Until end of turn, whenever you tap a Mountain for mana, add an additional
                 // {R}" (Molten Tide).
-                if land
+                let more = land
                     && self.players[p].px.mountain_bonus != 0
                     && self.players[p].px.mountain_bonus == self.ext.turn_no
-                    && x.subtypes.iter().any(|s| s == "mountain")
-                {
-                    amount += 1;
-                }
-                if amount == 0 {
-                    continue;
-                }
-                if rainbow && amount <= 1 {
-                    colors |= 0b11111;
-                }
-                out.push((i, colors, amount.max(1), false));
+                    && x.subtypes.iter().any(|s| s == "mountain");
+                let makes = |colors: u8, amount: u8| -> Option<Source> {
+                    let amount = amount + more as u8;
+                    let any = if rainbow && amount <= 1 { 0b11111 } else { 0 };
+                    (amount > 0).then_some((i, colors | any, amount, false))
+                };
+                // Restricted mana ("spend this mana only to cast a Hero spell"): for anything
+                // else only its plain {C} counts.
+                let limit = c.spend_only.is_some().then(|| {
+                    (r, (c.free_mask != 0).then(|| makes(c.free_mask, 1)).flatten())
+                });
+                add(makes(colors, amount), limit);
             }
         }
-        // Cheapest-to-lose first: single-colour lands before rainbow sources, Treasures last.
-        out.sort_by_key(|s| (s.3, s.1.count_ones(), s.2));
-        (out, asked)
+        found.sort_unstable_by_key(|s| (s.key, s.at));
+        found
+    }
+
+    /// May the land search under way find this card (`fetch_land`)?
+    pub(crate) fn fetchable(&self, c: &SimCard, basic_only: bool) -> bool {
+        c.is(T_LAND)
+            && (!basic_only || c.is(T_BASIC) || self.ext.fetch_also.is_some_and(|w| c.has_subtype(w)))
+            && self.ext.fetch_type.is_none_or(|w| c.has_subtype(w))
     }
 
     pub fn mana_available(&self, p: usize) -> u32 {
         let outer = self.ext.paying.replace(Purpose::Any);
-        let n = self.sources(p).iter().map(|s| s.2 as u32).sum::<u32>();
+        // (`Purpose::Any`: nothing is restricted.)
+        let n = self.with_sources(p, |raw| {
+            raw.iter().filter_map(|s| s.makes).map(|m| m.2 as u32).sum::<u32>()
+        });
         self.ext.paying.set(outer);
         n + self.players[p].pool as u32 + self.pool_units(p).len() as u32
     }
@@ -4042,17 +4675,11 @@ impl<'a> Game<'a> {
     }
 
     /// May restricted mana pay for what's being paid for now (`GameExtra::paying`)?
-    fn spend_ok(&self, so: &SpendOnly, p: usize) -> bool {
-        let chosen = |sub: &Option<String>| -> Option<String> {
+    fn spend_ok<'s>(&'s self, so: &'s SpendOnly, p: usize) -> bool {
+        let chosen = |sub: &'s Option<String>| -> Option<&'s str> {
             match sub.as_deref() {
-                Some("chosen") => Some(
-                    self.players[p]
-                        .px
-                        .chosen_type
-                        .clone()
-                        .unwrap_or_else(|| "chosen".into()),
-                ),
-                s => s.map(str::to_string),
+                Some("chosen") => Some(self.players[p].deck_type().as_deref().unwrap_or("chosen")),
+                s => s,
             }
         };
         match self.ext.paying.get() {
@@ -4063,7 +4690,7 @@ impl<'a> Game<'a> {
                 so.spell_types != 0
                     && (so.spell_types == ANY_TYPE || c.is(so.spell_types))
                     && !c.is(so.spell_not)
-                    && chosen(&so.spell_sub).is_none_or(|s| c.has_subtype(&s))
+                    && chosen(&so.spell_sub).is_none_or(|s| c.has_subtype(s))
                     && !(so.not_from_hand && from_hand)
             }
             Purpose::Ability { src } => self.idx(src).is_some_and(|i| {
@@ -4072,7 +4699,7 @@ impl<'a> Game<'a> {
                     && (so.ability_types == ANY_TYPE
                         || x.is(so.ability_types)
                         || so.ability_types & T_CREATURE != 0 && x.is_creature())
-                    && chosen(&so.ability_sub).is_none_or(|s| x.subtypes.contains(&s))
+                    && chosen(&so.ability_sub).is_none_or(|s| x.subtypes.iter().any(|t| t == s))
             }),
         }
     }
@@ -4081,28 +4708,12 @@ impl<'a> Game<'a> {
     /// of their deck's creatures share.
     pub fn most_common_type(&self, p: usize) -> Option<String> {
         let pl = &self.players[p];
-        let mut counts: Vec<(&str, usize)> = Vec::new();
         let cards = pl
             .library
             .iter()
             .chain(pl.hand.iter())
             .chain(pl.command.iter().map(|(c, _)| c));
-        for &c in cards {
-            let card = &pl.cards[c as usize];
-            if !card.is(T_CREATURE) {
-                continue;
-            }
-            for s in &card.subtypes {
-                match counts.iter_mut().find(|e| e.0 == s) {
-                    Some(e) => e.1 += 1,
-                    None => counts.push((s, 1)),
-                }
-            }
-        }
-        counts
-            .into_iter()
-            .max_by_key(|e| e.1)
-            .map(|e| e.0.to_string())
+        most_common_type(pl.cards, cards)
     }
 
     /// `can_pay` for a purpose (restricted mana counts only for what it may pay for).
@@ -4129,7 +4740,7 @@ impl<'a> Game<'a> {
     }
 
     /// `plan_payment` from these sources (some set aside).
-    fn plan_payment_from(
+    pub(super) fn plan_payment_from(
         &self,
         p: usize,
         cost: &Mana,
@@ -4205,59 +4816,69 @@ impl<'a> Game<'a> {
         }
         // (Short lists on the stack: this runs about two thousand times a game.)
         let mut used: Short<bool> = smallvec::smallvec![false; srcs.len()];
-        // Ramos' ten mana of mixed colours can pay several coloured pips at once.
-        // (Likewise a land's "two mana of any one color" under New Horizons.)
+        // Sources kept for last when only generic mana is left to pay.
         let is_multi = |s: &(usize, u8, u8, bool)| {
             self.perms.get(s.0).is_some_and(|x| {
                 x.card.is_some_and(|r| self.card(r).counter_mana.is_some())
                     || s.2 > 1 && s.1 & 0b11111 == 0b11111 && x.is(T_LAND)
             })
         };
-        // Only allocated when such a source exists (payment planning is hot).
-        let mut multi: Short<bool> = if srcs.iter().any(is_multi) {
-            srcs.iter().map(is_multi).collect()
-        } else {
-            smallvec::smallvec![false; srcs.len()]
+        // How the mana of a source that makes several may be spent on coloured symbols.
+        let kind = |i: usize| -> Makes {
+            let s = &srcs[i];
+            if filter.is_some_and(|(f, _)| f == i) {
+                Makes::Any
+            } else if s.2 >= 5
+                && self.perms.get(s.0).and_then(|x| x.card).is_some_and(|r| self.card(r).counter_mana.is_some())
+            {
+                Makes::Each(s.2 / 5)
+            } else {
+                Makes::One
+            }
         };
+        // What each source has paid so far, by symbol (W, U, B, R, G, {C}).
+        let mut gave: Short<[u8; 6]> = smallvec::smallvec![[0; 6]; srcs.len()];
+        let sum = |g: &[u8; 6]| g.iter().sum::<u8>();
+        let can_give = |i: usize, g: &[u8; 6], c: usize| {
+            let s = &srcs[i];
+            s.1 & (1 << c) != 0
+                && match kind(i) {
+                    Makes::Any => sum(g) < s.2,
+                    Makes::Each(n) => g[c] < n,
+                    Makes::One => g[c] < s.2 && sum(g) == g[c],
+                }
+        };
+        // A filter pays all the symbols it can: its activation costs the same either way, and
+        // the other sources have that to pay.
         if let Some((f, _)) = filter {
-            multi[f] = true;
+            used[f] = true;
         }
-        let mut left: Short<u32> = srcs.iter().map(|s| s.2 as u32).collect();
         let mut pips = cost.pips;
         // Most constrained colour first.
         let mut order: Short<usize> = (0..5).filter(|&c| pips[c] > 0).collect();
         order.sort_by_key(|&c| srcs.iter().filter(|s| s.1 & (1 << c) != 0).count());
-        let mut extra_generic = 0u32; // mana left over from multi-mana sources
         // Colours the rest of the turn's plan needs (`GameExtra::reserve`): a pip is paid
         // from a source that can't make them when there's a choice.
         let reserve = self.ext.reserve.get();
         let mut greedy_ok = true;
         'greedy: for c in order {
             while pips[c] > 0 {
+                // (What a source in use has left comes first: it would only float.)
                 let pick = srcs
                     .iter()
                     .enumerate()
-                    .filter(|(i, s)| {
-                        (!used[*i] || multi[*i] && left[*i] > 0) && s.1 & (1 << c) != 0
+                    .filter(|(i, _)| can_give(*i, &gave[*i], c))
+                    .min_by_key(|(i, s)| {
+                        (!used[*i], s.3, s.1 & reserve & !(1 << c) != 0, s.1.count_ones())
                     })
-                    .min_by_key(|(_, s)| (s.3, s.1 & reserve & !(1 << c) != 0, s.1.count_ones()))
                     .map(|(i, _)| i);
-                match pick {
-                    Some(i) if multi[i] => {
-                        used[i] = true;
-                        pips[c] -= 1;
-                        left[i] -= 1;
-                    }
-                    Some(i) => {
-                        used[i] = true;
-                        pips[c] -= 1;
-                        extra_generic += srcs[i].2 as u32 - 1;
-                    }
-                    None => {
-                        greedy_ok = false;
-                        break 'greedy;
-                    }
-                }
+                let Some(i) = pick else {
+                    greedy_ok = false;
+                    break 'greedy;
+                };
+                used[i] = true;
+                pips[c] -= 1;
+                gave[i][c] += 1;
             }
         }
         // {C}: only colourless sources; hybrid: either colour.
@@ -4266,24 +4887,24 @@ impl<'a> Game<'a> {
             .collect();
         if greedy_ok {
             for &mask in &wanted {
+                let symbol = |i: usize| {
+                    (0..6).find(|&c| mask & (1 << c) != 0 && can_give(i, &gave[i], c))
+                };
                 let pick = srcs
                     .iter()
                     .enumerate()
-                    .filter(|(i, s)| !used[*i] && s.1 & mask != 0)
-                    .min_by_key(|(_, s)| (s.3, s.1.count_ones()))
-                    .map(|(i, _)| i);
-                match pick {
-                    Some(i) => {
-                        used[i] = true;
-                        extra_generic += srcs[i].2 as u32 - 1;
-                    }
-                    None => {
-                        greedy_ok = false;
-                        break;
-                    }
-                }
+                    .filter_map(|(i, s)| symbol(i).map(|c| (i, c, s)))
+                    .min_by_key(|(i, _, s)| (!used[*i], s.3, s.1.count_ones()))
+                    .map(|(i, c, _)| (i, c));
+                let Some((i, c)) = pick else {
+                    greedy_ok = false;
+                    break;
+                };
+                used[i] = true;
+                gave[i][c] += 1;
             }
         }
+        let mut paid: Short<u32> = gave.iter().map(|g| sum(g) as u32).collect();
         // The greedy pass spent a source another symbol needed (Gleaming Bastion's {U} for
         // {C}{U}{G} when it is the only {C}): assign every symbol at once (a matching).
         if !greedy_ok {
@@ -4291,39 +4912,22 @@ impl<'a> Game<'a> {
                 .flat_map(|c| std::iter::repeat_n(1u8 << c, cost.pips[c] as usize))
                 .chain(wanted.iter().copied())
                 .collect();
-            let cap: Vec<u32> = srcs
-                .iter()
-                .enumerate()
-                .map(|(i, s)| if multi[i] { s.2 as u32 } else { 1 })
-                .collect();
-            let assigned = match_symbols(&units, srcs, &cap, reserve)?;
-            used = smallvec::smallvec![false; srcs.len()];
-            left = srcs.iter().map(|s| s.2 as u32).collect();
-            extra_generic = 0;
-            for (i, units_paid) in assigned.iter().enumerate() {
-                if *units_paid == 0 {
-                    continue;
-                }
-                used[i] = true;
-                if multi[i] {
-                    left[i] -= units_paid;
-                } else {
-                    extra_generic += srcs[i].2 as u32 - 1;
-                }
-            }
+            paid = match_kinds(&units, srcs, &kind, reserve)?.into_iter().collect();
+            used = paid.iter().map(|&n| n > 0).collect();
         }
         let fee = match filter {
             // A filter that pays no pip only costs mana: the plain plan already failed.
-            Some((f, _)) if !used[f] => return None,
+            Some((f, _)) if paid[f] == 0 => return None,
             Some((_, fee)) => fee,
             None => 0,
         };
-        // What's left of a multi-pip source already in use pays generic - a filter's only
+        // What's left of a source already in use pays generic - a filter's only
         // the spell's own generic, never its own activation cost.
-        let filter_left = filter.map_or(0, |(f, _)| left[f].min(cost.generic as u32));
-        extra_generic += (0..srcs.len())
-            .filter(|&i| multi[i] && used[i] && filter.is_none_or(|(f, _)| f != i))
-            .map(|i| left[i])
+        let left = |i: usize| srcs[i].2 as u32 - paid[i];
+        let filter_left = filter.map_or(0, |(f, _)| left(f).min(cost.generic as u32));
+        let extra_generic = (0..srcs.len())
+            .filter(|&i| used[i] && filter.is_none_or(|(f, _)| f != i))
+            .map(left)
             .sum::<u32>();
         let mut need = (cost.generic as u32 + fee).saturating_sub(extra_generic + filter_left);
         let mut pool = self.players[p].pool;
@@ -4337,7 +4941,7 @@ impl<'a> Game<'a> {
         let mut cands: Short<usize> = (0..srcs.len()).filter(|&i| !used[i]).collect();
         cands.sort_by_key(|&i| {
             let s = &srcs[i];
-            (s.3, s.1 & reserve != 0, multi[i], s.2, s.1.count_ones())
+            (s.3, s.1 & reserve != 0, is_multi(s), s.2, s.1.count_ones())
         });
         for &i in &cands {
             if need == 0 {
@@ -4451,7 +5055,7 @@ impl<'a> Game<'a> {
         self.players[p].pool = self.players[p].pool.saturating_add(surplus.min(255) as u8);
         let mut sac = Vec::new();
         for i in idxs {
-            if matches!(self.perms[i].tok, Tok::Treasure | Tok::Lotus) {
+            if self.sacrificed_for_mana(i) {
                 sac.push(self.perms[i].id);
             } else if let Some((need, ..)) = self.perms[i]
                 .card
@@ -4503,19 +5107,22 @@ impl<'a> Game<'a> {
 
     pub fn draw(&mut self, p: usize, n: u32) {
         let twice = self.draw_doublers(p);
+        // "If you would draw a card, draw two cards instead" (Mr. Spock): the first of the
+        // draw step too.
+        let always = self.statics(p, None, "if you would draw a card, draw two cards instead").min(6);
         let mut total = 0;
         for _ in 0..n {
             total += if std::mem::take(&mut self.ext.draw_step_first) {
                 1
             } else {
                 1 << twice
-            };
+            } << always;
         }
         for _ in 0..total {
             match self.players[p].library.pop() {
                 Some(c) => {
                     self.players[p].hand.push(c);
-                    self.players[p].drawn_this_turn += 1;
+                    self.players[p].drawn_this_turn = self.players[p].drawn_this_turn.saturating_add(1);
                     if self.log.is_some() {
                         let name = self.players[p].cards[c as usize].name.clone();
                         let tag = self.cause_tag();
@@ -4590,11 +5197,11 @@ impl<'a> Game<'a> {
             self.abilities_of(x).iter().any(|a| {
                 let t = &a.text;
                 matches!(a.trig, Trig::Static)
-                    && (t.contains("players can't gain life")
+                    && (has!(t, "players can't gain life")
                         || !mine
-                            && (t.contains("your opponents can't gain life")
-                                || t.contains("each opponent can't gain life"))
-                        || mine && t.contains("you can't gain life"))
+                            && (has!(t, "your opponents can't gain life")
+                                || has!(t, "each opponent can't gain life"))
+                        || mine && has!(t, "you can't gain life"))
             })
         })
     }
@@ -4609,6 +5216,7 @@ impl<'a> Game<'a> {
             self.audit_life(p, before, false);
         }
         self.players[p].lost_life_turn = true;
+        self.ext.later.life_lost[p % 8] += n;
         // The triggers know who lost how much ("that player mills that many cards").
         let from = self.pending.len();
         self.emit(Ev::LoseLife, p, None);
@@ -4680,21 +5288,27 @@ impl<'a> Game<'a> {
             && self.rule_anywhere(R_OPP_DIE_EXILE)
             && (0..self.players.len())
                 .any(|o| o != perm.ctrl as usize && self.rules[o % 8] & R_OPP_DIE_EXILE != 0);
-        let to = if (perm.finality || garruk) && matches!(to, Zone::Graveyard) {
-            Zone::Exile
-        } else {
-            to
-        };
         // "If ~ would be put into a graveyard from anywhere, ... shuffle it into its owner's
-        // library instead" (Darksteel Colossus): it doesn't die.
+        // library instead" (Darksteel Colossus): it doesn't die. Its controller chooses which
+        // replacement applies first (CR 616.1): their own card goes to the library, somebody
+        // else's is exiled if it can be.
+        let exiled = perm.finality
+            || garruk
+            || self.graveyard_exiled(perm.owner as usize, perm.tok != Tok::None);
         let shuffled_away = matches!(to, Zone::Graveyard)
-            && perm.tok == Tok::None
+            // (A token copy too: it goes to no graveyard, so it doesn't die.)
+            && matches!(perm.tok, Tok::None | Tok::Other)
             && perm.commander == 0
+            && (perm.ctrl == perm.owner || !exiled)
+            && !perm.blank
+            && !perm.no_abilities
             && perm
                 .card
                 .is_some_and(|r| self.card(r).shuffles_from_graveyard);
         let to = if shuffled_away {
             Zone::Library(true)
+        } else if (perm.finality || garruk) && matches!(to, Zone::Graveyard) {
+            Zone::Exile
         } else {
             to
         };
@@ -4709,7 +5323,7 @@ impl<'a> Game<'a> {
         };
         // Head of the Hunt: "... exile it instead. When you do, create a 2/2 green Wolf
         // creature token" - for each opponent whose permanent replaced the death this way.
-        let wolves: Vec<(usize, i32, i32, String)> =
+        let wolves: Vec<(usize, i32, i32, String, u8)> =
             if garruk && !perm.finality && to == Zone::Exile {
                 self.perms
                     .iter()
@@ -4722,10 +5336,12 @@ impl<'a> Game<'a> {
                                 .nth(1)?;
                             let (pt, rest) = rest.split_once(' ')?;
                             let (p, t) = pt.split_once('/')?;
-                            let kind = rest.split(" creature token").next()?.rsplit(' ').next()?;
-                            Some((p.parse().ok()?, t.parse().ok()?, kind.to_string()))
+                            let kinds = rest.split(" creature token").next()?;
+                            let kind = kinds.rsplit(' ').next()?.to_string();
+                            let colors = super::resolve::colors_in(kinds);
+                            Some((p.parse().ok()?, t.parse().ok()?, kind, colors))
                         })?;
-                        Some((y.ctrl as usize, made.0, made.1, made.2))
+                        Some((y.ctrl as usize, made.0, made.1, made.2, made.3))
                     })
                     .collect()
             } else {
@@ -4785,8 +5401,10 @@ impl<'a> Game<'a> {
         let creature = perm.is_creature();
         let to_gy = matches!(to, Zone::Graveyard);
         if creature && to_gy {
-            self.died_this_turn += 1;
+            // (A wide board of tokens can lose more than 255.)
+            self.died_this_turn = self.died_this_turn.saturating_add(1);
             self.dead.push(perm.clone());
+            self.later_died(&perm);
         }
         // Dies / leaves triggers of the permanent itself - a token copy of a card too: it
         // has the card's abilities (CR 707.2).
@@ -4816,6 +5434,8 @@ impl<'a> Game<'a> {
                             overloaded: false,
                             x: None,
                             cast: false,
+                            that_player: None,
+                            reflexive: false,
                         });
                     }
                 }
@@ -4825,6 +5445,8 @@ impl<'a> Game<'a> {
             self.emit_about(Ev::Death, perm.ctrl as usize, &perm);
         }
         if matches!(to, Zone::Hand) {
+            // (A token too: it goes to its owner's hand before it ceases to exist, CR 111.7.)
+            self.ext.later.returned |= 1 << (perm.owner % 8);
             self.emit_about(Ev::Bounced, perm.ctrl as usize, &perm);
         }
         // The card goes to its zone.
@@ -4872,18 +5494,26 @@ impl<'a> Game<'a> {
             }
         }
         if let Some((owner, c)) = in_graveyard {
-            self.to_graveyard(owner, &[c]);
+            // (One that lost its abilities on the battlefield isn't shuffled away.)
+            if perm.blank || perm.no_abilities {
+                self.stays_in_graveyard(owner, &[c]);
+            } else {
+                self.to_graveyard(owner, &[c]);
+            }
         }
         if shuffled_away {
             let owner = perm.owner as usize;
             let mut lib = std::mem::take(&mut self.players[owner].library);
-            self.rng.shuffle(&mut lib);
+            lib.shuffle(&mut self.rng);
             self.players[owner].library = lib;
             self.note(|| format!("  (shuffled into P{}'s library instead)", owner));
         }
-        for (ctrl, p, t, kind) in wolves {
+        for (ctrl, p, t, kind, colors) in wolves {
             if self.players[ctrl].alive {
-                let w = self.make_token(ctrl, p, t, 0, vec![kind]);
+                let Some(w) = self.make_token(ctrl, p, t, 0, vec![kind]) else {
+                    continue;
+                };
+                self.perms[w].colors = colors;
                 self.note(|| {
                     format!(
                         "  P{} creates a {}/{} token (death exiled instead)",
@@ -4942,8 +5572,10 @@ impl<'a> Game<'a> {
             && !garruk
             && !self.graveyard_exiled(x.owner as usize, x.tok != Tok::None)
             // (Darksteel Colossus is shuffled away instead.)
-            && !(x.tok == Tok::None
+            && !(matches!(x.tok, Tok::None | Tok::Other)
                 && x.commander == 0
+                && !x.blank
+                && !x.no_abilities
                 && x.card.is_some_and(|r| self.card(r).shuffles_from_graveyard))
     }
 
@@ -5010,6 +5642,7 @@ impl<'a> Game<'a> {
                     || *discard
                     || *life > 0
                     || extra.remove > 0
+                    || extra.remove_among > 0
                     || extra.tap_others > 0
                     || extra.sac_or_discard
                     || *tap && x.tapped
@@ -5049,12 +5682,13 @@ impl<'a> Game<'a> {
     /// Destroys a permanent (indestructible and shield counters stop it). True if it left.
     pub fn destroy(&mut self, i: usize) -> bool {
         let x = &mut self.perms[i];
-        if x.has(INDESTRUCTIBLE) {
+        if x.has(INDESTRUCTIBLE) || self.heals_instead(i) {
             return false;
         }
+        let x = &mut self.perms[i];
         if x.shield > 0 {
+            // (Damage already dealt stays: CR 122.1c.)
             x.shield -= 1;
-            x.damage = 0;
             return false;
         }
         // "Destroy ... It can't be regenerated" (Wrath of God, Pongify).
@@ -5082,7 +5716,20 @@ impl<'a> Game<'a> {
                 announced.push(id);
             }
         }
-        for &id in ids {
+        // What exiles the dying (Head of the Hunt, Necrodominance) still does for those that die
+        // with it: it goes last.
+        let exiler = |g: &Self, id: u32| {
+            g.idx(id).is_some_and(|i| {
+                let x = &g.perms[i];
+                g.perm_rules(x) & R_OPP_DIE_EXILE != 0
+                    || x.card.is_some_and(|r| g.card(r).gy_exile != 0)
+            })
+        };
+        let mut order = ids.to_vec();
+        if ids.len() > 1 && ids.iter().any(|&id| exiler(self, id)) {
+            order.sort_by_key(|&id| exiler(self, id));
+        }
+        for id in order {
             if let Some(i) = self.idx(id) {
                 self.ext.deaths_announced = announced.contains(&id);
                 each(self, i);
@@ -5103,12 +5750,12 @@ impl<'a> Game<'a> {
                 continue;
             }
             let x = &mut self.perms[i];
-            if x.has(INDESTRUCTIBLE) {
+            if x.has(INDESTRUCTIBLE) || self.heals_instead(i) {
                 continue;
             }
+            let x = &mut self.perms[i];
             if x.shield > 0 {
                 x.shield -= 1;
-                x.damage = 0;
                 continue;
             }
             // "Destroy ... It can't be regenerated" (Wrath of God).
@@ -5158,6 +5805,8 @@ impl<'a> Game<'a> {
                         overloaded: false,
                         x: None,
                         cast: false,
+                        that_player: None,
+                        reflexive: false,
                     });
                 }
             }
@@ -5185,17 +5834,25 @@ impl<'a> Game<'a> {
         if x.has(NO_DAMAGE) {
             return 0;
         }
-        if x.is(T_PLANESWALKER) && !x.is_creature() {
-            x.loyalty = stat_add(x.loyalty, -(n as i32));
-            return n;
-        }
         if x.shield > 0 {
             x.shield -= 1;
             return 0;
         }
+        // (One that is a creature too is dealt both ways: CR 120.3c, 120.3e.)
+        if x.is(T_PLANESWALKER) {
+            x.loyalty = stat_add(x.loyalty, -(n as i32));
+            if !x.is_creature() {
+                return n;
+            }
+        }
         // "If damage would be dealt to ~, instead that damage is dealt, but all other damage
         // already dealt to him is healed" (Wolverine, Fierce Fighter).
+        // (Not what is being dealt to him at the same time.)
+        let same_time = (self.ext.defer_damaged.as_ref())
+            .is_some_and(|ids| ids.iter().any(|e| e.0 == self.perms[i].id));
+        let x = &self.perms[i];
         if x.damage > 0
+            && !same_time
             && x.card.is_some_and(|r| {
                 self.players[r.0 as usize].cards[r.1 as usize]
                     .abilities
@@ -5407,8 +6064,26 @@ impl<'a> Game<'a> {
             Tok::Creature if card.is_none() => perm.types = T_CREATURE | T_TOKEN,
             Tok::Creature | Tok::Other => perm.types |= T_TOKEN,
             Tok::None => {}
+            Tok::NewPlanet => {
+                perm.types = T_LAND | T_TOKEN;
+                perm.subtypes = vec!["planet".into()];
+            }
             Tok::Equip(..) => perm.types = T_ARTIFACT | T_EQUIPMENT | T_TOKEN,
-            _ => perm.types = T_ARTIFACT | T_TOKEN,
+            _ => {
+                perm.types = T_ARTIFACT | T_TOKEN;
+                // Their artifact types (CR 111.10): "the number of Treasures you control"
+                // (Smaug the Magnificent).
+                let kind = match tok {
+                    Tok::Treasure => Some("treasure"),
+                    Tok::Food => Some("food"),
+                    Tok::Clue => Some("clue"),
+                    Tok::Map => Some("map"),
+                    Tok::Blood => Some("blood"),
+                    Tok::Heartwood => Some("heartwood"),
+                    _ => None,
+                };
+                perm.subtypes.extend(kind.map(String::from));
+            }
         }
         self.perms.push(perm);
         self.perms.len() - 1
@@ -5489,6 +6164,9 @@ impl<'a> Game<'a> {
             self.perms[i].commander = px.commander_away.remove(k).1;
         }
         let id = self.perms[i].id;
+        if std::mem::take(&mut self.ext.later.assimilating) {
+            self.becomes_borg(i);
+        }
         if std::mem::take(&mut self.ext.enter_as_food) {
             let x = &mut self.perms[i];
             x.types = (x.types & T_LEGENDARY) | T_ARTIFACT;
@@ -5499,13 +6177,33 @@ impl<'a> Game<'a> {
         // "As this land enters, you may behold a Jace. If you don't, it enters tapped."
         let beheld = c.behold_untapped && self.cond_holds(&Cond::CanBeholdJace, ctrl, None);
         // ("Whiplash enters tapped": any permanent, not only lands.)
-        if c.enters_tapped && !beheld {
+        if c.enters_tapped && !beheld && !self.pays_to_enter_untapped(ctrl, c) {
             self.perms[i].tapped = true;
         }
         if let Some(cond) = &c.enters_tapped_unless {
-            if !self.cond_holds(cond, ctrl, Some(i)) {
+            // Permanents entering with it aren't counted: they aren't on the battlefield yet
+            // (CR 614.12a; Deserted Beach's ruling). Nobody controls them for this look.
+            let with: Vec<(usize, u8)> = match &self.ext.arriving {
+                Some(ids) => (0..self.perms.len())
+                    .filter(|&k| k != i && ids.contains(&self.perms[k].id))
+                    .map(|k| (k, self.perms[k].ctrl))
+                    .collect(),
+                None => Vec::new(),
+            };
+            for &(k, _) in &with {
+                self.perms[k].ctrl = u8::MAX;
+            }
+            let untapped = self.cond_holds(cond, ctrl, Some(i));
+            for &(k, c) in &with {
+                self.perms[k].ctrl = c;
+            }
+            if !untapped {
                 self.perms[i].tapped = true;
             }
+        }
+        // "Lands you control enter untapped" (Warp Speed).
+        if self.perms[i].tapped && self.lands_enter_untapped(i) {
+            self.perms[i].tapped = false;
         }
         // "Creatures your opponents control enter tapped" (Authority of the Consuls).
         if c.is(T_CREATURE)
@@ -5566,8 +6264,7 @@ impl<'a> Game<'a> {
             // now and kept, CR 614.12, not left to follow later creatures.)
             let bot = self.chosen_type(ctrl, Some(id)).or_else(|| {
                 self.players[ctrl]
-                    .px
-                    .chosen_type
+                    .deck_type()
                     .as_deref()
                     .and_then(crate::restrict::subtype_word)
             });
@@ -5704,10 +6401,21 @@ impl<'a> Game<'a> {
             }
             self.recalc();
         }
-        if let Some(i) = self.idx(id) {
+        if let Some(together) = &mut self.ext.arriving {
+            together.push(id);
+        } else if let Some(i) = self.idx(id) {
             self.after_enter(i);
         }
         self.idx(id)
+    }
+
+    /// Whatever `f` puts onto the battlefield (`enter_card`) enters at the same time: each
+    /// sees the others (CR 603.6a: Genesis Wave, Supper for Spiders).
+    pub fn enter_together(&mut self, f: impl FnOnce(&mut Self)) {
+        let outer = self.ext.arriving.replace(Vec::new());
+        f(self);
+        let ids = std::mem::replace(&mut self.ext.arriving, outer).unwrap_or_default();
+        self.after_enter_together(&ids);
     }
 
     /// Enters-the-battlefield bookkeeping: triggers, Sagas, living weapon, Auras, legend rule.
@@ -5716,12 +6424,46 @@ impl<'a> Game<'a> {
             self.audit_enter(i);
         }
         let id = self.perms[i].id;
-        let ctrl = self.perms[i].ctrl as usize;
+        self.later_entering(id);
+        if let Some(all) = self.ext.later.together.as_mut() {
+            all.push(id);
+            return;
+        }
         // As it is on the battlefield - anthems, lords' keywords (CR 603.6a, 613): what
         // "whenever a creature with power 4 or greater enters" looks at.
         self.recalc();
+        self.entered(id);
+        self.recalc();
+    }
+
+    /// `after_enter` for permanents that entered at the same time ("create a token that's a
+    /// copy of each creature ..."): one recalc for all of them, then each one's enter
+    /// triggers and events, with the others already on the battlefield (CR 603.6a: abilities
+    /// that trigger on the event see every permanent that entered with it).
+    pub fn after_enter_together(&mut self, ids: &[u32]) {
+        if self.auditing() {
+            for &id in ids {
+                if let Some(i) = self.idx(id) {
+                    self.audit_enter(i);
+                }
+            }
+        }
+        self.recalc();
+        for &id in ids {
+            self.entered(id);
+        }
+        self.recalc();
+    }
+
+    /// What follows a permanent's entering, the board already recalculated: its enter
+    /// triggers, Sagas' lore, living weapon, naming, and the enter events.
+    fn entered(&mut self, id: u32) {
         let Some(i) = self.idx(id) else { return };
+        let ctrl = self.perms[i].ctrl as usize;
         let snap = self.perms[i].clone();
+        let px = &mut self.players[ctrl].px;
+        px.entered_types |= snap.types;
+        px.hero_turn |= snap.subtypes.iter().any(|s| s == "hero");
         // "Artifacts and creatures entering the battlefield don't cause abilities to
         // trigger" (Karn, Argent Defender; it counts as it enters itself).
         let hushed = snap.is(T_ARTIFACT | T_CREATURE)
@@ -5731,10 +6473,11 @@ impl<'a> Game<'a> {
             let c = self.card(r);
             // (The legend rule is a state-based action: `legend_rule`.)
             if c.living_weapon {
-                let g = self.new_perm(ctrl, ctrl, None, Tok::Germ);
-                self.perms[g].sick = true;
-                if let Some(e) = self.idx(id) {
-                    self.attach_to(e, self.perms[g].id);
+                if let Some(g) = self.new_token(ctrl, ctrl, None, Tok::Germ) {
+                    self.perms[g].sick = true;
+                    if let Some(e) = self.idx(id) {
+                        self.attach_to(e, self.perms[g].id);
+                    }
                 }
             }
             // A Saga enters with a lore counter (CR 715.3a) - two with Doc Samson's "that
@@ -5764,6 +6507,8 @@ impl<'a> Game<'a> {
                         overloaded: false,
                         x: None,
                         cast: false,
+                        that_player: None,
+                        reflexive: false,
                     });
                 }
             }
@@ -5812,13 +6557,16 @@ impl<'a> Game<'a> {
         if snap.is(T_LAND) && !hushed {
             self.emit(Ev::Landfall, ctrl, Some(id));
         }
+        if self.ext.later.on {
+            self.later_arrived(&snap);
+        }
         if !hushed {
+            self.later_entered(&snap);
             self.emit_about(Ev::OtherEnters, ctrl, &snap);
             if snap.is_token() {
                 self.emit(Ev::Tokens, ctrl, Some(id));
             }
         }
-        self.recalc();
     }
 
     // ------------------------------------------------------------ triggers
@@ -5868,6 +6616,7 @@ impl<'a> Game<'a> {
     pub fn became_tapped(&mut self, id: u32) {
         let Some(i) = self.idx(id) else { return };
         self.perms[i].taps = self.perms[i].taps.saturating_add(1);
+        self.ext.later.twice.retain(|t| t.0 != id);
         let p = self.perms[i].ctrl as usize;
         self.emit(Ev::Tapped, p, Some(id));
     }
@@ -5899,7 +6648,7 @@ impl<'a> Game<'a> {
         self.players[p].graveyard.remove(k);
         let mut lib = std::mem::take(&mut self.players[p].library);
         lib.push(c);
-        self.rng.shuffle(&mut lib);
+        lib.shuffle(&mut self.rng);
         self.players[p].library = lib;
         if self.log.is_some() {
             let name = self.players[p].cards[c as usize].name.clone();
@@ -5958,10 +6707,24 @@ impl<'a> Game<'a> {
         })
     }
 
+    /// Card `c`, on its way to player `p`'s graveyard, is shuffled into their library instead if
+    /// it says so (Darksteel Colossus), even if Rest in Peace would exile it: its owner chooses
+    /// (CR 616.1). True if it was.
+    fn shuffled_instead(&mut self, p: usize, c: u16) -> bool {
+        if !self.players[p].cards[c as usize].shuffles_from_graveyard {
+            return false;
+        }
+        self.players[p].graveyard.push(c);
+        self.shuffle_away_from_graveyard(p, c)
+    }
+
     /// Puts card `c` of player `p` into their graveyard from anywhere but the battlefield
     /// and the stack (surveil, "put the rest into your graveyard") - or into exile under
     /// Rest in Peace.
     pub fn put_in_graveyard(&mut self, p: usize, c: u16) {
+        if self.shuffled_instead(p, c) {
+            return;
+        }
         if self.graveyard_exiled(p, false) {
             self.players[p].exile.push(c);
         } else {
@@ -5972,6 +6735,9 @@ impl<'a> Game<'a> {
     /// Puts a spell card of player `p` that resolved, was countered or fizzled into its
     /// owner's graveyard - or into exile under Dryad Militant or Rest in Peace.
     pub fn spell_to_graveyard(&mut self, p: usize, c: u16) {
+        if self.shuffled_instead(p, c) {
+            return;
+        }
         if self.graveyard_exiled(p, false)
             || self.players[p].cards[c as usize].is(T_INSTANT | T_SORCERY) && self.instants_exiled()
         {
@@ -5998,6 +6764,11 @@ impl<'a> Game<'a> {
         } else {
             cards
         };
+        self.stays_in_graveyard(p, cards);
+    }
+
+    /// `to_graveyard` for cards that aren't shuffled into the library instead.
+    fn stays_in_graveyard(&mut self, p: usize, cards: &[u16]) {
         // Rest in Peace: none of them gets there (no "put into a graveyard" triggers).
         if !cards.is_empty() && self.graveyard_exiled(p, false) {
             for &c in cards {
@@ -6134,17 +6905,20 @@ impl<'a> Game<'a> {
                 {
                     continue;
                 }
+                // "A spell with mana value equal to the chosen number" (Nyota Uhura), "with the
+                // chosen name" (Kai Winn).
+                if ev == Ev::Cast
+                    && self.ext.later.on
+                    && (a.text.contains("casts a spell with mana value equal to the chosen number")
+                        || a.text.contains("casts a spell with the chosen name"))
+                    && !self.cast_is_chosen(src.id, &a.text)
+                {
+                    continue;
+                }
                 // "Whenever an opponent casts a spell with mana value of the chosen quality"
                 // (Gollum, Riddle Master): odd or even, as chosen when this entered.
                 if ev == Ev::Cast && has!(a.text, "mana value of the chosen quality") {
-                    let mv = self.casting.map(|(r, back)| {
-                        let c = self.card(r);
-                        let base = match (&c.back, back) {
-                            (Some(b), true) => b.cost.total() as i32,
-                            _ => c.mv as i32,
-                        };
-                        base + self.cur_x.unwrap_or(0).max(0)
-                    });
+                    let mv = subject.map(|s| s.mv);
                     let odd = self
                         .ext
                         .parity_chosen
@@ -6189,6 +6963,9 @@ impl<'a> Game<'a> {
                 if ev == Ev::Counters {
                     // "+1/+1 counters are put on ..." (Wildwood Scourge): not other kinds.
                     if trig_has!(a.text, "+1/+1 counter") && !self.ext.counters_plus {
+                        continue;
+                    }
+                    if self.ext.later.on && self.ext.counters_plus && a.text.contains("charge counters are put on") {
                         continue;
                     }
                     // A permanent entering with counters isn't yet there for its own
@@ -6269,6 +7046,22 @@ impl<'a> Game<'a> {
                     if (attached_text
                         || has!(a.text, "equipped creature") && ev != Ev::EachAttacker)
                         && src.attached != Some(s.id)
+                    {
+                        continue;
+                    }
+                    // "Whenever a creature you control becomes the target" (MACO Strike Team).
+                    if ev == Ev::Targeted
+                        && self.ext.later.on
+                        && has!(a.text, "whenever a creature you control becomes the target")
+                        && !(s.ctrl == src.ctrl && s.is_creature())
+                    {
+                        continue;
+                    }
+                    // "Whenever a creature you control with a counter on it" (Phlox).
+                    if ev == Ev::CombatDamageAny
+                        && self.ext.later.on
+                        && has!(a.text, "a creature you control with a counter on it")
+                        && !s.has_counters()
                     {
                         continue;
                     }
@@ -6371,12 +7164,21 @@ impl<'a> Game<'a> {
                 {
                     continue;
                 }
+                // "Whenever you attack while creatures you control have total power 8 or
+                // greater" (Tactical Officer): true as you attack, or it doesn't trigger.
+                if self.ext.later.on
+                    && has!(a.text, "whenever you attack while ")
+                    && !self.cond_holds(&a.cond, src.ctrl as usize, Some(si))
+                {
+                    continue;
+                }
                 // "Whenever one or more creatures you control become tapped" (Rewrite
                 // History): creatures tapped together (an attack, a cost) are one event -
                 // not again while this trigger is still waiting.
                 // (Likewise "one or more opponents are dealt noncombat damage": Master of
                 // Barbs.)
-                if matches!(ev, Ev::Tapped | Ev::NoncombatDamage)
+                // ("One or more cards leave your graveyard": Sela.)
+                if matches!(ev, Ev::Tapped | Ev::NoncombatDamage | Ev::LeavesGraveyard)
                     && trig_has!(a.text, "one or more")
                     && self
                         .pending
@@ -6414,8 +7216,10 @@ impl<'a> Game<'a> {
                     from_graveyard: false,
                     kicked: false,
                     overloaded: false,
-                    x: None,
+                    x: self.cast_number(ev, &a.text, subject),
                     cast: false,
+                    that_player: None,
+                    reflexive: false,
                 });
             }
         }
@@ -6459,6 +7263,8 @@ impl<'a> Game<'a> {
                     overloaded: false,
                     x: None,
                     cast: false,
+                    that_player: None,
+                    reflexive: false,
                 });
             }
         }
@@ -6504,6 +7310,8 @@ impl<'a> Game<'a> {
                         overloaded: false,
                         x: None,
                         cast: false,
+                        that_player: None,
+                        reflexive: false,
                     });
                 }
             }
@@ -6574,22 +7382,18 @@ impl<'a> Game<'a> {
         }
     }
 
-    /// Who controls permanent `id` now: its latest control effect, else `base` (a player
-    /// who has left the game controls nothing: then its owner, CR 800.4a).
+    /// Who controls permanent `id` now: its latest control effect (not one of a player who
+    /// has left the game), else `base`. (If `base` has left the game, it is exiled as
+    /// state-based actions are next checked: CR 800.4c.)
     fn apply_control(&mut self, id: u32, base: u8) {
         let Some(i) = self.idx(id) else { return };
         let to = self
             .ext
             .control
             .iter()
-            .filter(|f| f.target == id)
+            .filter(|f| f.target == id && self.players[f.ctrl as usize].alive)
             .max_by_key(|f| f.ts)
             .map_or(base, |f| f.ctrl);
-        let to = if self.players.get(to as usize).is_some_and(|p| p.alive) {
-            to
-        } else {
-            self.perms[i].owner
-        };
         if self.perms[i].ctrl != to {
             self.perms[i].ctrl = to;
             // A change of control: sick again (CR 302.6), out of combat (CR 506.4).
@@ -6712,13 +7516,32 @@ impl<'a> Game<'a> {
         self.ext.cast_watch = Some(watch);
     }
 
+    /// The mana value of the spell being cast, with the X chosen for it (CR 202.3e).
+    fn cast_mv(&self) -> Option<u8> {
+        let (r, back) = self.casting?;
+        Some(self.card(r).face_mv(back) + self.cur_x.unwrap_or(0).clamp(0, 100) as u8)
+    }
+
+    /// What a cast trigger asks about its spell ("that spell's mana value"), noted as it
+    /// triggers: by the time it resolves another spell may have been cast.
+    fn cast_number(&self, ev: Ev, text: &str, spell: Option<&Perm>) -> Option<i32> {
+        if ev != Ev::Cast || !super::compile::asks_about_the_cast(text) {
+            return None;
+        }
+        if text.contains("mana spent to cast that spell") {
+            return Some(self.ext.mana_spent_cast);
+        }
+        spell.map(|s| s.mv as i32)
+    }
+
     /// Fires the spell-cast triggers: "whenever you cast", prowess, extort.
     pub fn on_cast(&mut self, p: usize, card: &SimCard) {
-        self.players[p].spells_this_turn += 1;
+        self.ext.later.spells[p % 8] += 1;
+        self.players[p].spells_this_turn = self.players[p].spells_this_turn.saturating_add(1);
         if card.is(T_CREATURE) {
-            self.players[p].creature_spells_turn += 1;
+            self.players[p].creature_spells_turn = self.players[p].creature_spells_turn.saturating_add(1);
         } else {
-            self.players[p].noncreature_spells_turn += 1;
+            self.players[p].noncreature_spells_turn = self.players[p].noncreature_spells_turn.saturating_add(1);
         }
         // Build a stand-in permanent to match filters against the spell.
         let probe = Perm {
@@ -6727,7 +7550,7 @@ impl<'a> Game<'a> {
             types: card.types,
             subtypes: card.subtypes.clone(),
             colors: card.colors,
-            mv: card.mv,
+            mv: self.cast_mv().unwrap_or(card.mv),
             ..self.probe()
         };
         self.ext.cast_probe = Some(probe.clone());
@@ -6879,11 +7702,14 @@ impl<'a> Game<'a> {
             let pend = &self.pending[k];
             let key = (pend.source, pend.card, pend.ability);
             // (Only events about permanents: "whenever a player discards one or more cards"
-            // triggers once per player, and those events don't say which player.)
-            let batch = pend.subject.is_some()
-                && self
-                    .pending_ability(pend)
-                    .is_some_and(|a| trig_has!(a.text, "one or more"));
+            // triggers once per player, and those events don't say which player. "Whenever one
+            // or more creature cards are put into your graveyard from anywhere" is about one
+            // player's cards: once for all that go there together, Robot Domination.)
+            let batch = self.pending_ability(pend).is_some_and(|a| {
+                trig_has!(a.text, "one or more")
+                    && (pend.subject.is_some()
+                        || matches!(&a.trig, Trig::Event(Ev::ToGraveyard, _)))
+            });
             if batch && seen.contains(&key) {
                 self.pending.remove(k);
                 continue;
@@ -7123,6 +7949,18 @@ impl<'a> Game<'a> {
     /// with the most counters and attachments, else the newest. Returns the ones that go
     /// (`sba` puts them into the graveyard with everything else that check finds).
     fn legend_rule(&mut self) -> Vec<u32> {
+        // (Nearly always no two legends of a player share a name: seen without a list each.)
+        let mut names: smallvec::SmallVec<[(u8, &'a str); 16]> = smallvec::SmallVec::new();
+        let twice = self.perms.iter().any(|x| {
+            self.legend_name(x).is_some_and(|name| {
+                let met = names.contains(&(x.ctrl, name));
+                names.push((x.ctrl, name));
+                met
+            })
+        });
+        if !twice {
+            return Vec::new();
+        }
         let mut groups: Vec<(u8, &'a str, Vec<usize>)> = Vec::new();
         for (i, x) in self.perms.iter().enumerate() {
             let Some(name) = self.legend_name(x) else {
@@ -7188,14 +8026,17 @@ impl<'a> Game<'a> {
                     continue;
                 }
                 let in_gy = pl.graveyard.contains(&c);
-                if in_gy || pl.exile.contains(&c) {
+                let on_adventure = pl.adventure.contains(&c);
+                if in_gy || on_adventure || pl.exile.contains(&c) {
                     if decided {
                         k += 1;
                         continue;
                     }
                     let name = &pl.cards[c as usize].name;
                     let card = (p as u8, c);
-                    let returns = self.perms.iter().any(|x| x.holding.contains(&(p as u8, card)))
+                    // (On an Adventure it can be cast from exile, without the tax.)
+                    let returns = on_adventure
+                        || self.perms.iter().any(|x| x.holding.contains(&(p as u8, card)))
                         || self.ext.delayed.iter().any(|d| {
                             matches!(d, Delayed::Return { owner, card: dc, ctrl, from_graveyard, .. }
                                 if *owner as usize == p && *dc == c && *ctrl as usize == p
@@ -7231,6 +8072,8 @@ impl<'a> Game<'a> {
                             pl.graveyard.remove(i);
                         }
                         pl.recast.retain(|&x| x != c);
+                    } else if on_adventure {
+                        pl.adventure.retain(|&x| x != c);
                     } else if let Some(i) = pl.exile.iter().rposition(|&x| x == c) {
                         pl.exile.remove(i);
                     }
@@ -7276,6 +8119,7 @@ impl<'a> Game<'a> {
     /// would find nothing again, and it is skipped (design 4.1, R1). Debug builds run it anyway
     /// and assert that it finds nothing.
     pub fn sba(&mut self) -> bool {
+        self.exiled_castables();
         let mut recalced = false;
         if self.sba_quiet() {
             self.recalc();
@@ -7283,7 +8127,7 @@ impl<'a> Game<'a> {
             if self.recalc_state.skipped && self.sba_quiet() {
                 #[cfg(test)]
                 SBA_SKIPS.with(|n| n.set(n.get() + 1));
-                if cfg!(debug_assertions) {
+                if cfg!(any(debug_assertions, feature = "verify-recalc")) {
                     let found = self.sba_check(true);
                     assert!(!found, "state-based actions skipped a check that finds something");
                     return false;
@@ -7298,9 +8142,8 @@ impl<'a> Game<'a> {
     }
 
     /// Nothing `sba` reads was touched since its last check found nothing.
-    /// (The players' mark is a backstop: the player values the checks read, such as life and
-    /// poison, are `recalc` inputs too, so a change to one makes `recalc` run, which touches
-    /// the battlefield. No test can tell it apart today.)
+    /// (The players' mark covers the player values the checks read, such as life and poison:
+    /// a change to one makes `recalc` run only on a board that reads it.)
     #[inline]
     fn sba_quiet(&self) -> bool {
         !self.perms.touched_since_sba()
@@ -7329,6 +8172,7 @@ impl<'a> Game<'a> {
                 if pl.alive
                     && (decked
                         || pl.life <= 0
+                            && self.statics(p, None, "you don't lose the game for having 0 or less life") == 0
                         || pl.poison >= 10
                         || pl.cmd_damage.iter().any(|d| d.iter().any(|&x| x >= 21)))
                     && !self.cant_lose(p)
@@ -7337,13 +8181,17 @@ impl<'a> Game<'a> {
                 }
             }
             let legends = self.legend_rule();
+            // (The searches below for one card type each are left out when no permanent has it.)
+            let types = self.perms.iter().fold(0, |m, x| m | x.types);
+            let having = |t: u16| if types & t != 0 { &self.perms[..] } else { &[] };
             // An Equipment that is also a creature can't equip a creature (CR 301.5c -
             // Ultron's 2/2 token copy of an Equipment); one attached to something that isn't
             // a creature, or that has protection from it: both become unattached and stay
             // (CR 704.5n).
-            let loose: Vec<usize> = (0..self.perms.len())
-                .filter(|&k| {
-                    let x = &self.perms[k];
+            let loose: Vec<usize> = having(T_EQUIPMENT)
+                .iter()
+                .enumerate()
+                .filter(|(_, x)| {
                     x.is(T_EQUIPMENT)
                         && x.attached.is_some_and(|a| {
                             x.is_creature()
@@ -7356,11 +8204,11 @@ impl<'a> Game<'a> {
                                     })
                         })
                 })
+                .map(|(k, _)| k)
                 .collect();
             // A Saga with as many lore counters as its last chapter number is sacrificed,
             // unless one of its chapter abilities is still waiting or resolving (CR 715.4).
-            let sagas: Vec<u32> = self
-                .perms
+            let sagas: Vec<u32> = having(T_SAGA)
                 .iter()
                 .filter(|x| {
                     x.is(T_SAGA)
@@ -7387,7 +8235,6 @@ impl<'a> Game<'a> {
                             || (!x.has(INDESTRUCTIBLE)
                                 && (x.damage >= x.t || x.deathtouched && x.damage > 0))))
                         || (x.is(T_PLANESWALKER)
-                            && !x.is_creature()
                             && x.loyalty <= 0
                             && self.rules[x.ctrl as usize % 8] & R_WALKERS_STAY == 0)
                         // An Aura on nothing, or on something it can't enchant now
@@ -7400,6 +8247,14 @@ impl<'a> Game<'a> {
                 .map(|x| x.id)
                 .filter(|id| !legends.contains(id) && !sagas.contains(id))
                 .collect();
+            // Deathtouch damage counts only the first time it is looked at: an indestructible
+            // creature that loses that later isn't destroyed by it (CR 704.5h, "since the last
+            // time state-based actions were checked").
+            if self.perms.iter().any(|x| x.deathtouched && !dead.contains(&x.id)) {
+                for x in self.perms.iter_mut().filter(|x| !dead.contains(&x.id)) {
+                    x.deathtouched = false;
+                }
+            }
             // ---- The actions, at the same time.
             for &p in &losers {
                 self.players[p].alive = false;
@@ -7414,14 +8269,12 @@ impl<'a> Game<'a> {
             changed |= !going.is_empty();
             for id in dead {
                 let Some(i) = self.idx(id) else { continue };
-                let x = &mut self.perms[i];
-                // Destroyed by lethal damage or deathtouch (not 0 toughness): a shield
-                // counter, or regeneration (CR 701.19, 704.5g-h).
+                let x = &self.perms[i];
+                // Destroyed by lethal damage or deathtouch (not 0 toughness): regeneration can
+                // replace it (CR 701.19, 704.5g-h). A shield counter can't: it only stops
+                // damage and destruction by an effect (CR 122.1c).
                 let destroyed = x.is_creature() && x.t > 0;
-                if destroyed && x.shield > 0 && !x.deathtouched {
-                    x.shield -= 1;
-                    x.damage = 0;
-                } else if !(destroyed && self.regenerates(i)) {
+                if !(destroyed && (self.regenerates(i) || self.heals_instead(i))) {
                     going.push(id);
                 }
                 changed = true;
@@ -7449,30 +8302,23 @@ impl<'a> Game<'a> {
             });
             for p in 0..self.players.len() {
                 if !self.players[p].alive {
-                    // A player who leaves takes what they own with them, and what they
-                    // controlled but didn't own goes back to its owner (control effects end -
-                    // CR 800.4a). Leaving the battlefield the usual way, cards exiled "until ~
-                    // leaves the battlefield" by their permanents come back.
-                    // (Looked for before it is written: an untouched battlefield lets the
-                    // next recalc skip its work.)
-                    let theirs = |x: &Perm| x.ctrl as usize == p && x.owner as usize != p;
-                    if !self.perms.iter().any(theirs) {
-                        // Nothing of another player's to hand back.
-                    } else {
-                        let ids: Vec<u32> =
-                            self.perms.iter().filter(|x| theirs(x)).map(|x| x.id).collect();
-                        self.ext.control.retain(|f| !ids.contains(&f.target));
-                        for x in self.perms.iter_mut() {
-                            if theirs(x) {
-                                x.ctrl = x.owner;
-                                x.attacking = false;
-                                x.blocking = false;
-                                changed = true;
-                            }
-                        }
+                    // A player who leaves takes what they own with them, and the effects that
+                    // give them control of something end: it goes back to whoever controls it
+                    // without them. What they still control then (a creature they put onto the
+                    // battlefield from another's graveyard) is exiled - CR 800.4a. Leaving the
+                    // battlefield the usual way, cards exiled "until ~ leaves the battlefield"
+                    // by their permanents come back.
+                    if self.ext.control.iter().any(|f| f.ctrl as usize == p) {
+                        self.end_control(|f| f.ctrl as usize == p);
+                        changed = true;
                     }
                     let exiled = self.players[p].exile.len();
                     while let Some(i) = self.perms.iter().position(|x| x.owner as usize == p) {
+                        self.leave_why = super::audit::LeaveWhy::PlayerLeft;
+                        self.leave(i, Zone::Exile, true);
+                        changed = true;
+                    }
+                    while let Some(i) = self.perms.iter().position(|x| x.ctrl as usize == p) {
                         self.leave_why = super::audit::LeaveWhy::PlayerLeft;
                         self.leave(i, Zone::Exile, true);
                         changed = true;
@@ -7532,7 +8378,7 @@ impl<'a> Game<'a> {
     /// hexproof" (Captain America, Super-Soldier, while he has a shield counter): opponents
     /// can't target this player.
     pub fn player_hexproof(&self, p: usize) -> bool {
-        self.controls_static(p, None, |t| {
+        self.ext.later.shielded & 1 << (p % 8) != 0 || self.controls_static(p, None, |t| {
             has!(t, "you have hexproof") || has!(t, "you and ") && has!(t, "have hexproof")
         })
     }
@@ -7549,6 +8395,15 @@ impl<'a> Game<'a> {
         })
     }
 
+    /// "Lands you control enter untapped" (Warp Speed): is permanent `i`, just entering, such
+    /// a land? Also one that an effect puts onto the battlefield tapped: its controller
+    /// applies the replacement effects in the order they like (CR 616.1).
+    pub(crate) fn lands_enter_untapped(&self, i: usize) -> bool {
+        let x = &self.perms[i];
+        x.is(T_LAND)
+            && self.controls_static(x.ctrl as usize, None, |t| has!(t, "lands you control enter untapped"))
+    }
+
     /// Player `p`'s maximum hand size (CR 402.2): seven, changed by "you have no maximum hand
     /// size" (Ms. Marvel, Thought Vessel, Finale of Revelation), "your maximum hand size is
     /// ten" (The Ten Rings) and "... is five" (Necrodominance), applied in timestamp order
@@ -7560,6 +8415,9 @@ impl<'a> Game<'a> {
                 best = Some((ts, size));
             }
         };
+        if self.ext.later.any_hand & 1 << (p % 8) != 0 {
+            take(u32::MAX, usize::MAX);
+        }
         if self.players[p].px.no_max_hand != 0 {
             take(self.players[p].px.no_max_hand, usize::MAX);
         }
@@ -7592,6 +8450,10 @@ impl<'a> Game<'a> {
         self.ext.effect_serial = self.ext.effect_serial.wrapping_add(1);
         self.ext.discard_seen.clear();
         self.ext.unresolved.clear();
+        self.ext.later.life_lost = [0; 8];
+        self.ext.later.returned = 0;
+        self.ext.later.ship_entered = 0;
+        self.ext.later.any_hand &= !(1 << (self.active % 8));
         // Echo copies an ability on the stack: at most one that resolved this turn, never
         // one from an earlier turn.
         for pl in self.players.iter_mut() {
@@ -7603,6 +8465,9 @@ impl<'a> Game<'a> {
             pl.px.noncombat_damaged_last_turn = pl.px.noncombat_damaged_turn;
             pl.px.noncombat_damaged_turn = false;
             pl.px.milled_turn = 0;
+            pl.px.dilemmas_turn = 0;
+            pl.px.entered_types = 0;
+            pl.px.hero_turn = false;
             pl.px.gy_start = pl.graveyard.clone();
         }
         if self.perms.iter().any(|x| x.countered_turn) {
@@ -7626,6 +8491,29 @@ impl<'a> Game<'a> {
             }
         }
         out
+    }
+
+    /// The creature card put into a graveyard this turn that is worth the most (owner, place):
+    /// what Abyssal Harvester exiles.
+    pub fn fresh_creature_card(&self) -> Option<(usize, usize)> {
+        self.fresh_creature_cards().into_iter().max_by(|a, b| {
+            let v = |e: &(usize, usize)| {
+                let pl = &self.players[e.0];
+                pl.cards[pl.graveyard[e.1] as usize].value
+            };
+            v(a).total_cmp(&v(b))
+        })
+    }
+
+    /// Every creature card put into a graveyard this turn (owner, place).
+    pub fn fresh_creature_cards(&self) -> Vec<(usize, usize)> {
+        (0..self.players.len())
+            .flat_map(|o| self.new_in_graveyard(o).into_iter().map(move |k| (o, k)))
+            .filter(|&(o, k)| {
+                let pl = &self.players[o];
+                pl.cards[pl.graveyard[k] as usize].is(T_CREATURE)
+            })
+            .collect()
     }
 
     pub fn alive_count(&self) -> usize {

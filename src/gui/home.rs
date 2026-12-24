@@ -36,8 +36,15 @@ pub(super) fn card(ui: &mut Ui, title: &str, body: impl FnOnce(&mut Ui)) {
         });
 }
 
+impl HomeState {
+    /// The game log changed: read it again now.
+    pub(super) fn forget_log(&mut self) {
+        self.log = None;
+    }
+}
+
 impl GuiApp {
-    fn game_log(&mut self) -> crate::games::GameLog {
+    pub(super) fn game_log(&mut self) -> crate::games::GameLog {
         let fresh = self
             .home
             .log
@@ -83,7 +90,7 @@ impl GuiApp {
             );
             let (tx, rx) = std::sync::mpsc::channel();
             #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
-            let on_workers = crate::webjobs::forecast(&deck, &self.coll, &rules, 600, rev, tx.clone());
+            let on_workers = crate::webjobs::forecast(&deck, &[], &self.coll, &rules, 600, rev, tx.clone());
             #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
             let on_workers = false;
             if !on_workers {
@@ -199,7 +206,7 @@ impl GuiApp {
                         }
                         // In a row, so the button is its own width (the panel stretches
                         // controls placed straight in it).
-                        ui.horizontal(|ui| {
+                        ui.horizontal_wrapped(|ui| {
                             if ui.button("Choose a commander").clicked() {
                                 this.tab = Tab::Commanders;
                             }
@@ -230,7 +237,7 @@ impl GuiApp {
                                 ui.label(RichText::new("No forecast: tick the people at your next table first.").weak());
                             }
                             None => {
-                                ui.horizontal(|ui| {
+                                ui.horizontal_wrapped(|ui| {
                                     ui.spinner();
                                     ui.label(RichText::new("Forecasting against your next table...").weak());
                                 });
@@ -257,7 +264,7 @@ impl GuiApp {
                         ui.label(RichText::new("Nothing needs fixing.").color(GOOD));
                     }
                     for (text, tab) in &todo {
-                        ui.horizontal_wrapped(|ui| {
+                        super::text_row(ui, |ui| {
                             ui.label(RichText::new("•").color(WARN));
                             if ui.link(text.as_str()).clicked() {
                                 this.tab = *tab;
@@ -287,11 +294,8 @@ impl GuiApp {
                     ui.label(RichText::new("Trades for the round lock before the session: check Mana Mixer for the exact time.").small().weak());
                     ui.add_space(4.0);
                     ui.horizontal_wrapped(|ui| {
-                        if ui.button("Plan trades").clicked() {
-                            this.tab = Tab::Trade;
-                        }
-                        if ui.button("Upgrades").clicked() {
-                            this.tab = Tab::Upgrades;
+                        if ui.button("Picks & trades").clicked() {
+                            this.tab = Tab::Picks;
                         }
                         if ui.button("Draft helper").clicked() {
                             this.tab = Tab::Draft;
@@ -322,7 +326,11 @@ impl GuiApp {
                         .small(),
                     );
                     ui.add_space(4.0);
-                    ui.horizontal(|ui| {
+                    ui.horizontal_wrapped(|ui| {
+                        let going = this.night.game.playing();
+                        if ui.button(if going { "Back to the game" } else { "Game night" }).clicked() {
+                            this.tab = Tab::Night;
+                        }
                         if ui.button("Log a game / my table").clicked() {
                             this.tab = Tab::Season;
                         }
@@ -351,12 +359,20 @@ pub(super) fn help(ui: &mut Ui, short: &str, long: &str) {
     // lines open separately.
     let id = ui.make_persistent_id(("help", short, ui.next_auto_id()));
     let mut open = ui.data(|d| d.get_temp::<bool>(id).unwrap_or(false));
-    ui.horizontal_wrapped(|ui| {
+    super::text_row(ui, |ui| {
         ui.label(RichText::new(short).weak());
         let mark = if open { "(hide)" } else { "(?)" };
         let r = ui
             .add(egui::Label::new(RichText::new(mark).color(GOLD)).sense(egui::Sense::click()))
             .on_hover_cursor(egui::CursorIcon::PointingHand);
+        // The rows here are a text line high: a bigger tap area around the mark, so it
+        // is still easy to hit on a phone (without making the row taller).
+        let r = if super::GuiApp::narrow(ui) {
+            let tap = r.rect.expand2(egui::vec2(10.0, 12.0));
+            r | ui.interact(tap, id.with("tap"), egui::Sense::click())
+        } else {
+            r
+        };
         let r = if open { r } else { r.on_hover_text(long) };
         if r.clicked() {
             open = !open;

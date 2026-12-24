@@ -130,7 +130,11 @@ fn check(ask: &Ask) -> Option<String> {
             min,
             max,
             suggested,
+            perms,
         } => {
+            if !perms.is_empty() && perms.len() != options.len() {
+                return Some(format!("pick names {} permanents for {} options: {}", perms.len(), options.len(), prompt));
+            }
             if min > max {
                 return Some(format!("pick with min {} > max {}: {}", min, max, prompt));
             }
@@ -242,6 +246,10 @@ fn main() {
         if !msg.is_empty() || !at.is_empty() {
             *last_panic.lock().unwrap() = format!("{} ({})", msg, at);
         }
+        // HUMAN_FUZZ_BT=1: where it panicked (with `--only`, for one failing game).
+        if std::env::var_os("HUMAN_FUZZ_BT").is_some() {
+            eprintln!("{}", std::backtrace::Backtrace::force_capture());
+        }
     }));
 
     let next = AtomicU64::new(0);
@@ -270,6 +278,7 @@ fn main() {
                         show_bot_hands: chance(&mut opt_rng, 20),
                         stop_every_window: chance(&mut opt_rng, 30),
                         auto_mana: chance(&mut opt_rng, 40),
+                        tougher_bots: false,
                     };
                     let setup = Setup {
                         seed,
@@ -279,6 +288,7 @@ fn main() {
                         decks: (0..4)
                             .map(|p| decks[(p + i as usize) % decks.len()].clone())
                             .collect(),
+                        looked: Default::default(),
                     };
                     let seen = Rc::new(RefCell::new(Vec::<String>::new()));
                     let count = Rc::new(RefCell::new(0usize));

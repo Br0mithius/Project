@@ -29,6 +29,7 @@ pub(super) fn card(name: &str, cost: &str, ty: &str, text: &str, pt: Option<(&st
 /// A deck of these cards (each once), nothing in the library.
 pub(super) fn prep(cards: &[Card]) -> Prepared {
     Prepared {
+        family: crate::playtest::new_family(),
         cards: cards.iter().map(compile).collect(),
         library: Vec::new(),
         commanders: Vec::new(),
@@ -60,7 +61,7 @@ pub(super) fn game<'a>(decks: &[&'a Prepared]) -> Game<'a> {
     let mut g = Game::new(decks, &rules, Rng::new(7));
     for p in g.players.iter_mut() {
         p.hand.clear();
-        p.library = vec![0; 30]; // something to draw
+        p.library = vec![0; 30].into(); // something to draw
         p.command.clear();
     }
     g.round = 3;
@@ -88,6 +89,7 @@ pub(super) fn lands(g: &mut Game, p: usize, n: usize, color: char) {
     }
 }
 
+#[track_caller]
 pub(super) fn perm<'g>(g: &'g Game, id: u32) -> &'g Perm {
     &g.perms[g.idx(id).expect("still on the battlefield")]
 }
@@ -1122,7 +1124,7 @@ fn stats_are_capped_instead_of_wrapping() {
     g.perms[i].temp_t = 0;
     g.recalc();
     assert_eq!(ai::best_fighter(&g, 0), Some(i), "the capped Bear, not the 9/9");
-    assert_eq!(ai::best_fighter_except(&g, 0, Some(giant)), Some(i));
+    assert_eq!(ai::best_of(&g, &g.own_creatures(0, Some(giant))), Some(i));
     // Damage adds up to the cap, not past it.
     g.damage_perm_kw(i, 16_000, 0);
     g.damage_perm_kw(i, 16_000, 0);
@@ -1130,7 +1132,7 @@ fn stats_are_capped_instead_of_wrapping() {
     assert_eq!(g.perms[i].damage, cap);
     // A wide number is capped, not cut to its low 16 bits: a 70,000/70,000 token (70,000
     // as an i16 is 4,464).
-    let tok = g.make_token(0, 70_000, 70_000, 0, vec![]);
+    let tok = g.make_token(0, 70_000, 70_000, 0, vec![]).unwrap();
     assert_eq!((g.perms[tok].p, g.perms[tok].base_t), (cap, cap));
 }
 
@@ -1188,12 +1190,15 @@ pub(super) fn fire(g: &mut Game, id: u32, k: usize) {
         overloaded: false,
         x: None,
         cast: false,
+        that_player: None,
+        reflexive: false,
     });
     g.run_pending();
     g.sba();
 }
 
 /// The first ability of permanent `id` that `f` picks.
+#[track_caller]
 pub(super) fn ability_of(g: &Game, id: u32, f: impl Fn(&SimAbility) -> bool) -> usize {
     let i = g.idx(id).expect("on the battlefield");
     g.abilities_of(&g.perms[i])
@@ -1203,7 +1208,7 @@ pub(super) fn ability_of(g: &Game, id: u32, f: impl Fn(&SimAbility) -> bool) -> 
 }
 
 pub(super) fn token(g: &mut Game, p: usize, power: i32) -> u32 {
-    let i = g.make_token(p, power, power, 0, vec![]);
+    let i = g.make_token(p, power, power, 0, vec![]).unwrap();
     g.perms[i].sick = false;
     g.perms[i].id
 }
@@ -1776,6 +1781,7 @@ fn mirror_matches_are_even_and_better_decks_win_more() {
     assert!((0.17..=0.33).contains(&wr), "mirror win rate {:.2}", wr);
     // Half the deck replaced with lands is clearly worse.
     let mut weak = Prepared {
+        family: crate::playtest::new_family(),
         cards: me.cards.clone(),
         library: me.library.clone(),
         commanders: me.commanders.clone(),
@@ -1931,6 +1937,8 @@ pub(super) fn fire_card(g: &mut Game, idx: u16, k: usize, src: Option<u32>) {
         overloaded: false,
         x: None,
         cast: false,
+        that_player: None,
+        reflexive: false,
     });
     g.run_pending();
     g.sba();
@@ -2145,7 +2153,7 @@ fn land_searches_and_lands_without_mana() {
     let db = db();
     let d = prep_db(&db, &["Forest", "Evolving Wilds", "Cultivate", "Island"]);
     let mut g = game(&[&d, &d]);
-    g.players[0].library = vec![0, 3, 0, 3, 0];
+    g.players[0].library = vec![0, 3, 0, 3, 0].into();
     // Evolving Wilds makes no mana; it fetches a basic.
     let wilds = put(&mut g, 0, 1);
     assert_eq!(g.mana_available(0), 0, "no mana ability, no mana");
@@ -3803,7 +3811,7 @@ fn an_additional_combat_phase_happens() {
     // there is an additional combat phase" - she hits twice.
     let d = deck(&db, &["Aurelia, the Warleader", "Mountain"]);
     let mut g = game(&[&d, &d]);
-    g.players[0].library = vec![1; 30];
+    g.players[0].library = vec![1; 30].into();
     put(&mut g, 0, 0);
     let life = g.players[1].life;
     g.take_turn(0, false);
@@ -3887,12 +3895,12 @@ fn connive_counts_only_nonland_discards() {
     );
     // Draws an Island and discards it: no counter.
     let mut g = game(&[&d, &d]);
-    g.players[0].library = vec![1; 10];
+    g.players[0].library = vec![1; 10].into();
     let a = put(&mut g, 0, 0);
     assert_eq!(perm(&g, a).counters, 0);
     // Draws a Drone and discards it: a counter.
     let mut g = game(&[&d, &d]);
-    g.players[0].library = vec![2; 10];
+    g.players[0].library = vec![2; 10].into();
     let a = put(&mut g, 0, 0);
     assert_eq!(perm(&g, a).counters, 1);
     // "Up to one target creature you control connives" with no creature: no loot.
@@ -3998,7 +4006,7 @@ fn the_masters_of_evil_tutors_a_plan_from_the_hand() {
     assert!(g.activation_cost(0, g.idx(m).unwrap(), k).is_none());
     // From the hand: {1}{B}, the card itself, a Plan.
     let mut g = game(&[&d, &d]);
-    g.players[0].library = vec![2, 1, 2, 2];
+    g.players[0].library = vec![2, 1, 2, 2].into();
     g.players[0].hand = vec![0];
     lands(&mut g, 0, 2, 'R');
     assert!(!g.cycle(0, 0), "no black mana");
@@ -4189,7 +4197,7 @@ fn two_piles_give_the_lesser_half_of_the_cards_looked_at() {
     let mut g = game(&[&d, &d]);
     lands(&mut g, 0, 3, 'U');
     // (The top of the library is the end of the list.)
-    g.players[0].library = vec![3, 3, 3, 3, 0, 2, 2, 3];
+    g.players[0].library = vec![3, 3, 3, 3, 0, 2, 2, 3].into();
     g.players[0].hand = vec![1];
     assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
     g.run_pending();
@@ -4423,7 +4431,7 @@ fn nick_fury_uses_his_power_up() {
     );
     let mut g = game(&[&d, &d]);
     g.active = 0;
-    g.players[0].library = vec![1; 30];
+    g.players[0].library = vec![1; 30].into();
     for k in 1..=5 {
         put(&mut g, 0, k);
     }
@@ -4444,7 +4452,7 @@ fn nick_fury_transforms_the_double_faced_hero_he_finds() {
     let d = prep_db(&db, &["Nick Fury, Agent of S.H.I.E.L.D.", "Bruce Banner", "Plains"]);
     let mut g = game(&[&d, &d]);
     g.active = 0;
-    g.players[0].library = vec![2, 2, 2, 1, 2, 2, 2];
+    g.players[0].library = vec![2, 2, 2, 1, 2, 2, 2].into();
     let fury = put(&mut g, 0, 0);
     let k = ability(&d, 0, "top seven");
     fire(&mut g, fury, k);
@@ -4839,7 +4847,9 @@ fn ai_uses_thanos_power_up_the_turn_he_enters() {
         put(&mut g, 0, k);
     }
     g.players[0].command = vec![(0, 0)];
-    // A 3-drop competes for the mana left after Thanos.
+    // A 3-drop competes for the mana left after Thanos (it would come first by
+    // `CREATURES_FIRST`).
+    g.players[0].ai_flags = ai::exp::CREATURES_FIRST;
     g.players[0].hand = vec![8];
     let masque = put(&mut g, 1, 7);
     let masque2 = put(&mut g, 1, 7);
@@ -4870,7 +4880,7 @@ fn ai_does_not_fire_the_parity_wipe_at_a_net_loss() {
     let mut g = Game::new(&[&d, &d, &d, &d], &Rules::default(), Rng::new(7));
     for p in g.players.iter_mut() {
         p.hand.clear();
-        p.library = vec![0; 30];
+        p.library = vec![0; 30].into();
         p.command.clear();
     }
     g.round = 6;
@@ -4944,6 +4954,8 @@ fn ai_uses_abilities_that_work_from_the_hand() {
     let mut g = game(&[&d, &d]);
     lands(&mut g, 0, 4, 'G');
     let drake = put(&mut g, 1, 2);
+    // (`CREATURES_FIRST` would cast the Sower.)
+    g.players[0].ai_flags = ai::exp::CREATURES_FIRST;
     g.players[0].hand = vec![1];
     ai::main_phase(&mut g, 0, false);
     assert!(g.idx(drake).is_none(), "{{3}}{{G}}, discard Sureshot Sower");
@@ -5141,7 +5153,7 @@ fn second_from_the_top_is_not_the_top() {
     d.cards.push(bear());
     let mut g = game(&[&d, &d]);
     let b = put(&mut g, 1, 2);
-    g.players[1].library = vec![1, 1, 1];
+    g.players[1].library = vec![1, 1, 1].into();
     lands(&mut g, 0, 4, 'U');
     g.players[0].hand = vec![0];
     assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
@@ -5266,7 +5278,7 @@ fn rummage_discards_before_drawing() {
     let mut g = game(&[&d, &d]);
     lands(&mut g, 0, 1, 'R');
     g.players[0].hand = vec![0, 2];
-    g.players[0].library = vec![3];
+    g.players[0].library = vec![3].into();
     assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
     assert_eq!(
         g.players[0].hand,
@@ -5572,14 +5584,14 @@ fn draw_engine_stops_near_an_empty_library() {
     let d = deck(&db, &["Arcanis the Omnipotent"]);
     let mut g = game(&[&d, &d]);
     put(&mut g, 0, 0);
-    g.players[0].library = vec![0; 4];
+    g.players[0].library = vec![0; 4].into();
     ai::main_phase(&mut g, 0, true);
     assert_eq!(
         g.players[0].library.len(),
         4,
         "no 'draw three' from four cards"
     );
-    g.players[0].library = vec![0; 30];
+    g.players[0].library = vec![0; 30].into();
     ai::main_phase(&mut g, 0, true);
     assert_eq!(g.players[0].library.len(), 27, "draws with a deep library");
 }
@@ -5618,6 +5630,7 @@ fn pool_review_readings() {
     let im = put(&mut g, 0, 0);
     let i = g.idx(im).unwrap();
     g.perms[i].entered_turn = false;
+    g.players[0].px.entered_types = 0;
     let k = ab_with(&g, im, "whenever ~ attacks");
     let cond = g.abilities_of(perm(&g, im))[k].cond.clone();
     assert_eq!(cond, Cond::TypeEnteredThisTurn(T_ARTIFACT));
@@ -5681,7 +5694,7 @@ fn pool_review_readings() {
     );
     let mut g = game(&[&d, &d]);
     let nf = put(&mut g, 0, 0);
-    g.players[0].library = vec![2, 1, 1];
+    g.players[0].library = vec![2, 1, 1].into();
     let k = ability_of(&g, nf, |a| matches!(a.trig, Trig::PowerUp(_)));
     fire(&mut g, nf, k);
     let on = |g: &Game, idx: u16| g.perms.iter().any(|x| x.card == Some((0, idx)));
@@ -5703,7 +5716,7 @@ fn pool_review_readings() {
     let mut g = game(&[&d, &d]);
     lands(&mut g, 0, 2, 'U');
     lands(&mut g, 0, 3, 'R');
-    g.players[0].library = vec![4, 3, 3];
+    g.players[0].library = vec![4, 3, 3].into();
     g.players[0].hand = vec![0];
     assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
     assert!(!on(&g, 3), "Kree Commandos isn't an artifact");
@@ -5757,7 +5770,7 @@ fn milled_and_returned_cards_are_the_kind_named() {
     let rescue = |library: Vec<u16>| {
         let mut g = game(&[&d, &d]);
         lands(&mut g, 0, 1, 'G');
-        g.players[0].library = library;
+        g.players[0].library = library.into();
         g.players[0].hand = vec![1];
         assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
         g.run_pending();
@@ -6770,7 +6783,7 @@ fn vizier_casts_creatures_from_the_top_with_any_mana() {
     );
     let mut g = game(&[&d, &d]);
     lands(&mut g, 0, 5, 'W');
-    g.players[0].library = vec![3, 3, 2];
+    g.players[0].library = vec![3, 3, 2].into();
     g.active = 0;
     assert!(
         !g.can_cast(0, Src::Top, CastOpts::default()),
@@ -6965,7 +6978,7 @@ fn symmetric_wheel_counts_the_opponents_refill() {
     let mut g = Game::new(&[&d, &d, &d, &d], &Rules::default(), Rng::new(7));
     for p in g.players.iter_mut() {
         p.hand.clear();
-        p.library = vec![1; 30];
+        p.library = vec![1; 30].into();
         p.command.clear();
     }
     g.round = 5;
@@ -7090,7 +7103,7 @@ fn hoarding_dragon_exiles_the_artifact_until_it_dies() {
     let db = db();
     let d = prep_db(&db, &["Hoarding Dragon", "Mind Stone", "Mountain"]);
     let mut g = game(&[&d, &d]);
-    g.players[0].library = vec![2, 2, 1, 2];
+    g.players[0].library = vec![2, 2, 1, 2].into();
     let dragon = put(&mut g, 0, 0);
     assert!(g.players[0].hand.is_empty(), "the artifact is not in hand");
     assert_eq!(g.players[0].exile, vec![1], "it is exiled");
@@ -7114,14 +7127,14 @@ fn draconic_visitor_turns_artifact_tokens_into_dragons() {
     fire_card(&mut g, 1, 0, None);
     let goblins = g.perms.iter().filter(|x| x.tok != Tok::None).count();
     assert_eq!(goblins, 2, "Goblin tokens are not doubled");
-    let id = g.make_item(0, "treasure");
+    let id = g.make_item(0, "treasure").unwrap();
     g.recalc();
     let x = perm(&g, id);
     assert!(x.is_creature() && x.has(FLYING), "a Dragon, not a Treasure");
     assert_eq!((x.p, x.t), (5, 5));
     assert_eq!(x.subtypes, vec!["dragon".to_string()]);
     // The opponent's Treasures are still Treasures.
-    let id = g.make_item(1, "treasure");
+    let id = g.make_item(1, "treasure").unwrap();
     assert!(!perm(&g, id).is_creature());
 }
 
@@ -7405,7 +7418,7 @@ fn fblthp_wins_with_an_empty_library() {
     fire(&mut g, f, k);
     assert!(g.players[1].alive, "cards left in the library: no win");
     let f = put(&mut g, 0, 0);
-    g.players[0].library = vec![1];
+    g.players[0].library = vec![1].into();
     fire(&mut g, f, k);
     assert!(
         g.players[0].alive,
@@ -7463,7 +7476,7 @@ fn enlightened_confidant_takes_the_surveilled_card() {
     lands(&mut g, 0, 12, 'W');
     let c = put(&mut g, 0, 0);
     g.players[0].hand = vec![1; 6];
-    g.players[0].library = vec![0, 0, 1]; // a thirteenth land on top: binned
+    g.players[0].library = vec![0, 0, 1].into(); // a thirteenth land on top: binned
     g.players[0].life_gained_turn = 2;
     let k = ability_of(&g, c, |a| a.text.contains("surveil"));
     fire(&mut g, c, k);
@@ -7483,8 +7496,8 @@ fn dread_summons_counts_the_creature_cards_milled() {
     let db = db();
     let d = prep_db(&db, &["Dread Summons", "Swamp", "Enlightened Confidant"]);
     let mut g = game(&[&d, &d]);
-    g.players[0].library = vec![2, 1];
-    g.players[1].library = vec![2, 2, 1];
+    g.players[0].library = vec![2, 1].into();
+    g.players[1].library = vec![2, 2, 1].into();
     fire_card(&mut g, 0, 0, None);
     let zombies: Vec<&Perm> = g.perms.iter().filter(|x| x.is_token()).collect();
     assert_eq!(zombies.len(), 3, "three creature cards were milled");
@@ -8420,7 +8433,7 @@ fn silvan_rally_takes_up_to_two_lands() {
     let mut g = game(&[&d, &d]);
     g.active = 0;
     lands(&mut g, 0, 3, 'G');
-    g.players[0].library = vec![1, 1, 2, 2, 1, 2];
+    g.players[0].library = vec![1, 1, 2, 2, 1, 2].into();
     g.players[0].hand = vec![0];
     assert!(g.cast(
         0,
@@ -8482,7 +8495,7 @@ fn flameshape_cards_need_a_wizard() {
     let mut g = game(&[&d, &d]);
     g.active = 0;
     lands(&mut g, 0, 5, 'R');
-    g.players[0].library = vec![1, 1, 2, 2];
+    g.players[0].library = vec![1, 1, 2, 2].into();
     g.players[0].hand = vec![0];
     assert!(g.cast(
         0,
@@ -8508,7 +8521,7 @@ fn darksteel_colossus_is_shuffled_into_the_library() {
     let db = db();
     let d = prep_db(&db, &["Darksteel Colossus"]);
     let mut g = game(&[&d, &d]);
-    g.players[0].library = vec![];
+    g.players[0].library = vec![].into();
     let c = put(&mut g, 0, 0);
     let i = g.idx(c).unwrap();
     g.sacrifice(i);
@@ -8756,7 +8769,7 @@ fn circuitous_route_finds_gates() {
     let mut g = game(&[&d, &d]);
     g.active = 0;
     lands(&mut g, 0, 4, 'G');
-    g.players[0].library = vec![2, 2, 0, 0];
+    g.players[0].library = vec![2, 2, 0, 0].into();
     g.players[0].hand = vec![0];
     assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
     let gates = g
@@ -9369,6 +9382,8 @@ fn ruinous_wrecking_crew_chooses_up_to_x_modes() {
         overloaded: false,
         x: Some(3),
         cast: false,
+        that_player: None,
+        reflexive: false,
     });
     g.run_pending();
     g.sba();
@@ -9388,7 +9403,7 @@ fn roads_go_ever_on_exiles_plains_and_returns_them_one_by_one() {
     ]);
     let mut g = game(&[&d, &d]);
     g.active = 0;
-    g.players[0].library = vec![2, 2, 1, 1, 1, 2, 2];
+    g.players[0].library = vec![2, 2, 1, 1, 1, 2, 2].into();
     let saga = put(&mut g, 0, 0);
     if g.players[0].exile.is_empty() {
         let k = ability(&d, 0, "search your library");
@@ -9617,7 +9632,7 @@ fn thirst_for_knowledge_may_discard_one_artifact_card() {
     let mut g = game(&[&d, &d]);
     g.active = 0;
     lands(&mut g, 0, 3, 'U');
-    g.players[0].library = vec![3; 10];
+    g.players[0].library = vec![3; 10].into();
     g.players[0].hand = vec![0, 2];
     assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
     assert_eq!(
@@ -10075,7 +10090,7 @@ fn roads_go_ever_on_chapter_four_pumps_an_attacker() {
     ]);
     let mut g = game(&[&d, &d]);
     g.active = 0;
-    g.players[0].library = vec![2; 10];
+    g.players[0].library = vec![2; 10].into();
     let saga = put(&mut g, 0, 0);
     lands(&mut g, 0, 2, 'W');
     put(&mut g, 0, 2);
@@ -10123,7 +10138,7 @@ fn hexhaven_invigorator_fetches_as_many_lands_as_the_damage() {
     ]);
     let mut g = game(&[&d, &d]);
     g.active = 0;
-    g.players[0].library = vec![1; 10];
+    g.players[0].library = vec![1; 10].into();
     let hex = put(&mut g, 0, 0);
     let i = g.idx(hex).unwrap();
     g.damage_perm(i, 3, false);
@@ -10200,7 +10215,7 @@ fn settle_the_wreckage_gives_basic_lands_for_the_exiled_attackers() {
     let mut g = game(&[&d, &d]);
     g.active = 1;
     lands(&mut g, 0, 4, 'W');
-    g.players[1].library = vec![1; 10];
+    g.players[1].library = vec![1; 10].into();
     let a = put(&mut g, 1, 2);
     let b = put(&mut g, 1, 2);
     put(&mut g, 1, 2);
@@ -10286,7 +10301,7 @@ fn ordeal_of_nylea_is_sacrificed_at_three_counters_and_fetches_lands() {
     ]);
     let mut g = game(&[&d, &d]);
     g.active = 0;
-    g.players[0].library = vec![2; 10];
+    g.players[0].library = vec![2; 10].into();
     let bear = put(&mut g, 0, 1);
     let other = put(&mut g, 0, 1);
     let i = g.enter_card(0, 0, 0, false).unwrap();
@@ -10317,6 +10332,8 @@ fn ordeal_of_nylea_is_sacrificed_at_three_counters_and_fetches_lands() {
             overloaded: false,
             x: None,
             cast: false,
+            that_player: None,
+            reflexive: false,
         });
         g.run_pending();
         g.sba();
@@ -10811,7 +10828,7 @@ fn chandra_chill_of_compliance_takes_the_surveilled_spell() {
     let mut g = game(&[&d, &d]);
     g.active = 0;
     let chandra = put(&mut g, 0, 0);
-    g.players[0].library = vec![2, 2, 1];
+    g.players[0].library = vec![2, 2, 1].into();
     let k = ability_of(&g, chandra, |a| a.text.contains("surveil 1"));
     assert!(g.activate(0, chandra, k));
     assert_eq!(g.players[0].hand, vec![1], "the instant goes to hand");
@@ -10917,7 +10934,7 @@ fn finale_of_revelation_exiles_itself_and_does_everything_at_ten() {
     let mut g = game(&[&d, &d]);
     g.active = 0;
     lands(&mut g, 0, 12, 'U');
-    g.players[0].library = vec![1; 6];
+    g.players[0].library = vec![1; 6].into();
     g.players[0].graveyard = vec![1; 6];
     g.players[0].hand = vec![0];
     assert!(g.cast(0, Src::Hand(0), x(10)));
@@ -11542,7 +11559,7 @@ fn last_light_of_durins_day_finds_a_dragon_in_hand_or_library() {
     for in_hand in [true, false] {
         let mut g = game(&[&d, &d]);
         g.active = 0;
-        g.players[0].library = vec![1, 1, 2, 1];
+        g.players[0].library = vec![1, 1, 2, 1].into();
         g.players[0].hand = if in_hand { vec![2] } else { vec![] };
         let light = put(&mut g, 0, 0);
         lands(&mut g, 0, 5, 'R');
@@ -11682,7 +11699,7 @@ fn seasoned_cryomancer_taps_as_many_as_nonland_cards_discarded() {
     // Two nonland cards: two creatures, a stun counter on each.
     let mut g = game(&[&d0, &d1]);
     g.active = 0;
-    g.players[0].library = vec![2; 30];
+    g.players[0].library = vec![2; 30].into();
     for _ in 0..3 {
         put(&mut g, 1, 1);
     }
@@ -11922,7 +11939,7 @@ fn rick_jones_takes_a_hero_and_angel_of_vitality_adds_one() {
     g.active = 0;
     lands(&mut g, 0, 3, 'G');
     let rick = put(&mut g, 0, 1);
-    g.players[0].library = vec![3, 3, 3, 2, 3, 3];
+    g.players[0].library = vec![3, 3, 3, 2, 3, 3].into();
     let k = ability_of(&g, rick, |a| a.text.contains("mill four"));
     assert!(g.activate(0, rick, k));
     assert_eq!(g.players[0].library.len(), 2);
@@ -11934,7 +11951,7 @@ fn rick_jones_takes_a_hero_and_angel_of_vitality_adds_one() {
     for x in g.perms.iter_mut() {
         x.tapped = false;
     }
-    g.players[0].library = vec![3; 6];
+    g.players[0].library = vec![3; 6].into();
     g.players[0].hand.clear();
     assert!(g.activate(0, rick, k));
     assert!(g.players[0].hand.is_empty());
@@ -11995,7 +12012,7 @@ fn new_horizons_enchants_a_land_and_mazes_end_wins() {
         put(&mut g, 0, 4 + k);
     }
     let maze = put(&mut g, 0, 3);
-    g.players[0].library = vec![0, 13, 0];
+    g.players[0].library = vec![0, 13, 0].into();
     for x in g.perms.iter_mut() {
         x.tapped = false;
     }
@@ -12340,7 +12357,7 @@ fn cast_and_discard_triggers_count_the_right_events() {
     g.active = 1;
     for p in g.players.iter_mut() {
         p.hand.clear();
-        p.library = vec![4; 30];
+        p.library = vec![4; 30].into();
     }
     put(&mut g, 0, 3);
     for p in 1..3 {
@@ -12549,7 +12566,7 @@ fn gardenize_koth_angelic_destiny_and_dryad_militant() {
     let c = g.players[0].hand.remove(0);
     g.put_discarded(0, c);
     assert_eq!(g.players[0].exile, vec![7, 7]);
-    g.players[0].library = vec![5, 7];
+    g.players[0].library = vec![5, 7].into();
     g.mill(0, 2);
     assert_eq!(g.players[0].exile, vec![7, 7, 7]);
     assert_eq!(g.players[0].graveyard, vec![5], "the creature card stays");
@@ -12683,7 +12700,7 @@ fn fblthp_elven_passage_command_beacon_and_more() {
     // Fblthp: X = 3, but only two names among the basics.
     let mut g = game(&[&d, &d]);
     g.active = 0;
-    g.players[0].library = vec![0, 0, 2, 0, 6];
+    g.players[0].library = vec![0, 0, 2, 0, 6].into();
     g.entering_x = Some(3);
     g.cur_x = Some(3);
     put(&mut g, 0, 1);
@@ -12695,7 +12712,7 @@ fn fblthp_elven_passage_command_beacon_and_more() {
     for elf in [false, true] {
         let mut g = game(&[&d, &d]);
         g.active = 0;
-        g.players[0].library = vec![0, 0];
+        g.players[0].library = vec![0, 0].into();
         let passage = put(&mut g, 0, 3);
         if elf {
             g.players[0].hand = vec![4];
@@ -13140,7 +13157,7 @@ fn audit_garruk_draws_for_its_own_beast() {
     let mut g = game(&[&d, &d]);
     let gk = put(&mut g, 0, 1);
     let before = g.players[0].hand.len();
-    let i = g.make_token(0, 4, 4, 0, vec![]);
+    let i = g.make_token(0, 4, 4, 0, vec![]).unwrap();
     g.after_enter(i);
     g.run_pending();
     assert_eq!(
@@ -13210,6 +13227,8 @@ fn audit_fynn_poisons_the_player_dealt_damage() {
         overloaded: false,
         x: None,
         cast: false,
+        that_player: None,
+        reflexive: false,
     });
     g.run_pending();
     assert_eq!(g.players[2].poison, 2, "the player it hit");
@@ -13402,29 +13421,151 @@ fn recalc_skips_only_an_unchanged_board() {
     assert_eq!(recalc_skips(), n + 2);
     g.recalc();
     assert_eq!(recalc_skips(), n + 3);
-    // A value outside the battlefield that conditions and counts may read.
+    // A life total, a graveyard and the turn: nothing on this board reads them.
     g.players[0].life -= 1;
     g.recalc();
-    assert_eq!(
-        recalc_skips(),
-        n + 3,
-        "a changed life total is a changed input"
-    );
-    g.recalc();
-    assert_eq!(recalc_skips(), n + 4);
-    // A card changing zones.
     g.players[1].graveyard.push(0);
     g.recalc();
-    assert_eq!(
-        recalc_skips(),
-        n + 4,
-        "a changed graveyard is a changed input"
-    );
+    g.active = 1;
+    g.recalc();
+    assert_eq!(recalc_skips(), n + 6, "nothing in play reads what changed");
     // A new permanent.
     let t = token(&mut g, 0, 1);
     g.recalc();
-    assert_eq!(recalc_skips(), n + 4);
+    assert_eq!(recalc_skips(), n + 6);
     assert_eq!(perm(&g, t).p, 2);
+}
+
+/// A board with a static ability that reads something other than permanents is worked out again
+/// when that changes, and only then (`SimCard::static_reads`).
+#[test]
+fn recalc_runs_when_what_a_card_reads_changes() {
+    let creature = |name, text| card(name, "{1}{W}", "Creature — Bear", text, Some(("2", "2")));
+    let d = prep(&[
+        creature("Turner", "During your turn, ~ gets +1/+1."),
+        creature("Healthy", "As long as you have 30 or more life, ~ gets +1/+1."),
+        creature("Digger", "~ gets +1/+1 for each creature card in your graveyard."),
+        creature("Cheap", "~ costs {1} less to cast if you've drawn two or more cards this turn."),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    // (The card, a change it reads, its power before and after; then a change it doesn't.)
+    type Change = fn(&mut Game);
+    let turn: Change = |g| g.active = 1 - g.active;
+    let life: Change = |g| g.players[0].life = 20;
+    let grave: Change = |g| g.players[0].graveyard.push(4);
+    let drawn: Change = |g| g.players[0].drawn_this_turn += 2;
+    for (k, reads, before, after, other) in [
+        (0, turn, 3, 2, Some(life)),
+        (1, life, 3, 2, Some(turn)),
+        (2, grave, 2, 3, None),
+        (3, drawn, 2, 2, Some(grave)),
+    ] {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        g.players[0].life = 40;
+        let id = put(&mut g, 0, k);
+        g.recalc();
+        g.recalc();
+        g.recalc();
+        assert_eq!(perm(&g, id).p, before, "card {k}");
+        if let Some(other) = other {
+            let n = recalc_skips();
+            other(&mut g);
+            g.recalc();
+            assert_eq!(recalc_skips(), n + 1, "card {k} doesn't read it");
+        }
+        let n = recalc_skips();
+        reads(&mut g);
+        g.recalc();
+        // (A cost isn't the board's business: that card reads nothing here.)
+        assert_eq!(recalc_skips(), n + (k == 3) as u64, "card {k}");
+        assert_eq!(perm(&g, id).p, after, "card {k}");
+    }
+}
+
+/// The same for what whole games can't show, since something nearly always touches the board
+/// at the same moment: an enduring story, "this turn" facts, emblems and the lists of effects
+/// `Game::lists_read` watches.
+#[test]
+fn recalc_runs_for_stories_emblems_and_lasting_effects() {
+    let d = prep_db(
+        &db(),
+        &["Thorin Oakenshield", "Whiplash Wordsmith", "Forest", "Fíli the Pathfinder"],
+    );
+    // Changes something (`change`) on a settled board and says how many recalcs were skipped
+    // in the one call after it.
+    fn skipped(g: &mut Game, change: impl Fn(&mut Game)) -> u64 {
+        for _ in 0..3 {
+            g.recalc();
+        }
+        let n = recalc_skips();
+        change(g);
+        g.recalc();
+        recalc_skips() - n
+    }
+    // The condition alone (Fíli: +1/+1 with an enduring story), then Thorin's wards.
+    let mut g = game(&[&d, &d]);
+    let fili = put(&mut g, 0, 3);
+    let p = perm(&g, fili).p;
+    assert_eq!(skipped(&mut g, |g| g.players[0].enduring_story = true), 0);
+    assert_eq!(perm(&g, fili).p, p + 1);
+
+    let mut g = game(&[&d, &d]);
+    let thorin = put(&mut g, 0, 0);
+    let vampire = put(&mut g, 0, 1);
+    assert_eq!(perm(&g, vampire).ward, 0);
+    assert_eq!(skipped(&mut g, |g| g.players[0].enduring_story = true), 0);
+    assert_eq!((perm(&g, thorin).ward, perm(&g, vampire).ward), (1, 1), "ward {{1}}");
+
+    assert!(!perm(&g, vampire).has(FLYING));
+    let hurt = |g: &mut Game| g.players[1].px.noncombat_damaged_turn = true;
+    assert_eq!(skipped(&mut g, hurt), 0);
+    assert!(perm(&g, vampire).has(FLYING), "an opponent was dealt noncombat damage");
+
+    // On a board whose cards read nothing: each list is seen as it fills, as what it reads
+    // changes, and as it empties.
+    let mut g = game(&[&d, &d]);
+    let land = put(&mut g, 0, 2);
+    let bear = token(&mut g, 0, 1);
+    assert_eq!(skipped(&mut g, |g| g.players[0].hand.push(2)), 1, "nothing reads a hand");
+    assert_eq!(skipped(&mut g, |g| g.ext.hand_power.push(bear)), 0);
+    assert_eq!(perm(&g, bear).p, 1);
+    assert_eq!(skipped(&mut g, |g| g.players[0].hand.extend([2, 2])), 0);
+    assert_eq!(perm(&g, bear).p, 3);
+    assert_eq!(skipped(&mut g, |g| g.ext.hand_power.clear()), 0);
+    assert_eq!(skipped(&mut g, |g| g.ext.land_pt.push(bear)), 0);
+    assert_eq!((perm(&g, bear).p, perm(&g, bear).t), (1, 1), "one land");
+    assert_eq!(skipped(&mut g, |g| g.ext.land_pt.clear()), 0);
+    let asleep = |g: &mut Game| {
+        g.ext.while_on.push(WhileOn { src: land, target: bear, what: WhileWhat::NoAbilities, ts: 1 })
+    };
+    assert_eq!(skipped(&mut g, asleep), 0);
+    assert!(perm(&g, bear).blank);
+    assert_eq!(skipped(&mut g, |g| g.ext.while_on.clear()), 0);
+    assert!(!perm(&g, bear).blank);
+}
+
+/// An emblem ("creatures you control get +2/+2", Ajani Resolute): the board is worked out again
+/// when a player gets it, and when it is gone.
+#[test]
+fn recalc_runs_when_a_player_gets_an_emblem() {
+    let d = prep_db(&db(), &["Ajani Resolute"]);
+    assert_eq!(d.cards[0].emblems.len(), 1);
+    let mut g = game(&[&d, &d]);
+    let bear = token(&mut g, 0, 1);
+    let p = perm(&g, bear).p;
+    for _ in 0..3 {
+        g.recalc();
+    }
+    let n = recalc_skips();
+    g.players[0].emblems.push(((0, 0), 0));
+    g.recalc();
+    assert_eq!((recalc_skips(), perm(&g, bear).p), (n, p + 2));
+    g.recalc();
+    let n = recalc_skips();
+    g.players[0].emblems.clear();
+    g.recalc();
+    assert_eq!((recalc_skips(), perm(&g, bear).p), (n, p));
 }
 
 /// Whole league games with every skipped `recalc` checked against doing the work.
@@ -13467,10 +13608,11 @@ fn token_ability_table_matches_its_shortcut() {
         (Tok::Other, false),
         (Tok::Heartwood, false),
         (Tok::Lotus, false),
+        (Tok::NewPlanet, false),
         (Tok::Equip(1, 0), false),
     ];
     for (tok, has) in kinds {
-        let i = g.make_token(0, 1, 1, 0, vec![]);
+        let i = g.make_token(0, 1, 1, 0, vec![]).unwrap();
         g.perms[i].tok = tok;
         g.perms[i].card = None;
         let n = g.abilities_of(&g.perms[i]).len();
@@ -13495,7 +13637,7 @@ fn necrodominance() {
     g.active = 0;
     put(&mut g, 0, 1);
     g.players[0].hand = vec![];
-    g.players[0].library = vec![0; 20];
+    g.players[0].library = vec![0; 20].into();
     g.players[0].life = 30;
     g.take_turn(0, false);
     let paid = 30 - g.players[0].life;
@@ -13512,7 +13654,7 @@ fn necrodominance() {
     g.active = 0;
     put(&mut g, 0, 1);
     g.players[0].hand = vec![];
-    g.players[0].library = vec![0; 20];
+    g.players[0].library = vec![0; 20].into();
     g.players[0].life = 8;
     g.take_turn(0, false);
     assert_eq!(g.players[0].life, 8);
@@ -13545,7 +13687,7 @@ fn arc_of_fortune_each_player_chooses() {
     d.cards.push(compile(&Card::basic_land("Island", 'U')));
     let mut g = Game::new(&[&d, &d, &d], &Rules::default(), Rng::new(7));
     for p in g.players.iter_mut() {
-        p.library = vec![1; 30];
+        p.library = vec![1; 30].into();
         p.command.clear();
         p.graveyard.clear();
     }
@@ -13622,7 +13764,7 @@ fn boughside_wanderers_takes_only_a_permanent_card() {
         card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
     ]);
     let mut g = game(&[&d, &d]);
-    g.players[0].library = vec![3, 1, 1, 2, 1];
+    g.players[0].library = vec![3, 1, 1, 2, 1].into();
     put(&mut g, 0, 0);
     assert_eq!(g.players[0].hand, vec![2], "the artifact: the only permanent card");
     assert_eq!(*g.players[0].library.last().unwrap(), 3, "the Bear was fifth");

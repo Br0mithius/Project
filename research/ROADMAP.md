@@ -11,12 +11,17 @@ consistent. Current state: `STATE.md`. Dated evidence: `FINDINGS.md`.
    games against a blank-card baseline, on the current simulator. **Done** (job 15 and fresh-seed
    confirmation, 1 Dec); re-scan when a trade round opens.
 3. The app ships card values measured with the same code it runs. **Done** (v22, 12 Dec: 75-card singleton campaign `data/campaign_ec72db5/` with the typical-card baseline, pooled with the earlier campaigns, aligned and centred per deck; +1.99 ± 0.14 on 8 held-out benchmark seeds, Thanos gate not worse).
+   **Open again** (23 Dec): the shipped values are from SIM 30 and older and the code is at SIM 69; the
+   SIM 32 campaign failed the Thanos gate and was not shipped.
 4. Every known rules error affecting the owner's decks, table, field or targets is fixed or
    listed with what it would take. **Done for what was found**; a few listed leftovers.
 5. The bots' general play is checked by paired win rate, and every adopted rule is
    recorded with its numbers. **Done**; the deck-specific leftovers are phase 2.
-6. Tests pass, CI is green, docs agree with the code. **Done** (3 Dec).
-7. The simulator is checked against real results. **Needs the owner** (phase 3).
+6. Tests pass, CI is green, docs agree with the code. **Done** (3 Dec; re-checked 23 Dec at SIM 69).
+7. The simulator is checked against real results. **Needs the owner** (phase 3): 8 games logged,
+   all at 60 cards; Session 6, the first at 75, has not been played.
+8. Speed: the engine keeps its pace between versions. **Done** (23 Dec): the 20% lost between SIM 38
+   and 69 is won back (PR 237), and the CI speed gate now also watches for slow drift.
 
 ## The owner's standing decisions
 
@@ -124,7 +129,7 @@ How measurements are collected, combined and read, so simulated numbers track re
 - Builder check on the final values: done (1 Dec). Auto-build matches both tested lists
   within 0.2 after two builder fixes, benchmark no worse on two seeds.
 - The app's refine recovers planted known-answer swaps in both lists (2 Dec).
-- STATE.md and TRADE_TARGETS.md are current as of 3 Dec. Re-do when a trade round opens
+- STATE.md is current as of 23 Dec, TRADE_TARGETS.md as of 14 Dec. Re-do when a trade round opens
   or the owner sends the pod's lists.
 
 ## Current work (3 Dec onward)
@@ -197,6 +202,28 @@ land values.)
   on fresh games. Rows go in the results table (kind `group`).
 
 ## Pilot status (13 Dec, SIM 30)
+
+Since (15 Dec): SAC_HOLD, ETB_PAYABLE and LETHAL_KW adopted (bits 72-74, SIM 35-37), from
+Brom's Play tab games; FLICKER_KEEP (bit 75) measured slightly worse and ships off. Details
+in FINDINGS (15 Dec).
+
+17 Dec, SIM 38: `pilot_vs_ref_pts` = **+0.30 ± 0.04** (REF now bits 64-68 and 72-74; seeds
+99800-99807, 8 of 8 positive, 95% CI +0.20..+0.40; reviewer +0.26 ± 0.04 on 99820-99827). By deck:
+Thanos 75 +1.03, Will +0.27, JD +0.26, Spencer +0.15, Drake +0.14, Andrew -0.07. It fell from
++1.23 mainly because SIM 32 took the planeswalkers out of the opponent decks, and PW_KEEP's gain
+was almost all Drake's and JD's walkers (PW_KEEP alone now measures exactly 0; SIM 32 also rebuilt
+those decks). The Thanos seat's gain rose (+0.8 to +1.0). A SIM 37
+decision audit (bot_regret, 30 games each on Thanos 75, Will, Drake, JD; seeds 99760-99763)
+found confirmed regret of about 5 points per 100 games, spread thin: targeting 1.1, copy choices
+0.7, attacks 0.6, land choice 0.5, counter-or-not 0.4. A copy-ETB rule (bit 76) screened flat
+and was dropped; so did a commander-counter rule (bit 76 again: a commander spell's threat at half
+when deciding to counter it; Drake +0.11 ± 0.06, others 0). Thanos's removal targeting, the
+biggest share of his regret, was checked without selection: on 262 targeting points from 135
+games (every candidate played out 40 times), the bot's target beats a random one by 1.3 points of
+win rate per decision, and a scorer fitted to the play-outs (conditional logit on 23 features,
+leave-one-game-out) gains nothing (-0.4 ± 0.8). The audit's big targeting gaps are single board
+states, not a value error. Scoreboard live rows re-recorded on SIM 38: rules exact 99.84%, speed 7,392
+games/min/core (cloud container, 4 cores).
 
 Release metric (METHODOLOGY 1a): `pilot_vs_ref_pts` = **+1.23 ± 0.03** win-rate points for one
 seat (95% CI +1.16..+1.31, seeds 99611-99618, 8 of 8 positive), up from +0.36 at SIM 28.

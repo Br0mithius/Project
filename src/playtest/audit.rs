@@ -372,6 +372,7 @@ impl<'a> Game<'a> {
                 format!("{} token", s)
             }
             (Tok::Equip(..), _) => "Equipment token".into(),
+            (Tok::NewPlanet, _) => "New Planet".into(),
             (t, _) => format!("{:?}", t),
         }
     }
@@ -1412,7 +1413,7 @@ impl<'a> Game<'a> {
                         name,
                     });
                 }
-                for &c in &pl.library {
+                for &c in pl.library.iter() {
                     let name = pl.cards[c as usize].name.clone();
                     evs.push(CardEvent::Unseen {
                         seat: p as u8,

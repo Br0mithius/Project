@@ -9,7 +9,7 @@
 //! synergy test, the optimiser (and auto-build's refine) and Deep optimise (their games
 //! split over all the workers, see `run_farmed`; the optimiser's slow non-game step, the
 //! whole-deck candidates, is built once a worker, `farm::cached`); the Home forecast, one
-//! worker. Scryfall tags download
+//! worker; the Opening hands page's games, short runs. Scryfall tags download
 //! on a worker too, since only a worker may wait on the network. They run the same
 //! functions as the desktop app's threads.
 //!
@@ -35,11 +35,11 @@ use wasm_bindgen::prelude::*;
 
 /// The data folder's small files (pool, rules, table, opponents...), so a worker sees
 /// what the page sees. The big compiled-in files a worker installs itself.
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
 struct Files(Vec<(String, Vec<u8>)>);
 
 /// `Rules` with the fields its saved form leaves out.
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 struct RulesWire {
     json: String,
     data_dir: Option<PathBuf>,
@@ -75,7 +75,7 @@ impl RulesWire {
 }
 
 /// What every job gets: the data folder's small files, the pool and the rules.
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 struct Ctx {
     files: Files,
     pool: BTreeMap<String, u32>,
@@ -101,8 +101,9 @@ enum Job {
         slice: usize,
         slices: usize,
     },
-    /// The Home tab's forecast against the next table.
-    Forecast { deck: Deck, games: u32 },
+    /// A win-rate forecast against the decks in `against` (Game night), or against my next
+    /// table when it is empty (the Home tab).
+    Forecast { deck: Deck, against: Vec<Deck>, games: u32 },
     /// The optimiser (and auto-build's refine stage), or the claims test.
     Opt {
         commander: String,
@@ -115,8 +116,8 @@ enum Job {
         /// The time budget in deck-games (`lab::Progress::budget`; 0: none).
         budget: usize,
     },
-    /// Deep optimise (`interact::optimize`), its games split over the workers.
-    Deep { deck: Deck, plan: crate::interact::Plan, rounds: usize, weight: f32 },
+    /// Deep optimise (`race::optimize`), its games split over the workers.
+    Deep { deck: Deck, plan: crate::race::Plan, weight: f32 },
     /// Measured card power in the deck (and every league deck with `league`).
     Measure { deck: Deck, games: u32, league: bool },
     /// The simulated season (`opponents::season`), as JSON (its cache's form).
@@ -125,6 +126,18 @@ enum Job {
     Synergy { deck: Deck, cards: Vec<String>, games: u32, table: bool, seed: u64 },
     /// Scryfall tags for the cards of these sets (`tags::download`; requests may block here).
     Tags { sets: Vec<String> },
+    /// The Play tab's deep hint (`review::hint_playouts`): play-outs `slice`, `slice +
+    /// slices`, ... below `max`, for at most `ms` milliseconds.
+    Hint {
+        report: crate::playtest::human::Report,
+        opts: Vec<(String, crate::playtest::human::Answer)>,
+        slice: usize,
+        slices: usize,
+        max: u32,
+        ms: u32,
+    },
+    /// The Opening hands page: a short run of games for one hand (`opening::Ask`).
+    Opening { ask: crate::playtest::opening::Ask },
 }
 
 /// What a farmed slice answers: the job's finished answer (bincode), or its games of
@@ -195,19 +208,37 @@ fn report_count(d: Arc<AtomicUsize>) {
 }
 
 thread_local! {
-    static DB: RefCell<Option<Rc<CardDb>>> = const { RefCell::new(None) };
+    /// The page's files as this worker last got them, and the cards loaded with them.
+    static DB: RefCell<Option<(Files, Rc<CardDb>)>> = const { RefCell::new(None) };
 }
 
-fn worker_db() -> Rc<CardDb> {
+/// Installs the page's `files` and returns the cards as the page has them. The cards are
+/// loaded again whenever a file changed (Scryfall tags arriving, a set switched on, new
+/// ratings): workers that disagreed about them would build different decks, and one
+/// measurement would mix their games.
+fn worker_db(files: Files) -> Rc<CardDb> {
     DB.with(|d| {
-        d.borrow_mut()
-            .get_or_insert_with(|| {
-                let dir = crate::paths::web_data_dir();
-                let mut db = CardDb::load(&dir.join("cards.json")).expect("built-in cards");
-                db.attach_ratings(&dir);
-                Rc::new(db)
-            })
-            .clone()
+        let mut d = d.borrow_mut();
+        if let Some((had, db)) = d.as_ref()
+            && *had == files
+        {
+            return db.clone();
+        }
+        // (A file an earlier job left here and the page no longer has.)
+        for (path, _) in data_files(std::path::Path::new("/app/data")).0 {
+            if !files.0.iter().any(|(p, _)| *p == path) {
+                let _ = crate::vfs::remove_file(path);
+            }
+        }
+        for (path, bytes) in &files.0 {
+            let _ = crate::vfs::write(path, bytes);
+        }
+        let dir = crate::paths::web_data_dir();
+        let mut db = CardDb::load(&dir.join("cards.json")).expect("built-in cards");
+        db.attach_ratings(&dir);
+        let db = Rc::new(db);
+        *d = Some((files, db.clone()));
+        db
     })
 }
 
@@ -222,10 +253,7 @@ pub fn clo_run_job(input: &[u8]) -> Vec<u8> {
     let Ok(Input { ctx, job }) = bincode::deserialize::<Input>(input) else {
         return Vec::new();
     };
-    for (path, bytes) in ctx.files.0 {
-        let _ = crate::vfs::write(path, bytes);
-    }
-    let db = worker_db();
+    let db = worker_db(ctx.files);
     let rules = ctx.rules.rules();
     let dir = rules.data_dir.clone().unwrap_or_else(|| PathBuf::from("/app/data"));
     let coll = Collection::new(dir.join("collection.txt"), ctx.pool);
@@ -250,6 +278,7 @@ fn exec(job: Job, db: &CardDb, rules: &Rules, dir: &std::path::Path, coll: &Coll
     let (db, rules, coll) = (db, rules.clone(), coll);
     let table = || crate::table::gauntlet(&crate::table::Table::load(dir), db);
     let never = AtomicBool::new(false);
+    use crate::playtest::lab::farm::cached;
     match job {
         Job::Farmed { .. } => Vec::new(),
         Job::Tags { sets } => ser(&crate::tags::download(&sets)),
@@ -274,38 +303,52 @@ fn exec(job: Job, db: &CardDb, rules: &Rules, dir: &std::path::Path, coll: &Coll
             p.set_budget(budget);
             report_lab(p.clone());
             let report = if vs_table {
-                crate::lab::explore_with(&cmd, &deck, &db, &coll, &rules, effort, &table(), &p)
+                let table = cached(|| Rc::new(table()));
+                crate::lab::explore_with(&cmd, &deck, &db, &coll, &rules, effort, &table, &p)
             } else {
                 crate::lab::explore(&cmd, &deck, &db, &coll, &rules, effort, &p)
             };
             ser(&report)
         }
-        Job::Forecast { deck, games } => ser(&crate::games::predict(&deck, &table(), &db, &rules, games)),
+        Job::Forecast { deck, against, games } => {
+            let table = if against.is_empty() {
+                table()
+            } else {
+                against.iter().map(|d| crate::playtest::Prepared::new(d, db)).collect()
+            };
+            ser(&crate::games::predict(&deck, &table, &db, &rules, games))
+        }
         Job::Opt { commander, deck, claims, names, effort, refine, weight, budget } => {
             let Some(cmd) = db.get(&commander).cloned() else { return Vec::new() };
             let p = Arc::new(crate::lab::Progress::new());
             p.set_budget(budget);
             report_lab(p.clone());
-            let opp = crate::optimize::Opponents {
-                table: table(),
-                league: crate::table::peer_field(&db, &rules),
-                table_weight: weight,
-            };
+            // (Read once a worker, not on every round of a farmed job.)
+            let opp = cached(|| {
+                Rc::new(crate::optimize::Opponents {
+                    table: table(),
+                    league: crate::table::peer_field(&db, &rules),
+                    table_weight: weight,
+                })
+            });
             let out = crate::optimize::run_job(
                 &cmd, &deck, &db, &coll, &rules, &opp, claims, &names, effort, refine, &p,
             );
             ser(&out)
         }
-        Job::Deep { deck, plan, rounds, weight } => {
+        Job::Deep { deck, plan, weight } => {
             let p = Arc::new(crate::lab::Progress::new());
             report_lab(p.clone());
-            let opp = crate::optimize::Opponents {
-                table: table(),
-                league: crate::table::peer_field(&db, &rules),
-                table_weight: weight,
-            };
+            // (Read once a worker, not on every round of a farmed job.)
+            let opp = cached(|| {
+                Rc::new(crate::optimize::Opponents {
+                    table: table(),
+                    league: crate::table::peer_field(&db, &rules),
+                    table_weight: weight,
+                })
+            });
             web_sys::console::log_1(&format!("deep optimise inputs: {}", crate::interact::inputs_digest(&deck, &db, &coll, &rules, &opp)).into());
-            let out = crate::interact::optimize(&deck, &db, &coll, &rules, &opp, &plan, rounds, &p);
+            let out = crate::race::optimize(&deck, &db, &coll, &rules, &opp, &plan, &p);
             ser(&crate::optimize::JobResult::Opt(out))
         }
         Job::Measure { deck, games, league } => {
@@ -318,10 +361,23 @@ fn exec(job: Job, db: &CardDb, rules: &Rules, dir: &std::path::Path, coll: &Coll
             let s = crate::opponents::season(&db, &rules, seed);
             ser(&serde_json::to_string(&*s).unwrap_or_default())
         }
+        Job::Hint { report, opts, slice, slices, max, ms } => {
+            let d = Arc::new(AtomicUsize::new(0));
+            report_count(d.clone());
+            let deadline = web_time::Instant::now() + std::time::Duration::from_millis(ms as u64);
+            let idx = (slice as u64..max as u64).step_by(slices.max(1));
+            ser(&crate::playtest::review::hint_playouts(&report, db, &opts, idx, Some(deadline), &d, &never))
+        }
+        Job::Opening { ask } => {
+            let table = crate::table::Table::load(dir);
+            let (table, _) = crate::playtest::opening::opponents(&table, db, &rules);
+            ser(&ask.play(&table, db, &rules))
+        }
         Job::Synergy { deck, cards, games, table: vs_table, seed } => {
             let d = Arc::new(AtomicUsize::new(0));
             report_count(d.clone());
-            let gauntlet = if vs_table { table() } else { crate::table::peer_field(&db, &rules) };
+            let gauntlet =
+                cached(|| Rc::new(if vs_table { table() } else { crate::table::peer_field(&db, &rules) }));
             ser(&crate::playtest::synergy::package_synergy(
                 &deck, &cards, &db, &rules, &gauntlet, games, seed, &d, &never,
             ))
@@ -365,6 +421,9 @@ struct Task {
     input: Vec<u8>,
     progress: OnProgress,
     stopped: Stopped,
+    /// Is the answer still of use? If not, the task is dropped from the queue (a task
+    /// already running finishes, unlike a stopped one).
+    wanted: Stopped,
     done: Done,
 }
 
@@ -608,7 +667,7 @@ fn dispatch(pool: &Rc<RefCell<Pool>>) {
     loop {
         let mut p = pool.borrow_mut();
         // Jobs stopped before they started are dropped.
-        p.queue.retain(|t| !(t.stopped)());
+        p.queue.retain(|t| !(t.stopped)() && (t.wanted)());
         if p.idle.is_empty() || p.queue.is_empty() {
             return;
         }
@@ -654,14 +713,27 @@ fn run<O: DeserializeOwned + 'static>(
     stopped: impl Fn() -> bool + 'static,
     done: impl FnOnce(Option<O>) + 'static,
 ) -> bool {
+    run_while(&ctx(coll, rules), job, progress, stopped, || true, done)
+}
+
+/// `run`, but the job is forgotten if it hasn't started when `wanted` turns false.
+fn run_while<O: DeserializeOwned + 'static>(
+    ctx: &Ctx,
+    job: Job,
+    progress: impl Fn(js_sys::Array) + 'static,
+    stopped: impl Fn() -> bool + 'static,
+    wanted: impl Fn() -> bool + 'static,
+    done: impl FnOnce(Option<O>) + 'static,
+) -> bool {
     let Some(pool) = pool() else { return false };
     let what = job_name(&job);
-    let input = bincode::serialize(&Input { ctx: ctx(coll, rules), job }).unwrap_or_default();
+    let input = bincode::serialize(&Input { ctx: ctx.clone(), job }).unwrap_or_default();
     pool.borrow_mut().queue.push_back(Task {
         what,
         input,
         progress: Rc::new(progress),
         stopped: Rc::new(stopped),
+        wanted: Rc::new(wanted),
         done: Box::new(move |out| done(bincode::deserialize(&out).ok())),
     });
     // A job started after another was stopped shouldn't wait behind it.
@@ -682,12 +754,15 @@ fn job_name(job: &Job) -> &'static str {
         Job::Season { .. } => "season simulation",
         Job::Synergy { .. } => "synergy test",
         Job::Tags { .. } => "Scryfall tags",
+        Job::Hint { .. } => "deep hint",
+        Job::Opening { .. } => "opening hand check",
     }
 }
 
 /// `run`, but with two or more workers the job's games are split across all of them
 /// (`playtest::lab::farm`): every worker replays the games measured so far and plays
-/// its share of the next batch; the page merges the shares and starts the next round,
+/// its share of the next batch (or several smaller shares, one after another, when that
+/// saves waiting for the slowest worker: `farm::next_slices`); the page merges the shares and starts the next round,
 /// until the workers return the answer. The answer is the same as from one worker. If
 /// the job is stopped, the workers are shut down and the round's state (with `done`) is
 /// dropped, as with `run`.
@@ -699,22 +774,20 @@ fn run_farmed<O: DeserializeOwned + 'static>(
     stopped: impl Fn() -> bool + 'static,
     done: impl FnOnce(Option<O>) + 'static,
 ) -> bool {
-    let slices = workers();
-    if slices < 2 {
+    let workers = workers();
+    if workers < 2 {
         return run(coll, rules, job, progress, stopped, done);
     }
     let st = Rc::new(FarmState {
         job,
         id: next_farm_id(),
-        coll: coll.clone(),
-        rules: rules.clone(),
-        slices,
+        ctx: ctx(coll, rules),
         progress: Rc::new(progress),
         stopped: Rc::new(stopped),
         done: RefCell::new(Some(Box::new(move |b: Option<Vec<u8>>| {
             done(b.and_then(|b| bincode::deserialize(&b).ok()))
         }))),
-        round: RefCell::new(Round::default()),
+        round: RefCell::new(Round { slices: 2 * workers, ..Round::default() }),
     });
     farm_round(&st);
     true
@@ -735,9 +808,9 @@ fn next_farm_id() -> u64 {
 struct FarmState {
     job: Job,
     id: u64,
-    coll: Collection,
-    rules: Rules,
-    slices: usize,
+    /// What the page had when the job began. Every slice of every round gets the same, so
+    /// tags or settings that change meanwhile can't make the replays differ.
+    ctx: Ctx,
     progress: OnProgress,
     stopped: Stopped,
     done: RefCell<Option<Box<dyn FnOnce(Option<Vec<u8>>)>>>,
@@ -747,6 +820,10 @@ struct FarmState {
 #[derive(Default)]
 struct Round {
     memo: Vec<crate::playtest::lab::Outcomes>,
+    /// How many slices this round has, and how far each is: deck-games counted since the
+    /// round began, as if every slice were as far.
+    slices: usize,
+    done: Vec<f64>,
     /// This round's answers so far (by slice), and slices tried twice.
     parts: Vec<Option<crate::playtest::lab::farm::Part>>,
     answered: usize,
@@ -765,14 +842,32 @@ impl FarmState {
     }
 }
 
+impl Round {
+    /// Deck-games of the rounds before this one.
+    fn before(&self) -> f64 {
+        self.memo.iter().map(|o| o.deck_games() as f64).sum()
+    }
+
+    /// Slice `slice` reports `done` deck-games: how many the job has played in all.
+    fn played(&mut self, slice: usize, done: f64) -> f64 {
+        let before = self.before();
+        if let Some(d) = self.done.get_mut(slice) {
+            *d = d.max(done - before);
+        }
+        (before + self.done.iter().sum::<f64>() / self.slices.max(1) as f64).round()
+    }
+}
+
 fn farm_round(st: &Rc<FarmState>) {
-    {
+    let slices = {
         let mut r = st.round.borrow_mut();
-        r.parts = vec![None; st.slices];
+        r.parts = vec![None; r.slices];
+        r.done = vec![0.0; r.slices];
         r.answered = 0;
         r.retried.clear();
-    }
-    for slice in 0..st.slices {
+        r.slices
+    };
+    for slice in 0..slices {
         farm_slice(st, slice);
     }
 }
@@ -783,20 +878,20 @@ fn farm_slice(st: &Rc<FarmState>, slice: usize) {
         id: st.id,
         memo: st.round.borrow().memo.clone(),
         slice,
-        slices: st.slices,
+        slices: st.round.borrow().slices,
     };
-    // Slice 0's progress stands for all of them (each counts every slice's games).
-    let progress = st.progress.clone();
+    let s = st.clone();
     let on_progress = move |a: js_sys::Array| {
-        if slice == 0 {
-            progress(a)
-        }
+        let played = s.round.borrow_mut().played(slice, num(&a, 0) as f64);
+        a.set(0, played.into());
+        (s.progress)(a)
     };
     let stopped = st.stopped.clone();
-    let s = st.clone();
-    let queued = run(&st.coll, &st.rules, job, on_progress, move || stopped(), move |step: Option<FarmStep>| {
-        farm_answer(&s, slice, step)
-    });
+    // Once one slice has the job's answer, the others needn't start.
+    let (s, open) = (st.clone(), st.clone());
+    let wanted = move || !open.finished();
+    let done = move |step: Option<FarmStep>| farm_answer(&s, slice, step);
+    let queued = run_while(&st.ctx, job, on_progress, move || stopped(), wanted, done);
     if !queued {
         farm_answer(st, slice, None);
     }
@@ -811,27 +906,33 @@ fn farm_answer(st: &Rc<FarmState>, slice: usize, step: Option<FarmStep>) {
         Some(FarmStep::Part(part)) => {
             let mut r = st.round.borrow_mut();
             if r.parts[slice].is_none() {
+                r.done[slice] = (part.decks * part.games as usize) as f64;
                 r.parts[slice] = Some(part);
                 r.answered += 1;
             }
-            if r.answered < st.slices {
+            if r.answered < r.slices {
                 return;
             }
             let parts: Vec<_> = r.parts.iter_mut().filter_map(Option::take).collect();
             match crate::playtest::lab::farm::merge(&parts) {
                 Some(o) => {
                     r.memo.push(o);
+                    r.slices = crate::playtest::lab::farm::next_slices(&parts, workers());
                     drop(r);
                     farm_round(st);
                 }
                 None => {
+                    let shapes: Vec<_> = parts.iter().map(|p| (p.decks, p.games, p.wins.len())).collect();
+                    let round = r.memo.len();
                     drop(r);
+                    web_sys::console::error_1(&format!("the workers' games don't fit together (decks, games, played): {shapes:?}, round {round}").into());
                     st.finish(None);
                 }
             }
         }
         // The worker failed: its slice is tried once more, then the job fails.
         None => {
+            web_sys::console::error_1(&format!("worker slice {slice} gave no answer in round {}", st.round.borrow().memo.len()).into());
             let again = {
                 let mut r = st.round.borrow_mut();
                 let again = !r.retried.contains(&slice);
@@ -1014,16 +1115,18 @@ pub fn lab(
     })
 }
 
-/// The Home forecast on a worker: `(rev, forecast)` arrives on `tx`.
+/// A forecast on a worker, against `against` or (when empty) my next table: `(rev, forecast)`
+/// arrives on `tx`.
 pub fn forecast(
     deck: &Deck,
+    against: &[Deck],
     coll: &Collection,
     rules: &Rules,
     games: u32,
     rev: u64,
     tx: Sender<(u64, Option<(f32, f32)>)>,
 ) -> bool {
-    let job = Job::Forecast { deck: deck.clone(), games };
+    let job = Job::Forecast { deck: deck.clone(), against: against.to_vec(), games };
     run(coll, rules, job, |_| {}, || false, move |r: Option<Option<(f32, f32)>>| {
         let _ = tx.send((rev, r.flatten()));
     })
@@ -1063,21 +1166,20 @@ pub fn opt(
     })
 }
 
-/// Deep optimise with its games split over the workers (`interact::optimize` under
+/// Deep optimise with its games split over the workers (`race::optimize` under
 /// `playtest::lab::farm`, as card power): the same answer as on one thread.
 #[allow(clippy::too_many_arguments)]
 pub fn deep(
     deck: &Deck,
     coll: &Collection,
     rules: &Rules,
-    plan: crate::interact::Plan,
-    rounds: usize,
+    plan: crate::race::Plan,
     weight: f32,
     progress: Arc<crate::lab::Progress>,
     tx: Sender<crate::optimize::JobResult>,
 ) -> bool {
     let p = progress.clone();
-    let job = Job::Deep { deck: deck.clone(), plan, rounds, weight };
+    let job = Job::Deep { deck: deck.clone(), plan, weight };
     run_farmed(coll, rules, job, into_lab(progress), move || p.cancel.load(Relaxed), move |r: Option<crate::optimize::JobResult>| {
         if let Some(r) = r {
             let _ = tx.send(r);
@@ -1155,4 +1257,86 @@ pub fn tags(
     run(coll, rules, Job::Tags { sets }, |_| {}, || false, move |r: Option<Result<_, String>>| {
         done(r.unwrap_or_else(|| Err("the worker stopped".into())))
     })
+}
+
+/// The Play tab's deep hint on every worker: each plays its share of the play-outs for at
+/// most `ms` milliseconds. `done` counts the games played (one per option per play-out);
+/// the summed (wins per option, play-outs) arrive on `tx` once every worker answered.
+/// False if no worker could start (the caller runs it on the page, or not at all).
+#[allow(clippy::too_many_arguments)]
+pub fn hint(
+    coll: &Collection,
+    rules: &Rules,
+    report: &crate::playtest::human::Report,
+    opts: &[(String, crate::playtest::human::Answer)],
+    max: u32,
+    ms: u32,
+    done: Arc<AtomicUsize>,
+    cancel: Arc<AtomicBool>,
+    tx: Sender<(Vec<u32>, u32)>,
+) -> bool {
+    let slices = workers();
+    if slices == 0 {
+        return false;
+    }
+    let total: Rc<RefCell<(usize, Vec<u32>, u32)>> =
+        Rc::new(RefCell::new((0, vec![0; opts.len()], 0)));
+    let mut queued = false;
+    for slice in 0..slices {
+        let job = Job::Hint {
+            report: report.clone(),
+            opts: opts.to_vec(),
+            slice,
+            slices,
+            max,
+            ms,
+        };
+        // Each worker reports its own count: keep the last one per slice and add them up.
+        let seen = Rc::new(std::cell::Cell::new(0usize));
+        let (d, s2) = (done.clone(), seen.clone());
+        let (t, tx, c) = (total.clone(), tx.clone(), cancel.clone());
+        queued |= run(
+            coll,
+            rules,
+            job,
+            move |a| {
+                let n = num(&a, 0);
+                d.fetch_add(n.saturating_sub(s2.get()), Relaxed);
+                s2.set(n);
+            },
+            move || c.load(Relaxed),
+            move |r: Option<(Vec<u32>, u32)>| {
+                let mut t = t.borrow_mut();
+                t.0 += 1;
+                if let Some((w, n)) = r {
+                    for (a, b) in t.1.iter_mut().zip(w) {
+                        *a += b;
+                    }
+                    t.2 += n;
+                }
+                if t.0 == slices {
+                    let _ = tx.send((t.1.clone(), t.2));
+                }
+            },
+        );
+    }
+    queued
+}
+
+/// One run of the Opening hands page's games; `done` gets None if it couldn't run. False if no
+/// worker could start.
+pub fn opening(
+    coll: &Collection,
+    rules: &Rules,
+    ask: crate::playtest::opening::Ask,
+    done: impl FnOnce(Option<(crate::playtest::opening::Tally, crate::playtest::opening::Tally)>) + 'static,
+) -> bool {
+    run(
+        coll,
+        rules,
+        Job::Opening { ask },
+        |_| {},
+        || false,
+        move |r: Option<Option<_>>| done(r.flatten()),
+    )
 }

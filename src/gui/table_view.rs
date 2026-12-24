@@ -3,6 +3,7 @@
 //! who is at the next table (the Playtest Lab can play against them).
 
 use super::GuiApp;
+use super::small_btn;
 use crate::table::RealOpponent;
 use eframe::egui::{self, Color32, RichText, Ui};
 
@@ -62,67 +63,68 @@ impl GuiApp {
         if self.table.opponents.is_empty() {
             ui.label(RichText::new("No real opponents yet.").weak());
         } else {
-            egui::Grid::new("my_table").striped(true).show(ui, |ui| {
-                ui.label(RichText::new("Next table").strong());
-                ui.label(RichText::new("Player").strong());
-                ui.label(RichText::new("Commander").strong());
-                ui.label(RichText::new("Deck").strong());
-                ui.label(RichText::new("Trade picks").strong()).on_hover_text(
-                    "Cards they got in the trade market. The ones in their colours are assumed to be \
-                     in their deck (in place of its weakest cards) when you play against them.",
-                );
-                ui.label("");
-                ui.end_row();
-                for (i, o) in self.table.opponents.iter_mut().enumerate() {
-                    changed |= ui
-                        .checkbox(&mut o.at_next_table, "")
-                        .on_hover_text("Plays at your next table")
-                        .changed();
-                    ui.label(if o.player.trim().is_empty() {
-                        RichText::new("(no name)").weak()
-                    } else {
-                        RichText::new(&o.player).strong()
-                    });
-                    match &infos[i] {
-                        Ok((cmd, n)) => {
-                            ui.label(cmd.as_str());
-                            ui.label(RichText::new(format!("{} cards", n)).color(GOOD));
-                        }
-                        Err(e) => {
-                            ui.label(o.commander.as_str());
-                            ui.label(RichText::new(format!("not playable: {}", e)).color(NOTE));
-                        }
-                    }
-                    let picks: Vec<String> = self
-                        .table
-                        .picks
-                        .iter()
-                        .find(|(k, _)| k.trim().eq_ignore_ascii_case(o.player.trim()))
-                        .map(|(_, v)| v.iter().map(|p| p.card.clone()).collect())
-                        .unwrap_or_default();
-                    if picks.is_empty() {
-                        ui.label(RichText::new("none tracked").weak());
-                    } else {
-                        ui.label(format!("{} cards", picks.len()))
-                            .on_hover_text(picks.join("\n"));
-                    }
-                    ui.horizontal(|ui| {
-                        let editing = self.table_ui.editing == Some(i);
-                        if ui
-                            .small_button(if editing { "Done" } else { "Edit" })
-                            .clicked()
-                        {
-                            edit_toggle = Some(i);
-                        }
-                        if ui.small_button("Remove").clicked() {
-                            remove = Some(i);
-                        }
-                        if !o.decklist.trim().is_empty() && ui.small_button("Copy deck").clicked() {
-                            ui.ctx().copy_text(o.decklist.clone());
-                        }
-                    });
+            super::wide_table(ui, "my_table_x", |ui| {
+                egui::Grid::new("my_table").striped(true).show(ui, |ui| {
+                    ui.label(RichText::new("Next table").strong());
+                    ui.label(RichText::new("Player").strong());
+                    ui.label(RichText::new("Commander").strong());
+                    ui.label(RichText::new("Deck").strong());
+                    ui.label(RichText::new("Trade picks").strong()).on_hover_text(
+                        "Cards they got in the trade market. The ones in their colours are assumed to be \
+                         in their deck (in place of its weakest cards) when you play against them.",
+                    );
+                    ui.label("");
                     ui.end_row();
-                }
+                    for (i, o) in self.table.opponents.iter_mut().enumerate() {
+                        changed |= ui
+                            .checkbox(&mut o.at_next_table, "")
+                            .on_hover_text("Plays at your next table")
+                            .changed();
+                        ui.label(if o.player.trim().is_empty() {
+                            RichText::new("(no name)").weak()
+                        } else {
+                            RichText::new(&o.player).strong()
+                        });
+                        match &infos[i] {
+                            Ok((cmd, n)) => {
+                                ui.label(cmd.as_str());
+                                ui.label(RichText::new(format!("{} cards", n)).color(GOOD));
+                            }
+                            Err(e) => {
+                                ui.label(o.commander.as_str());
+                                ui.label(RichText::new(format!("not playable: {}", e)).color(NOTE));
+                            }
+                        }
+                        let picks: Vec<String> = self
+                            .table
+                            .picks
+                            .iter()
+                            .find(|(k, _)| k.trim().eq_ignore_ascii_case(o.player.trim()))
+                            .map(|(_, v)| v.iter().map(|p| p.card.clone()).collect())
+                            .unwrap_or_default();
+                        if picks.is_empty() {
+                            ui.label(RichText::new("none tracked").weak());
+                        } else {
+                            ui.label(format!("{} cards", picks.len()))
+                                .on_hover_text(picks.join("\n"));
+                        }
+                        ui.horizontal(|ui| {
+                            let editing = self.table_ui.editing == Some(i);
+                            if small_btn(ui, if editing { "Done" } else { "Edit" })
+                                .clicked()
+                            {
+                                edit_toggle = Some(i);
+                            }
+                            if small_btn(ui, "Remove").clicked() {
+                                remove = Some(i);
+                            }
+                            if !o.decklist.trim().is_empty() && small_btn(ui, "Copy deck").clicked() {
+                                ui.ctx().copy_text(o.decklist.clone());
+                            }
+                        });
+                        ui.end_row();
+                    }
+                });
             });
         }
         if let Some(i) = edit_toggle {
@@ -255,7 +257,7 @@ impl GuiApp {
                         .filter(|c| crate::db::normalize(&c.name).contains(&q))
                         .take(8)
                     {
-                        if ui.small_button(&c.name).clicked() {
+                        if small_btn(ui, &c.name).clicked() {
                             o.commander = c.name.clone();
                             changed = true;
                         }
@@ -392,6 +394,7 @@ impl GuiApp {
                             400,
                         )
                         .map(|p| p.0),
+                        ..Default::default()
                     });
                     changed = true;
                 }

@@ -1,3 +1,0 @@
-commit 48eac7b47ddfbdb9db48cc92048e7fc45f907c42
-rustc 1.100.1 (20ddd0171 2026-11-25)
-7e2f2d5210b0f386cfdcdd1aa78f758a774e6ab8577aef361729e29490532df4  bin/builder_bench

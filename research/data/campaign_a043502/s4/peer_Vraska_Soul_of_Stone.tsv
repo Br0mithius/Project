@@ -1,0 +1,9 @@
+# measure_commander: Vraska, Soul of Stone - deck research/data/campaign_a043502/inputs/decks/peer_Vraska_Soul_of_Stone.txt - SIM_VERSION 32
+# baseline: average of 5 typical cards of each cost (seed 2): Agent Maria Hill | Healer's Hawk | Expedition Map | Pym Particles | Feldon's Cane || Academic Ascent | Gallia, the Merrymaker | Captain America's Shield | Scorching Dragonfire | No Admittance || Crusader of Odric | Elven Raft-Steerer | Rune-Sealed Wall | Gandalf, Goblins' Bane | Cultivator's Caravan || Iron Man, Master of Machines | Leyline Axe | Flickering Hound | Squad Rallier | Okoye, Dora Milaje Leader || Wonder Man, Hollywood Hero | Fire Elemental | Gratuitous Violence | The Super Hero Civil War | Angelic Edict || Thousand-Year Storm | Ajani Unrelenting | Shivan Dragon | Archway Angel | Lake-town Mariners || Herald of Eternal Dawn | Gate Colossus | Return to the Light Realms | The Lord of the Eagles | Chandra, Flameshaper
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Celebrate the Mountain-king	own	0.175	0.569	2400	0.818	0.303	5600	0.625	0.272	32	95	2026-12-14
+Drogskol Reaver	own	2.075	0.488	2400	0.921	0.267	5600	1.267	0.237	32	95	2026-12-14
+Impact Tremors	outside	0.642	0.395	2400	0.518	0.212	5600	0.555	0.190	32	95	2026-12-14
+Kaito, Cunning Infiltrator	outside	0.267	0.435	2400	0.929	0.247	5600	0.730	0.216	32	95	2026-12-14
+Loyal Tutor	outside	-0.400	0.347	2400	-0.107	0.185	5600	-0.195	0.166	32	95	2026-12-14
+Think Twice	outside	1.183	0.449	2400	0.732	0.238	5600	0.868	0.214	32	95	2026-12-14

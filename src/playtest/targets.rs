@@ -2,6 +2,7 @@
 //! battlefield, in graveyards and libraries, and for spells being cast.
 
 use super::compile::*;
+use super::library::Question;
 use super::resolve::Ctx;
 use super::state::*;
 use crate::abilities::Amount;
@@ -25,6 +26,7 @@ impl<'a> Game<'a> {
             attacking: x.attacking,
             blocking: x.blocking,
             counters: x.counters,
+            any_counter: x.has_counters(),
             equipped: need_equipped
                 && !probe
                 && self
@@ -123,7 +125,7 @@ impl<'a> Game<'a> {
         for &k in pl
             .hand
             .iter()
-            .chain(pl.library.iter())
+            .chain(pl.library.ask(Question::Pips))
             .chain(pl.command.iter().map(|(k, _)| k))
         {
             let cost = &pl.cards[k as usize].cost;
@@ -174,12 +176,24 @@ impl<'a> Game<'a> {
 
     /// Does card `c` (in a graveyard, library or being cast) meet restriction `r`?
     pub fn card_ok(r: &Restr, c: &SimCard, d: &Dyn) -> bool {
+        Game::spell_ok(r, c, c.types, &c.subtypes, c.mv, d)
+    }
+
+    /// `card_ok` for a spell that isn't just its card: an Adventure's types, a chosen X.
+    pub fn spell_ok(
+        r: &Restr,
+        c: &SimCard,
+        types: u16,
+        subtypes: &[String],
+        mv: u8,
+        d: &Dyn,
+    ) -> bool {
         r.is_empty()
             || r.matches(
                 &Obj {
-                    types: c.types,
-                    subtypes: &c.subtypes,
-                    mv: c.mv,
+                    types,
+                    subtypes,
+                    mv,
                     colors: c.colors,
                     power: c.power,
                     toughness: c.toughness,
@@ -189,6 +203,7 @@ impl<'a> Game<'a> {
                     attacking: false,
                     blocking: false,
                     counters: 0,
+                    any_counter: false,
                     equipped: false,
                     entered: false,
                     damaged: false,

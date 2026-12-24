@@ -1,0 +1,1 @@
+# Cards never used in a deck (one per line).

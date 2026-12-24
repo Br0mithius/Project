@@ -450,6 +450,47 @@ Not done yet, and known:
   another opponent; Thanos S5 hero 74.67 on 20,000 games, unchanged. Shipped as SIM 19
   (PR 84); the zone stamp, the blink check ("nontoken") and the human's Aura host followed
   in PR 85 with no game change.
+- (SIM 38, 17 Dec.) 23 more pool abilities announce: one-player effects "target opponent
+  discards N" and "target opponent sacrifices" (`targets_one_player`, through
+  `Game::player_target`), a player drain followed by "you gain N life"; "another" read only
+  in what the ability does, not its trigger (Vengeful Bloodwitch, Massacre Girl, Mabel);
+  destroy or exile followed by surveil/scry or "create a Food"; taps and stuns
+  (`Effect::Lock`, `LOCK_NOT_YET` for counted, costed or per-opponent wordings); and
+  "attach it to target creature you control" (`SlotKind::Attach`, with "that creature
+  gains ..." after it). Pool census (`GAPS_ALL=1 sim_coverage --gaps <every card>`): about
+  270 abilities still choose on resolution, biggest shapes "return", optional reflexive
+  ("when you do"), "another target", "target opponent" reveals.
+- (SIM 39, 17 Dec.) 13 more cards announce: "return target ... card from your graveyard
+  to ..." in any wording (`returns_graveyard_card`; Rewrite Regrets, Gathering of Darkness and
+  Solve for Disappointment have a second spell ability and wait for the next batch), Duress and Pilfer ("target opponent
+  reveals their hand. you choose ..."), bounce triggers (`bounces_one_target`), Captain
+  America's Shield's tap on the defending player's creature, "target creature becomes
+  prepared" (Hexhaven Dueling Arena), and "create a token that's a copy of target creature"
+  (Electroduplicate, Self-Reflection), which now skips hexproof creatures of others. The
+  last two pick through `SlotKind::Perm` and `Game::perm_target` (stored target, legality
+  rechecked on resolution, ward and "becomes the target" on announcement). The census now
+  leaves out counterspells and abilities whose only "target" is in the trigger
+  (`targets_on_its_own`).
+- (SIM 40, 17 Dec.) 46 more cards announce. `compile::announced_spell_as` takes a spell
+  whose first active ability targets and whose others choose nothing, by what was decided
+  as it was cast (`CastAs`: kicked, gift, teamwork, from a graveyard; `spell_cond`), so
+  "X. If this spell was kicked, Y instead" announces the ability that will happen. Only
+  that ability takes the targets (`resolve_pending`), and if none is legal on resolution
+  the spell's other abilities are skipped too (CR 608.2b). Also: gated riders (the gate
+  reads what was done), "another target" through `candidates` (Pick, Destroy, Exile,
+  Damage, Same, Perm slots), "if it was kicked" enter triggers (`Pending::kicked`), "untap
+  target" through `perm_target`, "-N/-0", removal riders on the removed permanent, a
+  sacrifice's life gain, top-or-bottom tucks, bounce and blink triggers. The census now
+  reports "several spell abilities" for spells that pass `announce_slots` but don't
+  announce.
+- (SIM 41, 18 Dec.) 18 more cards announce: "exile (up to one) target card from a
+  graveyard" (`exiles_one_graveyard_card`, through `grave_target`), Saga chapter numbers
+  stripped (`after_trigger`), riders after a bounce or a graveyard return that choose
+  nothing, plain mana "you may pay ... If you do" triggers (the target on the stack, CR
+  603.3d; the payment on resolution), "+1/+1 counter on each of one or two target
+  creatures" (one slot of two ids), Super Suit's untap. What is left in the pool (~150
+  abilities) needs new machinery: several separate targets (player + creature, divided
+  damage), reflexive "when you do" triggers, "becomes a copy".
 - (SIM 20, PR 87, with the pilot's FREE_HELD.) Super-Adaptoid's "choose another target
   creature" is a target chosen as the trigger goes on the stack (`SlotKind::Keywords`,
   `Game::keyword_source`): its ward is paid then, and the bot skips a ward it can't pay;

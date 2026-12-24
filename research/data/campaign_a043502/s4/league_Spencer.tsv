@@ -1,0 +1,11 @@
+# measure_commander: Ramos, Dragon Engine - deck research/data/campaign_a043502/inputs/decks/league_Spencer.txt - SIM_VERSION 32
+# baseline: average of 5 typical cards of each cost (seed 2): Deathmark | Unsummon | Mold Adder | Swords to Plowshares | Ghitu Lavarunner || Carnivorous Cultivator | Chart a Course | Gleaming Splendor | Pilfer | Ravenous Amulet || Vraska, Soul of Stone | Genesis Wave | Flamewake Phoenix | Lunar Insight | Refute || Revenge of the Rats | Semester Foreseer | Daredevil, Man Without Fear | Felidar Retreat | Mister Fantastic, Reed Richards || Gilded Lotus | Doubling Season | Iron Hills Stalwart | Beorn, Reluctant Host | Garruk, Curse Breaker || Thranduil's Decree | Liliana, Dreadhorde General | Affectionate Indrik | Guarded Heir | Kiora of Fire and Ashes || Atlantis Attacks | Rune-Scarred Demon | Brass's Bounty | Face Yourself | Sphinx of the Final Word
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Aurelia, the Warleader	outside	0.042	0.274	2400	0.021	0.103	5600	0.028	0.109	32	95	2026-12-14
+Beorn the Fierce	outside	0.792	0.343	2400	0.093	0.115	5600	0.303	0.131	32	95	2026-12-14
+Curator of Destinies	outside	0.833	0.288	2400	0.182	0.115	5600	0.378	0.118	32	95	2026-12-14
+Lunar Insight	outside	0.333	0.235	2400	0.182	0.089	5600	0.228	0.094	32	95	2026-12-14
+Multiversal Incursion	outside	1.042	0.301	2400	0.557	0.133	5600	0.702	0.130	32	95	2026-12-14
+Primeval Bounty	outside	0.167	0.255	2400	0.146	0.108	5600	0.153	0.107	32	95	2026-12-14
+The Master of Lake-town	outside	0.167	0.289	2400	0.164	0.124	5600	0.165	0.123	32	95	2026-12-14
+Vivien Reid	outside	0.458	0.291	2400	0.057	0.105	5600	0.178	0.114	32	95	2026-12-14

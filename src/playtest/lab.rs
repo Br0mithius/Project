@@ -9,6 +9,7 @@
 //! games, and its average measures the swap with far less noise than two independent
 //! win rates would (common random numbers).
 
+use super::library::{Question, Seen};
 use super::*;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
@@ -66,6 +67,11 @@ pub struct Outcomes {
 }
 
 impl Outcomes {
+    /// Deck-games played: each game counts once per deck.
+    pub fn deck_games(&self) -> usize {
+        self.games as usize * self.wins.len()
+    }
+
     pub fn decks(&self) -> usize {
         self.wins.len()
     }
@@ -159,6 +165,34 @@ mod contrast_tests {
         assert_eq!(o.contrast(&[]).gain, 0.0);
     }
 
+    /// A split job sees the games already played, as one process does: a time budget spends
+    /// them (`Progress::left`).
+    #[test]
+    fn farm_counts_the_games_already_played() {
+        use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+        let job = || {
+            let (done, cancel) = (AtomicUsize::new(0), AtomicBool::new(false));
+            let play = |games: u32| {
+                farm::intercept(2, games, &done, &cancel, |g| vec![g % 3 == 0, g % 2 == 0])
+                    .unwrap_or_else(|| {
+                        done.fetch_add(2 * games as usize, Ordering::Relaxed);
+                        Outcomes {
+                            games,
+                            wins: vec![
+                                (0..games).map(|g| g % 3 == 0).collect(),
+                                (0..games).map(|g| g % 2 == 0).collect(),
+                            ],
+                        }
+                    })
+            };
+            play(10);
+            let left = 60 - done.load(Ordering::Relaxed);
+            play(left as u32).games
+        };
+        assert_eq!(job(), 40);
+        assert_eq!(farm::simulate(3, job), 40);
+    }
+
     /// `farm::cached` gives every replay of a farmed job (any slice) the value its first run
     /// worked out, and the split job the same answer as the job in one process.
     #[test]
@@ -237,6 +271,7 @@ impl Prepared {
             commanders: self.commanders.clone(),
             ai_flags: self.ai_flags,
             ai_profile: self.ai_profile,
+            family: self.family,
         };
         let cmd: Vec<u16> = self.commanders.iter().map(|c| c.0).collect();
         let mut moved = vec![false; out.library.len()];
@@ -271,11 +306,73 @@ pub(crate) fn mix(mut x: u64) -> u64 {
     x ^ (x >> 31)
 }
 
+/// What differs between two decks that start alike (`unseen_swap`).
+#[derive(Debug, PartialEq)]
+struct Swaps {
+    /// The changed library slots: (card index in the first deck, card index in the second).
+    cards: Vec<(u16, u16)>,
+    /// Do both decks share the creature type most of their creatures have?
+    same_type: bool,
+}
+
+impl Swaps {
+    /// Does `deck` play the game of `base`, in which `seen` was looked at, move for move?
+    fn change_nothing(&self, base: &Prepared, deck: &Prepared, seen: &Seen) -> bool {
+        (self.same_type || !seen.asked(Question::Type))
+            && self.cards.iter().all(|&(a, b)| {
+                seen.same_with(a, &base.cards[a as usize], &deck.cards[b as usize])
+            })
+    }
+}
+
+/// What differs, when `deck` is `base` with swaps and plays the same game until one of them
+/// is looked at. None when the two can differ from the first turn: other cards in the
+/// command zone, other bot settings, or other blocking rules (`multi_block_cards`).
+fn unseen_swap(base: &Prepared, deck: &Prepared) -> Option<Swaps> {
+    // (A copy of a copy can have other cards at the same index past the first deck's own.)
+    let same_index = |&i: &u16| {
+        let name = |d: &Prepared| d.cards.get(i as usize).map(|c| c.name.clone());
+        name(base) == name(deck)
+    };
+    if base.family != deck.family
+        || base.ai_flags != deck.ai_flags
+        || base.ai_profile != deck.ai_profile
+        || base.commanders != deck.commanders
+        || base.library.len() != deck.library.len()
+        || multi_block_cards(&base.cards) != multi_block_cards(&deck.cards)
+    {
+        return None;
+    }
+    let chosen = |d: &Prepared| {
+        let cards = d.library.iter().chain(d.commanders.iter().map(|(c, _)| c));
+        most_common_type(&d.cards, cards)
+    };
+    Some(Swaps {
+        same_type: chosen(base) == chosen(deck),
+        cards: base
+            .library
+            .iter()
+            .zip(&deck.library)
+            .filter(|(b, d)| b != d || !same_index(b))
+            .map(|(&b, &d)| (b, d))
+            .collect(),
+    })
+}
+
+/// `unseen_swap` of each deck from the first (whose own entry is not used).
+fn unseen_swaps(decks: &[&Prepared]) -> Vec<Option<Swaps>> {
+    decks.iter().map(|d| unseen_swap(decks[0], d)).collect()
+}
+
 /// Plays game number `g` once with each of `decks` in our seat: the same opponents, seat
-/// and game seed for all of them. Returns whether each deck won.
+/// and game seed for all of them. Returns whether each deck won. A deck whose swapped cards
+/// (`swaps`, from `unseen_swaps`) made no difference to anything looked at in the first
+/// deck's game (`Seen::same_with`) has that game's result: it would play the same moves to
+/// the end.
 fn one_game(
     g: u32,
     decks: &[&Prepared],
+    swaps: &[Option<Swaps>],
     gauntlet: &[Prepared],
     rules: &Rules,
     seed: u64,
@@ -290,18 +387,49 @@ fn one_game(
     let seat = g as usize % seats;
     let game_seed = rng.next();
     let hated = archenemy_seat(&picks, seats, seat, rules.focus_opp);
+    // The first deck's result, and the cards of its library that were looked at.
+    let mut first = None;
     decks
         .iter()
-        .map(|&d| {
-            let mut table = opponents.clone();
-            table.insert(seat, d);
-            let mut game = Game::new(&table, rules, Rng::new(game_seed));
-            if let (Some(h), true) = (hated, rules.focus_us > 1.0) {
-                game.ext.hated = Some((h, rules.focus_us));
+        .enumerate()
+        .map(|(k, &d)| {
+            if let (Some((won, seen)), Some(s)) = (&first, &swaps[k]) {
+                if s.change_nothing(decks[0], d, seen) {
+                    #[cfg(any(test, feature = "verify-swaps"))]
+                    assert_eq!(
+                        *won,
+                        one_deck(d, &opponents, seat, hated, rules, game_seed).0,
+                        "game {g}, deck {k}: an unseen swap changed the result"
+                    );
+                    return *won;
+                }
             }
-            play(&mut game) == seat
+            let (won, seen) = one_deck(d, &opponents, seat, hated, rules, game_seed);
+            if k == 0 {
+                first = Some((won, seen));
+            }
+            won
         })
         .collect()
+}
+
+/// One game with `deck` in `seat`: whether it won, and what was looked at in its library.
+fn one_deck(
+    deck: &Prepared,
+    opponents: &[&Prepared],
+    seat: usize,
+    hated: Option<usize>,
+    rules: &Rules,
+    seed: u64,
+) -> (bool, Seen) {
+    let mut table = opponents.to_vec();
+    table.insert(seat, deck);
+    let mut game = Game::new(&table, rules, Rng::new(seed));
+    if let (Some(h), true) = (hated, rules.focus_us > 1.0) {
+        game.ext.hated = Some((h, rules.focus_us));
+    }
+    let won = play(&mut game) == seat;
+    (won, game.players[seat].library.seen())
 }
 
 /// The table's archenemy in a lab game: our `seat`, or with `focus_opp` = Some(k) the seat of
@@ -318,6 +446,169 @@ fn archenemy_seat(
         Some(k) => (0..seats - 1)
             .find(|&i| picks[i % picks.len()] == k)
             .map(|i| if i < seat { i } else { i + 1 }),
+    }
+}
+
+#[cfg(test)]
+mod unseen_tests {
+    use super::*;
+
+    /// Real decks with real cards swapped in (a land and an Equipment too, which the bots ask
+    /// the whole library about): `one_game` plays every game it could skip and checks the
+    /// result (`verify-swaps`), and both kinds of game come up.
+    #[test]
+    fn unseen_swaps_change_no_game() {
+        let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let db = crate::db::CardDb::load(&dir.join("data/cards.json")).unwrap();
+        let load = |n: &str| {
+            let f = dir.join("league_data/decks").join(n);
+            Prepared::new(&crate::deck::Deck::load(&f, &db).unwrap(), &db)
+        };
+        let hero = load("Brom - Thanos 75-card singleton (Dec 17).txt");
+        let gauntlet: Vec<Prepared> =
+            ["Will.txt", "Drake.txt", "JD.txt", "John.txt"].map(load).into();
+        let swap = |out: &str, new: &str| {
+            let card = compile(db.get(new).unwrap());
+            hero.with_swaps(&[(hero.card_index(out).unwrap(), card)])
+        };
+        let variants = [
+            swap("Ninja of the Hand", "Pet Avengers"),
+            swap("Ninja of the Hand", "Cultivate"),
+            swap("Red Hulk", "Swiftfoot Boots"),
+            swap("Panther Pounce", "Forest"),
+            swap("Baxter Building", "Forest"),
+            swap("Web Up", "Counterspell"),
+        ];
+        let mut decks = vec![&hero];
+        decks.extend(&variants);
+        let swaps = unseen_swaps(&decks);
+        assert!(swaps[1..].iter().filter(|s| s.is_some()).count() >= 4);
+        let rules = Rules::default();
+        let mut won = 0;
+        for g in 0..40 {
+            let w = one_game(g, &decks, &swaps, &gauntlet, &rules, 11);
+            won += w.iter().filter(|&&x| x).count();
+        }
+        assert!(won > 0);
+        // (And the skip itself happens.)
+        let out = swaps[1].as_ref().unwrap();
+        let skipped = (0..20).any(|k| {
+            let (_, s) = one_deck(&hero, &[&gauntlet[0], &gauntlet[1]], 0, None, &rules, k);
+            out.change_nothing(&hero, &variants[0], &s)
+        });
+        assert!(skipped);
+    }
+
+    /// Every swapped card counts, not only the first, and so does a changed creature type once
+    /// the game has asked for it.
+    #[test]
+    fn a_game_is_skipped_only_if_nothing_it_looked_at_differs() {
+        let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let db = crate::db::CardDb::load(&dir.join("data/cards.json")).unwrap();
+        let f = dir.join("league_data/decks/Brom - Thanos 75-card singleton (Dec 17).txt");
+        let hero = Prepared::new(&crate::deck::Deck::load(&f, &db).unwrap(), &db);
+        let idx = |n: &str| hero.card_index(n).unwrap();
+        let (first, second) = (idx("Web Up"), idx("Red Hulk"));
+        let new = |n: &str| compile(db.get(n).unwrap());
+        let deck = hero.with_swaps(&[(first, new("Counterspell")), (second, new("Pet Avengers"))]);
+        let mut swaps = unseen_swap(&hero, &deck).unwrap();
+        assert_eq!(swaps.cards.len(), 2);
+        swaps.same_type = true;
+        let other = idx("Sol Ring");
+        let seen = |drawn: &[u16], asked: Option<Question>| {
+            let mut l = super::super::library::Library::from(drawn.to_vec());
+            while l.pop().is_some() {}
+            if let Some(q) = asked {
+                l.ask(q);
+            }
+            l.seen()
+        };
+        let same = |s: &Swaps, seen: Seen| s.change_nothing(&hero, &deck, &seen);
+        assert!(same(&swaps, seen(&[other], None)));
+        assert!(!same(&swaps, seen(&[other, first], None)));
+        assert!(!same(&swaps, seen(&[other, second], None)), "only the second swap was seen");
+        assert!(same(&swaps, seen(&[other], Some(Question::Type))));
+        swaps.same_type = false;
+        assert!(same(&swaps, seen(&[other], None)), "nothing asked for the type");
+        assert!(!same(&swaps, seen(&[other], Some(Question::Type))));
+    }
+
+    #[test]
+    fn decks_that_differ_from_the_start_are_played() {
+        let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let db = crate::db::CardDb::load(&dir.join("data/cards.json")).unwrap();
+        let peers = crate::table::peer_field(&db, &Rules::default());
+        let base = &peers[0];
+        assert_eq!(unseen_swap(base, &base.with_swaps(&[])), Some(Swaps { cards: vec![], same_type: true }));
+        assert_eq!(unseen_swap(base, &peers[1]), None, "another deck");
+        let mut flagged = base.with_swaps(&[]);
+        flagged.ai_flags = 1;
+        assert_eq!(unseen_swap(base, &flagged), None, "another bot");
+    }
+
+    fn lib_from(l: &mut super::super::library::Library) {
+        let mut to = super::super::library::Library::default();
+        to.clone_from(l);
+        assert_eq!(to.len(), 3);
+    }
+
+    #[test]
+    fn a_library_notes_what_is_read() {
+        let lib = |v: &[u16]| super::super::library::Library::from(v.to_vec());
+        let card = |n: &str, cost: &str, ty: &str| {
+            compile(&crate::card::Card {
+                name: n.into(),
+                mana_cost: cost.into(),
+                type_line: ty.into(),
+                ..Default::default()
+            })
+        };
+        let bear = card("Bear", "{1}{G}", "Creature — Bear");
+        let elf = card("Elf", "{G}", "Creature — Elf");
+        let sword = card("Sword", "{G}", "Artifact — Equipment");
+        let forest = card("Forest", "", "Basic Land — Forest");
+        let mut l = lib(&[0, 1, 2, 3, 200]);
+        l.shuffle(&mut Rng::new(1));
+        l.push(4);
+        assert_eq!((l.len(), l.is_empty()), (6, false));
+        assert!(!l.seen().has(4));
+        assert!(l.seen().has(200), "past what is tracked: always seen");
+        assert_eq!(l.pop(), Some(4));
+        assert!(l.seen().has(4) && !l.seen().has(0));
+        assert!(l.seen().same_with(0, &elf, &sword));
+        l.ask(Question::Equipment);
+        assert!(!l.seen().same_with(0, &elf, &sword));
+        assert!(l.seen().same_with(0, &elf, &bear));
+        assert!(l.seen().same_with(0, &elf, &forest));
+        l.ask(Question::Lands);
+        assert!(!l.seen().same_with(0, &elf, &forest));
+        l.forget_seen();
+        l.ask(Question::Pips);
+        assert!(l.seen().same_with(0, &elf, &bear), "both have one green symbol");
+        assert!(!l.seen().same_with(0, &elf, &forest));
+        for read in [
+            (|l| assert_eq!(l.iter().count(), 3)) as fn(&mut super::super::library::Library),
+            |l| l.reverse(),
+            |l| drop(l.take_all()),
+            |l| l.swap_with(&mut vec![1]),
+            |l| assert_eq!(l.clone().len(), 3),
+            |l| lib_from(l),
+        ] {
+            let mut l = lib(&[0, 1, 2]);
+            assert!(!l.seen().has(0));
+            read(&mut l);
+            assert!(l.seen().has(0) && l.seen().has(9));
+        }
+        for take in [
+            (|l| assert_eq!(l.last(), Some(&2))) as fn(&mut super::super::library::Library),
+            |l| assert_eq!(l.remove(2), 2),
+            |l| drop(l.split_off(2)),
+            |l| drop(l.drain(2..)),
+        ] {
+            let mut l = lib(&[0, 1, 2]);
+            take(&mut l);
+            assert!(l.seen().has(2) && !l.seen().has(1));
+        }
     }
 }
 
@@ -381,8 +672,9 @@ pub fn play_all_threads(
             wins,
         };
     }
+    let swaps = unseen_swaps(decks);
     if let Some(o) = farm::intercept(decks.len(), games, done, cancel, |g| {
-        one_game(g, decks, gauntlet, rules, seed)
+        one_game(g, decks, &swaps, gauntlet, rules, seed)
     }) {
         return o;
     }
@@ -400,7 +692,7 @@ pub fn play_all_threads(
                     if g >= games as usize {
                         break;
                     }
-                    mine.push((g, one_game(g as u32, decks, gauntlet, rules, seed)));
+                    mine.push((g, one_game(g as u32, decks, &swaps, gauntlet, rules, seed)));
                     done.fetch_add(decks.len(), Ordering::Relaxed);
                     #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
                     crate::webjobs::tick();
@@ -440,6 +732,27 @@ pub mod farm {
         pub decks: usize,
         pub games: u32,
         pub wins: Vec<(u32, Vec<bool>)>,
+        /// Seconds of the replay before the first of these games (without the one-off work
+        /// `cached` keeps), and seconds of playing them. Only for `next_slices`.
+        pub setup: f32,
+        pub play: f32,
+    }
+
+    /// Most slices per worker, and the share of the playing time the extra replays may take.
+    const MOST: usize = 4;
+    const EXTRA: f32 = 0.05;
+
+    /// How many slices to cut the next call into, given this call's parts. With one slice
+    /// per worker, a round lasts as long as its slowest worker takes, and the others wait
+    /// (a phone has quick and slow cores; on four equal ones about a tenth of the time went
+    /// this way). With more, a worker that finishes early takes another, but each slice
+    /// replays the job first, so jobs of many short calls keep to one.
+    pub fn next_slices(parts: &[Part], workers: usize) -> usize {
+        let workers = workers.max(1);
+        let setup = parts.iter().map(|p| p.setup).sum::<f32>() / parts.len().max(1) as f32;
+        let play = parts.iter().map(|p| p.play).sum::<f32>() / workers as f32;
+        let extra = (EXTRA * play / setup.max(0.001)) as usize;
+        workers * (1 + extra).min(MOST)
     }
 
     struct Farm {
@@ -450,6 +763,9 @@ pub mod farm {
         /// `cached` calls made so far in this replay.
         cached: usize,
         part: Option<Part>,
+        /// When this run began, and the seconds of it spent on new `cached` values.
+        began: web_time::Instant,
+        making: f32,
     }
 
     /// Values `cached` kept for one job (by its id), in the order the job asked for them.
@@ -476,7 +792,16 @@ pub mod farm {
             }
         });
         FARM.with(|f| {
-            *f.borrow_mut() = Some(Farm { memo, slice, slices: slices.max(1), calls: 0, cached: 0, part: None })
+            *f.borrow_mut() = Some(Farm {
+                memo,
+                slice,
+                slices: slices.max(1),
+                calls: 0,
+                cached: 0,
+                part: None,
+                began: web_time::Instant::now(),
+                making: 0.0,
+            })
         });
         let r = job();
         let part = FARM.with(|f| f.borrow_mut().take()).and_then(|f| f.part);
@@ -512,7 +837,13 @@ pub mod farm {
         if let Some(v) = hit {
             return v;
         }
+        let t = web_time::Instant::now();
         let v = make();
+        FARM.with(|f| {
+            if let Some(f) = f.borrow_mut().as_mut() {
+                f.making += t.elapsed().as_secs_f32();
+            }
+        });
         let clean = FARM.with(|f| f.borrow().as_ref().is_some_and(|f| f.part.is_none() && f.calls == calls));
         if clean {
             CACHE.with(|c| {
@@ -557,12 +888,13 @@ pub mod farm {
             return Some(o);
         }
         let mut wins = Vec::new();
+        let start = web_time::Instant::now();
         for g in (slice as u32..games).step_by(slices) {
             if cancel.load(Ordering::Relaxed) {
                 break;
             }
             wins.push((g, play(g)));
-            // Every slice plays at about the same pace: count the games of all of them.
+            // Counted as if every slice were as far (`webjobs` takes their average).
             done.fetch_add(decks * slices, Ordering::Relaxed);
             #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
             crate::webjobs::tick();
@@ -572,7 +904,9 @@ pub mod farm {
         if !stopped {
             FARM.with(|f| {
                 if let Some(f) = f.borrow_mut().as_mut() {
-                    f.part = Some(Part { decks, games, wins });
+                    let setup = (start - f.began).as_secs_f32() - f.making;
+                    let play = start.elapsed().as_secs_f32();
+                    f.part = Some(Part { decks, games, wins, setup, play });
                 }
             });
         }
@@ -580,12 +914,14 @@ pub mod farm {
     }
 
     /// Runs `job` the way the web build splits it over `slices` workers, one slice after
-    /// another in this process (for tests: the answer must equal `job()`'s).
+    /// another in this process (for tests: the answer must equal `job()`'s). Every round is
+    /// cut into a different number of slices, as `next_slices` may.
     pub fn simulate<R>(slices: usize, job: impl Fn() -> R) -> R {
         static IDS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
         let id = IDS.fetch_add(1, Ordering::Relaxed);
         let mut memo = Vec::new();
         loop {
+            let slices = slices + memo.len() % 3;
             let mut parts = Vec::new();
             let mut answer = None;
             for slice in 0..slices {
@@ -626,6 +962,17 @@ pub mod farm {
             }
         }
         seen.iter().all(|&s| s).then_some(Outcomes { games, wins })
+    }
+
+    #[test]
+    fn more_slices_only_when_replays_are_cheap() {
+        let part = |setup, play| Part { decks: 1, games: 1, wins: Vec::new(), setup, play };
+        // Eight slices of 10 s on 4 workers: 20 s each, of which 1 s may go to replays.
+        assert_eq!(next_slices(&vec![part(0.3, 10.0); 8], 4), 16);
+        assert_eq!(next_slices(&vec![part(0.6, 10.0); 8], 4), 8);
+        assert_eq!(next_slices(&vec![part(2.0, 10.0); 8], 4), 4);
+        assert_eq!(next_slices(&vec![part(0.0, 0.0); 4], 4), 4);
+        assert_eq!(next_slices(&[], 0), 1);
     }
 }
 

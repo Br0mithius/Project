@@ -4,6 +4,9 @@
     export_values.py --commit 6a0cd97 --sim 9 [--out data/sim_card_values_default.tsv]
                      [--pool OLDER1,OLDER2,...] [--zmax 3] [--align]
                      [--alias NEWDECK=OLDDECK,...] [--center SAME1,SAME2] [--redo-pool 3]
+                     [--group OLD1+OLD2,...] [--changes research/data/effect_changes.tsv]
+                     [--table-newest 0.3 [--table-for "COMMANDER=0.5"]]
+                     [--fresh-decks league_]
 
 `--pool` adds earlier campaigns (Brom's decision, 7 Dec: pool campaigns, since one campaign is
 one noisy draw and simulator bumps move few cards). Per card and deck, each campaign's stages
@@ -25,6 +28,22 @@ offsets over groups of campaigns, where the campaigns listed (the newest one and
 drew the same typical baseline cards, `--typical-seed`) form one group and every other
 campaign is its own group. One typical baseline draw sets a deck-wide offset that pooling
 campaigns with the same draw can't average out.
+`--group OLD1+OLD2,...` (with `--center`, 13 Dec): older campaigns that drew the same typical
+baseline as each other but not as the newest (e.g. ec72db5 and 07f4923, both `--typical-seed 1`,
+when the newest used seed 2) count as one baseline group instead of one each.
+
+`--changes FILE` (23 Dec): cards whose effect an engine fix changed (`sim`, `card`): a campaign
+played on an engine older than that `sim` measured a card that did something else, so its value
+of that card is left out, however noisy (the `--zmax` test only sees a change of 3 se).
+
+`--table-newest W` (23 Dec, methodology audit): the older campaigns join only the peer-field part
+of a value. The table part comes from the newest campaign alone, and the two are blended at W table
++ (1 - W) peer after pooling. For a campaign on rebuilt table decks: a card's worth against other
+opponents is on another scale and ranks cards differently, which an offset per deck can't mend.
+Pooling, alignment, centring and the 3 se tests then all work on the peer part.
+`--fresh-decks PREFIX,...`: decks whose list changed since the older campaigns keep only the newest
+campaign's rows: the older ones measured a card in another deck.
+`--table-for "COMMANDER=W"`: another table weight in the decks led by that commander.
 
 Reads the results table (`results.load`: research/data/results.tsv and the campaign parts in
 research/data/results_index.txt): every card_value row of the campaign (`--commit`), plus the
@@ -111,6 +130,30 @@ def main():
     out = o.get("out", os.path.join(HERE, "..", "..", "data", "sim_card_values_default.tsv"))
     zmax = float(o.get("zmax", "3"))
     rows = [r for r in load() if r["kind"] == "card_value"]
+    changed = {}
+    if "changes" in o:
+        with open(o["changes"]) as f:
+            for r in csv.DictReader((l for l in f if not l.startswith("#")), delimiter="\t"):
+                changed[r["card"]] = max(int(r["sim"]), changed.get(r["card"], 0))
+    fresh_decks = tuple(x for x in o.get("fresh-decks", "").split(",") if x)
+    if fresh_decks:
+        rows = [r for r in rows if r["commit"] == commit or not r["deck"].startswith(fresh_decks)]
+    before = len(rows)
+    rows = [r for r in rows if r["commit"] == commit or int(r["sim"]) >= changed.get(r["subject"], 0)]
+    if changed:
+        print(f"{before - len(rows)} rows of all campaigns left out: measured before an engine fix to the card")
+    table_w = float(o["table-newest"]) if "table-newest" in o else None
+    table_for = {}
+    if "table-for" in o:
+        if table_w is None:
+            sys.exit("--table-for needs --table-newest")
+        cmd, w = o["table-for"].rsplit("=", 1)
+        table_for[cmd] = float(w)
+    table = {}
+    if table_w is not None:
+        table = campaign_values([dict(r, value=r["table_value"], se=r["table_se"]) for r in rows
+                                 if r["commit"] == commit], commit)
+        rows = [dict(r, value=r["peer_value"], se=r["peer_se"]) for r in rows if r["peer_value"]]
     redo_pool = float(o["redo-pool"]) if "redo-pool" in o else None
     vals = campaign_values(rows, commit, redo_pool=redo_pool)
     pooled = {k: [v] for k, v in vals.items()}
@@ -120,6 +163,8 @@ def main():
     for a in [x for x in o.get("alias", "").split(",") if x]:
         new_deck, old_deck = a.split("=")
         alias[old_deck] = new_deck
+    if unknown := set(table_for) - {v[3] for v in vals.values()}:
+        sys.exit(f"--table-for: no deck led by {', '.join(unknown)}")
     dropped = defaultdict(int)
     shift = {}
     for c in older:
@@ -153,7 +198,10 @@ def main():
     center = [x for x in o.get("center", "").split(",") if x]
     if center and align:
         groups = [[commit] + [c for c in older if c in center]]
-        groups += [[c] for c in older if c not in center]
+        joined = [[c for c in g.split("+") if c in older] for g in o.get("group", "").split(",") if g]
+        joined = [g for g in joined if g]
+        done = set(center) | {c for g in joined for c in g}
+        groups += joined + [[c] for c in older if c not in done]
         target = {}
         for deck in {d for d, _ in vals}:
             g_off = []
@@ -200,7 +248,16 @@ def main():
         if align:
             f.write("# Older campaigns aligned: per-deck offset to the newest removed, campaign tau^2 added to their variance.\n")
         if center and align:
-            f.write(f"# Each deck centred on the consensus of independent baselines (same typical draw: {', '.join(center)}).\n")
+            f.write(f"# Each deck centred on the consensus of independent baselines (same typical draw: {', '.join(center)}"
+                    + "".join(f"; {'+'.join(g)}" for g in joined) + ").\n")
+        if fresh_decks:
+            f.write(f"# Decks with a new list ({', '.join(x + '*' for x in fresh_decks)}) keep only {commit}'s values.\n")
+        if changed:
+            f.write(f"# {len(changed)} cards whose effect an engine fix changed keep no value from before it.\n")
+        if table_w is not None:
+            f.write(f"# Older campaigns count only against the peer field; the table part ({table_w:.0%}) is {commit}'s alone.\n")
+            for cmd, tw in table_for.items():
+                f.write(f"# Table part {tw:.0%} in the decks led by {cmd}.\n")
         if redo_pool is not None:
             f.write(f"# Re-measured rows (stage r*) pooled with the campaign's own unless more than {redo_pool:g} se apart.\n")
         if alias:
@@ -211,6 +268,11 @@ def main():
             w = [1 / x[1] ** 2 for x in vs]
             v = sum(wi * x[0] for wi, x in zip(w, vs)) / sum(w)
             se = math.sqrt(1 / sum(w))
+            if table_w is not None:
+                tv, tse = table[(deck, card)][:2]
+                tw = table_for.get(vs[0][3], table_w)
+                v = tw * tv + (1 - tw) * v
+                se = math.sqrt((tw * tse) ** 2 + ((1 - tw) * se) ** 2)
             cmd, date = vs[0][3], max(x[4] for x in vs)
             f.write(f"{card}\t{cmd} ({deck})\t{v:.3f}\t{se:.3f}\t{sum(x[2] for x in vs)}\t{sim}\t{date}\n")
     print(f"{len(lands)} land rows ({carried} in the previous file, {fresh} from the campaign's lands folder)")

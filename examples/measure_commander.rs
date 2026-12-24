@@ -11,7 +11,8 @@
 //! league cards of the deck's colours, not in it, picked at random once per deck and seed
 //! `n`, default 1) instead of the vanilla stand-in (`simvalues::measure_typical`).
 //!
-//! `<games>` is the total per card, split 30% table / 70% peer field. `SEED=<n>` plays a
+//! `<games>` is the total per card, split 30% table / 70% peer field, or `--table-share <s>`
+//! table. The share only moves games: `value` is always the 30/70 blend. `SEED=<n>` plays a
 //! fresh set (stage 2 and confirmations). `--only` measures just the cards listed (one name
 //! per line). Resumable: cards already in `<out.tsv>` with the same seed are skipped; rows
 //! are appended every 100 cards.
@@ -61,7 +62,15 @@ fn main() {
     let peer = msh_deckbuilder::table::peer_field(&db, &rules);
     let table = msh_deckbuilder::table::gauntlet(&msh_deckbuilder::table::Table::load(&dir), &db);
     assert!(!table.is_empty(), "no table in {}", dir.display());
-    let g_table = ((games as f32) * msh_deckbuilder::optimize::DEFAULT_TABLE_WEIGHT).round() as u32;
+    let share: f32 = match a.iter().position(|x| x == "--table-share") {
+        Some(i) => a[i + 1].parse().expect("--table-share"),
+        None => msh_deckbuilder::optimize::DEFAULT_TABLE_WEIGHT,
+    };
+    assert!(
+        share > 0.0 && share < 1.0,
+        "--table-share is between 0 and 1"
+    );
+    let g_table = ((games as f32) * share).round() as u32;
     let g_peer = games - g_table;
 
     // Already measured with this seed (resume).

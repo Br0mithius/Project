@@ -1,0 +1,9 @@
+# measure_commander: Black Widow, Double Agent - deck research/data/campaign_a043502/inputs/decks/peer_Black_Widow_Double_Agent.txt - SIM_VERSION 32
+# baseline: average of 5 typical cards of each cost (seed 2): Leonin Vanguard | Diregraf Ghoul | Moment of Triumph | Authority of the Consuls | Lake-town Lookout || Belladonna Took | Super Villain Lockup | Supper for Spiders | Sun-Blessed Healer | Wishclaw Talisman || Germinate Recruits | Stasis Snare | Kree Commandos | Long-Bodied Grey Dog | Iron Man Armor || Soul-Shackled Zombie | Dwarven Shortsword | Okoye, Dora Milaje Leader | Angelic Destiny | Luke Cage, Power Man || Luminous Rebuke | Massacre Girl, Most Wanted | Eagle of the Great Shelf | Painful Quandary | Yargle, Glutton of Urborg || Ancestor Dragon | Liliana, Dreadhorde General | Doctor Doom | Great Ugly-Looking Goblin | The Masters of Evil || Emrakul, the Exigent Doom | Ghalta the Immovable | Return to the Light Realms | Darksteel Colossus | The Ten Rings
+card	kind	table_value	table_se	table_games	peer_value	peer_se	peer_games	value	se	sim	seed	date
+Ajani, Caller of the Pride	outside	2.858	0.478	2400	0.936	0.243	5600	1.513	0.222	32	95	2026-12-14
+Along the Crooked Way	outside	0.775	0.434	2400	1.489	0.253	5600	1.275	0.220	32	95	2026-12-14
+Austere Command	outside	1.775	0.514	2400	1.293	0.266	5600	1.438	0.242	32	95	2026-12-14
+Exemplar of Light	outside	3.150	0.499	2400	1.096	0.251	5600	1.712	0.231	32	95	2026-12-14
+Fumigate	outside	0.942	0.492	2400	1.257	0.266	5600	1.163	0.238	32	95	2026-12-14
+Phyrexian Arena	outside	2.108	0.439	2400	1.489	0.245	5600	1.675	0.216	32	95	2026-12-14

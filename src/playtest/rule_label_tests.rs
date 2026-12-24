@@ -75,7 +75,7 @@ fn gate_colossus_goes_from_the_graveyard_to_the_top_of_the_library() {
     ]);
     let mut g = game(&[&d, &d]);
     g.active = 0;
-    g.players[0].library = vec![1, 1];
+    g.players[0].library = vec![1, 1].into();
     g.players[0].graveyard = vec![0];
     let k = ability(&d, 0, "top of your library");
     fire_card(&mut g, 0, k, None);
@@ -256,6 +256,8 @@ fn resolve_as(g: &mut Game, p: usize, idx: u16) {
         overloaded: false,
         x: None,
         cast: false,
+        that_player: None,
+        reflexive: false,
     });
     g.run_pending();
     g.sba();
@@ -439,7 +441,7 @@ fn a_blinked_copy_comes_back_as_its_own_card() {
     g.recalc();
     assert_eq!(perm(&g, w).p, 6, "a copy of the 6/6");
     g.players[0].hand = vec![0];
-    g.players[0].library = vec![1; 10];
+    g.players[0].library = vec![1; 10].into();
     assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
     assert!(g.idx(w).is_none(), "exiled");
     assert!(g.players[1].exile.contains(&0), "its own card is in its owner's exile");
@@ -496,7 +498,7 @@ fn echo_copies_the_ability_on_the_stack() {
     ]);
     let mut g = game(&[&d, &d]);
     g.active = 0;
-    g.players[0].library = vec![1; 10];
+    g.players[0].library = vec![1; 10].into();
     let echo = put(&mut g, 0, 0);
     let medic = put(&mut g, 0, 1);
     let scribe = put(&mut g, 0, 2);
@@ -520,6 +522,8 @@ fn echo_copies_the_ability_on_the_stack() {
         overloaded: false,
         x: None,
         cast: false,
+        that_player: None,
+        reflexive: false,
     };
     g.stack.push(StackItem { id: 900, ctrl: 0, kind: StackKind::Ability(waiting) });
     let life = g.players[0].life;
@@ -819,7 +823,7 @@ fn base_power_and_toughness_setters_are_layer_7b() {
     // Moon Girl and Devil Dinosaur: the second card drawn in a turn makes them 6/6 trample.
     let mut g = game(&[&d, &d]);
     g.active = 0;
-    g.players[0].library = vec![1, 1, 1];
+    g.players[0].library = vec![1, 1, 1].into();
     let mg = put(&mut g, 0, 4);
     g.draw(0, 1);
     g.run_pending();
@@ -1000,7 +1004,7 @@ fn inside_information_pays_life_instead_of_mana() {
     let mut g = game(&[&d, &d]);
     g.active = 0;
     lands(&mut g, 0, 4, 'B');
-    g.players[1].library = vec![2, 2, 2, 2, 2];
+    g.players[1].library = vec![2, 2, 2, 2, 2].into();
     g.players[0].hand = vec![0];
     let x1 = CastOpts {
         x: Some(1),
@@ -1031,7 +1035,7 @@ fn gained_triggers_start_when_they_are_gained() {
     ]);
     let mut g = game(&[&d, &d]);
     g.active = 0;
-    g.players[0].library = vec![1; 5];
+    g.players[0].library = vec![1; 5].into();
     let v = put(&mut g, 0, 0);
     let elves = |g: &Game| g.perms.iter().filter(|x| x.tok != Tok::None).count();
     put(&mut g, 0, 1);
@@ -1077,7 +1081,7 @@ fn paradox_shaper_puts_a_graveyard_card_on_the_bottom() {
     g.active = 0;
     lands(&mut g, 0, 2, 'U');
     let ps = put(&mut g, 0, 0);
-    g.players[0].library = vec![2, 2];
+    g.players[0].library = vec![2, 2].into();
     g.players[0].graveyard = vec![1];
     g.players[1].graveyard = vec![1];
     let k = ability_of(&g, ps, |a| a.text.starts_with("{2}: put target card"));
@@ -1105,6 +1109,8 @@ fn resolve_back_as(g: &mut Game, p: usize, idx: u16) {
         overloaded: false,
         x: None,
         cast: false,
+        that_player: None,
+        reflexive: false,
     });
     g.run_pending();
     g.sba();
@@ -1362,7 +1368,7 @@ fn uldaros_casts_the_copies_as_spells() {
     }
     put(&mut g, 0, 1);
     put(&mut g, 0, 5);
-    g.players[0].library = vec![0; 10];
+    g.players[0].library = vec![0; 10].into();
     g.players[0].hand = vec![2];
     g.players[0].graveyard = vec![3, 4];
     let (life, hand) = (g.players[0].life, g.players[0].hand.len());
@@ -1541,4 +1547,277 @@ fn uldaros_pick_leaves_a_slot_after_an_artifact_creature() {
     assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
     let tokens = g.perms.iter().filter(|x| x.is_token() && x.ctrl == 0).count();
     assert_eq!(tokens, 2, "the Golem, then the Trinket or the Cub for the slot it left");
+}
+
+/// Face Yourself's copies enter at the same time (CR 111.1, 603.6a): a copied "whenever
+/// another creature you control enters" sees the copies made with it, whichever was made
+/// first.
+#[test]
+fn copies_made_together_see_each_other_enter() {
+    let db = db();
+    let watcher = card(
+        "Choir Warden",
+        "{1}{W}",
+        "Creature — Cleric",
+        "Whenever another creature you control enters, you gain 1 life.",
+        Some(("1", "1")),
+    );
+    let d = prep(&[
+        db.get("Face Yourself").unwrap().clone(),
+        card("Cub", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        watcher,
+        Card::basic_land("Swamp", 'B'),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    // The Cubs before the Warden: copied first.
+    put(&mut g, 1, 1);
+    put(&mut g, 1, 1);
+    put(&mut g, 1, 2);
+    let life = g.players[0].life;
+    resolve_as(&mut g, 0, 0);
+    g.run_pending();
+    assert_eq!(g.perms.iter().filter(|x| x.ctrl == 0 && x.is_token()).count(), 3);
+    assert_eq!(g.players[0].life, life + 2, "the Warden's copy saw both Cub copies enter");
+}
+
+/// Homunculus Horde: every copy triggers again, so the tokens double each time; no player
+/// gets more than `TOKEN_CAP` tokens (a safety net: builder bench seed 753 reached 17,000).
+#[test]
+fn self_copying_tokens_stop_at_the_cap() {
+    let db = db();
+    let d = prep_db(&db, &["Homunculus Horde", "Swamp"]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    let horde = put(&mut g, 0, 0);
+    let tokens = |g: &Game| g.perms.iter().filter(|x| x.ctrl == 0 && x.is_token()).count();
+    let copy = |g: &mut Game| {
+        let k = ability_of(g, horde, |a| a.text.contains("copy of"));
+        g.pending.push(Pending {
+            ctrl: 0,
+            source: Some(horde),
+            card: (0, 0),
+            back: false,
+            ability: k as u16,
+            snapshot: None,
+            subject: None,
+            teamwork: false,
+            gift: false,
+            from_graveyard: false,
+            kicked: false,
+            overloaded: false,
+            x: None,
+            cast: false,
+            that_player: None,
+            reflexive: false,
+        });
+        g.run_pending();
+    };
+    for _ in 0..resolve::TOKEN_CAP - 1 {
+        let t = g.make_token(0, 1, 1, 0, vec!["squirrel".into()]).unwrap();
+        g.after_enter(t);
+    }
+    g.run_pending();
+    copy(&mut g);
+    assert_eq!(tokens(&g), resolve::TOKEN_CAP, "one more copy, up to the cap");
+    copy(&mut g);
+    assert_eq!(tokens(&g), resolve::TOKEN_CAP, "none past it");
+    // Every other way to make a token stops there too (`Game::new_token`).
+    assert!(g.make_item(0, "treasure").is_none());
+    assert!(g.make_token(0, 1, 1, 0, vec![]).is_none());
+    assert!(g.make_token(1, 1, 1, 0, vec![]).is_some(), "the cap is per player");
+}
+
+/// Face Yourself on a board of hundreds of tokens (a Squirrel Girl deck): the copies enter
+/// together, so the board is recalculated a fixed number of times, not once or twice per
+/// copy (builder bench seed 753 hung on 15,754 copies, each one recalculating the board).
+#[test]
+fn face_yourself_recalcs_once_for_all_its_copies() {
+    let db = db();
+    let d = prep_db(&db, &["Face Yourself", "The Unbeatable Squirrel Girl", "Swamp"]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    for _ in 0..300 {
+        let t = g.make_token(1, 1, 1, 0, vec!["squirrel".into()]).unwrap();
+        g.after_enter(t);
+    }
+    g.run_pending();
+    let ticks = g.tick;
+    resolve_as(&mut g, 0, 0);
+    let made = g.perms.iter().filter(|x| x.ctrl == 0 && x.is_token()).count();
+    assert_eq!(made, 300, "a copy of each Squirrel");
+    let recalcs = g.tick - ticks;
+    assert!(recalcs < 30, "{recalcs} recalcs for 300 copies");
+}
+
+/// A spell cast without paying needs its targets like any other (CR 601.2c): with no
+/// creature to destroy, Zemo's copy of the removal spell isn't cast.
+#[test]
+fn a_free_cast_needs_a_legal_target() {
+    let db = db();
+    let bolt = card("Night Knife", "{B}{B}{B}{B}{B}", "Sorcery", "Destroy target creature an opponent controls.", None);
+    let watcher = card("Echoing Choir", "{1}{W}", "Enchantment", "Whenever you cast a spell, you gain 1 life.", None);
+    let d = prep(&[
+        db.get("Baron Helmut Zemo").unwrap().clone(),
+        bolt,
+        Card::basic_land("Swamp", 'B'),
+        watcher,
+        card("Cub", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    for theirs in [false, true] {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        lands(&mut g, 0, 4, 'B');
+        let zemo = put(&mut g, 0, 0);
+        put(&mut g, 0, 3);
+        let cub = theirs.then(|| put(&mut g, 1, 4));
+        let i = g.idx(zemo).unwrap();
+        g.perms[i].attacked_turn = true;
+        g.players[0].attacked_this_turn = true;
+        g.players[0].graveyard = vec![1, 1, 1];
+        let life = g.players[0].life;
+        let k = ability_of(&g, zemo, |a| a.text.starts_with("exile any number of black cards"));
+        assert!(g.activate(0, zemo, k));
+        assert_eq!(g.players[0].life > life, theirs, "cast only with a target");
+        assert!(cub.is_none_or(|c| g.idx(c).is_none()));
+    }
+}
+
+/// What a free cast asks of each kind of card: a target for a removal spell, something to
+/// enchant for an Aura, a spell for a counterspell, nothing of a creature.
+#[test]
+fn free_cast_legal_asks_for_each_target() {
+    let db = db();
+    let aura = card("Iron Bonds", "{1}{W}", "Enchantment — Aura", "Enchant creature\nEnchanted creature can't attack or block.", None);
+    let d = prep(&[
+        db.get("Counterspell").unwrap().clone(),
+        db.get("Icy Reception").unwrap().clone(),
+        aura,
+        card("Cub", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    let mut g = game(&[&d, &d]);
+    let legal = |g: &Game| [0, 1, 2, 3].map(|c| g.free_cast_legal(0, (0, c)));
+    assert_eq!(legal(&g), [false, false, false, true]);
+    put(&mut g, 1, 3);
+    assert_eq!(legal(&g), [false, true, true, true]);
+}
+
+/// Uldaros Theorix's bot exiles only cards whose copy it can cast.
+#[test]
+fn uldaros_leaves_a_spell_without_a_target_in_the_graveyard() {
+    let db = db();
+    let d = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        Card::basic_land("Island", 'U'),
+        db.get("Uldaros Theorix").unwrap().clone(),
+        card("Night Knife", "{1}{B}", "Sorcery", "Destroy target creature an opponent controls.", None),
+        card("Cub", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    for theirs in [false, true] {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        lands(&mut g, 0, 5, 'B');
+        put(&mut g, 0, 1);
+        if theirs {
+            put(&mut g, 1, 4);
+        }
+        g.players[0].hand = vec![2];
+        g.players[0].graveyard = vec![3, 4];
+        assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
+        assert_eq!(g.players[0].graveyard.contains(&3), !theirs);
+        assert!(!g.perms.iter().any(|x| x.ctrl == 1), "the Knife destroys their Cub");
+        assert_eq!(g.perms.iter().filter(|x| x.is_token()).count(), 1, "the Cub's copy");
+    }
+}
+
+/// Undying Malice, Multiply by Zero and Perfected Theory need a creature to target (CR
+/// 601.2c), either side's.
+#[test]
+fn creature_spells_read_as_rules_need_a_target() {
+    let db = db();
+    let cards = ["Undying Malice", "Multiply by Zero", "Perfected Theory"];
+    let mut list: Vec<Card> = cards.iter().map(|n| db.get(n).unwrap().clone()).collect();
+    list.push(card("Cub", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))));
+    let d = prep(&list);
+    for side in [None, Some(0), Some(1)] {
+        let mut g = game(&[&d, &d]);
+        if let Some(p) = side {
+            put(&mut g, p, 3);
+        }
+        for (c, name) in cards.iter().enumerate() {
+            assert_eq!(g.free_cast_legal(0, (0, c as u16)), side.is_some(), "{name} {side:?}");
+        }
+    }
+}
+
+/// The side a bot's free cast wants, card by card: worth casting with only its own Cub in
+/// play, and with only an opponent's.
+#[test]
+fn a_bot_wants_a_free_spells_target_on_the_right_side() {
+    let db = db();
+    let want = [
+        ("Giant Growth", true, false),
+        ("Swords to Plowshares", false, true),
+        ("Pacifism", false, true),
+        ("Unflinching Courage", true, false),
+        ("Multiply by Zero", false, true),
+        ("Perfected Theory", true, true),
+        ("Icy Reception", false, true),
+        ("Depower", true, true),
+        ("I Am Iron Man", true, true),
+        ("Rite of Replication", true, true),
+        ("Gnashing of Teeth", true, true),
+        ("Bolt Bend", false, false),
+    ];
+    for (name, ours, theirs) in want {
+        let d = prep(&[db.get(name).unwrap().clone(), card("Cub", "{1}{G}", "Creature — Bear", "", Some(("2", "2")))]);
+        for (side, useful) in [(0, ours), (1, theirs)] {
+            let mut g = game(&[&d, &d]);
+            put(&mut g, side, 1);
+            assert_eq!(g.free_cast_useful(0, (0, 0)), useful, "{name}, the Cub is player {side}'s");
+            assert!(!g.ext.wanted_side.get() && !g.ext.redirecting.get());
+        }
+    }
+    // A bot's free spell from hand is chosen the same way.
+    let d = prep(&[
+        card("Night Knife", "{1}{B}", "Sorcery", "Destroy target creature.", None),
+        card("Cub", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    for (side, choice) in [(0, None), (1, Some(0))] {
+        let mut g = game(&[&d, &d]);
+        put(&mut g, side, 1);
+        g.players[0].hand = vec![0];
+        assert_eq!(ai::free_spell_choice(&g, 0, 9), choice);
+    }
+}
+
+/// Charge the Sanctum and Gnashing of Teeth with creatures only on the other side: the bot
+/// takes the mode without a target of the wrong side.
+#[test]
+fn a_bot_avoids_a_mode_whose_target_is_on_the_wrong_side() {
+    let db = db();
+    for (name, side) in [("Charge the Sanctum", 1), ("Gnashing of Teeth", 0)] {
+        let d = prep(&[db.get(name).unwrap().clone(), card("Cub", "{1}{G}", "Creature — Bear", "", Some(("3", "3")))]);
+        let mut g = game(&[&d, &d]);
+        put(&mut g, side, 1);
+        let a = d.cards[0].abilities.iter().position(|a| a.modal).unwrap();
+        let ab = &d.cards[0].abilities[a];
+        let ctx = g.target_ctx(0, None, None, ab, &ab.text);
+        let modes = ai::choose_modes(&g, &ctx, ab, 0);
+        let (text, _) = ab.mode_text(modes[0]);
+        assert!(!text.contains("target creature"), "{name}: {text}");
+    }
+}
+
+/// Bolt Bend can't be cast with nothing on the stack to redirect (CR 601.2c).
+#[test]
+fn bolt_bend_needs_something_to_redirect() {
+    let db = db();
+    let d = prep_db(&db, &["Mountain", "Bolt Bend"]);
+    let mut g = game(&[&d, &d]);
+    lands(&mut g, 0, 4, 'R');
+    g.players[0].hand = vec![1];
+    assert!(!g.can_cast(0, Src::Hand(0), CastOpts::default()));
+    g.ext.redirecting.set(true);
+    assert!(g.can_cast(0, Src::Hand(0), CastOpts::default()));
 }

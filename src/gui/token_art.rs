@@ -12,6 +12,8 @@ use crate::card::Card;
 use crate::playtest::human::{GameView, PermView};
 use std::collections::HashMap;
 
+static WITH_SETS: std::sync::Mutex<Option<&'static TokenArtDb>> = std::sync::Mutex::new(None);
+
 const DATA: &str = include_str!("../../data/token_art.tsv");
 
 /// One Scryfall token printing.
@@ -53,10 +55,22 @@ pub struct TokenArtDb {
 }
 
 impl TokenArtDb {
-    /// The shipped table (parsed once).
+    /// The shipped table, with the art of the new sets that are on (`use_sets`).
     pub fn shipped() -> &'static TokenArtDb {
+        if let Some(db) = *WITH_SETS.lock().unwrap() {
+            return db;
+        }
         static DB: std::sync::OnceLock<TokenArtDb> = std::sync::OnceLock::new();
         DB.get_or_init(|| TokenArtDb::parse(DATA))
+    }
+
+    /// Adds the token art of these new sets (none: the shipped table alone). Called when the
+    /// card database is loaded. (A table is kept for the program's life: a few KB a switch.)
+    pub fn use_sets(data_dir: &std::path::Path, codes: &[String]) {
+        let extra: String =
+            codes.iter().map(|c| crate::sets::token_art(data_dir, c)).collect::<Vec<_>>().join("\n");
+        *WITH_SETS.lock().unwrap() = (!extra.trim().is_empty())
+            .then(|| &*Box::leak(Box::new(TokenArtDb::parse(&format!("{DATA}\n{extra}")))));
     }
 
     pub fn parse(text: &str) -> TokenArtDb {
@@ -406,6 +420,7 @@ mod tests {
                 opts: PlayOptions::default(),
                 rules: crate::db::Rules::default(),
                 decks: pick.iter().map(|d| (d.name.clone(), d.to_text())).collect(),
+                looked: Default::default(),
             };
             seen.borrow_mut().clear();
             let s2 = seen.clone();

@@ -1,0 +1,79 @@
+T	ttrc/8	Copy	Token				
+T	ttrk/1	Human	Token Creature — Human	0	1	W	
+T	ttrk/15	Officer	Token Creature — Officer	1	1	R	
+T	ttrk/16	Murf	Token Legendary Creature — Ooze Slug	0	1	G	Indestructible
+T	ttrk/17	Porthos	Token Legendary Creature — Dog	1	1	G	
+T	ttrk/18	Worm	Token Creature — Worm	2	2	GR	
+T	ttrk/2	Romulan	Token Creature — Romulan	2	2	B	
+T	ttrk/20	Borg	Token Artifact Creature — Borg	1	1		
+T	ttrk/22	Clue	Token Artifact — Clue				
+T	ttrk/23	Food	Token Artifact — Food				
+T	ttrk/24	Illusion	Token Artifact Creature — Illusion	3	3		
+T	ttrk/25	Neuroflux Heirloom	Token Artifact — Equipment				Equip
+T	ttrk/26	Treasure	Token Artifact — Treasure				
+T	ttrk/27	New Planet	Token Land — Planet				
+T	ttrk/5	Klingon Warrior	Token Creature — Klingon Warrior	2	1	R	Haste
+C	Captain Benjamin Sisko	ttrk/15
+C	Captain Jean-Luc Picard	ttrk/15
+C	Excalbian Gamemaster	ttrk/15
+C	U.S.S. Enterprise-A, Free Spirit	ttrk/15
+C	Kobayashi Maru Scenario	ttrk/15
+C	Make It So	ttrk/15
+C	Georgiou, Terran Emperor	ttrk/15
+C	Impossible Choice	ttrk/15
+C	Academy Instructor	ttrk/15
+C	Captain James T. Kirk	ttrk/15
+C	MACO Strike Team	ttrk/15
+C	Photosynthetic Physician	ttrk/15
+C	U.S.S. Cerritos, Following Up	ttrk/15
+C	Subspace Anomaly	ttrk/15
+C	Troubling Tribbles	ttrc/8
+C	Blastoneuron	ttrc/8
+C	Dominion Infiltration	ttrc/8
+C	Q, Stacking the Deck	ttrc/8
+C	Tasha Yar, Out of Time	ttrc/8
+C	Gray and Adira, Forever Joined	ttrc/8
+C	Mirror Universe Intrusion	ttrc/8
+C	Genesis Effect	ttrk/27
+C	David and Carol Marcus, Creators	ttrk/27
+C	Saurian Explorer	ttrk/27
+C	Stable Wormhole	ttrk/27
+C	Artificial Anomaly	ttrk/27
+C	Gaseous Anomaly	ttrk/27
+C	Spatial Anomaly	ttrk/27
+C	Subspace Anomaly	ttrk/27
+C	Temporal Anomaly	ttrk/27
+C	The Measure of a Man	ttrk/22
+C	Commander Raffi Musiker	ttrk/22
+C	In the Pale Moonlight	ttrk/22
+C	Starfleet Security	ttrk/22
+C	Jake Sisko, War Correspondent	ttrk/22
+C	Constable Odo	ttrk/22
+C	The City on the Edge of Forever	ttrk/1
+C	Antagonist Incorporator	ttrk/20
+C	Assembly Specialist	ttrk/20
+C	Conquest Mission	ttrk/20
+C	Tenacious Drone	ttrk/20
+C	Cloak and Phaser	ttrk/2
+C	In the Pale Moonlight	ttrk/2
+C	Sela, Tal Shiar Paradox	ttrk/2
+C	Cha'DIch Investigator	ttrk/5
+C	The Destruction of Praxis	ttrk/5
+C	Boarding Action	ttrk/5
+C	D-7 Battle Cruiser	ttrk/5
+C	The Duras Sisters	ttrk/5
+C	L'Rell, Fierce Visionary	ttrk/5
+C	Grand Nagus Zek	ttrk/26
+C	Quark, Humble Proprietor	ttrk/26
+C	Savvy Profiteer	ttrk/26
+C	Temporal Conqueror	ttrk/26
+C	The Inner Light	ttrk/26
+C	Rok-Tahk, Budding Scientist	ttrk/16
+C	Adversary by Algorithm	ttrk/24
+C	Holo-Engineer	ttrk/24
+C	Hologram Stalker	ttrk/24
+C	Gwyndala, the Progeny	ttrk/25
+C	Neelix, Moral Support	ttrk/23
+C	Replicator	ttrk/23
+C	Cleveland Booker, Empath	ttrk/18
+C	Captain Jonathan Archer	ttrk/17

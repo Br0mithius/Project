@@ -27,6 +27,7 @@ fn vanilla(name: &str, cost: &str, p: &str, t: &str) -> Card {
 
 fn prep(cards: &[Card]) -> Prepared {
     Prepared {
+        family: crate::playtest::new_family(),
         cards: cards.iter().map(compile).collect(),
         library: Vec::new(),
         commanders: Vec::new(),
@@ -45,7 +46,7 @@ fn game<'a>(decks: &[&'a Prepared], flags: exp::Bits) -> Game<'a> {
     let mut g = Game::new(decks, &rules, Rng::new(7));
     for p in g.players.iter_mut() {
         p.hand.clear();
-        p.library = vec![0; 30];
+        p.library = vec![0; 30].into();
         p.command.clear();
     }
     g.round = 3;
@@ -72,6 +73,81 @@ fn on_board(g: &Game, p: usize, name: &str) -> bool {
     g.perms
         .iter()
         .any(|x| x.ctrl as usize == p && g.perm_name(x) == name)
+}
+
+/// `exp::REMOVAL_LAST`: with mana for one of them, the bot plays its body and keeps the
+/// removal; with mana for both it does both, and aims at the opponent likeliest to win.
+#[test]
+fn removal_comes_last_and_hits_the_leader() {
+    let d = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        card("Murder", "{1}{B}{B}", "Sorcery", "Destroy target creature.", None),
+        card("Relic", "{3}", "Artifact", "{T}: Draw a card.", None),
+        vanilla("Giant", "{4}{B}", "6", "6"),
+        vanilla("Ogre", "{3}{B}", "5", "5"),
+    ]);
+    let play = |flags: exp::Bits, n: usize| {
+        let mut g = game(&[&d, &d, &d], flags);
+        lands(&mut g, 0, n);
+        g.players[0].hand = vec![1, 2];
+        // Seat 1 has the biggest creature; seat 2 is far ahead on everything else.
+        let giant = put(&mut g, 1, 3);
+        let ogres = [put(&mut g, 2, 4), put(&mut g, 2, 4), put(&mut g, 2, 4)];
+        g.players[1].life = 5;
+        main_phase(&mut g, 0, false);
+        let relic = on_board(&g, 0, "Relic");
+        let gone = |id: u32| g.idx(id).is_none();
+        (relic, gone(giant), ogres.iter().any(|&o| gone(o)))
+    };
+    assert_eq!(play(0, 3), (true, false, false), "the Relic first");
+    assert_eq!(play(0, 6), (true, false, true), "then the leader's Ogre");
+    let old = play(exp::REMOVAL_LAST, 6);
+    assert!(old.1 && !old.2, "the old rule: the biggest creature, whoever has it: {old:?}");
+}
+
+/// `exp::COUNTER_LETHAL`: a counterspell answers what would take the last of our life.
+#[test]
+fn a_counterspell_answers_a_lethal_spell() {
+    let d = prep(&[
+        Card::basic_land("Island", 'U'),
+        card("Cancel", "{1}{U}{U}", "Instant", "Counter target spell.", None),
+        card(
+            "Drain All",
+            "{X}{U}{U}",
+            "Sorcery",
+            "Each opponent loses X life. You gain life equal to the life lost this way.",
+            None,
+        ),
+        card("Zap", "{U}", "Instant", "Zap deals 3 damage to any target.", None),
+        card(
+            "Charm",
+            "{U}",
+            "Instant",
+            "Charm deals 3 damage to target player or planeswalker.",
+            None,
+        ),
+    ]);
+    // Did seat 0 use its counterspell against `spell` (with `x`) at these life totals?
+    let countered = |flags: exp::Bits, spell: u16, x: Option<u16>, life: [i16; 3]| {
+        let mut g = game(&[&d, &d, &d], flags);
+        lands(&mut g, 0, 3);
+        lands(&mut g, 1, 8);
+        for (p, l) in life.iter().enumerate() {
+            g.players[p].life = (*l).into();
+        }
+        g.active = 1;
+        g.players[0].hand = vec![1];
+        g.players[1].hand = vec![spell];
+        assert!(g.cast(1, Src::Hand(0), CastOpts { x, ..Default::default() }));
+        g.players[0].hand.is_empty()
+    };
+    let old = exp::COUNTER_LETHAL;
+    assert!(countered(0, 2, Some(6), [6, 30, 30]), "exactly our last 6 life");
+    assert!(!countered(old, 2, Some(6), [6, 30, 30]), "the old rule let it resolve");
+    assert!(!countered(0, 2, Some(2), [6, 30, 30]), "not lethal");
+    assert!(countered(0, 3, None, [3, 30, 30]), "burn aimed at us");
+    assert!(countered(0, 4, None, [3, 30, 30]), "burn that can only hit a player");
+    assert!(!countered(0, 3, None, [3, 30, 2]), "burn aimed at someone else");
 }
 
 #[test]
@@ -177,6 +253,7 @@ fn thanos_cast(d: &Prepared, flags: exp::Bits, round: u32, recasts: u8) -> bool 
     g.perms.iter().any(|x| x.card == Some((0, 0)))
 }
 
+/// (Without `CREATURES_FIRST`, which adds as much to the creature.)
 #[test]
 fn draw_first_puts_card_draw_ahead() {
     let d = prep(&[
@@ -185,7 +262,7 @@ fn draw_first_puts_card_draw_ahead() {
         vanilla("Brute", "{2}{U}", "6", "6"),
     ]);
     let run = |flags: exp::Bits, round: u32| {
-        let mut g = game(&[&d, &d], flags);
+        let mut g = game(&[&d, &d], flags | exp::CREATURES_FIRST);
         lands(&mut g, 0, 3);
         g.round = round;
         g.players[0].hand = vec![1, 2];
@@ -209,6 +286,29 @@ fn powerup_commander_waits_by_default() {
         thanos_cast(&d, exp::NO_POWERUP_WAIT, 5, 0),
         "the off-switch: cast at once"
     );
+}
+
+/// Three mana for a 1/1 or for a sorcery the bot rates higher: the creature comes first;
+/// with mana for both the plan holds both.
+#[test]
+fn creatures_come_before_other_spells() {
+    let d = prep(&[
+        Card::basic_land("Island", 'U'),
+        card("Insight", "{2}{U}", "Sorcery", "Draw three cards.", None),
+        vanilla("Squire", "{2}{U}", "1", "1"),
+    ]);
+    let run = |flags: exp::Bits, n: usize| {
+        let mut g = game(&[&d, &d], flags);
+        lands(&mut g, 0, n);
+        g.players[0].hand = vec![1, 2];
+        g.active = 0;
+        main_phase(&mut g, 0, false);
+        main_phase(&mut g, 0, true);
+        (on_board(&g, 0, "Squire"), !g.players[0].hand.contains(&1))
+    };
+    assert_eq!(run(0, 3), (true, false), "default: the 1/1");
+    assert_eq!(run(exp::CREATURES_FIRST, 3), (false, true), "the bit: the cards");
+    assert_eq!(run(0, 6), (true, true), "mana for both: both");
 }
 
 // ---- Fourth batch (2026-11-30): deck-aware rules.
@@ -385,9 +485,10 @@ fn engine_early_casts_the_engine_commander_first() {
         ),
     ]);
     assert!(engine_card(&d.cards[2]) && !engine_card(&d.cards[4]));
-    // Five lands: the commander or the 12/12. True if the commander was cast.
+    // Five lands: the commander or the 12/12 (without `CREATURES_FIRST`, which adds as much to
+    // the 12/12). True if the commander was cast.
     let run = |flags: exp::Bits, commander: u16, round: u32| {
-        let mut g = game(&[&d, &d], flags);
+        let mut g = game(&[&d, &d], flags | exp::CREATURES_FIRST);
         lands(&mut g, 0, 3);
         for _ in 0..2 {
             put(&mut g, 0, 1);
@@ -452,7 +553,7 @@ fn finale_x_takes_the_draw_bonus_only_at_the_largest_x() {
     ]);
     // Five Islands, the X draw spell and a 2-mana 5/5; true if the 5/5 was cast too.
     let run = |flags: exp::Bits| {
-        let mut g = game(&[&d, &d], flags | exp::DRAW_FIRST);
+        let mut g = game(&[&d, &d], flags | exp::DRAW_FIRST | exp::CREATURES_FIRST);
         lands(&mut g, 0, 5);
         g.players[0].hand = vec![1, 2];
         g.active = 0;
@@ -509,7 +610,7 @@ fn dig_depth_rates_a_dig_by_what_the_library_holds() {
         let mut g = game(&[&d, &d], flags);
         lands(&mut g, 0, 2);
         if creatures {
-            g.players[0].library = vec![2; 30];
+            g.players[0].library = vec![2; 30].into();
         }
         g.players[0].hand = vec![1];
         g.active = 0;
@@ -789,7 +890,7 @@ fn act_pay_values_a_resolving_cost() {
         lands(&mut g, 0, 3);
         put(&mut g, 0, 2);
         put(&mut g, 0, 1);
-        g.players[0].library = vec![0; 30];
+        g.players[0].library = vec![0; 30].into();
         g.active = 0;
         main_phase(&mut g, 0, false);
         let jace = g.perms.iter().find(|x| x.tok == Tok::Jace).expect("Jace");
@@ -821,7 +922,7 @@ fn draw_engine_deck_counts_the_library() {
     // The Ten Rings' worth with 12 cards left in the library and with 40.
     let worth = |flags: exp::Bits, lib: usize| {
         let mut g = game(&[&d, &d], flags);
-        g.players[0].library = vec![0; lib];
+        g.players[0].library = vec![0; lib].into();
         g.players[0].hand = vec![0, 0, 0];
         spell_value(&g, 0, 0, false, false)
     };
@@ -1263,7 +1364,7 @@ fn may_draw_x_refuses_one_card_for_two() {
         let mut g = game(&[&d, &d], flags);
         lands(&mut g, 0, 2);
         put(&mut g, 0, 1);
-        g.players[0].library = vec![3; 30];
+        g.players[0].library = vec![3; 30].into();
         g.players[0].hand = vec![2, 3, 3];
         g.active = 0;
         assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
@@ -1293,7 +1394,7 @@ fn wheel_hand_keeps_a_castable_hand() {
     let wheeled = |flags: exp::Bits, held: u16| {
         let mut g = game(&[&d, &d], flags);
         lands(&mut g, 0, 5);
-        g.players[0].library = vec![0; 30];
+        g.players[0].library = vec![0; 30].into();
         g.players[0].hand = vec![held; 3];
         put(&mut g, 0, 1);
         !g.players[0].graveyard.is_empty()
@@ -1324,7 +1425,7 @@ fn copy_next_cast_needs_a_spell_to_copy() {
         lands(&mut g, 0, 3);
         put(&mut g, 0, 2);
         put(&mut g, 0, 1);
-        g.players[0].library = vec![0; 30];
+        g.players[0].library = vec![0; 30].into();
         g.active = 0;
         main_phase(&mut g, 0, false);
         let jace = g.perms.iter().find(|x| x.tok == Tok::Jace).expect("Jace");
@@ -1639,4 +1740,154 @@ fn pw_keep_keeps_the_planeswalker_alive() {
     assert!(!run(0, 2), "dying costs the planeswalker: +1 instead");
     assert!(run(exp::PW_KEEP, 2), "off: the -2 kills it for three cards");
     assert!(run(0, 5), "at 5 the -2 leaves it alive");
+}
+
+#[test]
+fn etb_payable_blinks_what_does_something_with_no_mana_open() {
+    // The Mind Stone's end-step blink with no mana open (Brom's Play tab game, 15 Dec): Lich's
+    // Relic's "you may pay {2}. When you do, for each opponent, destroy ..." does nothing, so
+    // Stony-Voiced Goblins (each opponent discards) is the blink. With mana open, the Relic.
+    let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data");
+    let db = crate::db::CardDb::load(&dir.join("cards.json")).unwrap();
+    let cards: Vec<Card> = ["Swamp", "Lich's Relic", "Stony-Voiced Goblins", "Vampire Nighthawk"]
+        .iter()
+        .map(|n| db.get(n).unwrap().clone())
+        .collect();
+    let d = prep(&cards);
+    let nonland = 0xFFFF & !T_LAND;
+    let pick = |flags: exp::Bits, open: usize| {
+        let mut g = game(&[&d, &d, &d, &d], flags);
+        for p in 1..4 {
+            put(&mut g, p, 3);
+        }
+        let relic = put(&mut g, 0, 1);
+        let goblins = put(&mut g, 0, 2);
+        lands(&mut g, 0, open);
+        let i = ai::blink_choice(&g, 0, None, nonland).expect("a blink");
+        let id = g.perms[i].id;
+        assert!(id == relic || id == goblins);
+        id == relic
+    };
+    assert!(!pick(0, 0), "no mana open: the Goblins");
+    assert!(pick(exp::ETB_PAYABLE, 0), "the bit off: the Relic, as before");
+    assert!(pick(0, 2), "{{2}} open: the Relic's removal");
+}
+
+/// `SAC_HOLD`: told to sacrifice a permanent, the bot keeps the enchantment that holds an
+/// opponent's 6/6 exiled until it leaves and gives up a 1/1 (Celebrate the Mountain-king
+/// over a Soldier token, Brom's Play tab, 15 Dec).
+#[test]
+fn sac_hold_keeps_the_jailer() {
+    let d = prep(&[
+        card(
+            "Jailer",
+            "{3}{W}",
+            "Enchantment",
+            "When this enchantment enters, for each opponent, exile up to one target nonland permanent that player controls until this enchantment leaves the battlefield.",
+            None,
+        ),
+        vanilla("Soldier", "{W}", "1", "1"),
+        vanilla("Giant", "{4}{G}{G}", "6", "6"),
+    ]);
+    let run = |flags: exp::Bits| {
+        let mut g = game(&[&d, &d], flags);
+        let jailer = put(&mut g, 0, 0);
+        let soldier = put(&mut g, 0, 1);
+        let i = g.idx(jailer).unwrap();
+        g.perms[i].holding.clear();
+        g.perms[i].holding.push((1, (1, 2)));
+        let pick = sacrifice_choice(&g, 0, T_ENCHANTMENT | T_CREATURE).map(|k| g.perms[k].id);
+        (pick, jailer, soldier)
+    };
+    let (pick, _, soldier) = run(0);
+    assert_eq!(pick, Some(soldier), "default (adopted): the 6/6 would go back, so the 1/1");
+    let (pick, jailer, _) = run(exp::SAC_HOLD);
+    assert_eq!(pick, Some(jailer), "the bit, the old way: the jailer (worth the 0.2 floor)");
+}
+
+/// `LETHAL_KW`: the lethal predictor counts a deathtouch trampler's damage past a big
+/// blocker (1 is lethal to it) and a double-striking trampler's second hit.
+#[test]
+fn lethal_kw_counts_deathtouch_and_double_strike_trample() {
+    let d = prep(&[
+        card(
+            "Adaptoid",
+            "{3}{B}",
+            "Creature — Construct",
+            "Deathtouch, trample",
+            Some(("3", "3")),
+        ),
+        card(
+            "Duelist",
+            "{3}{R}",
+            "Creature — Human",
+            "Double strike, trample",
+            Some(("3", "3")),
+        ),
+        vanilla("Wall", "{4}{G}", "5", "5"),
+        vanilla("Bear", "{1}{G}", "2", "2"),
+        vanilla("Wall of Wood", "{G}", "0", "5"),
+    ]);
+    let run = |flags: exp::Bits, attacker: u16, blocker: u16| {
+        let mut g = game(&[&d, &d], flags);
+        let a = put(&mut g, 0, attacker);
+        put(&mut g, 1, blocker);
+        g.recalc();
+        let blockers = blocker_toughness(&g, 1);
+        lethal_through(&g, 1, &[g.idx(a).unwrap()], &blockers)
+    };
+    assert_eq!(run(0, 0, 2), 2, "default (adopted): deathtouch, 1 is lethal, 2 tramples over");
+    assert_eq!(run(exp::LETHAL_KW, 0, 2), 0, "the bit, the old way: the 5/5 soaks all 3");
+    assert_eq!(run(0, 1, 3), 4, "default (adopted): both hits, 6 less the 2/2's 2");
+    assert_eq!(run(exp::LETHAL_KW, 1, 3), 1, "the bit, the old way: double strike once");
+    // `cmdr_through`: a deathtouch trampler against a 0/5 that can block it.
+    let cmdr = |flags: exp::Bits| {
+        let mut g = game(&[&d, &d], flags);
+        let a = put(&mut g, 0, 0);
+        put(&mut g, 1, 4);
+        g.recalc();
+        cmdr_through(&g, 1, g.idx(a).unwrap())
+    };
+    assert_eq!(cmdr(0), 2, "default (adopted): 1 to the 0/5, 2 through");
+    assert_eq!(cmdr(exp::LETHAL_KW), 0, "the bit, the old way: the 0/5 soaks 5");
+}
+
+/// `FLICKER_KEEP`: with an end-step blink on our board, a sacrifice keeps the creature whose
+/// arrival draws two (the blink's target) and gives up a vanilla 2/2; without the blink, the
+/// cheaper 1/1 goes as before.
+#[test]
+fn flicker_keep_keeps_the_blink_target() {
+    let d = prep(&[
+        card(
+            "Stone",
+            "{1}{W}",
+            "Artifact",
+            "At the beginning of your end step, exile up to one other target nonland permanent you control, then return that card to the battlefield under its owner's control.",
+            None,
+        ),
+        card(
+            "Seer",
+            "{2}{U}",
+            "Creature — Human",
+            "When this creature enters, draw two cards.",
+            Some(("1", "1")),
+        ),
+        vanilla("Bear", "{1}{G}", "2", "2"),
+    ]);
+    let run = |flags: exp::Bits, stone: bool| {
+        let mut g = game(&[&d, &d], flags);
+        if stone {
+            put(&mut g, 0, 0);
+        }
+        let seer = put(&mut g, 0, 1);
+        let bear = put(&mut g, 0, 2);
+        let pick = sacrifice_choice(&g, 0, T_CREATURE).map(|k| g.perms[k].id);
+        (pick, seer, bear)
+    };
+    let (pick, seer, _) = run(exp::FLICKER_KEEP, false);
+    assert_eq!(pick, Some(seer), "no blink: the 1/1");
+    let (pick, seer, _) = run(0, true);
+    assert_eq!(pick, Some(seer), "default (off): the 1/1 even with the blink");
+    let (pick, _, bear) = run(exp::FLICKER_KEEP, true);
+    assert_eq!(pick, Some(bear), "the bit: the blink's target stays, the 2/2 goes");
 }
