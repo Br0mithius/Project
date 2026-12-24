@@ -15,7 +15,7 @@ pub const LEAGUE_SETS: [(&str, &str); 5] = [
     ("Foundations", "FDN"),
 ];
 
-fn get_json(url: &str) -> Result<serde_json::Value, String> {
+pub fn get_json(url: &str) -> Result<serde_json::Value, String> {
     let body = crate::net::get_text(
         url,
         &[
@@ -28,13 +28,14 @@ fn get_json(url: &str) -> Result<serde_json::Value, String> {
     serde_json::from_str(&body).map_err(|e| e.to_string())
 }
 
-fn api() -> String {
+pub fn api() -> String {
     std::env::var("MSH_SCRYFALL_API").unwrap_or_else(|_| "https://api.scryfall.com".into())
 }
 
 /// Scryfall set codes for the league sets (Nauctis found by name once it exists).
 pub fn resolve_codes() -> Vec<(String, String)> {
     let mut out: Vec<(String, String)> = Vec::new();
+    let today = crate::ratings::today();
     let sets = get_json(&format!("{}/sets", api())).ok();
     for (name, code) in LEAGUE_SETS {
         let found = sets.as_ref().and_then(|v| {
@@ -43,7 +44,9 @@ pub fn resolve_codes() -> Vec<(String, String)> {
                 let main = s["set_type"]
                     .as_str()
                     .is_none_or(|t| t == "expansion" || t == "core");
-                (n.to_lowercase().contains(&name.to_lowercase()) && main)
+                // Scryfall lists a set months early, with its previews.
+                let out = s["released_at"].as_str().is_none_or(|d| d <= today.as_str());
+                (n.to_lowercase().contains(&name.to_lowercase()) && main && out)
                     .then(|| s["code"].as_str().map(|c| c.to_uppercase()))
                     .flatten()
             })
@@ -59,6 +62,26 @@ pub fn resolve_codes() -> Vec<(String, String)> {
 
 fn s(v: &serde_json::Value) -> String {
     v.as_str().unwrap_or_default().to_string()
+}
+
+/// Scryfall's text as cards.json writes it: a plain minus sign, and loyalty costs in
+/// brackets ("−2: Draw" -> "[-2]: Draw").
+fn house_text(text: &str) -> String {
+    text.replace('\u{2212}', "-")
+        .lines()
+        .map(|l| match l.split_once(": ") {
+            Some((cost, rest))
+                if cost == "0"
+                    || cost.strip_prefix(['+', '-']).is_some_and(|n| {
+                        !n.is_empty() && n.chars().all(|c| c.is_ascii_digit() || c == 'X')
+                    }) =>
+            {
+                format!("[{}]: {}", cost, rest)
+            }
+            _ => l.to_string(),
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 /// Turns one Scryfall card object into the app's card format (front face, with the back
@@ -102,20 +125,25 @@ pub fn card_from_scryfall(v: &serde_json::Value) -> Option<Card> {
     } else {
         pick("type_line")
     };
+    let loyalty = front["loyalty"].as_str().map(String::from);
     Some(Card {
         name,
         mana_cost,
         cmc: v["cmc"].as_f64().unwrap_or(0.0) as f32,
         type_line,
-        oracle_text: text,
+        oracle_text: house_text(&text),
+        loyalty,
         power: front["power"].as_str().map(String::from),
         toughness: front["toughness"].as_str().map(String::from),
         rarity: s(&v["rarity"]),
         color_identity: v["color_identity"]
             .as_array()
             .map(|a| {
-                a.iter()
-                    .filter_map(|c| c.as_str().map(String::from))
+                // WUBRG order, as in cards.json.
+                crate::card::COLORS
+                    .iter()
+                    .map(|c| c.to_string())
+                    .filter(|c| a.iter().any(|x| x.as_str() == Some(c)))
                     .collect()
             })
             .unwrap_or_default(),
@@ -217,5 +245,17 @@ mod tests {
         assert_eq!(b.mana_cost, "{U}");
         assert!(b.oracle_text.contains("// Back face: The Incredible Hulk"));
         assert_eq!(b.identity().to_string(), "URG");
+        assert_eq!(b.color_identity, ["U", "R", "G"]);
+        let pw: serde_json::Value = serde_json::from_str(
+            r#"{"name":"Ajani","type_line":"Legendary Planeswalker — Ajani","loyalty":"4","set":"fra",
+                "oracle_text":"+1: Draw a card.\n0: You gain 1 life.\n−4: Create a 2/2 token.\nX: not a cost."}"#,
+        )
+        .unwrap();
+        let p = card_from_scryfall(&pw).unwrap();
+        assert_eq!(p.loyalty.as_deref(), Some("4"));
+        assert_eq!(
+            p.oracle_text,
+            "[+1]: Draw a card.\n[0]: You gain 1 life.\n[-4]: Create a 2/2 token.\nX: not a cost."
+        );
     }
 }

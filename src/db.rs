@@ -31,6 +31,8 @@ pub struct CardDb {
     pub tags_date: String,
     /// Card power measured by playtests across decks (empty until measured).
     pub sim_values: crate::playtest::simvalues::SimValues,
+    /// New sets that are on (`sets`): their cards are in `cards` but not in cards.json.
+    pub extra_sets: Vec<String>,
     /// Normalised name -> position in `cards`, so lookups don't scan the whole set.
     index: HashMap<String, usize>,
     /// Normalised name of each card, same order as `cards` (for searching).
@@ -44,17 +46,34 @@ pub enum Lookup<'a> {
 }
 
 impl CardDb {
+    /// The cards in `path` (cards.json) and those of the new sets that are on in its folder.
     pub fn load(path: &Path) -> Result<CardDb, String> {
+        let on = path.parent().map(crate::sets::enabled).unwrap_or_default();
+        Self::load_sets(path, &on)
+    }
+
+    /// The same with exactly these new sets on (`["TRK"]`), whatever the folder says.
+    pub fn load_with_sets(path: &Path, codes: &[&str]) -> Result<CardDb, String> {
+        Self::load_sets(path, &codes.iter().map(|c| c.to_string()).collect::<Vec<_>>())
+    }
+
+    fn load_sets(path: &Path, on: &[String]) -> Result<CardDb, String> {
         let text = fs::read_to_string(path)
             .map_err(|e| format!("could not read {}: {}", path.display(), e))?;
         let mut cards: Vec<Card> = serde_json::from_str(&text)
             .map_err(|e| format!("could not parse {}: {}", path.display(), e))?;
+        let extra_sets = match path.parent() {
+            Some(dir) => crate::sets::add(dir, on, &mut cards)?,
+            None => Vec::new(),
+        };
         for (i, name) in BASIC_FOR_COLOR.iter().enumerate() {
             if !cards.iter().any(|c| c.name == *name) {
                 cards.push(Card::basic_land(name, COLORS[i]));
             }
         }
-        Ok(CardDb::new(cards))
+        let mut db = CardDb::new(cards);
+        db.extra_sets = extra_sets;
+        Ok(db)
     }
 
     pub fn new(mut cards: Vec<Card>) -> CardDb {
@@ -65,6 +84,7 @@ impl CardDb {
             edhrec: Default::default(),
             tags_date: String::new(),
             sim_values: Default::default(),
+            extra_sets: Vec::new(),
             index: HashMap::new(),
             norm: Vec::new(),
         };
@@ -130,7 +150,11 @@ impl CardDb {
     }
 
     pub fn save(&self, path: &Path) -> Result<(), String> {
-        let custom: Vec<&Card> = self.cards.iter().filter(|c| !c.is_basic()).collect();
+        let custom: Vec<&Card> = self
+            .cards
+            .iter()
+            .filter(|c| !c.is_basic() && !self.extra_sets.contains(&c.set))
+            .collect();
         let json = serde_json::to_string_pretty(&custom).map_err(|e| e.to_string())?;
         fs::write(path, json + "\n")
             .map_err(|e| format!("could not write {}: {}", path.display(), e))

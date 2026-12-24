@@ -34,9 +34,46 @@ fn main() {
         }
     }
     sim_literals();
+    extra_sets();
     // Any change under src (new files too) re-runs this.
     println!("cargo:rerun-if-changed=src");
     println!("cargo:rustc-env=SIM_FINGERPRINT={:016x}", h);
+}
+
+/// The new sets in data/sets, compiled into the program (`sets::BUILT_IN`).
+fn extra_sets() {
+    println!("cargo:rerun-if-changed=data/sets");
+    let dir = Path::new(&std::env::var("CARGO_MANIFEST_DIR").expect("manifest")).join("data/sets");
+    let mut codes: Vec<String> = std::fs::read_dir(&dir)
+        .map(|d| {
+            d.filter_map(|e| e.ok()?.file_name().to_str()?.strip_suffix(".json").map(String::from))
+                .collect()
+        })
+        .unwrap_or_default();
+    codes.sort();
+    let include = |f: String| {
+        let p = dir.join(f);
+        if p.exists() {
+            format!("include_str!({:?})", p.to_string_lossy())
+        } else {
+            "\"\"".to_string()
+        }
+    };
+    let mut out = format!(
+        "const INDEX: &str = {};\npub const BUILT_IN: &[(&str, &str, &str)] = &[\n",
+        include("index.tsv".into())
+    );
+    for c in &codes {
+        out += &format!(
+            "    ({:?}, {}, {}),\n",
+            c,
+            include(format!("{c}.json")),
+            include(format!("{c}.tokens.tsv"))
+        );
+    }
+    out += "];\n";
+    let to = std::env::var("OUT_DIR").expect("OUT_DIR");
+    std::fs::write(Path::new(&to).join("extra_sets.rs"), out).expect("write");
 }
 
 /// The text literals the simulator reads off abilities (`playtest::coverage::sim_literals`),

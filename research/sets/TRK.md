@@ -1,0 +1,406 @@
+# Star Trek (TRK): what the simulator plays
+
+Written by `examples/set_import.rs`; cards fetched 2026-12-24, set out 2026-11-13.
+Off by default (`data/sets_on.txt`).
+
+| | Cards |
+|---|---|
+| Read in full, each part played exactly | 172 |
+| Partly played | 126 |
+| Not played at all | 8 |
+| Already in the league database | 0 |
+| Total | 306 |
+
+"Read in full" is the parser's own verdict. Each card still needs a test against its printed text
+before it counts as exact.
+
+## New mechanics, most cards first
+
+- **station** (13): Class-F Shuttlecraft; D-7 Battle Cruiser; Deep Space 9; Enterprise NX-01; Oberth-Class Starship; Sarcophagus, Ship of the Dead; Suurok-Class Science Vessel; U.S.S. Cerritos, Following Up; U.S.S. Enterprise-A, Free Spirit; U.S.S. Enterprise-D, Galaxy-Class; U.S.S. Excelsior, Cutting Edge; U.S.S. Reliant, From Hell's Heart; U.S.S. Voyager, Lone Wanderer
+- **federation** (6): Captain Jonathan Archer; Hoshi Sato, Exolinguist; Infinite Diversity; Saavik, Stoic Student; Sarek, Federation Ambassador; Starfleet Academy
+- **assimilate** (1): Borg Cube
+- **cloaking device** (1): Romulan Bird-of-Prey
+- **hailing frequencies** (1): Nyota Uhura, Communications
+- **reckless behavior** (1): Beckett Mariner, Impetuous Ensign
+- **sunburst** (1): Engineered Explosives
+- **transfer symbiont** (1): Jadzia Dax, Living Legacy
+
+## Words no league card uses, on two cards or more
+
+- differently (14): Astute Terraformer; Branching Timeline; Captain Pike, Fullness of Time; Cloak and Phaser; Deep Space Scan; Ensign Pavel Chekov; Excalbian Gamemaster; Pah-Wraith; Seven of Nine, Unassimilated; Species 8472; Suus Mahna Practitioner; The Destruction of Praxis; The Traveler; Warp Speed
+- dilemma (9): Captain Benjamin Sisko; Elim Garak, Simple Tailor; Gabriel Lorca, Mirror Menace; Jett Reno, Problem Solver; Melkotian Adjudicator; Obsidian Order Operative; Seven of Nine; Tell Me What You See; The Caretaker
+- beamed (2): Marooned; Scotty, Miracle Worker
+
+## What stops the other cards, most cards first
+
+- not played: text the reader skips (46): Adversary by Algorithm; Boarding Action; Borg Cube; Captain Kathryn Janeway; Class-F Shuttlecraft; D-7 Battle Cruiser; De-evolve; Deanna Troi, Psychic Counsel; and 38 more
+- approximated: static, effect not known (10): Captain Kathryn Janeway; Captain Pike, Fullness of Time; Collective Drone; Dr. Beverly Crusher; Kira Nerys, Firebrand; Pet Sehlat; Ravenous Cosmozoan; Starfleet Spanner Jockey; and 2 more
+- not played: event: Other, trigger not known (8): Blastoneuron; Elim Garak, Simple Tailor; Gabriel Lorca, Mirror Menace; Jett Reno, Problem Solver; Melkotian Adjudicator; Obsidian Order Operative; Sela, Tal Shiar Paradox; Seven of Nine
+- approximated: activated ability, Rule "grants an ability" (7): Artificial Anomaly; Gaseous Anomaly; Nog, Ambitious Cadet; Saurian Explorer; Spatial Anomaly; Subspace Anomaly; Temporal Anomaly
+- approximated: enters, Lock (5): Constable Odo; Enterprise NX-01; Subcommander T'Pol; Type-2 Phaser; Vexing Drone
+- approximated: spell resolves, Dig (5): Encounter the Unknown; First Contact; Pattern Buffer Preservation; Reckless Impulse; There's Coffee in that Nebula
+- approximated: enters, Dig (4): Hoshi Sato, Exolinguist; Rutherford, Upgraded Ensign; Silicate Surveyor; Spock, Always Your Friend
+- approximated: static, OtherCounters (4): Lt. Cmdr. Geordi La Forge; Overflow Submatrix; Storied Veteran; Zefram Cochrane, Warp Pioneer
+- approximated: static, Rule "grants an ability" (4): Antagonist Incorporator; Combadge; Hive Mind Coprocessor; Rok-Tahk, Budding Scientist
+- approximated: spell resolves, FreeSpell (3): Branching Timeline; Brazen Bluff; Infinite Diversity
+- not played: enters, effect not known (3): Ensign Pavel Chekov; Marooned; Zero, Incorporeal Sensate
+- approximated: activated ability, OtherCounters (2): Captain Jean-Luc Picard; Warp Core
+- approximated: beginning of End (each player's), condition decided by chance (2): Miles O'Brien, Transporter Ops; The Caretaker
+- approximated: enters, FreeSpell (2): Hit It!; U.S.S. Voyager, Lone Wanderer
+- approximated: event: Death, OtherCounters (2): Sarcophagus, Ship of the Dead; Vengeance Mission
+- approximated: event: OtherEnters, OtherCounters (2): Conquest Mission; Support Mission
+- approximated: spell resolves, Lock (2): Consider the Prime Directive; Set Phasers to . . .
+- approximated: static, Doubler (2): Dr. Joseph M'Benga; Holo-Engineer
+- approximated: static, the choice is made where it's used (best type / colour) (2): Kai Winn, Faithless Leader; Nyota Uhura, Communications
+- not played: spell resolves, effect not known (2): Live Long and Prosper; Vulcan Mind-Meld
+- approximated: Saga chapter, condition decided by chance (1): All Good Things...
+- approximated: activated ability, Copy (1): Gwyndala, the Progeny
+- approximated: activated ability, FreeSpell (1): Captain Benjamin Sisko
+- approximated: activated ability, Lock (1): Suus Mahna Practitioner
+- approximated: activated ability, Rule "recycles a graveyard card" (1): Cybernetic Specialist
+- approximated: activated ability, condition decided by chance (1): Seven of Nine, Unassimilated
+- approximated: beginning of Combat (each player's), OtherCounters (1): Peace in Our Time
+- approximated: beginning of Combat, FreeSpell (1): Will Riker, First in the Field
+- approximated: beginning of End, condition decided by chance (1): Georgiou, Terran Emperor
+- approximated: deals combat damage to a player, OtherCounters (1): U.S.S. Reliant, From Hell's Heart
+- approximated: dies, Dig (1): Tasha Yar, Out of Time
+- approximated: enters, OtherCounters (1): U.S.S. Reliant, From Hell's Heart
+- approximated: enters, Rule "grants an ability" (1): David and Carol Marcus, Creators
+- approximated: enters, condition decided by chance (1): Temporal Conqueror
+- approximated: event: Cast, OtherCounters (1): Anthropological Mission
+- approximated: event: Cast, condition decided by chance (1): Romulan Bird-of-Prey
+- approximated: event: Counters, Dig (1): U.S.S. Enterprise-D, Galaxy-Class
+- approximated: event: Landfall, OtherCounters (1): Exploratory Mission
+- approximated: event: OtherEnters, Rule "grants an ability" (1): Q, Stacking the Deck
+- approximated: event: OthersAttack, Dig (1): Kirk, Commanding Officer
+- approximated: event: OthersAttack, Rule "grants an ability" (1): Stable Wormhole
+- approximated: event: Tapped, Doubler (1): Brad Boimler, Eager Ensign
+- approximated: event: Tapped, OtherCounters (1): Beckett Mariner, Impetuous Ensign
+- approximated: event: Tapped, condition decided by chance (1): Beckett Mariner, Impetuous Ensign
+- approximated: spell resolves, Copy (1): Combadge
+- approximated: spell resolves, Rule "grants an ability" (1): Genesis Effect
+- approximated: spell resolves, condition decided by chance (1): First Contact
+- approximated: static, Copy (1): Dominion Saboteur
+- approximated: static, Dig (1): Captain Pike, Fullness of Time
+- approximated: static, FreeSpell (1): Khan, Vengeful Heart
+- approximated: static, condition decided by chance (1): Romulan Bird-of-Prey
+- not played: activated ability, effect not known (1): Lwaxana Troi, Charming Guest
+- not played: beginning of End, effect not known (1): Death Is Irrelevant
+
+## Read in full
+
+- 70,000 Light-Years from Home
+- A Good Day to Die
+- Academy Instructor
+- Amok Time
+- Andoria
+- Andromedan Automatons
+- Armus, Skin of Evil
+- Assault Drone
+- Assembly Specialist
+- Astute Terraformer
+- Automated Warfare System
+- Bajor
+- Bat'leth
+- Battle-Scarred Survivalist
+- Blood Crypt
+- Breeding Pool
+- Cantankerous Captain
+- Captain James T. Kirk
+- Captain Michael Burnham
+- Captain's Tutelage
+- Cardassia Prime
+- Cetacean Ops
+- Cha'DIch Investigator
+- Cleveland Booker, Empath
+- Cloak and Phaser
+- Cloistered Telepath
+- Cold-Blooded Crew
+- Collation Trimatrix
+- Command Decision
+- Command Subadjunct
+- Commander Raffi Musiker
+- Common Goal
+- Crystalline Entity
+- Culber and Stamets, Star-Crossed
+- D'Ghor Bloodletter
+- D'Vana Tendi, Optimistic Ensign
+- DOT-7 Repair Squad
+- Dahar Master
+- Dal R'El, Augment Orphan
+- Daniels, Temporal Agent
+- Data, New Life
+- Dathon and Picard at El-Adrel
+- Dathon, His Heart Open
+- Deep Space Scan
+- Dominion Assault Force
+- Dominion Infiltration
+- Dominion Supervisor
+- Dr. Leonard "Bones" McCoy
+- Earth, Sector 001
+- Eject the Warp Core
+- Emergency Holographic Crew
+- Emergency Medical Hologram
+- Erica Ortegas, Plucky Pilot
+- Excalbian Gamemaster
+- Federation Field Medic
+- Federation Outpost
+- Federation Probe
+- Ferenginar
+- Free Borg Revolutionaries
+- Fugitive Listener
+- General Chang, Cold Warrior
+- Genesis Device
+- Ghost of Illyria
+- Godless Shrine
+- Gowron, Eager for Battle
+- Grand Nagus Zek
+- Gray and Adira, Forever Joined
+- Guidance Failure
+- Gul Dukat, Colonial Prefect
+- Hallowed Fountain
+- He's Dead, Jim
+- Hemmer, Fixing What Is Broken
+- Highly Illogical
+- Hologram Janeway
+- Hologram Stalker
+- Horta
+- Humpback Whales
+- I'm a Doctor, Not a . . .
+- Impossible Choice
+- In the Pale Moonlight
+- Interstellar Effigy
+- Isolinear Processor
+- Jake Sisko, War Correspondent
+- Khan, Despot by Design
+- Kobayashi Maru Scenario
+- L'Rell, Fierce Visionary
+- La'An Noonien-Singh, Security
+- Lieutenant Commander Data
+- Locutus, the One Who Speaks
+- Lore, Positronic Provocateur
+- MACO Strike Team
+- Make It So
+- Malfunctioning Holodeck
+- Mirror Universe Intrusion
+- Moopsy
+- Mr. Spock, Science Officer
+- Mugato
+- Munitions Enthusiast
+- Neelix, Moral Support
+- Ni'Var Science Academy
+- Organic Avulsion Unit
+- Orion
+- Overgrown Tomb
+- Pah-Wraith
+- Perils of the Past
+- Phlox, Unorthodox Doctor
+- Photosynthetic Physician
+- Picard, Leading by Example
+- Planetary Bombardment
+- Planetary Patrol
+- Plasma Cascade
+- Primary Unimatrix Adjunct
+- Q Continuum
+- Qo'noS
+- Quark's Bar
+- Red Alert!
+- Relentless Drednok
+- Replicator
+- Resistance Is Futile
+- Risa
+- Rogue Artificial Intelligence
+- Romulus
+- Rules of Acquisition
+- Sacred Foundry
+- Salt Vampire
+- Saru, Unthreatened
+- Savvy Profiteer
+- Shields Up!
+- Shuttle Ace
+- Sickbay
+- Starfleet Security
+- Steam Vents
+- Stomping Ground
+- Stray from History
+- Sulu, Space Swashbuckler
+- Sylvia Tilly, Joy of Discovery
+- Syndicate Liquidators
+- Tactical Officer
+- Tal Shiar Analyst
+- Tal Shiar Operative
+- Tea, Earl Grey, Hot
+- Tell Me What You See
+- Temple Garden
+- Tenacious Drone
+- Test of Conviction
+- Test of Courage
+- Test of Identity
+- Test of Loyalty
+- Test of Priorities
+- The City on the Edge of Forever
+- The Destruction of Praxis
+- The Doctor, EMH
+- The Duras Sisters
+- The Holodeck
+- The Inner Light
+- The Measure of a Man
+- The Needs of the Many
+- The Unicomplex
+- The Wrath of Khan
+- Tricorder
+- Troubling Tribbles
+- Una Chin-Riley, Number One
+- Unexplored Territory
+- V'Ger, the Intruder
+- Vash, Freelance Archaeologist
+- Vulcan
+- Watery Grave
+- Wesley Crusher, Starfleet Cadet
+- Worf, Intelligence Contractor
+- Xenobotanist
+- Xindi Surveyors
+- Year of Hell
+
+## Partly played
+
+- Adversary by Algorithm: "beam me up {3}{g}": the parser skips "beam me up {3}{g}"
+- All Good Things...: "iv — if all cards exiled with ~ share a card type, you gain 10 life.": condition decided by chance
+- Antagonist Incorporator: "artifact creatures you control have "whenever ~ deals combat damage to a player, you may pay {1}. if you do, create a 1/1 colorless borg artifact creature token."": Rule "grants an ability": a quoted trigger a permanent gains becomes its own; "base power equal to" grants are played; loyalty abilities given to planeswalkers are activated from the granting permanent; New Horizons' land mana is played; other quoted activated abilities given to other permanents are not
+- Anthropological Mission: "whenever you cast a noncreature spell, put a quest counter on ~. draw a card. then discard a card unless ~ has three or more quest counters on it.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+- Artificial Anomaly: "{3}{b}, {t}, sacrifice ~: each opponent loses 2 life and you gain 2 life. create a tapped planet land token named new planet with "{t}: add one mana of any color."": Rule "grants an ability": a quoted trigger a permanent gains becomes its own; "base power equal to" grants are played; loyalty abilities given to planeswalkers are activated from the granting permanent; New Horizons' land mana is played; other quoted activated abilities given to other permanents are not
+- Beckett Mariner, Impetuous Ensign: new mechanic: reckless behavior; "whenever ~ becomes tapped, put a promotion counter on her.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals; "whenever ~ becomes tapped, if there are three or more promotion counters on her, remove those counters and she deals 2 damage to each opponent": condition decided by chance
+- Blastoneuron: "whenever one or more cards leave your graveyard, each opponent loses 1 life and you gain 1 life.": trigger event never fires
+- Boarding Action: "beam me up {2}{r}": the parser skips "beam me up {2}{r}"
+- Borg Cube: new mechanic: assimilate; "station": the parser skips "station"
+- Brad Boimler, Eager Ensign: "whenever ~ becomes tapped, until end of turn, if one or more counters would be put on a permanent you control, that many plus one of each of those kinds of counters are put on that permanent instead.": Doubler: doubles tokens, counters or damage (no stacking order)
+- Branching Timeline: "reveal the top x cards of your library, where x is the number of differently named lands you control. put all permanent cards revealed this way onto the battlefield tapped and the rest on the bottom of your library in a random order.": FreeSpell: casts the best affordable card from hand, or the top card, for free
+- Brazen Bluff: "choose target noncreature spell an opponent controls. that player may exile it. if they don't, you may cast a noncreature spell from your hand without paying its mana cost.": FreeSpell: casts the best affordable card from hand, or the top card, for free
+- Captain Benjamin Sisko: "{2}{w}{u}{b}{r}{g}, {t}: exile the top five cards of your library. you may cast any number of spells with mana value less than or equal to the number of officers you control from among those cards without paying their mana costs.": FreeSpell: casts the best affordable card from hand, or the top card, for free
+- Captain Jean-Luc Picard: "tap seven untapped officers you control: search your library for a spacecraft card, put it onto the battlefield with seven charge counters on it, then shuffle.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+- Captain Jonathan Archer: new mechanic: federation
+- Captain Kathryn Janeway: "you may play an additional land on each of your turns.": no parsed effect; simulator reads the text ("play an additional land on each of your turns"); "whenever captain janeway or another creature you control enters, that creature explores.": the parser skips "whenever captain janeway or another creature you control enters, that creature explores."
+- Captain Pike, Fullness of Time: "~'s power and toughness are each equal to the number of differently named lands you control.": no parsed effect; simulator reads the text (" you control"); "you may look at the top card of your library any time.": no parsed effect; simulator reads the text ("look at the top "); "you may play lands from the top of your library.": Dig: look at the top N (3 if unnamed), take the best
+- Class-F Shuttlecraft: new mechanic: station; "station": the parser skips "station"; "6+ | flying, vigilance": the parser skips "6+ | flying, vigilance"
+- Collective Drone: "~'s power is equal to the number of artifact creatures you control.": no parsed effect; simulator reads the text (" you control")
+- Combadge: "when you cast ~, copy it.": Copy: token copy of a creature; spell copies repeat your last instant/sorcery; "becomes a copy" takes size and keywords; "equipped creature has "whenever ~ attacks while you control another creature with a communicator attached to it, ~ can't be blocked this turn."": Rule "grants an ability": a quoted trigger a permanent gains becomes its own; "base power equal to" grants are played; loyalty abilities given to planeswalkers are activated from the granting permanent; New Horizons' land mana is played; other quoted activated abilities given to other permanents are not
+- Conquest Mission: "whenever a nontoken artifact you control enters, put a quest counter on ~. create a 1/1 colorless borg artifact creature token.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals; "whenever a nontoken artifact you control enters, put a quest counter on ~. create a 1/1 colorless borg artifact creature token. whenever a nontoken artifact you control enters, if ~ has six or more quest counters on it, create two of those tokens instead": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals | OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+- Consider the Prime Directive: "choose one —": Lock: can't attack or block (abilities kept); short locks tap and stun | OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+- Constable Odo: "when ~ enters, choose one —": Lock: can't attack or block (abilities kept); short locks tap and stun | OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+- Cybernetic Specialist: "{1}, {t}: put target card from your graveyard on the bottom of your library.": Rule "recycles a graveyard card": special rule acted on in a simplified way
+- D-7 Battle Cruiser: new mechanic: station; "station": the parser skips "station"; "8+ | flying": the parser skips "8+ | flying"
+- David and Carol Marcus, Creators: "when ~ enter, create a tapped planet land token named new planet with "{t}: add one mana of any color."": Rule "grants an ability": a quoted trigger a permanent gains becomes its own; "base power equal to" grants are played; loyalty abilities given to planeswalkers are activated from the granting permanent; New Horizons' land mana is played; other quoted activated abilities given to other permanents are not
+- De-evolve: "threshold — at the beginning of each upkeep, if there are seven or more cards in your graveyard, exile enchanted creature.": the parser skips "threshold — at the beginning of each upkeep, if there are seven or more cards in your graveyard, exile enchanted creature."
+- Death Is Irrelevant: "at the beginning of your end step, assimilate target creature card from a graveyard.": no parsed effect
+- Deep Space 9: new mechanic: station; "when ~ enters and at the beginning of your upkeep, exile the top four cards of your library. put all permanent cards exiled this way onto the battlefield.": the parser skips "when ~ enters and at the beginning of your upkeep, exile the top four cards of your library. put all permanent cards exiled this way onto the battlefield."; "station": the parser skips "station"
+- Dominion Saboteur: "you may have ~ enter as a copy of any artifact or creature on the battlefield, except it isn't legendary. if you do, it enters with additional counters on it equal to the same number and kinds of counters the copied permanent has on it.": Copy: token copy of a creature; spell copies repeat your last instant/sorcery; "becomes a copy" takes size and keywords
+- Dr. Beverly Crusher: "if you gaining life causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.": no parsed effect; simulator reads the text (" you control")
+- Dr. Joseph M'Benga: "if you would put one or more counters on a creature you control, put twice that many of each of those kinds of counters on that creature instead.": Doubler: doubles tokens, counters or damage (no stacking order)
+- Dr. McCoy, Surly Surgeon: "if another creature you control with a +1/+1 counter on it would be destroyed, instead remove all +1/+1 counters from it and all damage already dealt to it is healed.": the parser skips "if another creature you control with a +1/+1 counter on it would be destroyed, instead remove all +1/+1 counters from it and all damage already dealt to it is healed."
+- Elim Garak, Simple Tailor: "whenever you face a dilemma, each opponent loses 2 life and you gain 2 life.": trigger event never fires
+- Encounter the Unknown: "choose one —": Dig: look at the top N (3 if unnamed), take the best
+- Energize: "beam me up {3}{u}": the parser skips "beam me up {3}{u}"
+- Engineered Explosives: new mechanic: sunburst; "sunburst": the parser skips "sunburst"
+- Enterprise NX-01: new mechanic: station; "when ~ enters, tap target creature an opponent controls and put a stun counter on it.": Lock: can't attack or block (abilities kept); short locks tap and stun | OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals; "station": the parser skips "station"; "6+ | flying, vigilance": the parser skips "6+ | flying, vigilance"
+- Exploratory Mission: "whenever a land you control enters, put a quest counter on ~. then exile cards from the top of your library until you exile a nonland card. you may play that card this turn.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals | Dig: look at the top N (3 if unnamed), take the best
+- Federation Resupply: "beam me up {3}{w}": the parser skips "beam me up {3}{w}"
+- Final Frontier: "beam me up {1}{g}": the parser skips "beam me up {1}{g}"
+- First Contact: "mill four cards. you may put a permanent card from among them into your hand.": Dig: look at the top N (3 if unnamed), take the best; "if ~ is the first spell you've cast this game, you gain 2 life": condition decided by chance
+- Gabriel Lorca, Mirror Menace: "whenever you face a dilemma, you may pay {b}. if you do, return ~ from your graveyard to your hand.": trigger event never fires
+- Gaseous Anomaly: "{5}{u}, {t}, sacrifice ~: draw two cards. create a tapped planet land token named new planet with "{t}: add one mana of any color."": Rule "grants an ability": a quoted trigger a permanent gains becomes its own; "base power equal to" grants are played; loyalty abilities given to planeswalkers are activated from the granting permanent; New Horizons' land mana is played; other quoted activated abilities given to other permanents are not
+- Genesis Effect: "~ deals 6 damage to target creature. destroy target land you control. create a tapped planet land token named new planet with "{t}: add one mana of any color."": Rule "grants an ability": a quoted trigger a permanent gains becomes its own; "base power equal to" grants are played; loyalty abilities given to planeswalkers are activated from the granting permanent; New Horizons' land mana is played; other quoted activated abilities given to other permanents are not
+- Georgiou, Terran Emperor: "at the beginning of your end step, if your life total is 0 or less, create ten 1/1 red officer creature tokens": condition decided by chance; "you don't lose the game for having 0 or less life.": the parser skips "you don't lose the game for having 0 or less life."
+- Gwyndala, the Progeny: "{2}: each equipment token you control becomes a copy of target equipment you control until end of turn.": Copy: token copy of a creature; spell copies repeat your last instant/sorcery; "becomes a copy" takes size and keywords
+- H.M.S. Bounty, Unlikely Timeship: "station": the parser skips "station"; "8+ | flying": the parser skips "8+ | flying"
+- Hit It!: "when ~ enters, reveal the top five cards of your library. put a land card from among them onto the battlefield tapped and the rest into your graveyard.": FreeSpell: casts the best affordable card from hand, or the top card, for free
+- Hive Mind Coprocessor: "artifact creatures you control have "whenever ~ deals combat damage to a player, you may pay 1 life. if you do, draw a card."": Rule "grants an ability": a quoted trigger a permanent gains becomes its own; "base power equal to" grants are played; loyalty abilities given to planeswalkers are activated from the granting permanent; New Horizons' land mana is played; other quoted activated abilities given to other permanents are not
+- Holo-Engineer: "if one or more tokens would be created under your control, that many 3/3 colorless illusion artifact creature tokens are created instead.": Doubler: doubles tokens, counters or damage (no stacking order)
+- Hoshi Sato, Exolinguist: new mechanic: federation; "when ~ enters, look at the top x cards of your library, where x is the number of creature types among non-borg creatures you control. put one of them into your hand and the rest on the bottom of your library in a random order.": Dig: look at the top N (3 if unnamed), take the best
+- Infinite Diversity: new mechanic: federation; "exile target instant or sorcery card from your graveyard. copy that card x times, where x is the number of creature types among non-borg creatures you control. you may cast the copies without paying their mana costs. exile ~.": FreeSpell: casts the best affordable card from hand, or the top card, for free
+- Jadzia Dax, Living Legacy: new mechanic: transfer symbiont
+- Jett Reno, Problem Solver: "whenever you face a dilemma, put a +1/+1 counter on ~.": trigger event never fires
+- Kai Winn, Faithless Leader: "as ~ enters, choose a nonland card name.": the choice is made where it's used (best type / colour)
+- Khan, Vengeful Heart: "you may cast ~ from exile.": FreeSpell: casts the best affordable card from hand, or the top card, for free
+- Kira Nerys, Firebrand: "if a creature you control would enter while you control an attacking creature, instead it enters tapped and attacking.": no parsed effect; simulator reads the text (" you control")
+- Kirk, Commanding Officer: "whenever you attack while creatures you control have total power 8 or greater, exile the top card of your library. you may play that card this turn.": Dig: look at the top N (3 if unnamed), take the best
+- Live Long and Prosper: "~ can't be countered.": no parsed effect
+- Lt. Cmdr. Geordi La Forge: "if you would put one or more charge counters on an artifact you control, put twice that many charge counters on that artifact instead.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals | Doubler: doubles tokens, counters or damage (no stacking order)
+- Lwaxana Troi, Charming Guest: "{2}, {t}: choose another target creature you control. for as long as ~ remains tapped, if a triggered ability of that creature triggers, that ability triggers an additional time.": no parsed effect
+- Marooned: "when ~ enters, you may pay {3}. if you do, tap enchanted permanent.": no parsed effect; "enchanted permanent doesn't untap during its controller's untap step and can't be beamed up.": the parser skips "enchanted permanent doesn't untap during its controller's untap step and can't be beamed up."
+- Melkotian Adjudicator: "whenever you face a dilemma, put a +1/+1 counter on ~.": trigger event never fires
+- Miles O'Brien, Transporter Ops: "at the beginning of each end step, if a permanent was returned to your hand from the battlefield this turn, draw a card.": condition decided by chance
+- Nog, Ambitious Cadet: "{1}: if ~ is a rogue, he becomes a ferengi scout with base power and toughness 3/4 and gains "whenever ~ becomes tapped, surveil 2."": Rule "grants an ability": a quoted trigger a permanent gains becomes its own; "base power equal to" grants are played; loyalty abilities given to planeswalkers are activated from the granting permanent; New Horizons' land mana is played; other quoted activated abilities given to other permanents are not; "{3}: if ~ is a scout, he becomes a ferengi officer and gains "you may play lands from your graveyard" and "you may play an additional land on each of your turns."": Rule "grants an ability": a quoted trigger a permanent gains becomes its own; "base power equal to" grants are played; loyalty abilities given to planeswalkers are activated from the granting permanent; New Horizons' land mana is played; other quoted activated abilities given to other permanents are not
+- Nyota Uhura, Communications: new mechanic: hailing frequencies; "as ~ enters, choose a number between 0 and 10.": the choice is made where it's used (best type / colour)
+- Oberth-Class Starship: new mechanic: station; "station": the parser skips "station"; "6+ | flying": the parser skips "6+ | flying"
+- Open Communications: "beam me up {2}{u}": the parser skips "beam me up {2}{u}"
+- Overflow Submatrix: "once during each of your turns, you may cast an artifact creature spell from your graveyard. if you cast a spell this way, that artifact creature enters with a finality counter on it.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+- Pattern Buffer Preservation: "look at the top two cards of your library. put one of them into your hand and the other into your graveyard.": Dig: look at the top N (3 if unnamed), take the best; "beam me up {1}{b}": the parser skips "beam me up {1}{b}"
+- Peace in Our Time: "at the beginning of combat on each player's turn, that player may draw a card. if they do, they can't attack this turn and you put a peace counter on ~.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals; "at the beginning of your upkeep, if ~ has twelve or more peace counters on it, you win the game.": the parser skips "at the beginning of your upkeep, if ~ has twelve or more peace counters on it, you win the game."
+- Pet Sehlat: "~ can't attack alone.": no parsed effect; simulator reads the text ("can't attack")
+- Pure Energy: "beam me up {2}{w}": the parser skips "beam me up {2}{w}"
+- Q, Stacking the Deck: "when q enters, shuffle your library, then exile cards from the top of your library until you exile a nonland card. that nonland card gains "exile a card from your hand: create a copy of ~. you may cast the copy. activate only during your turn and only if ~ is exiled."": Rule "grants an ability": a quoted trigger a permanent gains becomes its own; "base power equal to" grants are played; loyalty abilities given to planeswalkers are activated from the granting permanent; New Horizons' land mana is played; other quoted activated abilities given to other permanents are not
+- Quark, Humble Proprietor: "you can't sacrifice treasure tokens.": the parser skips "you can't sacrifice treasure tokens."
+- Ravenous Cosmozoan: "~ costs {1} less to cast for each noncreature, nonland card in your graveyard.": no parsed effect; simulator reads the text (" in your graveyard")
+- Reckless Impulse: "exile the top two cards of your library. until the end of your next turn, you may play those cards.": Dig: look at the top N (3 if unnamed), take the best
+- Rok-Tahk, Budding Scientist: "creatures you control have "{t}: add {g}{g}."": Rule "grants an ability": a quoted trigger a permanent gains becomes its own; "base power equal to" grants are played; loyalty abilities given to planeswalkers are activated from the granting permanent; New Horizons' land mana is played; other quoted activated abilities given to other permanents are not
+- Romulan Bird-of-Prey: new mechanic: cloaking device; "as long as this spacecraft isn't a creature, it has hexproof.": condition decided by chance; "whenever you cast a noncreature spell, if this spacecraft isn't a creature, put two charge counters on it.": condition decided by chance | OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals; "station": the parser skips "station"; "8+ | flying": the parser skips "8+ | flying"
+- Rutherford, Upgraded Ensign: "when ~ enters, look at the top six cards of your library. you may reveal an artifact card from among them and put it into your hand. put the rest on the bottom of your library in a random order.": Dig: look at the top N (3 if unnamed), take the best
+- Saavik, Stoic Student: new mechanic: federation
+- Sarcophagus, Ship of the Dead: new mechanic: station; "whenever a creature dies, if ~ isn't a creature, put a charge counter on it.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals; "station": the parser skips "station"; "10+ | flying": the parser skips "10+ | flying"
+- Sarek, Federation Ambassador: new mechanic: federation
+- Saurian Explorer: "{6}: create a tapped planet land token named new planet with "{t}: add one mana of any color." activate only as a sorcery.": Rule "grants an ability": a quoted trigger a permanent gains becomes its own; "base power equal to" grants are played; loyalty abilities given to planeswalkers are activated from the granting permanent; New Horizons' land mana is played; other quoted activated abilities given to other permanents are not
+- Sela, Tal Shiar Paradox: "whenever one or more cards leave your graveyard, create a tapped 2/2 black romulan creature token.": trigger event never fires
+- Set Phasers to . . .: "choose one —": Lock: can't attack or block (abilities kept); short locks tap and stun | OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+- Seven of Nine, Unassimilated: "{6}{u}: ~'s base power and toughness become 7/9. activate only if you control ~ or more differently named lands.": condition decided by chance | Rule "sets base power/toughness": special rule acted on in a simplified way
+- Silicate Surveyor: "when ~ enters, exile the top card of your library. until the end of your next turn, you may play that card.": Dig: look at the top N (3 if unnamed), take the best
+- Spatial Anomaly: "{4}{r}, {t}, sacrifice ~: it deals 2 damage to target creature. create a tapped planet land token named new planet with "{t}: add one mana of any color."": Rule "grants an ability": a quoted trigger a permanent gains becomes its own; "base power equal to" grants are played; loyalty abilities given to planeswalkers are activated from the granting permanent; New Horizons' land mana is played; other quoted activated abilities given to other permanents are not
+- Species 8472: "~ can't be the target of abilities from artifact sources your opponents control.": the parser skips "~ can't be the target of abilities from artifact sources your opponents control."
+- Spock, Always Your Friend: "when ~ enters, look at the top four cards of your library. you may reveal a noncreature, nonland card from among them and put it into your hand. put the rest on the bottom of your library in any order.": Dig: look at the top N (3 if unnamed), take the best
+- Stable Wormhole: "whenever you attack, create a tapped planet land token named new planet with "{t}: add one mana of any color."": Rule "grants an ability": a quoted trigger a permanent gains becomes its own; "base power equal to" grants are played; loyalty abilities given to planeswalkers are activated from the granting permanent; New Horizons' land mana is played; other quoted activated abilities given to other permanents are not
+- Starfleet Academy: new mechanic: federation; "federation — {5}, {t}: choose a color. add an amount of mana of that color equal to the number of creature types among non-borg creatures you control.": the parser skips "federation — {5}, {t}: choose a color. add an amount of mana of that color equal to the number of creature types among non-borg creatures you control."
+- Starfleet Spanner Jockey: "as long as you've cast a noncreature spell this turn, ~ can attack as though it didn't have defender.": condition decided by chance | no parsed effect; simulator reads the text ("cast a noncreature spell this turn")
+- Storied Veteran: "you may cast ~ from your graveyard. if you do, it enters with a finality counter on it.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+- Subcommander T'Pol: "when ~ enters, choose one —": Lock: can't attack or block (abilities kept); short locks tap and stun | OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+- Subspace Anomaly: "{4}{w}, {t}, sacrifice ~: create two 1/1 red officer creature tokens. create a tapped planet land token named new planet with "{t}: add one mana of any color."": Rule "grants an ability": a quoted trigger a permanent gains becomes its own; "base power equal to" grants are played; loyalty abilities given to planeswalkers are activated from the granting permanent; New Horizons' land mana is played; other quoted activated abilities given to other permanents are not
+- Support Mission: "whenever a creature you control enters, put a quest counter on ~. put a +1/+1 counter on that creature.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+- Suurok-Class Science Vessel: new mechanic: station; "station": the parser skips "station"; "5+ | flying": the parser skips "5+ | flying"
+- Suus Mahna Practitioner: "{4}{u}, {t}: tap target creature. this ability costs {x} less to activate, where x is the number of differently named lands you control.": Lock: can't attack or block (abilities kept); short locks tap and stun
+- Targ Wrangler: "at the beginning of your end step, if ~ attacked this turn, sacrifice a nonland permanent.": the parser skips "at the beginning of your end step, if ~ attacked this turn, sacrifice a nonland permanent."
+- Tasha Yar, Out of Time: "when ~ dies, exile the top card of your library. until the end of your next turn, you may play that card.": Dig: look at the top N (3 if unnamed), take the best
+- Temporal Anomaly: "{3}{g}, {t}, sacrifice ~: mill four cards. you may put a permanent card from among them into your hand. create a tapped planet land token named new planet with "{t}: add one mana of any color."": Rule "grants an ability": a quoted trigger a permanent gains becomes its own; "base power equal to" grants are played; loyalty abilities given to planeswalkers are activated from the granting permanent; New Horizons' land mana is played; other quoted activated abilities given to other permanents are not | Dig: look at the top N (3 if unnamed), take the best
+- Temporal Conqueror: "when ~ enters, if you can't, create a treasure token": condition decided by chance
+- The Caretaker: "at the beginning of each end step, if you faced a dilemma this turn, target opponent exiles cards from the top of their library until they exile a nonland card. you may cast that card without paying its mana cost.": condition decided by chance | FreeSpell: casts the best affordable card from hand, or the top card, for free | Dig: look at the top N (3 if unnamed), take the best
+- The Naked Time: "iii — sacrifice a land.": the parser skips "iii — sacrifice a land."
+- The Traveler: "~'s power is equal to the number of differently named lands you control.": no parsed effect; simulator reads the text (" you control")
+- There's Coffee in that Nebula: "look at the top five cards of your library. you may reveal a plains card or nonland permanent card with mana value 3 or less from among them and put it into your hand. put the rest on the bottom in a random order.": Dig: look at the top N (3 if unnamed), take the best; "beam me up {2}{w}": the parser skips "beam me up {2}{w}"
+- Those Old Scientists: "iii — choose up to two target cards in graveyards. the owners of those cards shuffle them into their libraries.": the parser skips "iii — choose up to two target cards in graveyards. the owners of those cards shuffle them into their libraries."
+- Transporter Malfunction: "beam me up {3}{r}{r}{r}": the parser skips "beam me up {3}{r}{r}{r}"
+- Type-2 Phaser: "when ~ enters, tap target creature an opponent controls and put a stun counter on it.": Lock: can't attack or block (abilities kept); short locks tap and stun | OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+- U.S.S. Cerritos, Following Up: new mechanic: station; "station": the parser skips "station"; "6+ | flying": the parser skips "6+ | flying"
+- U.S.S. Enterprise-A, Free Spirit: new mechanic: station; "station": the parser skips "station"; "6+ | flying, lifelink": the parser skips "6+ | flying, lifelink"
+- U.S.S. Enterprise-D, Galaxy-Class: new mechanic: station; "whenever one or more charge counters are put on ~ for the first time each turn, exile the top card of your library. you may play that card this turn.": Dig: look at the top N (3 if unnamed), take the best; "station": the parser skips "station"; "7+ | flying, vigilance": the parser skips "7+ | flying, vigilance"
+- U.S.S. Excelsior, Cutting Edge: new mechanic: station; "station": the parser skips "station"; "8+ | flying": the parser skips "8+ | flying"
+- U.S.S. Reliant, From Hell's Heart: new mechanic: station; "whenever ~ enters or deals combat damage to a player, return target creature card with mana value 4 or less from your graveyard to the battlefield with a finality counter on it.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals; "whenever ~ enters or deals combat damage to a player, return target creature card with mana value 4 or less from your graveyard to the battlefield with a finality counter on it.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals; "station": the parser skips "station"; "10+ | flying": the parser skips "10+ | flying"
+- U.S.S. Voyager, Lone Wanderer: new mechanic: station; "when ~ enters, reveal cards from the top of your library until you reveal two land cards. put those land cards onto the battlefield tapped and the rest on the bottom of your library in a random order.": FreeSpell: casts the best affordable card from hand, or the top card, for free; "station": the parser skips "station"; "8+ | flying, vigilance": the parser skips "8+ | flying, vigilance"
+- Vengeance Mission: "whenever a creature dies, put a quest counter on ~. target opponent loses 1 life. that player loses 2 life instead if there are seven or more quest counters on ~.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+- Vexing Drone: "when ~ enters, tap target creature an opponent controls.": Lock: can't attack or block (abilities kept); short locks tap and stun
+- Warp Core: "{1}, {t}: put two charge counters on target spacecraft. activate only as a sorcery.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+- Warp Speed: "lands you control enter untapped.": the parser skips "lands you control enter untapped."
+- Will Riker, First in the Field: "at the beginning of combat on your turn, reveal cards from the top of your library until you reveal two land cards. put those land cards onto the battlefield and the rest on the bottom of your library in a random order. sacrifice those lands at the beginning of your next end step.": FreeSpell: casts the best affordable card from hand, or the top card, for free
+- Worf, Honor-Bound Warrior: "whenever you attack while creatures you control have total power 8 or greater, double ~'s power until end of turn.": the parser skips "whenever you attack while creatures you control have total power 8 or greater, double ~'s power until end of turn."
+- Zefram Cochrane, Warp Pioneer: "you may look at the top card of your library any time.": no parsed effect; simulator reads the text ("look at the top "); "spacecraft you control enter with two additional charge counters on them.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals; "once during each of your turns, you may cast an artifact spell from the top of your library.": the parser skips "once during each of your turns, you may cast an artifact spell from the top of your library."
+- Zero, Incorporeal Sensate: "when ~ enters, look at target opponent's hand. you may exile a nonland card from it. for as long as that card remains exiled, its owner may play it. a spell cast this way costs {2} more to cast.": no parsed effect
+
+## Not played at all
+
+- Deanna Troi, Psychic Counsel: "other creatures you control enter with an additional +1/+1 counter on them.": the parser skips "other creatures you control enter with an additional +1/+1 counter on them."
+- Ensign Pavel Chekov: "when ~ chekov enters, each opponent exiles the top x cards of their library, where x is the number of differently named lands you control. for each opponent, choose a land card that player owns exiled this way. you may play the chosen cards for as long as they remain exiled.": no parsed effect
+- Khaaaaaaaaaaaannn!: "~ deals twice x damage to target creature. if that creature would die this turn, exile it instead.": the parser skips "~ deals twice x damage to target creature. if that creature would die this turn, exile it instead."
+- Obsidian Order Operative: "whenever you face a dilemma, each opponent loses 1 life and you gain 1 life.": trigger event never fires
+- Scotty, Miracle Worker: "during your main phase, each card in your graveyard has beam me up. the beam me up cost is equal to that spell's mana cost. ~ can't be beamed up to cast a spell this way.": the parser skips "during your main phase, each card in your graveyard has beam me up. the beam me up cost is equal to that spell's mana cost. ~ can't be beamed up to cast a spell this way."
+- Seven of Nine: "whenever you face a dilemma, draw a card.": trigger event never fires
+- U.S.S. Discovery, at Black Alert: "whenever ~ enters or attacks, discover 5.": the parser skips "whenever ~ enters or attacks, discover 5."; "station": the parser skips "station"; "6+ | flying": the parser skips "6+ | flying"
+- Vulcan Mind-Meld: "target opponent looks at the top card of your library, then exiles it face down. you look at the top two cards of their library, then exile them face down. for each card exiled this way, the player who exiled it may play it for as long as it remains exiled. mana of any type can be spent to cast spells this way.": no parsed effect
+
+## Already in the league database
+
