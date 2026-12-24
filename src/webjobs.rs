@@ -208,19 +208,26 @@ fn report_count(d: Arc<AtomicUsize>) {
 }
 
 thread_local! {
-    static DB: RefCell<Option<Rc<CardDb>>> = const { RefCell::new(None) };
+    /// The worker's cards, and the new sets that were on when they were loaded.
+    static DB: RefCell<Option<(Vec<String>, Rc<CardDb>)>> = const { RefCell::new(None) };
 }
 
 fn worker_db() -> Rc<CardDb> {
     DB.with(|d| {
-        d.borrow_mut()
-            .get_or_insert_with(|| {
-                let dir = crate::paths::web_data_dir();
-                let mut db = CardDb::load(&dir.join("cards.json")).expect("built-in cards");
-                db.attach_ratings(&dir);
-                Rc::new(db)
-            })
-            .clone()
+        let mut d = d.borrow_mut();
+        let dir = PathBuf::from("/app/data");
+        // (The page's files, sets_on.txt among them, are written before this is called.)
+        if let Some((on, db)) = d.as_ref() {
+            if *on == crate::sets::enabled(&dir) {
+                return db.clone();
+            }
+        }
+        let dir = crate::paths::web_data_dir();
+        let mut db = CardDb::load(&dir.join("cards.json")).expect("built-in cards");
+        db.attach_ratings(&dir);
+        let db = Rc::new(db);
+        *d = Some((crate::sets::enabled(&dir), db.clone()));
+        db
     })
 }
 

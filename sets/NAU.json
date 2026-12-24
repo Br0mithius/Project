@@ -1,0 +1,104 @@
+[
+  {
+    "name": "Calmwater Mentor",
+    "mana_cost": "{2}{W}{W}",
+    "cmc": 4.0,
+    "type_line": "Creature — Seal Monk",
+    "oracle_text": "When this creature enters, you may search your library for up to two creature cards with power 2 or less, reveal them, put them into your hand, then shuffle.",
+    "power": "3",
+    "toughness": "2",
+    "rarity": "mythic",
+    "color_identity": [
+      "W"
+    ],
+    "set": "NAU",
+    "collector_number": "5",
+    "confidence": "partial",
+    "note": "Preview of Nauctis: The Sunken Realm (out 2027-02-05), from Scryfall on 2026-12-24: the text may still change. Shown: MagicCon: Atlanta 2026 first look panel, https://edhrec.com/articles/magiccon-atlanta-2026-preview-panel-recap."
+  },
+  {
+    "name": "Salinae, the Ocean Mother",
+    "mana_cost": "{6}{U}{U}",
+    "cmc": 8.0,
+    "type_line": "Legendary Creature — Whale God",
+    "oracle_text": "This spell costs {X} less to cast, where X is your devotion to blue. (Each {U} in the mana costs of permanents you control counts toward your devotion to blue.)\nTrample\nWhenever you cast an artifact or creature spell, copy it, except the copy is a 1/1 Fish creature in addition to its other types. (The copy becomes a token.)",
+    "power": "5",
+    "toughness": "7",
+    "rarity": "mythic",
+    "color_identity": [
+      "U"
+    ],
+    "set": "NAU",
+    "collector_number": "70",
+    "confidence": "partial",
+    "note": "Preview of Nauctis: The Sunken Realm (out 2027-02-05), from Scryfall on 2026-12-24: the text may still change. Shown: MagicCon: Atlanta 2026 first look panel, https://edhrec.com/articles/magiccon-atlanta-2026-preview-panel-recap."
+  },
+  {
+    "name": "Tecton, Malignant Ruin",
+    "mana_cost": "{6}{B}{B}",
+    "cmc": 8.0,
+    "type_line": "Legendary Creature — Elemental Kraken",
+    "oracle_text": "Fathomless descent — This spell costs {1} less to cast for each permanent card in your graveyard.\nMenace, deathtouch\nWhenever you sacrifice another permanent, draw a card.",
+    "power": "5",
+    "toughness": "5",
+    "rarity": "mythic",
+    "color_identity": [
+      "B"
+    ],
+    "set": "NAU",
+    "collector_number": "121",
+    "confidence": "partial",
+    "note": "Preview of Nauctis: The Sunken Realm (out 2027-02-05), from Scryfall on 2026-12-24: the text may still change. Shown: MagicCon: Atlanta 2026 first look panel, https://edhrec.com/articles/magiccon-atlanta-2026-preview-panel-recap."
+  },
+  {
+    "name": "Goramou the Coral-Taken",
+    "mana_cost": "{1}{R}{G}",
+    "cmc": 3.0,
+    "type_line": "Legendary Creature — Shark",
+    "oracle_text": "When Goramou enters, create a Blood token. (It's an artifact with \"{1}, {T}, Discard a card, Sacrifice this token: Draw a card.\")\nWhenever you discard one or more land cards, you may exile one of them from your graveyard. If you do, put that card onto the battlefield tapped at the beginning of the next end step.",
+    "power": "3",
+    "toughness": "4",
+    "rarity": "rare",
+    "color_identity": [
+      "R",
+      "G"
+    ],
+    "set": "NAU",
+    "collector_number": "220",
+    "confidence": "partial",
+    "note": "Preview of Nauctis: The Sunken Realm (out 2027-02-05), from Scryfall on 2026-12-24: the text may still change. Shown: MagicCon: Atlanta 2026 first look panel, https://edhrec.com/articles/magiccon-atlanta-2026-preview-panel-recap."
+  },
+  {
+    "name": "Abyssal Lotus",
+    "mana_cost": "{0}",
+    "cmc": 0.0,
+    "type_line": "Artifact",
+    "oracle_text": "This artifact enters tapped.\nDescend 8 — {T}, Exile this artifact: Add three mana of any one color. Activate only if there are eight or more permanent cards in your graveyard.",
+    "power": null,
+    "toughness": null,
+    "rarity": "mythic",
+    "color_identity": [],
+    "set": "NAU",
+    "collector_number": "234",
+    "confidence": "partial",
+    "note": "Preview of Nauctis: The Sunken Realm (out 2027-02-05), from Scryfall on 2026-12-24: the text may still change. Shown: MagicCon: Atlanta 2026 first look panel, https://edhrec.com/articles/magiccon-atlanta-2026-preview-panel-recap."
+  },
+  {
+    "name": "Shimmering Citadel",
+    "mana_cost": "",
+    "cmc": 0.0,
+    "type_line": "Land",
+    "oracle_text": "This land enters tapped.\n{T}: Add {W} or {U}.\nExhaust — {3}{W}{U}, {T}: You draw two cards and gain 1 life. Put a depletion counter on this land. (Activate each exhaust ability only once.)",
+    "power": null,
+    "toughness": null,
+    "rarity": "rare",
+    "color_identity": [
+      "W",
+      "U"
+    ],
+    "set": "NAU",
+    "collector_number": "260",
+    "confidence": "partial",
+    "note": "Preview of Nauctis: The Sunken Realm (out 2027-02-05), from Scryfall on 2026-12-24: the text may still change. Shown: MagicCon: Atlanta 2026 first look panel, https://edhrec.com/articles/magiccon-atlanta-2026-preview-panel-recap."
+  }
+]
