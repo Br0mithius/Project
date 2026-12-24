@@ -14,6 +14,7 @@ on:
       - "**.md"
       - research/audit/**
       - research/metrics/*.tsv
+      - research/metrics/seeds/*.tsv
       - src/gui/**
       - web/**
 

@@ -9,11 +9,13 @@ on:
       - "**.md"
       - research/audit/**
       - research/metrics/*.tsv
+      - research/metrics/seeds/*.tsv
   pull_request:
     paths-ignore:
       - "**.md"
       - research/audit/**
       - research/metrics/*.tsv
+      - research/metrics/seeds/*.tsv
   workflow_dispatch:
 
 permissions:
