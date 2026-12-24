@@ -132,7 +132,10 @@ fn granted(line: String) -> String {
 /// One line that is two abilities, as two lines: "when ~ enters and at the beginning of your
 /// upkeep, ...".
 pub fn split(line: String) -> Vec<String> {
-    let line = granted(line);
+    let line = crate::playtest::mbc::reworded(granted(line));
+    if let Some(lines) = crate::playtest::mbc::split(&line) {
+        return lines;
+    }
     match line.strip_prefix("when ~ enters and at the beginning of your upkeep, ") {
         Some(rest) => vec![
             format!("when ~ enters, {rest}"),
@@ -150,7 +153,10 @@ pub fn restate(line: &str) -> Option<Vec<String>> {
         Some((label, rest)) if !label.contains([',', '.', ':']) => rest,
         _ => line,
     };
-    let (from, to) = STEPS.iter().find(|(from, _)| line.contains(from))?;
+    let (from, to) = STEPS
+        .iter()
+        .chain(crate::playtest::mbc::STEPS)
+        .find(|(from, _)| line.contains(from))?;
     let (before, after) = line.split_once(from)?;
     Some(
         to.split(STEP)

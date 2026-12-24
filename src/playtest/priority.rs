@@ -283,6 +283,10 @@ impl<'a> Game<'a> {
         if (0..self.ext.later.copied_from_exile.len()).any(|k| self.can_copy_exiled(p, k)) {
             return true;
         }
+        // Turning a manifested creature face up (CR 701.40b).
+        if self.ext.later.on && (0..self.perms.len()).any(|i| self.turn_up_cost(p, i).is_some()) {
+            return true;
+        }
         // Permanents: prepared spells, activated abilities, crew.
         self.perms.iter().filter(|x| x.ctrl as usize == p).any(|x| {
             x.prepared && x.card.is_some_and(|r| back_instant(self.card(r)))

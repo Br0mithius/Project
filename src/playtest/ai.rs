@@ -5714,7 +5714,7 @@ pub(crate) fn other_zone_land(g: &Game, p: usize) -> Option<(bool, usize)> {
         }
     }
     // Ka-Zar: a land on top of the library is a free card.
-    if g.rules[p % 8] & R_LANDS_FROM_TOP != 0
+    if (g.rules[p % 8] & R_LANDS_FROM_TOP != 0 || g.top_any(p))
         && g.active == p
         && pl
             .library
@@ -6267,6 +6267,9 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
     }
     for (k, &idx) in pl.graveyard.iter().enumerate() {
         let c = &pl.cards[idx as usize];
+        if c.grave_back() {
+            push_cast(&mut out, Src::Graveyard(k), idx, true, false);
+        }
         if pl.recast.contains(&idx)
             || c.flashback.is_some()
             || g.graveyard_type_free(p, c).is_some()

@@ -2313,6 +2313,25 @@ scored on held-out hands (10-fold). Points of win rate per hand.
   is worth 45.7% (was 41.8) and the next one 37.7% (was 34.8). On the second hand 3-5 lands
   without a rock is still a keep (+5.6 ± 0.8). The ceiling over the bot's rule is unchanged:
   +2.76 ± 0.19 a first hand.
+- On the five-swap list Brom chose (24 Dec), realistic table, focus 1.3. Points against taking the
+  mulligan; ± here includes the mulligan's own error. Raw output, plans and script: project folder,
+  `mulligan/sim81/` and `sim82/`.
+
+  | Hand | First, SIM 81 | First, SIM 82 | Second, SIM 82 | Third, SIM 82 |
+  | --- | --- | --- | --- | --- |
+  | Mulligan worth | 54.6 | 58.8 | 50.5 | 40.7 |
+  | 3-5 lands, no rock | -1.3 ± 0.6 | -1.4 ± 0.6 | +6.8 ± 0.6 | +7.7 ± 0.8 |
+  | 3-5 lands, one rock | +5.2 ± 0.7 | +5.4 ± 0.7 | +15.0 ± 0.7 | +11.2 ± 1.2 |
+  | 2 lands, no rock | -7.0 ± 1.1 | -7.1 ± 0.9 | +2.8 ± 1.0 | +4.5 ± 1.6 |
+  | 2 lands, one rock | +1.4 ± 1.2 | +2.2 ± 1.1 | +11.0 ± 1.0 | +15.2 ± 1.9 |
+
+  Seeds 75009, 75014, 75012, 75013 (1,000, 1,000, 1,000 and 400 hands). One piece of the advice
+  changes: two lands with a rock is a close call on the first hand, no longer a clear keep (the
+  Dec 17 list on the same SIM 81 bots, seed 75011: +3.2 ± 1.2). The play guide's test, another
+  method (each deal both kept and shipped, 48,000 deals, seed 70391), gives +1.2 ± 1.1 there. After
+  a mulligan 3-5 lands and two lands with a rock are clear keeps. Two lands without a rock leans keep:
+  z = 2.7 and 2.8 against a bar of 2.8 set for ten readings. The Dec 17 list was not repeated on
+  SIM 82, nor was the stress table played.
 - This does not contradict the 13 Dec audit (`ai/mulligan_audit.md`): that compared averages by
   land count, where good and bad hands with the same lands cancel out.
 - A lead, not a rule: the features were chosen after seeing these hands. A bot rule needs
