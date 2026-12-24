@@ -1260,6 +1260,10 @@ impl<'a> Game<'a> {
                 ai::regrowth_choice_but(self, p, creature, &restr, &d, itself).is_some()
             };
         }
+        // "Target creature you own" (The Eagles Are Coming!, Charming Prince).
+        if words.owned {
+            return !self.owned_targets(&self.target_ctx(p, c, src, a, text)).is_empty();
+        }
         // A creature card put into a graveyard this turn (Abyssal Harvester).
         if words.fresh_card {
             return self.fresh_creature_card().is_some();

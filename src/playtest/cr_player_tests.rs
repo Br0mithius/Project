@@ -3,6 +3,7 @@
 
 use super::tests::*;
 use super::*;
+use super::human::{Answer, Ask};
 use crate::card::Card;
 
 fn real(n: &str) -> Card {
@@ -399,4 +400,102 @@ fn tetsuko_hurts_whoever_controls_the_blocker_now() {
     g.recalc();
     g.run_pending();
     assert_eq!(lives(&g), [30, 30, 29]);
+}
+
+fn owned_deck() -> Prepared {
+    prep(&[real("The Eagles Are Coming!"), real("Charming Prince"), beast("Ox", "5"), beast("Elk", "3"),
+        Card::basic_land("Plains", 'W')])
+}
+/// Puts creature `what` on the battlefield for its owner, and gives `to` control of it.
+fn taken(g: &mut Game, owner: usize, what: u16, to: usize) -> u32 {
+    let id = put(g, owner, what);
+    let i = g.idx(id).unwrap();
+    g.gain_control(i, to as _, state::ControlEnds::Never);
+    g.recalc();
+    id
+}
+fn cast_owned(g: &mut Game, what: u16, kicked: bool) -> bool {
+    g.players[0].hand = vec![what];
+    if kicked {
+        for _ in 0..9 { put(g, 0, 4); }
+    }
+    let ok = g.cast(0, Src::Hand(0), CastOpts { free: !kicked, kicker: kicked, ..Default::default() });
+    g.run_pending(); g.sba(); g.run_pending(); g.recalc();
+    ok
+}
+/// "Target creature you own" (CR 108.3): not a creature we took, so The Eagles Are Coming!
+/// can't be cast for it alone.
+#[test]
+fn a_creature_we_took_is_not_one_we_own() {
+    let d = owned_deck();
+    let mut g = table(&d, 4, 0);
+    let ox = taken(&mut g, 1, 2, 0);
+    assert!(!cast_owned(&mut g, 0, false), "no legal target");
+    cast_owned(&mut g, 1, false);
+    assert!(g.idx(ox).is_some(), "Charming Prince leaves it");
+}
+/// ... and one of ours is, whoever controls it: it goes to our hand, or comes back ours.
+#[test]
+fn a_creature_we_own_can_be_chosen_from_an_opponent() {
+    let d = owned_deck();
+    for thief in [1, 2] { for kicked in [false, true] {
+        let mut g = table(&d, 4, 0);
+        let ox = taken(&mut g, 0, 2, thief);
+        let elk = kicked.then(|| taken(&mut g, 0, 3, 3 - thief));
+        let theirs = put(&mut g, thief, 3);
+        assert!(cast_owned(&mut g, 0, kicked), "thief {thief} kicked {kicked}");
+        assert!(g.idx(ox).is_none() && g.idx(theirs).is_some());
+        assert!(elk.is_none_or(|e| g.idx(e).is_none()), "kicked: both");
+        assert_eq!(g.players[0].hand, if kicked { vec![2, 3] } else { vec![2] });
+    }}
+    for thief in [1, 2] {
+        let mut g = table(&d, 4, 0);
+        let ox = taken(&mut g, 0, 2, thief);
+        assert!(cast_owned(&mut g, 1, false));
+        assert!(g.idx(ox).is_none(), "exiled from P{thief}");
+        g.phase_triggers(0, Phase::End);
+        g.run_pending();
+        let back = g.perms.iter().find(|x| x.card == Some((0, 2))).expect("it returns");
+        assert_eq!((back.ctrl, back.owner), (0, 0), "under our control");
+    }
+}
+/// A creature with hexproof that an opponent controls can't be targeted, ours or not.
+#[test]
+fn an_opponents_hexproof_protects_a_creature_we_own() {
+    let d = owned_deck();
+    let mut g = table(&d, 4, 0);
+    let ox = taken(&mut g, 0, 2, 1);
+    let i = g.idx(ox).unwrap();
+    g.perms[i].grant_eot(HEXPROOF, 1);
+    g.recalc();
+    assert!(!cast_owned(&mut g, 0, false));
+    cast_owned(&mut g, 1, false);
+    assert!(g.idx(ox).is_some());
+}
+/// The player at the table is offered exactly the creatures they own.
+#[test]
+fn the_play_tab_offers_every_creature_we_own() {
+    let d = owned_deck();
+    for what in [0u16, 1] {
+        let mut g = table(&d, 4, 0);
+        let mine = put(&mut g, 0, 3);
+        let held = taken(&mut g, 0, 2, 1);
+        taken(&mut g, 2, 2, 0);
+        let seen = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+        let log = seen.clone();
+        human_tests::human(&mut g, move |ask, _| {
+            let Ask::Pick { perms, prompt, options, .. } = ask else { return Answer::Auto };
+            if let Some(k) = options.iter().position(|o| o.contains("you own")) {
+                return Answer::Pick(vec![k]); // (the mode)
+            }
+            if !prompt.contains("which creature you own") {
+                return Answer::Auto;
+            }
+            log.borrow_mut().push(perms.clone());
+            Answer::Pick(vec![perms.iter().position(|&p| p == Some(held)).unwrap()])
+        });
+        assert!(cast_owned(&mut g, what, false));
+        assert!(g.idx(held).is_none() && g.idx(mine).is_some());
+        assert_eq!(*seen.borrow(), [vec![Some(mine), Some(held)]], "card {what}");
+    }
 }

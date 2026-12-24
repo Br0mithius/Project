@@ -1498,6 +1498,25 @@ pub fn blink_pick(
         .map(|(_, i)| i)
 }
 
+/// The best of `cands`, creatures `me` owns, to exile and return under `me`'s control
+/// (Charming Prince), and its worth: one an opponent controls is worth itself as well, our
+/// own as `blink_pick` rates it.
+pub(crate) fn owned_blink(g: &Game, me: usize, cands: &[usize], now: bool) -> Option<(f32, usize)> {
+    cands
+        .iter()
+        .copied()
+        .filter(|&i| {
+            let x = &g.perms[i];
+            x.tok == Tok::None && x.card.is_some() && (x.commander == 0 || now || x.ctrl as usize != me)
+        })
+        .map(|i| {
+            let back = if g.perms[i].ctrl as usize == me { 0.0 } else { perm_value(g, i).max(0.1) };
+            (blink_gain(g, i).max(-0.5 * back) + back, i)
+        })
+        .filter(|(v, _)| *v > 0.0)
+        .max_by(|a, b| a.0.total_cmp(&b.0))
+}
+
 pub fn best_preparable(g: &Game, me: usize) -> Option<usize> {
     (0..g.perms.len()).find(|&i| {
         let x = &g.perms[i];
@@ -3960,6 +3979,10 @@ fn effect_now_with(
                 }
         }
         Effect::AddMana(n) => n.n as f32 * 0.3,
+        Effect::Blink if super::compile::targets_what_you_own(&text) => {
+            let now = !text.contains("at the beginning of the next end step");
+            owned_blink(g, p, &g.owned_targets(&ctx), now).map_or(0.0, |(v, _)| v * 0.8)
+        }
         Effect::Blink => {
             let not = src.filter(|_| text.contains("target"));
             if text.contains("at the beginning of the next end step") {
