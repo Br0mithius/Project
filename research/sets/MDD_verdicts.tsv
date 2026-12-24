@@ -1,5 +1,5 @@
 card	verdict	test	what is left
-Hela's Arcanum	partial	mbc_tests::helas_arcanum_kills_the_small_and_saves_one	its modes and targets are chosen as it resolves, not as it is cast
+Hela's Arcanum	exact	mbc_tests::helas_arcanum_chooses_as_it_is_cast	
 Hela, Mistress of Darkness	exact	mbc_tests::hela_makes_zombies_once_a_turn	
 Magik, Illyana Rasputin	exact	mbc_tests::magik_transforms_after_two_sacrifices	
 Penance Stare	exact	mbc_tests::penance_stare_kills_a_small_attacker	

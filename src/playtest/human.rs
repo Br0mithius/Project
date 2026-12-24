@@ -1518,6 +1518,10 @@ impl<'a> Game<'a> {
                             " with offspring".into(),
                         ));
                     }
+                    let given = matches!(src, Src::Exile(k) if self.players[p].playable[k].free);
+                    if self.smiles(p, src) && !given {
+                        variants.push((CastOpts { full_cost: true, ..base }, " for its mana cost".into()));
+                    }
                     // (Only when something can be tapped to help.)
                     let helped = CastOpts { convoke: true, ..base };
                     if (c.convoke || self.improvises(p, c))

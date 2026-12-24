@@ -33,6 +33,7 @@ const FREE: CastOpts = CastOpts {
     sneak: false,
     copies: None,
     x: None,
+    full_cost: false,
 };
 
 /// CR 707.10, 107.3: a copy of a spell copies the choices made for it, X and whether it was

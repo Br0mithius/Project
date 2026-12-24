@@ -74,6 +74,22 @@ The other five gain less than Thanos because, against the peer field, they win o
 of their games without it, so there is little room there. Against the league table alone the gains
 run from +2.0 (Spencer) to +14.8 (Thanos). The deep setting has not been replicated.
 
+## Re-measured on the bot of SIM 82
+
+The ordinary bot now casts creatures first (SIM 78) and removal last (SIM 82), so looking ahead
+might have had less left to find. It doesn't: **+5.51 ± 0.50 over six decks** (author, one run,
+seeds 110172-110175, 1,000 games a half per deck and seed; ± is the 95% interval over the seeds).
+An estimate only: no rule hung on it. The right column is the same games at the table alone.
+
+| Deck | Gain | At the table |
+|---|---|---|
+| Thanos 75 | +14.0 ± 3.0 | +11.6 ± 3.3 |
+| Drake | +6.3 ± 0.5 | +12.6 ± 3.9 |
+| Andrew | +3.9 ± 1.4 | +9.6 ± 3.6 |
+| Will | +3.3 ± 1.0 | +8.9 ± 2.9 |
+| Spencer | +2.9 ± 0.7 | +7.9 ± 3.7 |
+| JD | +2.7 ± 0.8 | +7.6 ± 2.1 |
+
 ## Author's confirmation, old opponents (SIM 70)
 
 Pre-stated in the seed ledger: seeds 110041-110048, one seat, 300 games a half per deck and seed,
