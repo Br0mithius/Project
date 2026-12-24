@@ -121,7 +121,7 @@ fn choosing_modes_is_facing_a_dilemma() {
     let mut g = table(&d, 0);
     put(&mut g, 0, 0);
     let care = put(&mut g, 0, 15);
-    g.players[1].library = vec![CUB, CUB, 0, 1];
+    g.players[1].library = vec![CUB, CUB, 0, 1].into();
     trigger(&mut g, care, "at the beginning of each end step");
     assert_eq!(g.players[1].library.len(), 4, "no dilemma");
     cast(&mut g, modal, CastOpts::default());
@@ -157,7 +157,7 @@ fn beam_me_up_casts_from_the_graveyard_for_a_creature_returned() {
         let name = names[k];
         let mut g = table(&d, 3);
         let theirs = put(&mut g, 1, CUB);
-        g.players[0].library = vec![RITE, RITE, 17, 1, 0];
+        g.players[0].library = vec![RITE, RITE, 17, 1, 0].into();
         g.players[0].graveyard.push(idx);
         assert!(!cast_grave(&mut g, idx), "{name}: no creature to return");
         let cub = put(&mut g, 0, CUB);
@@ -185,7 +185,7 @@ fn beam_me_up_casts_from_the_graveyard_for_a_creature_returned() {
         // From the hand: the printed cost, no creature, and then the graveyard.
         let mut g = table(&d, 3);
         put(&mut g, 1, CUB);
-        g.players[0].library = vec![RITE, RITE, 17, 1, 0];
+        g.players[0].library = vec![RITE, RITE, 17, 1, 0].into();
         put(&mut g, 0, CUB);
         cast(&mut g, idx, CastOpts::default());
         assert_eq!(mana(&g), plain + (k == 4) as usize, "{name}");
@@ -282,7 +282,7 @@ fn cards_leaving_the_graveyard_set_off_their_watchers() {
     g.emit(compile::Ev::LeavesGraveyard, 0, None);
     g.run_pending();
     assert_eq!((tokens(&g, 0).len(), drawn(&g, 0)), (1, 1), "only once each turn");
-    g.players[0].library = vec![0, 0, 0];
+    g.players[0].library = vec![0, 0, 0].into();
     trigger(&mut g, vash, "at the beginning of your upkeep");
 }
 
@@ -351,7 +351,7 @@ fn missions_count_quests_before_what_depends_on_them() {
     let mut g = table(&d, 2);
     let m = put(&mut g, 0, 9);
     set(&mut g, m, 3);
-    g.players[0].library = vec![RITE, CUB, 0, 0, RITE, 1];
+    g.players[0].library = vec![RITE, CUB, 0, 0, RITE, 1].into();
     put(&mut g, 0, 0);
     assert_eq!((others(&g, m), g.players[0].pool), (4, 0), "{:?}", g.log);
     assert_eq!(g.players[0].exile, [1, RITE]);

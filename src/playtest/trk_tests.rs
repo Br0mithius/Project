@@ -170,12 +170,12 @@ fn ships_do_their_work_as_they_enter() {
 
     // Oberth-Class Starship: a basic Plains to hand.
     let mut g = table(&d, 0);
-    g.players[0].library = vec![0, 2, 1, 3, 4];
+    g.players[0].library = vec![0, 2, 1, 3, 4].into();
     put(&mut g, 0, 9);
     assert_eq!(g.players[0].hand, [1]);
     assert_eq!(g.players[0].library.len(), 4);
     let mut g = table(&d, 0);
-    g.players[0].library = vec![0, 2, 3, 4];
+    g.players[0].library = vec![0, 2, 3, 4].into();
     put(&mut g, 0, 9);
     assert!(g.players[0].hand.is_empty(), "only a Plains");
 
@@ -209,7 +209,7 @@ fn ships_do_their_work_as_they_enter() {
 
     // U.S.S. Voyager: the next two lands onto the battlefield tapped, the rest to the bottom.
     let mut g = table(&d, 0);
-    g.players[0].library = vec![3, CUB, 0, RITE, 2, CUB];
+    g.players[0].library = vec![3, CUB, 0, RITE, 2, CUB].into();
     // (The top of the library is its end.)
     put(&mut g, 0, 13);
     let lands: Vec<_> = g.perms.iter().filter(|x| x.is(T_LAND)).collect();
@@ -435,7 +435,7 @@ fn planets_and_anomalies() {
         let cub = put(&mut g, 1, CUB);
         assert!(g.sources(0).iter().any(|s| s.1 == COLORLESS), "{name}");
         if k == 4 {
-            g.players[0].library = vec![0, RITE, RITE, CUB, RITE];
+            g.players[0].library = vec![0, RITE, RITE, CUB, RITE].into();
         }
         act(&mut g, land, "create a tapped planet");
         assert!(g.idx(land).is_none(), "{name} is sacrificed");
@@ -497,7 +497,7 @@ fn land_makers_and_finders() {
 
     // Warp Speed: a basic or a Planet card to hand; lands enter untapped.
     let mut g = table(&d, 0);
-    g.players[0].library = vec![RITE, 14, CUB];
+    g.players[0].library = vec![RITE, 14, CUB].into();
     put(&mut g, 0, 11);
     assert_eq!(g.players[0].hand, [14]);
     let vulcan = put(&mut g, 0, 14);
@@ -507,13 +507,13 @@ fn land_makers_and_finders() {
 
     // Genesis Device: onto the battlefield tapped.
     let mut g = table(&d, 0);
-    g.players[0].library = vec![RITE, 3, CUB];
+    g.players[0].library = vec![RITE, 3, CUB].into();
     put(&mut g, 0, 12);
     assert!(g.perms.iter().any(|x| x.card == Some((0, 3)) && x.tapped));
 
     // Warp Core: a basic only, then two charge counters on a Spacecraft.
     let mut g = table(&d, 1);
-    g.players[0].library = vec![RITE, 14, CUB];
+    g.players[0].library = vec![RITE, 14, CUB].into();
     let ship = put(&mut g, 0, 15);
     let core = put(&mut g, 0, 13);
     assert!(g.players[0].hand.is_empty(), "a Planet card isn't a basic land");
