@@ -2337,6 +2337,16 @@ scored on held-out hands (10-fold). Points of win rate per hand.
 - A lead, not a rule: the features were chosen after seeing these hands. A bot rule needs
   `policy_ab` on fresh seeds (pilot thread).
 
+## 24 Dec: the same values without the league decks' own rows: better decks for 278 commanders, but the Thanos gate says no
+
+A separate test with its own rule (`data/values_without_league_rows/`, SIM 87). **Not shipped: main keeps its values.**
+
+- 256 commanders outside the bench panel: +1.06 ± 0.16 (t 6.8, bar 3.34). The panel's 22: +0.56 ± 0.10. Ahead on all 16 seeds.
+- Thanos gate, paired: **-0.65 ± 0.07, behind on all 6 seeds: fails.** The same two drafts at Brom's realistic tables: +7.30 ± 0.17; at
+  the stress tables -0.05 ± 0.26. The gate and the realistic tables disagree on Thanos.
+- League decks' own card values make their commanders' decks worse. Elrond, Ramos, Super-Skrull, Gandalf and Thorin gained 2 to 17
+  points without them (one seed each).
+
 ## 24 Dec: new card values (SIM 72 campaign): fail the bench, main keeps its values
 
 Plan `card_values_campaign_plan.md`, everything else in `data/campaign_582c316/README.md`. 15,200 measurements in 21 decks,
