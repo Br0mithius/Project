@@ -5,6 +5,10 @@
 //!
 //! `cargo run --release --example policy_ab -- <data dir> <deck file> <games> <flags>...`
 //! `SEED=<n>` plays another set of games. (`MSH_AI_EXP=<flags>` turns a behaviour on for every seat, the opponents included.)
+//! `OPP=league` seats the deck with the other decks of `league_data/decks` instead (three drawn
+//! at random each game; run from the repo root). Use it for every league deck but Brom's: since
+//! SIM 72 rebuilt them they win 0.2-2% against the peer field, where a rule's effect and its error
+//! both shrink to nothing, so the usual blend shows about a third of the effect.
 use msh_deckbuilder::db::CardDb;
 use msh_deckbuilder::deck::Deck;
 use msh_deckbuilder::optimize::DEFAULT_TABLE_WEIGHT;
@@ -27,13 +31,17 @@ fn main() {
         .and_then(|v| v.parse().ok())
         .unwrap_or(4_242_001);
     let table = msh_deckbuilder::table::Table::load(&dir);
-    let gauntlets = [
-        ("table", msh_deckbuilder::table::gauntlet(&table, &db)),
-        (
-            "peer field",
-            msh_deckbuilder::table::peer_field(&db, &rules),
-        ),
-    ];
+    let gauntlets = match std::env::var("OPP").as_deref() {
+        Ok("league") => vec![("league", league(&deck, &db))],
+        Ok(o) => panic!("OPP={o}: only `league` is known"),
+        Err(_) => vec![
+            ("table", msh_deckbuilder::table::gauntlet(&table, &db)),
+            (
+                "peer field",
+                msh_deckbuilder::table::peer_field(&db, &rules),
+            ),
+        ],
+    };
     let base = Prepared::new(&deck, &db);
     let mut preps = vec![base.with_swaps(&[])];
     for &f in &flags {
@@ -55,6 +63,9 @@ fn main() {
             games,
             o.win_rate(0) * 100.0
         );
+        if o.win_rate(0) < 0.05 {
+            println!("  (too few wins to show what the flags do there: for a league deck use OPP=league)");
+        }
         res.push((*name, o));
     }
     for (k, f) in flags.iter().enumerate() {
@@ -91,4 +102,23 @@ fn main() {
             parts.join(", ")
         );
     }
+}
+
+/// The league's decks without `deck` (by commander); of Brom's lists, the one for the next session.
+fn league(deck: &Deck, db: &CardDb) -> Vec<Prepared> {
+    let mut files: Vec<_> = std::fs::read_dir("league_data/decks")
+        .expect("league_data/decks (run from the repo root)")
+        .map(|e| e.unwrap().path())
+        .filter(|p| {
+            let n = p.file_name().unwrap().to_string_lossy();
+            n.ends_with(".txt") && (!n.starts_with("Brom") || n.contains("Dec 17"))
+        })
+        .collect();
+    files.sort();
+    files
+        .iter()
+        .map(|f| Deck::load(f, db).expect("league deck"))
+        .filter(|d| d.commander != deck.commander)
+        .map(|d| Prepared::new(&d, db))
+        .collect()
 }

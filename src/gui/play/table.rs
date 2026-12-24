@@ -237,6 +237,60 @@ fn option_of(options: &[String], v: &GameView, x: &PermView) -> Option<usize> {
     })
 }
 
+/// The player an option names ("P2 Smaug (36 life)", "P2 (36 life)", "You (28 life)").
+fn option_player(option: &str, v: &GameView) -> Option<usize> {
+    if option.starts_with("You (") && option.ends_with(" life)") {
+        return Some(v.seat);
+    }
+    let rest = option.strip_prefix('P')?;
+    let digits = rest.len() - rest.trim_start_matches(|c: char| c.is_ascii_digit()).len();
+    let p = rest[..digits].parse().ok()?;
+    (p < v.players.len() && rest[digits..].starts_with(' ') && option.ends_with(" life)")).then_some(p)
+}
+
+/// Every option of a choice is a player or a permanent you can point at on the table (and
+/// one at least is a permanent). Not when several may be chosen (`max`) and some look alike
+/// without being creatures: the table stacks those as one card.
+fn all_on_table(options: &[String], max: usize, v: &GameView) -> bool {
+    let stacked = |x: &PermView| {
+        !x.creature && !x.planeswalker && {
+            let mine = format!("{} (P{})", x.name, x.ctrl);
+            options.iter().filter(|o| o.starts_with(&mine)).count() > 1
+        }
+    };
+    if max > 1 && v.perms.iter().any(stacked) {
+        return false;
+    }
+    let mut seen: Vec<bool> =
+        options.iter().map(|o| option_player(o, v).is_some()).collect();
+    let mut perms = false;
+    for x in &v.perms {
+        if let Some(k) = option_of(options, v, x) {
+            seen[k] = true;
+            perms = true;
+        }
+    }
+    perms && seen.iter().all(|&s| s)
+}
+
+/// What Space answers to a choice: the options chosen, if they are enough. Too few or too
+/// many do nothing, unless they are still the bot's own suggestion.
+fn space_pick(
+    picks: &[bool],
+    options: usize,
+    min: usize,
+    max: usize,
+    suggested: &[usize],
+) -> Option<Answer> {
+    let chosen: Vec<usize> = (0..picks.len()).filter(|&k| picks[k]).collect();
+    if picks.len() == options && (min..=max).contains(&chosen.len()) {
+        return Some(Answer::Pick(chosen));
+    }
+    let untouched = picks.len() != options
+        || (0..options).all(|k| picks[k] == suggested.contains(&k));
+    untouched.then_some(Answer::Auto)
+}
+
 /// A tap on a card when `open` is showing: None opens the card; on the card already open,
 /// its only action, or nothing (just close) when it has none or several.
 fn second_tap(open: Option<&Inspect>, i: &Inspect) -> Option<Option<Answer>> {
@@ -444,10 +498,12 @@ impl GuiApp {
                             .filter_map(|((id, _, _), a)| a.map(|a| (*id, a)))
                             .collect(),
                     )),
-                    // Choices: Space accepts the bot's suggestion; mulligans keep.
-                    Some(Ask::Pick { .. }) | Some(Ask::YesNo { .. }) | Some(Ask::Number { .. }) => {
-                        Some(Answer::Auto)
+                    // Choices: Space sends what is chosen (at first the bot's suggestion);
+                    // mulligans keep.
+                    Some(Ask::Pick { options, min, max, suggested, .. }) => {
+                        space_pick(&self.play.picks, options.len(), *min, *max, suggested)
                     }
+                    Some(Ask::YesNo { .. }) | Some(Ask::Number { .. }) => Some(Answer::Auto),
                     Some(Ask::Mulligan { .. }) => Some(Answer::Yes(true)),
                     Some(Ask::Pay { auto_ok: true, .. }) => Some(Answer::Auto),
                     _ => None,
@@ -1788,7 +1844,7 @@ impl GuiApp {
                     outline = Some(if self.play.picks.get(k).copied().unwrap_or(false) {
                         SELECT
                     } else {
-                        Color32::from_rgb(235, 215, 130)
+                        Color32::from_gray(200)
                     });
                 }
             }
@@ -2295,8 +2351,76 @@ impl GuiApp {
                         clicks.push(Click::Send(Answer::Continue));
                     }
                 }
+                // Targets on the table: pointed at there, with your board and hand in view.
+                Ask::Pick { prompt, options, min, max, suggested }
+                    if !Self::narrow(ui) && !self.play.pick_list && all_on_table(options, *max, v) =>
+                {
+                    if self.play.picks.len() != options.len() {
+                        self.play.picks = (0..options.len()).map(|k| suggested.contains(&k)).collect();
+                    }
+                    let r = ui.label(RichText::new(recap::tidy_prompt(prompt, v.seat)).strong());
+                    if let Some(card) = recap::prompt_card(prompt).and_then(|n| self.db.get(n)) {
+                        let name = card.name.clone();
+                        self.note_hover(&r, &name);
+                    }
+                    ui.end_row();
+                    let mut toggled = None;
+                    for (k, o) in options.iter().enumerate() {
+                        let Some(p) = option_player(o, v) else { continue };
+                        let on = self.play.picks[k];
+                        let text = if p == v.seat {
+                            format!("You · {}", v.players[p].life)
+                        } else {
+                            format!("P{} · {}", p, v.players[p].life)
+                        };
+                        let b = egui::Button::new(
+                            RichText::new(text).strong().color(if on { Color32::BLACK } else { SELECT }),
+                        )
+                        .fill(if on { SELECT } else { Color32::TRANSPARENT })
+                        .stroke(Stroke::new(1.0, SELECT));
+                        if ui.add(b).clicked() {
+                            toggled = Some(k);
+                        }
+                    }
+                    let n = self.play.picks.iter().filter(|&&p| p).count();
+                    let ok = match (n, self.play.picks.iter().position(|&p| p)) {
+                        (0, _) if *min == 0 => "Choose none".to_string(),
+                        (1, Some(k)) => format!("Choose {}", recap::tidy_prompt(&options[k], v.seat)),
+                        (n, _) if n > 1 => format!("Choose these {}", n),
+                        _ => "Choose".to_string(),
+                    };
+                    let b = egui::Button::new(
+                        RichText::new(format!("{} (Space)", ok)).size(16.0).strong(),
+                    );
+                    if ui.add_enabled((*min..=*max).contains(&n), b).clicked() {
+                        let picks = (0..options.len()).filter(|&k| self.play.picks[k]).collect();
+                        clicks.push(Click::Send(Answer::Pick(picks)));
+                    }
+                    if *min == 0 && n > 0 && ui.button("None").clicked() {
+                        clicks.push(Click::Send(Answer::Pick(Vec::new())));
+                    }
+                    if ui.button("Bot's choice").clicked() {
+                        clicks.push(Click::Send(Answer::Auto));
+                    }
+                    if ui.button("List").on_hover_text("Show every choice as a list").clicked() {
+                        self.play.pick_list = true;
+                    }
+                    self.hint_row(ui);
+                    let how = match (*min, *max) {
+                        (_, 1) => "click an outlined card, again to confirm".to_string(),
+                        (a, b) if a == b => format!("click {} outlined cards", a),
+                        (_, b) => format!("click up to {} outlined cards", b),
+                    };
+                    ui.label(RichText::new(how).small().weak());
+                    if let Some(k) = toggled {
+                        self.choose(k, *min, *max);
+                    }
+                }
                 _ => {
                     ui.label(RichText::new("Make your choice in the panel").strong());
+                    if self.play.pick_list && ui.button("Back to the table").clicked() {
+                        self.play.pick_list = false;
+                    }
                 }
             }
         });
@@ -2445,6 +2569,13 @@ impl GuiApp {
         let Some(ask) = ask.cloned() else { return };
         let title = match &ask {
             Ask::Mulligan { .. } => "Opening hand",
+            Ask::Pick { options, max, .. }
+                if ctx.content_rect().width() >= super::super::NARROW_WIDTH
+                    && !self.play.pick_list
+                    && all_on_table(options, *max, v) =>
+            {
+                return
+            }
             Ask::Pick { .. } => "Choose",
             Ask::YesNo { .. } => "Decide",
             Ask::Number { .. } => "Choose a number",
@@ -2486,6 +2617,11 @@ impl GuiApp {
         };
         win
             .show(ctx, |ui| {
+                if phone {
+                    // As wide as the screen: a window otherwise keeps the width it had before
+                    // the text size changed (the opening hand came up three cards wide).
+                    ui.set_min_width(screen.width() - 40.0);
+                }
                 // Paying itself is in the prompt bar; this is the list of sources.
                 if matches!(ask, Ask::Pay { .. }) {
                     ScrollArea::vertical()
@@ -2596,17 +2732,8 @@ impl GuiApp {
                             }
                         });
                         if let Some(k) = toggled {
-                            // One card to choose: a second tap on it confirms. The first tap
-                            // only chooses, also on the card marked for you as the bot's pick.
-                            let chosen = self.play.picks.get(k) == Some(&true);
-                            let again = self.play.tapped.replace(k) == Some(k);
-                            if (*min, *max) == (1, 1) && chosen {
-                                if again {
-                                    self.play_send(Answer::Pick(vec![k]));
-                                    return;
-                                }
-                            } else {
-                                self.toggle_pick(k, *max);
+                            if self.choose(k, *min, *max) {
+                                return;
                             }
                         }
                         let n = self.play.picks.iter().filter(|&&p| p).count();
@@ -2945,7 +3072,7 @@ impl GuiApp {
         };
         match c {
             Click::Hand(slot, name) => {
-                if let Ask::Pick { options, max, .. } = ask {
+                if let Ask::Pick { options, min, max, .. } = ask {
                     // The k-th copy in hand is the k-th matching option.
                     let hand: Vec<String> = v
                         .players
@@ -2963,7 +3090,7 @@ impl GuiApp {
                         .map(|(k, _)| k)
                         .collect();
                     if let Some(&k) = matching.get(nth).or(matching.first()) {
-                        self.toggle_pick(k, *max);
+                        self.choose(k, *min, *max);
                     }
                     return;
                 }
@@ -3072,9 +3199,9 @@ impl GuiApp {
                             };
                         }
                     }
-                    Ask::Pick { options, max, .. } => {
+                    Ask::Pick { options, min, max, .. } => {
                         if let Some(k) = option_of(options, v, &x) {
-                            self.toggle_pick(k, *max);
+                            self.choose(k, *min, *max);
                         }
                     }
                     _ => {
@@ -3114,6 +3241,23 @@ impl GuiApp {
             }
             Click::Send(_) => {}
         }
+    }
+
+    /// A tap on option `k`. One to choose: a second tap on it confirms (true: the answer is
+    /// sent). The first tap only chooses, also on the one marked for you as the bot's pick.
+    fn choose(&mut self, k: usize, min: usize, max: usize) -> bool {
+        let chosen = self.play.picks.get(k) == Some(&true);
+        let again = self.play.tapped.replace(k) == Some(k);
+        if max != 1 || !chosen {
+            self.toggle_pick(k, max);
+        } else if again {
+            self.play_send(Answer::Pick(vec![k]));
+            return true;
+        } else if min == 0 {
+            // "Up to one": the bot's pick can be left out with a tap.
+            self.toggle_pick(k, max);
+        }
+        false
     }
 
     fn toggle_pick(&mut self, k: usize, max: usize) {
@@ -3156,6 +3300,55 @@ mod tests {
         assert_eq!(second_tap(Some(&card("a", 1)), &card("a", 1)), Some(Some(Answer::Pick(vec![0]))));
         assert_eq!(second_tap(Some(&card("a", 0)), &card("a", 0)), Some(None), "nothing to do: it closes");
         assert_eq!(second_tap(Some(&card("a", 2)), &card("a", 2)), Some(None), "several: use the buttons");
+    }
+
+    #[test]
+    fn a_target_choice_stays_on_the_table_when_all_of_it_is_there() {
+        let perm = |id, name: &str, ctrl| PermView {
+            id,
+            name: name.into(),
+            ctrl,
+            creature: true,
+            p: 2,
+            t: 2,
+            ..Default::default()
+        };
+        let v = GameView {
+            players: vec![Default::default(); 3],
+            perms: vec![
+                perm(1, "Wolf token", 2),
+                perm(2, "Wolf token", 2),
+                perm(3, "Bear", 0),
+                PermView { creature: false, ..perm(4, "Forest", 0) },
+                PermView { creature: false, ..perm(5, "Forest", 0) },
+            ],
+            ..Default::default()
+        };
+        let on_max = |o: &[&str], max| {
+            all_on_table(&o.iter().map(|s| s.to_string()).collect::<Vec<_>>(), max, &v)
+        };
+        let on = |o: &[&str]| on_max(o, 1);
+        // "Any target", in the engine's words.
+        assert!(on(&["P1 (4 life)", "P2 (36 life)", "You (28 life)", "Bear 2/2 (P0)"]));
+        assert!(on_max(&["Forest (P0)", "Forest (P0)"], 1));
+        assert!(!on_max(&["Forest (P0)", "Forest (P0)"], 2), "stacked as one card");
+        assert!(on(&["Wolf token 2/2 (P2)", "Wolf token 2/2 (P2)", "Bear 2/2 (P0)"]));
+        assert!(on(&["Bear 2/2 (P0)", "P2 Smaug (36 life)", "P1 (4 life)"]));
+        assert!(!on(&["Bear 2/2 (P0)", "Opt"]), "a card that isn't on the battlefield");
+        assert!(!on(&["P1 (4 life)", "P2 (4 life)"]), "players only: the window has room");
+        assert_eq!(option_player("P2 Smaug (36 life)", &v), Some(2));
+        assert_eq!(option_player("P7 (36 life)", &v), None);
+        assert_eq!(option_player("Pacifism (P2)", &v), None);
+    }
+
+    #[test]
+    fn space_never_replaces_a_half_made_choice_with_the_bots() {
+        let sent = |p: &[bool], min, max| space_pick(p, 3, min, max, &[0, 1]);
+        assert_eq!(sent(&[true, true, false], 2, 2), Some(Answer::Pick(vec![0, 1])));
+        assert_eq!(sent(&[false, true, true], 2, 2), Some(Answer::Pick(vec![1, 2])));
+        assert_eq!(sent(&[false, true, false], 2, 2), None, "one more to choose");
+        assert_eq!(sent(&[true, true, false], 3, 3), Some(Answer::Auto), "untouched");
+        assert_eq!(sent(&[], 2, 2), Some(Answer::Auto));
     }
 
     #[test]

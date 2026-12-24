@@ -189,14 +189,19 @@ pub const COMMANDS: &[(&str, &str, &str)] = &[
         "Playtest every card you could claim (Public Pool, or a list file) in your deck, ranked by gain and VP",
     ),
     (
+        "picks",
+        "[vp] [wins N] [debt N] [tree N]",
+        "Best cards to buy with this round's VP (pool, Shop, Skill Tree), what each replaces and what to trade in",
+    ),
+    (
         "upgrades",
         "",
-        "Cards that would improve this deck: Public Pool claims and odds from upcoming packs",
+        "Cards that would improve this deck and could come in upcoming packs, with the odds",
     ),
     (
         "publicpool",
         "<file>",
-        "Save the Public Pool list from Mana Mixer (used by `upgrades`)",
+        "Save the Public Pool list from Mana Mixer (used by `picks` and `claims`)",
     ),
     (
         "roster",
@@ -380,6 +385,7 @@ impl App {
             "lab" | "playtest" => self.lab(rest),
             "optimize" | "optimise" => self.optimize(rest),
             "claims" => self.claims(rest),
+            "picks" => self.picks(rest),
             "game" => self.game(rest),
             "unavailable" => self.unavailable(rest),
             "jobs" => self.jobs(),
@@ -1084,54 +1090,9 @@ impl App {
             println!("Choose a commander first (`commander <name>` or `auto <name>`).");
             return;
         }
-        let public = crate::upgrades::load_public_pool(&self.data_dir);
         let next = league::upcoming_session().number;
-        let ups =
-            crate::upgrades::upgrades(&self.deck, &self.db, &self.coll, &self.rules, &public, next);
+        let packs = crate::upgrades::upgrades(&self.deck, &self.db, &self.coll, &self.rules, next);
         let s = &self.style;
-        let (pool, packs): (Vec<_>, Vec<_>) = ups
-            .iter()
-            .partition(|u| matches!(u.source, crate::upgrades::Source::Pool { .. }));
-        println!("{}", s.bold("Claim from the Public Pool now"));
-        if public.counts.is_empty() {
-            println!(
-                "  {}",
-                s.dim("No Public Pool list saved - copy it from Mana Mixer and run `publicpool <file>`.")
-            );
-        } else if pool.is_empty() {
-            println!(
-                "  {}",
-                s.dim("Nothing in the pool beats your weakest card.")
-            );
-        }
-        for u in pool.iter().take(10) {
-            println!(
-                "  {:+5.1}  {:<34} {}  {}",
-                u.gain,
-                u.card.name,
-                crate::upgrades::describe(u),
-                s.dim(&format!("replaces {}", u.replaces))
-            );
-        }
-        if let Some(top) = pool.first() {
-            let plan =
-                crate::upgrades::trade_ins_for(top, &self.deck, &self.db, &self.coll, &self.rules);
-            let vp: u32 = plan.iter().map(|t| t.vp).sum();
-            println!(
-                "  To claim {} this round, trade in: {} ({} VP)",
-                top.card.name,
-                plan.iter()
-                    .map(|t| format!(
-                        "{}x {}{}",
-                        t.copies,
-                        t.card.name,
-                        crate::league::deck_note(t)
-                    ))
-                    .collect::<Vec<_>>()
-                    .join(", "),
-                vp
-            );
-        }
         println!(
             "{}",
             s.bold(&format!(
@@ -1152,8 +1113,77 @@ impl App {
         }
         println!(
             "{}",
-            s.dim("Gain = how much better than your weakest card. Table = opened at your 4-player draft table (face-up draft, so it's in your draft); league = opened by any of the 8 players (it could be traded into the pool). Pack odds use typical Play Booster rarity rates.")
+            s.dim("Gain = win-rate points over your weakest card, from the card values. Table = opened at your 4-player draft table (face-up draft, so it's in your draft); league = opened by any of the 8 players (it could be traded into the pool). Pack odds use typical Play Booster rarity rates.")
         );
+    }
+
+    /// `picks [vp] [wins N] [debt N]`: what to buy with this round's VP and what to trade in.
+    fn picks(&self, arg: &str) {
+        let mut round = crate::picks::Round::load(&self.data_dir);
+        let words: Vec<&str> = arg.split_whitespace().collect();
+        let mut i = 0;
+        while i < words.len() {
+            let number = |w: Option<&&str>| w.and_then(|w| w.parse::<u32>().ok());
+            let (slot, used) = match words[i].to_lowercase().as_str() {
+                "wins" => (&mut round.wins, 2),
+                "debt" => (&mut round.debt, 2),
+                "tree" => (&mut round.tree_bought, 2),
+                _ => (&mut round.budget, 1),
+            };
+            match number(words.get(i + used - 1)) {
+                Some(n) => *slot = n,
+                None => {
+                    println!("Usage: picks [vp to spend] [wins N] [debt N] [tree N]   (tree: Skill Tree cards bought so far)");
+                    return;
+                }
+            }
+            i += used;
+        }
+        let Some(judge) = crate::picks::Judge::new(&self.deck, &self.db, &self.rules) else {
+            println!("Choose a commander and build a deck first (`auto <name>`).");
+            return;
+        };
+        let pool = crate::upgrades::load_public_pool(&self.data_dir);
+        let gone = crate::upgrades::unavailable(&self.data_dir);
+        let s = &self.style;
+        if pool.counts.is_empty() {
+            println!("{}", s.dim("No Public Pool list saved, so only the Shop and Skill Tree count: copy it from Mana Mixer and run `publicpool <file>`."));
+        }
+        let offers = crate::picks::on_offer(&judge, &self.coll, &pool, &gone, &round, &Default::default());
+        println!("{}", s.bold("Best cards on offer (win-rate points, estimated from the card values)"));
+        for p in offers.iter().take(15) {
+            println!(
+                "  {}  {} {:>2} VP  {}",
+                if p.basis == crate::picks::Basis::Unknown {
+                    "  not measured".to_string()
+                } else {
+                    format!("{:+5.1} ± {:.1}   ", p.gain, p.se)
+                },
+                s.name_padded(&p.card, 33),
+                p.cost,
+                s.dim(&format!("{} · replaces {}", p.origin.label(), p.cut))
+            );
+        }
+        let plans = crate::picks::plan(&judge, &offers, &self.coll, &round);
+        println!("{}", s.bold(&format!("Best way to spend up to {} VP", round.budget)));
+        match &plans.best {
+            Err(e) => println!("  {e}"),
+            Ok(p) => {
+                if p.picks.is_empty() {
+                    println!("  Buy nothing: no card on offer is worth its trade-ins.");
+                }
+                for (i, cut) in &p.picks {
+                    println!("  buy {} ({} VP) for {}", offers[*i].card.name, offers[*i].cost, cut);
+                }
+                for g in &p.gives {
+                    println!("  trade in {} ({} VP, {})", g.card.name, g.vp, g.why);
+                }
+                println!(
+                    "  Costs {} VP; trade-ins {} VP + wins {} VP. Gain {:+.1} ± {:.1}.",
+                    p.cost, p.vp_in(), round.credit(), p.gain, p.se
+                );
+            }
+        }
     }
 
     fn roster(&mut self, arg: &str) {
@@ -1218,7 +1248,7 @@ impl App {
         match crate::vfs::read(path).map(|b| league::decode_text(&b)) {
             Ok(text) => match crate::upgrades::save_public_pool(&self.data_dir, &text) {
                 Ok(n) => println!(
-                    "Saved {} different cards as the Public Pool. Run `upgrades` to see what's worth claiming.",
+                    "Saved {} different cards as the Public Pool. Run `picks` to see what's worth claiming.",
                     n
                 ),
                 Err(e) => println!("Couldn't save it: {}", e),
@@ -2487,7 +2517,7 @@ impl App {
                 println!("No cards marked unavailable.");
             } else {
                 println!(
-                    "Not claimable (skipped by `claims` and `upgrades`): {}",
+                    "Not claimable (skipped by `claims` and `picks`): {}",
                     names.join(", ")
                 );
             }
@@ -2502,7 +2532,7 @@ impl App {
         };
         match crate::upgrades::mark_unavailable(&self.data_dir, &name) {
             Ok(()) => println!(
-                "{} marked unavailable: claim tests and upgrades skip it.",
+                "{} marked unavailable: `claims` and `picks` skip it.",
                 name
             ),
             Err(e) => println!("Couldn't save: {}", e),

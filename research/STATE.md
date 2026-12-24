@@ -26,11 +26,12 @@ history of the card-value campaigns to 12 Dec, is `audit/state_2026-12-11.md`.
   played approximately: the bots don't copy an ability that is still on the stack.
 - Targets and modes are chosen as a spell or ability goes on the stack (SIM 38-60), and the pool's
   cards were tested against their printed text (SIM 61-70).
-- Speed: SIM 69 is about 20% slower than SIM 38 on the same machine (23 Dec audit), still above
-  the floor of 2,000 games a minute on one thread. The cause is rules text searched during
-  play by the target-announcement code (`compile::announce_slots_or_gap` and its helpers).
-- Until 23 Dec the CI speed gate compared the base build with itself, so no speed verdict on a pull
-  request before that date means anything.
+- Speed: SIM 69 was about 20% slower than SIM 38, because the target-announcement code searched
+  rules text during play. PR 237 (23 Dec) fixed it: 61.7M instructions a league game, against 88.1M at
+  SIM 69 and 76.3M at SIM 38. The floor is 2,000 games a minute on one thread.
+- The CI speed gate also times each pull request against a fixed older version
+  (`metrics/speed_reference.txt`). Until 23 Dec it compared the base build with itself, so no speed
+  verdict on a pull request before that date means anything.
 
 ## The bots
 

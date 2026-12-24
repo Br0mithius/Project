@@ -1,0 +1,5 @@
+purpose	first	last	used_by	date	note
+policy_ab	125001	125004	PR 239 (reviewer): LOOKAHEAD quick, one seat, panel of six, SIM 72, 300 games a half	2026-12-24	+5.44 +- 0.34, 4 of 4
+identity	7833	7836	PR 239 (reviewer): switches off vs main, league and peer logs	2026-12-24	all identical
+baseline	110041	110043	PR 239 and Play tab (author): league, Thanos 75 and peer logs vs main 582c316a, 2,000 games each	2026-12-24	all identical
+hint_horizon	110201	110320	Deep hint play-out length (author): full games vs 1, 2 and 3 rounds on the choices the hint answers, 24 tries, judged by 48 full games	2026-12-24	stopped at 112 of 120 games, 252 questions: 2 rounds -0.50 +- 0.28 against full games (1: -0.78 +- 0.33, 3: -0.24 +- 0.27); the hint keeps full games

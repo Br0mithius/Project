@@ -56,6 +56,7 @@ mod payment_tests;
 #[cfg(test)]
 mod pool_cards_tests;
 pub mod review;
+pub mod search;
 pub mod simvalues;
 pub mod state;
 pub mod synergy;
@@ -1087,6 +1088,10 @@ impl<'a> Game<'a> {
             E::Destroy(t) | E::Bounce(t) | E::GainControl(t) | E::Fight(t) => Some((t, true, false)),
             E::Exile { target, .. } | E::Lock { target, .. } => Some((target, true, false)),
             E::Damage { to, .. } | E::Shrink { to, .. } => Some((to, true, false)),
+            // (Biogenic Upgrade: "three target creatures", anyone's for a person.)
+            E::PlusCounters { .. } if self.is_human(p) && compile::distributes_counters(text) => {
+                Some((&*compile::ANY_CREATURE, false, false))
+            }
             E::PlusCounters { to, .. } | E::Pump { to, .. } | E::Grant { to, .. } => {
                 Some((to, false, false))
             }
@@ -2223,10 +2228,7 @@ impl<'a> Game<'a> {
                 // Sphinx of Forgotten Lore, Stingcaster Mage) is exiled when it leaves the
                 // stack, countered or not.
                 Src::Graveyard(_) if !permanent => self.players[p].exile.push(idx),
-                _ => {
-                    self.spell_to_graveyard(list, idx);
-                    self.shuffle_away_from_graveyard(list, idx);
-                }
+                _ => self.spell_to_graveyard(list, idx),
             }
             self.run_pending();
             self.ext.countered_caster = None;
@@ -4296,15 +4298,10 @@ impl<'a> Game<'a> {
             }
         }
         if hijacked {
-            // An opponent runs this turn (MSH Plans): they play a land and nothing useful.
+            self.ext.at.place = Place::Hijacked;
             self.priority_window();
-            if let Some(h) = self.players[a]
-                .hand
-                .iter()
-                .position(|&c| self.players[a].cards[c as usize].is(T_LAND))
-            {
-                self.play_land(a, h);
-            }
+            self.keep_copy();
+            self.hijacked_main(a);
         } else {
             self.phase_triggers(a, Phase::Main);
             self.priority_window_except(1 << a);
@@ -4318,6 +4315,19 @@ impl<'a> Game<'a> {
             }
             self.after_main(a);
         }
+    }
+
+    /// An opponent runs this turn of player `a` (MSH Plans): they play a land and nothing
+    /// useful.
+    fn hijacked_main(&mut self, a: usize) {
+        if let Some(h) = self.players[a]
+            .hand
+            .iter()
+            .position(|&c| self.players[a].cards[c as usize].is(T_LAND))
+        {
+            self.play_land(a, h);
+        }
+        self.ext.at.place = Place::NotMain;
     }
 
     /// The rest of player `a`'s combats and main phases, once the main phase `GameExtra::at`

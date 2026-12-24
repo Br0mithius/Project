@@ -9,6 +9,7 @@ mod images;
 mod lab_extra;
 mod opponents;
 mod optimize_view;
+mod picks_view;
 mod play;
 mod table_view;
 mod token_art;
@@ -92,8 +93,7 @@ enum Tab {
     Lab,
     Commanders,
     Draft,
-    Trade,
-    Upgrades,
+    Picks,
     Stats,
     Season,
     Collection,
@@ -120,8 +120,7 @@ const GROUPS: [(&str, &[(Tab, &str)]); 5] = [
     (
         "League",
         &[
-            (Tab::Trade, "Trades & VP"),
-            (Tab::Upgrades, "Upgrades"),
+            (Tab::Picks, "Picks & trades"),
             (Tab::Draft, "Draft helper"),
             (Tab::Season, "Season, table & game log"),
         ],
@@ -147,15 +146,14 @@ const WEB_NOTE: &str = "The web version runs long jobs (Lab, card power, optimis
     Playgroup.gg ratings are desktop-only. Your pool, decks and settings are kept in this browser.";
 
 #[allow(dead_code)]
-const TABS: [(Tab, &str); 11] = [
+const TABS: [(Tab, &str); 10] = [
     (Tab::Build, "Deck Builder"),
     (Tab::Lab, "Playtest Lab"),
     (Tab::Play, "Play"),
     (Tab::Commanders, "Commanders"),
     (Tab::Archetypes, "Archetypes"),
     (Tab::Draft, "Draft Helper"),
-    (Tab::Trade, "Trades & VP"),
-    (Tab::Upgrades, "Upgrades"),
+    (Tab::Picks, "Picks & trades"),
     (Tab::Stats, "Stats & Playtest"),
     (Tab::Season, "Season & Rules"),
     (Tab::Collection, "My Pool"),
@@ -412,7 +410,10 @@ struct Memo {
     scores: Option<std::collections::HashMap<String, f32>>,
     suggestions: Option<Vec<(Card, f32, Vec<String>)>>,
     draft: Option<(Vec<String>, Vec<(Card, f32, f32, u32, Vec<String>)>)>,
-    trade: Option<((u32, usize), Vec<(Card, u32, u32, String)>)>,
+    /// Picks & trades: what is on offer and the best plans, for these numbers.
+    picks: Option<picks_view::Judged>,
+    /// The Draft helper's gain lines, by test results seen and card.
+    draft_gains: std::collections::HashMap<(u32, String), Option<(f32, f32, bool, String)>>,
     weakest: Option<Vec<(String, f32)>>,
     upgrades: Option<Vec<crate::upgrades::Upgrade>>,
     /// Every archetype's fit for the pool and the deck (Archetypes tab).
@@ -467,8 +468,6 @@ pub struct GuiApp {
     /// The league's Public Pool (pasted from Mana Mixer), for the upgrade planner.
     public_pool: Collection,
     public_text: String,
-    trade_target: u32,
-    trade_need: usize,
     sim: Option<SimResult>,
     hand: Vec<String>,
     library: Vec<String>,
@@ -488,8 +487,14 @@ pub struct GuiApp {
     memo: Memo,
     /// The Play tab's game.
     play: play::PlayState,
-    /// The control sizes in use: touch-sized on a phone-width screen (Some(true)).
-    touch_style: Option<bool>,
+    /// The control sizes in use: touch-sized on a phone-width screen (true), and how wide a
+    /// hint may be.
+    touch_style: Option<(bool, u32)>,
+    /// The zoom last set here: any other value is the user's own Ctrl + / Ctrl -.
+    zoom_set: f32,
+    /// egui was told about the touch screen (`raw_input_hook`).
+    #[cfg(target_arch = "wasm32")]
+    touch_told: bool,
     /// The last playtest lab report against my next table.
     lab_table: Option<crate::lab::LabReport>,
     /// Show the table report (when both exist).
@@ -499,11 +504,8 @@ pub struct GuiApp {
     /// Measured card power list, the card synergy test.
     extra: lab_extra::ExtraState,
     opt: optimize_view::OptState,
-    /// Trade planner: games won since the last round (5 VP each), the claims being
-    /// considered, and the claim search box.
-    trade_wins: u32,
-    trade_claims: Vec<String>,
-    trade_claim_query: String,
+    /// Picks & trades: this round's numbers, played results.
+    picks: picks_view::PicksState,
     home: home::HomeState,
     /// Archetypes tab.
     arch: arch_tab::ArchState,
@@ -587,6 +589,7 @@ impl GuiApp {
     fn new(cc: &eframe::CreationContext<'_>, data_dir: PathBuf) -> GuiApp {
         let ctx = &cc.egui_ctx;
         let public_pool = crate::upgrades::load_public_pool(&data_dir);
+        let picks = picks_view::PicksState::load(&data_dir);
         // Always dark: the card colours and text are designed for it, whatever the OS theme.
         ctx.set_theme(egui::ThemePreference::Dark);
         ctx.global_style_mut(|s| {
@@ -700,8 +703,6 @@ impl GuiApp {
             import_text: String::new(),
             public_pool,
             public_text: String::new(),
-            trade_target: 10,
-            trade_need: 0,
             sim: None,
             hand: Vec::new(),
             library: Vec::new(),
@@ -718,14 +719,15 @@ impl GuiApp {
             memo: Memo::default(),
             play: Default::default(),
             touch_style: None,
+            zoom_set: ctx.zoom_factor(),
+            #[cfg(target_arch = "wasm32")]
+            touch_told: false,
             lab_table: None,
             lab_show_table: false,
             lab_view: Default::default(),
             extra: Default::default(),
             opt: Default::default(),
-            trade_wins: 0,
-            trade_claims: Vec::new(),
-            trade_claim_query: String::new(),
+            picks,
             arch: Default::default(),
             table: crate::table::Table::default(),
             table_ui: Default::default(),
@@ -1415,9 +1417,35 @@ impl GuiApp {
         }
     }
 
-    /// The Settings menu: card images, ratings data, zoom, readability.
-    #[allow(unused_variables)]
+    /// The Settings button. Its menu stays open while things in it are changed, until a click
+    /// beside it.
+    fn settings_button(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
+        let stay = egui::containers::menu::MenuConfig::new()
+            .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside);
+        egui::containers::menu::MenuButton::new("Settings")
+            .config(stay)
+            .ui(ui, |ui| self.settings_menu(ui, acts));
+    }
+
+    /// The Settings menu. It never grows past the window and scrolls when it's longer, so at
+    /// a large text size the control that set it stays in reach.
     fn settings_menu(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
+        let screen = ui.ctx().content_rect();
+        ui.set_max_width((screen.width() - 24.0).min(460.0));
+        let height = (screen.height() - 70.0).max(120.0);
+        ScrollArea::vertical()
+            .id_salt("settings_menu")
+            .max_height(height)
+            // (Else a popup's own limit, about 400 px, cuts it short.)
+            .min_scrolled_height(height)
+            .show(ui, |ui| self.settings_items(ui, acts));
+    }
+
+    /// What the Settings menu holds: card images, ratings data, zoom, readability.
+    #[allow(unused_variables)]
+    fn settings_items(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
+        // A phone gets - and + instead of sliders: a swipe that began on a slider changed it.
+        let narrow = Self::narrow(ui);
         #[cfg(target_arch = "wasm32")]
         if Self::narrow(ui) {
             // On a computer this note is on the header's "web preview" label.
@@ -1528,28 +1556,54 @@ impl GuiApp {
         }
         ui.add_enabled_ui(self.settings.hover_zoom, |ui| {
             ui.label("Zoomed card size");
-            if ui.add(egui::Slider::new(&mut self.settings.zoom_width, 260.0..=620.0)).changed() {
+            let v = &mut self.settings.zoom_width;
+            let changed = if narrow {
+                stepper(ui, v, 260.0..=620.0, 20.0, |v| format!("{:.0}", v))
+            } else {
+                ui.add(egui::Slider::new(v, 260.0..=620.0)).changed()
+            };
+            if changed {
                 self.save_settings();
             }
         });
         ui.separator();
         ui.label(RichText::new("Readability").strong());
-        ui.horizontal(|ui| {
+        let size = ui.horizontal_wrapped(|ui| {
             ui.label("Text and controls size");
+            if narrow {
+                ui.end_row();
+                if stepper(ui, &mut self.settings.text_scale, 0.8..=1.8, 0.1, |v| format!("{:.0}%", v * 100.0)) {
+                    self.save_settings();
+                }
+                return;
+            }
+            // The new size applies when the slider is let go: applied during the drag, it moved
+            // the slider under the finger and the value ran away.
+            let id = egui::Id::unique("text_scale_drag");
+            let mut v = ui.data(|d| d.get_temp(id)).unwrap_or(self.settings.text_scale);
             let r = ui.add(
-                egui::Slider::new(&mut self.settings.text_scale, 0.8..=1.8)
+                egui::Slider::new(&mut v, 0.8..=1.8)
                     .step_by(0.05)
                     .custom_formatter(|v, _| format!("{:.0}%", v * 100.0)),
             );
-            if r.changed() {
-                ui.ctx().set_zoom_factor(self.settings.text_scale);
-            }
             if r.drag_stopped() || (r.changed() && !r.dragged()) {
+                ui.data_mut(|d| d.remove::<f32>(id));
+                self.settings.text_scale = v;
                 self.save_settings();
+            } else if r.dragged() {
+                ui.data_mut(|d| d.insert_temp(id, v));
             }
-        })
-        .response
-        .on_hover_text("Ctrl and + / Ctrl and - also change it, Ctrl and 0 resets it.");
+        });
+        if self.play.in_game() && ui.ctx().zoom_factor() < self.settings.text_scale - 0.01 {
+            ui.label(
+                RichText::new("The card table stays at the largest size that fits. Other pages use this size.")
+                    .small()
+                    .weak(),
+            );
+        }
+        if !narrow {
+            size.response.on_hover_text("Ctrl and + / Ctrl and - also change it, Ctrl and 0 resets it.");
+        }
         if ui
             .checkbox(&mut self.settings.high_contrast, "High-contrast text (brighter notes and hints)")
             .changed()
@@ -1559,7 +1613,13 @@ impl GuiApp {
         }
         ui.separator();
         ui.label("Card size in lists");
-        if ui.add(egui::Slider::new(&mut self.settings.card_width, 100.0..=240.0)).changed() {
+        let v = &mut self.settings.card_width;
+        let changed = if narrow {
+            stepper(ui, v, 100.0..=240.0, 10.0, |v| format!("{:.0}", v))
+        } else {
+            ui.add(egui::Slider::new(v, 100.0..=240.0)).changed()
+        };
+        if changed {
             self.save_settings();
         }
     }
@@ -1570,6 +1630,14 @@ impl GuiApp {
         ui.horizontal(|ui| {
             ui.menu_button("Pages ▾", |ui| {
                 for (name, pages) in GROUPS.iter() {
+                    if let [(t, _)] = pages {
+                        // A section of one page opens at once.
+                        if ui.button(*name).clicked() {
+                            self.tab = *t;
+                            ui.close();
+                        }
+                        continue;
+                    }
                     ui.menu_button(*name, |ui| {
                         for (t, label) in pages.iter() {
                             if ui.selectable_label(self.tab == *t, *label).clicked() {
@@ -1580,7 +1648,7 @@ impl GuiApp {
                     });
                 }
             });
-            ui.menu_button("Settings", |ui| self.settings_menu(ui, acts));
+            self.settings_button(ui, acts);
             if self.play.on_table() {
                 let label = if self.play.side_open { "Close log" } else { "Game & log" };
                 if ui.selectable_label(self.play.side_open, label).clicked() {
@@ -1674,7 +1742,7 @@ impl GuiApp {
                     }
                     ui.menu_button("Export", |ui| self.export_menu(ui, acts));
                 });
-                ui.menu_button("Settings", |ui| self.settings_menu(ui, acts));
+                self.settings_button(ui, acts);
                 return;
             }
             ui.separator();
@@ -1691,7 +1759,7 @@ impl GuiApp {
                 acts.push(Action::Undo);
             }
             ui.menu_button("Export", |ui| self.export_menu(ui, acts));
-            ui.menu_button("Settings", |ui| self.settings_menu(ui, acts));
+            self.settings_button(ui, acts);
         });
         ui.add_space(2.0);
         // Sections, then the current section's pages.
@@ -1761,7 +1829,7 @@ impl GuiApp {
             let frac = (total as f32 / size.max(1) as f32).min(1.0);
             ui.add(
                 egui::ProgressBar::new(frac)
-                    .desired_width(150.0)
+                    .desired_width(ui.available_width().min(150.0))
                     .text(format!("{}/{} cards", total, size)),
             );
             if errors.is_empty() {
@@ -2329,7 +2397,9 @@ impl GuiApp {
         let narrow = Self::narrow(ui);
         // Commander row.
         ui.horizontal(|ui| {
-            let cmd_w = 118.0;
+            // A small phone, or a phone at a large text size: a smaller card leaves room for
+            // the buttons beside it.
+            let cmd_w = if ui.available_width() < 320.0 { 72.0 } else { 118.0 };
             let commanders: Vec<String> = self.deck.commanders().into_iter().cloned().collect();
             if commanders.is_empty() {
                 let (rect, resp) = ui.allocate_exact_size(card_size(cmd_w), Sense::click());
@@ -4237,9 +4307,15 @@ impl GuiApp {
             "At a draft, add the cards in the pack to see which to take.",
             "Cards are ranked for your deck: fit with your commander first, then trade value (VP) and raw strength - worth taking so a table-mate doesn't get it.",
         );
-        ui.horizontal_top(|ui| {
+        // Beside each other, or on a phone the cards under the pack's box.
+        let row = if Self::narrow(ui) {
+            Layout::top_down(Align::Min)
+        } else {
+            Layout::left_to_right(Align::Min)
+        };
+        ui.with_layout(row, |ui| {
             ui.vertical(|ui| {
-                ui.set_width(380.0);
+                ui.set_width(ui.available_width().min(380.0));
                 ui.label(RichText::new("Add a card from the pack").strong());
                 let mut q = std::mem::take(&mut self.draft_query);
                 if let Some(n) = self.name_search(ui, "draft_q", &mut q, true) {
@@ -4252,6 +4328,10 @@ impl GuiApp {
                     self.draft_pack.clear();
                 }
                 ui.label(RichText::new(format!("{} cards in this pack", self.draft_pack.len())).small());
+                let pack = self.draft_pack.clone();
+                if !pack.is_empty() {
+                    self.test_button(ui, &pack, "Test this pack in my deck");
+                }
                 if self.deck.commander.is_none() {
                     let text = if self.rank_job.is_some() {
                         "No commander chosen: working out your best commanders (see the Commanders tab), then picks are judged against their decks."
@@ -4332,6 +4412,7 @@ impl GuiApp {
                                             .on_hover_text("Win-rate points over a plain 3-mana creature, measured in simulated games");
                                     }
                                 }
+                                self.draft_gain(ui, card);
                                 for w in why.iter().take(4) {
                                     ui.label(RichText::new(format!("• {}", w)).small());
                                 }
@@ -4351,439 +4432,6 @@ impl GuiApp {
                 });
             });
         });
-    }
-
-    // ------------------------------------------------------------------ trades & VP
-
-    fn trade_tab(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
-        page_title(ui, "Trades & Value Points");
-        // Two columns, or one under the other on a phone.
-        let left = |this: &mut GuiApp, ui: &mut Ui, acts: &mut Vec<Action>| {
-            ui.label(RichText::new("Trade-in plan for this round").strong().size(16.0));
-            ui.label("Each round you must trade in at least 10 VP; any shortfall becomes debt. Only spare copies are suggested - cards in your deck are kept.");
-            ui.horizontal_wrapped(|ui| {
-                ui.label("Target VP");
-                ui.add(egui::DragValue::new(&mut this.trade_target).range(1..=60));
-                ui.label("Planning to claim:");
-                ui.selectable_value(&mut this.trade_need, 0, "Nothing rare");
-                ui.selectable_value(&mut this.trade_need, 1, "A rare");
-                ui.selectable_value(&mut this.trade_need, 2, "A mythic");
-            });
-            let need = match this.trade_need {
-                1 => Some("rare"),
-                2 => Some("mythic"),
-                _ => None,
-            };
-            let key = (this.trade_target, this.trade_need);
-            if this.memo.trade.as_ref().is_none_or(|(k, _)| *k != key) {
-                let plan = league::plan_trade_in(&this.deck, &this.db, &this.coll, &this.rules, this.trade_target, need)
-                    .into_iter()
-                    .map(|t| (t.card.clone(), t.copies, t.vp, t.why))
-                    .collect();
-                this.memo.trade = Some((key, plan));
-            }
-            let plan: Vec<(Card, u32, u32, String)> =
-                this.memo.trade.as_ref().map(|(_, p)| p.clone()).unwrap_or_default();
-            let total: u32 = plan.iter().map(|p| p.2).sum();
-            ui.label(
-                RichText::new(format!("Plan: {} VP", total))
-                    .strong()
-                    .color(if total >= this.trade_target { Color32::from_rgb(130, 220, 130) } else { Color32::from_rgb(255, 150, 110) }),
-            );
-            if need.is_some() {
-                ui.label(RichText::new("Rarity floor: claiming a rare needs a rare traded in; a mythic needs a mythic or two rares.").small());
-            }
-            // ---- This round: budget, claims and balance in one place.
-            home::card(ui, "This round's budget", |ui| {
-                ui.horizontal_wrapped(|ui| {
-                    ui.label("Games won since last round");
-                    ui.add(egui::DragValue::new(&mut this.trade_wins).range(0..=10))
-                        .on_hover_text("Each win is worth 5 VP this round");
-                });
-                let bonus = this.trade_wins * 5;
-                let mut cost = 0u32;
-                let mut remove = None;
-                let rares_in = plan.iter().filter(|p| p.0.rarity.eq_ignore_ascii_case("rare")).map(|p| p.1).sum::<u32>();
-                let mythics_in = plan.iter().filter(|p| p.0.rarity.eq_ignore_ascii_case("mythic")).map(|p| p.1).sum::<u32>();
-                let mut floor_note = None;
-                ui.label(RichText::new("Claims").strong());
-                if this.trade_claims.is_empty() {
-                    ui.label(RichText::new("None yet - add cards below.").weak());
-                }
-                for (i, name) in this.trade_claims.iter().enumerate() {
-                    let Some(c) = this.db.get(name) else { continue };
-                    let vp = league::vp_value(c) * 2;
-                    cost += vp;
-                    ui.horizontal(|ui| {
-                        if small_btn(ui, "x").on_hover_text("Remove this claim").clicked() {
-                            remove = Some(i);
-                        }
-                        ui.label(format!("{} VP", vp));
-                        ui.label(name.as_str());
-                        ui.label(RichText::new(&c.rarity).small().weak());
-                    });
-                    if c.rarity.eq_ignore_ascii_case("rare") && rares_in + mythics_in == 0 {
-                        floor_note = Some("A rare claim needs a rare traded in this round: your plan has none.");
-                    }
-                    if c.rarity.eq_ignore_ascii_case("mythic") && mythics_in == 0 && rares_in < 2 {
-                        floor_note = Some("A mythic claim needs a mythic or two rares traded in this round.");
-                    }
-                }
-                if let Some(i) = remove {
-                    this.trade_claims.remove(i);
-                }
-                ui.add(
-                    egui::TextEdit::singleline(&mut this.trade_claim_query)
-                        .hint_text("Add a claim: type a card name...")
-                        .desired_width(260.0),
-                );
-                let q = crate::db::normalize(&this.trade_claim_query);
-                if q.len() >= 2 {
-                    let gone = crate::upgrades::unavailable(&this.data_dir);
-                    let matches: Vec<String> = this
-                        .db
-                        .cards
-                        .iter()
-                        .filter(|c| crate::db::normalize(&c.name).contains(&q))
-                        .filter(|c| !gone.iter().any(|g| g.eq_ignore_ascii_case(&c.name)))
-                        .take(6)
-                        .map(|c| c.name.clone())
-                        .collect();
-                    ui.horizontal_wrapped(|ui| {
-                        for m in matches {
-                            if small_btn(ui, &m).clicked() {
-                                this.trade_claims.push(m);
-                                this.trade_claim_query.clear();
-                            }
-                        }
-                    });
-                }
-                ui.add_space(4.0);
-                let have = total + bonus;
-                let balance = have as i64 - cost as i64;
-                ui.label(format!("Trade-ins {} VP + wins {} VP = {} VP · claims {} VP", total, bonus, have, cost));
-                ui.label(
-                    RichText::new(if balance < 0 {
-                        format!("Short by {} VP: add trade-ins or drop a claim.", -balance)
-                    } else if balance > 0 {
-                        format!("{} VP unspent - VP doesn't carry over, so add a claim or trade in less.", balance)
-                    } else {
-                        "Balanced: every VP is spent.".to_string()
-                    })
-                    .strong()
-                    .color(if balance == 0 {
-                        Color32::from_rgb(130, 220, 140)
-                    } else {
-                        Color32::from_rgb(255, 190, 110)
-                    }),
-                );
-                if total < 10 {
-                    ui.label(RichText::new("Trade-ins are under the 10 VP weekly minimum (the shortfall becomes debt).").color(Color32::from_rgb(255, 150, 110)));
-                }
-                if let Some(n) = floor_note {
-                    ui.label(RichText::new(n).color(Color32::from_rgb(255, 150, 110)));
-                }
-            });
-            ui.add_space(6.0);
-            // Fixed-width cells in rows that fit the column: a long note under one card used to
-            // widen the row past the column and draw the cards over the Values list.
-            let cell = 150.0;
-            let per_row = ((ui.available_width() + 8.0) / (cell + 8.0)).floor().max(1.0) as usize;
-            ScrollArea::vertical().id_salt("trade_plan").auto_shrink([false, true]).show(ui, |ui| {
-                for row in plan.chunks(per_row) {
-                    ui.horizontal_top(|ui| {
-                        for (card, copies, vp, why) in row {
-                            ui.allocate_ui_with_layout(vec2(cell, 0.0), Layout::top_down(Align::Min), |ui| {
-                                ui.set_width(cell);
-                                let resp = this.show_card(
-                                    ui,
-                                    CardLook { card, width: 130.0, image: None, badge: Some(format!("{} VP", vp)), dimmed: false, selected: false },
-                                );
-                                if resp.clicked() {
-                                    acts.push(Action::Select(card.name.clone()));
-                                }
-                                ui.add(egui::Label::new(RichText::new(format!("{}x · {}", copies, why)).small()).wrap());
-                            });
-                        }
-                    });
-                    ui.add_space(6.0);
-                }
-                if plan.is_empty() {
-                    ui.label(RichText::new("No spare cards to trade in.").weak());
-                }
-            });
-
-        };
-        let right = |this: &mut GuiApp, ui: &mut Ui| {
-            let total_vp: u32 = this
-                .coll
-                .counts
-                .iter()
-                .filter_map(|(n, c)| this.db.get(n).map(|x| league::vp_value(x) * c))
-                .sum();
-            ui.label(RichText::new("Values").strong().size(16.0));
-            ui.label(format!("Your whole pool is worth {} VP if traded in.", total_vp));
-            egui::Grid::new("vp_grid").striped(true).show(ui, |ui| {
-                ui.label("Mythic");
-                ui.label("8 VP in · 16 VP to claim");
-                ui.end_row();
-                ui.label("Rare");
-                ui.label("4 VP in · 8 VP to claim");
-                ui.end_row();
-                ui.label("Uncommon");
-                ui.label("2 VP in · 4 VP to claim");
-                ui.end_row();
-                ui.label("Common");
-                ui.label("1 VP in · 2 VP to claim");
-                ui.end_row();
-                ui.label("Each game you win");
-                ui.label("+5 VP");
-                ui.end_row();
-            });
-            ui.add_space(8.0);
-            ui.label(RichText::new("Skill Tree staples (claim in any order)").strong());
-            ui.label(RichText::new("Each one costs 2 VP more than the last: 5, 7, 9 … 21 (117 for all nine). Suggested order for value:").small());
-            egui::Grid::new("staples").striped(true).show(ui, |ui| {
-                for (k, s) in league::STAPLES.iter().enumerate() {
-                    ui.label(format!("{}.", k + 1));
-                    ui.label(*s);
-                    ui.label(format!("{} VP", league::staple_cost(k as u32 + 1)));
-                    ui.end_row();
-                }
-            });
-            ui.add_space(8.0);
-            ui.label(RichText::new("Shop (30 VP each, one purchase per session)").strong());
-            let id = this.deck.identity(&this.db).unwrap_or(ColorSet(0b11111));
-            for (colour, items) in league::SHOP {
-                let relevant = match colour {
-                    "Land" | "Colorless" => true,
-                    c => ColorSet::parse(c).map(|s| s.is_subset_of(id)).unwrap_or(false),
-                };
-                ui.label(
-                    RichText::new(format!("{}: {}", colour, items.join(", ")))
-                        .small()
-                        .color(if relevant { Color32::from_rgb(200, 230, 200) } else { Color32::from_gray(120) }),
-                );
-            }
-        };
-        if Self::narrow(ui) {
-            ScrollArea::vertical().id_salt("trade_narrow").auto_shrink([false, false]).show(ui, |ui| {
-                left(self, ui, acts);
-                ui.add_space(12.0);
-                right(self, ui);
-            });
-        } else {
-            ui.columns(2, |cols| {
-                let (a, b) = cols.split_at_mut(1);
-                left(self, &mut a[0], acts);
-                right(self, &mut b[0]);
-            });
-        }
-    }
-
-    // ------------------------------------------------------------------ upgrades
-
-    fn upgrade_row(&mut self, ui: &mut Ui, u: &crate::upgrades::Upgrade, acts: &mut Vec<Action>) {
-        ui.horizontal(|ui| {
-            ui.label(
-                RichText::new(format!("{:+.1}", u.gain))
-                    .strong()
-                    .color(Color32::from_rgb(140, 210, 140)),
-            )
-            .on_hover_text(format!(
-                "Scores {:.1} better than {}, your weakest card",
-                u.gain, u.replaces
-            ));
-            let resp = ui.add(
-                egui::Label::new(
-                    RichText::new(&u.card.name)
-                        .color(cards::lighten_for_text(cards::frame_color(&u.card))),
-                )
-                .sense(Sense::click()),
-            );
-            let resp = self.with_zoom(resp, &u.card, None);
-            if resp.clicked() {
-                acts.push(Action::Select(u.card.name.clone()));
-            }
-            cost_widget(ui, &u.card.mana_cost, 13.0);
-            ui.label(RichText::new(&u.card.rarity).small().weak());
-        });
-        let detail = match &u.source {
-            crate::upgrades::Source::Pool { cost, floor } => format!(
-                "Claim for {} VP{} · replaces {}",
-                cost,
-                floor
-                    .map(|f| format!(" (trade in {} that round)", f))
-                    .unwrap_or_default(),
-                u.replaces
-            ),
-            crate::upgrades::Source::Packs {
-                set_name,
-                packs,
-                usable_from,
-                you,
-                table,
-                league,
-            } => format!(
-                "{} · {}, usable from Session {}\nYou open it {:.0}% · your table {:.0}% · anyone in the league {:.0}%",
-                set_name,
-                if *packs == 0 {
-                    "not in your packs - draft it from a table-mate".to_string()
-                } else {
-                    format!("{} of your packs", packs)
-                },
-                usable_from,
-                you * 100.0,
-                table * 100.0,
-                league * 100.0
-            ),
-        };
-        ui.label(RichText::new(detail).small());
-        if !u.reasons.is_empty() {
-            ui.label(
-                RichText::new(
-                    u.reasons
-                        .iter()
-                        .take(3)
-                        .cloned()
-                        .collect::<Vec<_>>()
-                        .join(" · "),
-                )
-                .small()
-                .weak(),
-            );
-        }
-        ui.add_space(6.0);
-    }
-
-    fn upgrades_tab(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
-        page_title(ui, "Upgrades for this deck");
-        if self.deck.commander.is_none() {
-            ui.label("Choose a commander first (Commanders tab), then this shows the cards that would improve its deck and how to get them.");
-            return;
-        }
-        home::help(
-            ui,
-            "Cards you don't own that would improve your deck.",
-            "Cards that score better than your deck's weakest card: what's in the Public Pool to claim now, and what could come in the league packs still to be handed out, with the odds of opening it.",
-        );
-        let next = league::upcoming_session().number;
-        if self.memo.upgrades.is_none() {
-            self.memo.upgrades = Some(crate::upgrades::upgrades(
-                &self.deck,
-                &self.db,
-                &self.coll,
-                &self.rules,
-                &self.public_pool,
-                next,
-            ));
-        }
-        let ups = self.memo.upgrades.clone().unwrap_or_default();
-        let (pool, packs): (Vec<_>, Vec<_>) = ups
-            .into_iter()
-            .partition(|u| matches!(u.source, crate::upgrades::Source::Pool { .. }));
-        // On a phone the two lists stack and the page scrolls as one, so each list takes only
-        // the height it needs (a full-height list hid the second one).
-        let narrow = Self::narrow(ui);
-        let mut page = |this: &mut Self, ui: &mut Ui| columns_or_stack(ui, 2, |col, ui| match col {
-            0 => {
-                ui.label(RichText::new("Claim from the Public Pool now").strong().size(16.0));
-                ui.label(
-                    RichText::new(format!(
-                        "Public Pool list: {} cards ({} different). Claims cost 2x the card's VP; rares and mythics need a rare/mythic traded in the same round.",
-                        this.public_pool.total(),
-                        this.public_pool.counts.len()
-                    ))
-                    .small(),
-                );
-                egui::CollapsingHeader::new("Update the Public Pool list")
-                    .default_open(this.public_pool.counts.is_empty())
-                    .show(ui, |ui| {
-                        ui.label(
-                            RichText::new("Copy the Public Pool from Mana Mixer's trade page and paste it here (Ctrl+V), or drop the file on the box.")
-                                .small(),
-                        );
-                        ScrollArea::vertical().id_salt("public_scroll").max_height(140.0).show(ui, |ui| {
-                            ui.add(
-                                egui::TextEdit::multiline(&mut this.public_text)
-                                    .hint_text("1 Arbiter of Woe\n1 Incinerating Blast\n...")
-                                    .desired_rows(5)
-                                    .desired_width(f32::INFINITY)
-                                    .font(egui::TextStyle::Monospace),
-                            );
-                        });
-                        let n = league::parse_import(&this.public_text).len();
-                        if ui.add_enabled(n > 0, egui::Button::new(format!("Save as the Public Pool ({} cards)", n))).clicked() {
-                            match crate::upgrades::save_public_pool(&this.data_dir, &this.public_text) {
-                                Ok(n) => {
-                                    this.public_pool = crate::upgrades::load_public_pool(&this.data_dir);
-                                    this.public_text.clear();
-                                    this.memo.upgrades = None;
-                                    this.status = format!("Saved {} different cards as the Public Pool.", n);
-                                }
-                                Err(e) => this.status = e,
-                            }
-                        }
-                    });
-                ui.add_space(6.0);
-                ScrollArea::vertical().id_salt("pool_ups").auto_shrink([false, narrow]).show(ui, |ui| {
-                    if pool.is_empty() {
-                        ui.label(RichText::new(if this.public_pool.counts.is_empty() {
-                            "No Public Pool list yet."
-                        } else {
-                            "Nothing in the pool beats your weakest card."
-                        }).weak());
-                    }
-                    if let Some(top) = pool.first() {
-                        let plan = crate::upgrades::trade_ins_for(top, &this.deck, &this.db, &this.coll, &this.rules);
-                        let vp: u32 = plan.iter().map(|t| t.vp).sum();
-                        ui.label(
-                            RichText::new(format!(
-                                "To claim {} this round, trade in: {} ({} VP)",
-                                top.card.name,
-                                plan.iter().map(|t| format!("{}x {}{}", t.copies, t.card.name, crate::league::deck_note(t))).collect::<Vec<_>>().join(", "),
-                                vp
-                            ))
-                            .small()
-                            .color(Color32::from_rgb(255, 205, 80)),
-                        );
-                        ui.add_space(6.0);
-                    }
-                    for u in pool.iter().take(25) {
-                        this.upgrade_row(ui, u, acts);
-                    }
-                });
-            }
-            _ => {
-                ui.label(RichText::new(format!("Could come in packs (Session {} on)", next)).strong().size(16.0));
-                ui.label(
-                    RichText::new(
-                        "\"Your table\" = opened at your 4-player draft table, so it's in your face-up draft. \"League\" = opened by any of the 8 \
-                         players, who might trade it into the pool. Who opens Marvel or Hobbit packs comes from Season & Rules > League starter \
-                         packs; your table is you plus 3 of the other 7 (any seating equally likely). Odds use typical Play Booster rarity rates. \
-                         Nauctis cards appear once it's released and added (Settings > Update card database).",
-                    )
-                    .small(),
-                );
-                ui.add_space(6.0);
-                ScrollArea::vertical().id_salt("pack_ups").auto_shrink([false, narrow]).show(ui, |ui| {
-                    if packs.is_empty() {
-                        ui.label(RichText::new("Nothing found.").weak());
-                    }
-                    for u in packs.iter().take(40) {
-                        this.upgrade_row(ui, u, acts);
-                    }
-                });
-            }
-        });
-        if narrow {
-            ScrollArea::vertical()
-                .id_salt("upgrades_narrow")
-                .auto_shrink([false, false])
-                .show(ui, |ui| page(self, ui));
-        } else {
-            page(self, ui);
-        }
     }
 
     // ------------------------------------------------------------------ stats
@@ -5244,7 +4892,7 @@ impl GuiApp {
             .show(ui, |ui| {
                 ui.label(
                     RichText::new(
-                        "Used for pack odds on the Upgrades tab (Hobbit cards opened at your table can be drafted) \
+                        "Used for pack odds on the Picks & trades page (Hobbit cards opened at your table can be drafted) \
                          and for the simulated opponents in commander playtests.",
                     )
                     .small(),
@@ -5625,7 +5273,28 @@ impl GuiApp {
     }
 }
 
+/// The browser runs on a device with a touch screen.
+#[cfg(target_arch = "wasm32")]
+fn touch_screen() -> bool {
+    web_sys::window().is_some_and(|w| w.navigator().max_touch_points() > 0)
+}
+
 impl eframe::App for GuiApp {
+    /// egui lets a finger scroll only once it has seen a touch, so the first swipe after the
+    /// page loaded did nothing. One touch that never happened (cancelled) tells it at once.
+    #[cfg(target_arch = "wasm32")]
+    fn raw_input_hook(&mut self, _ctx: &egui::Context, raw: &mut egui::RawInput) {
+        if !std::mem::replace(&mut self.touch_told, true) && touch_screen() {
+            raw.events.push(egui::Event::Touch {
+                device_id: egui::TouchDeviceId(0),
+                id: egui::TouchId(0),
+                phase: egui::TouchPhase::Cancel,
+                pos: pos2(0.0, 0.0),
+                force: None,
+            });
+        }
+    }
+
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         let frame_start = web_time::Instant::now();
@@ -5633,17 +5302,21 @@ impl eframe::App for GuiApp {
         // least 36 px tall with 8 px between rows (about 44 px per tap target, the usual
         // touch guideline); the desktop keeps its compact sizes.
         let narrow = ctx.content_rect().width() < NARROW_WIDTH;
-        if self.touch_style != Some(narrow) {
-            self.touch_style = Some(narrow);
+        // Hints wrap inside a phone's screen instead of running off its edge, also at a large
+        // text size. (Read here: asking `ctx` inside `global_style_mut` hangs.)
+        let hint = (ctx.content_rect().width() - 28.0).clamp(160.0, 320.0) as u32;
+        if self.touch_style != Some((narrow, hint)) {
+            self.touch_style = Some((narrow, hint));
             ctx.global_style_mut(|s| {
+                // On a phone a swipe that starts on text scrolls instead of selecting it.
+                s.interaction.selectable_labels = !narrow;
                 if narrow {
                     s.spacing.button_padding = vec2(12.0, 9.0);
                     s.spacing.interact_size.y = 36.0;
                     s.spacing.item_spacing = vec2(8.0, 8.0);
                     s.spacing.icon_width = 20.0;
                     s.spacing.icon_width_inner = 12.0;
-                    // Hints wrap inside the screen instead of running off its edge.
-                    s.spacing.tooltip_width = 320.0;
+                    s.spacing.tooltip_width = hint as f32;
                 } else {
                     let d = egui::style::Spacing::default();
                     s.spacing.button_padding = vec2(10.0, 5.0);
@@ -5674,9 +5347,20 @@ impl eframe::App for GuiApp {
         }
         // Ctrl + / Ctrl - zoom: remember the size the user picked.
         let zoom = ctx.zoom_factor();
-        if (zoom - self.settings.text_scale).abs() > 0.01 && !ctx.input(|i| i.pointer.any_down()) {
+        if (zoom - self.zoom_set).abs() > 0.01 && !ctx.input(|i| i.pointer.any_down()) {
             self.settings.text_scale = zoom;
+            self.zoom_set = zoom;
             self.save_settings();
+        }
+        let on_table = self.tab == Tab::Play && self.play.on_table() && self.play.in_game();
+        let want = if on_table {
+            table_zoom(self.settings.text_scale, ctx.content_rect().width() * zoom)
+        } else {
+            self.settings.text_scale
+        };
+        if (want - self.zoom_set).abs() > 0.001 {
+            self.zoom_set = want;
+            ctx.set_zoom_factor(want);
         }
         if self.memo.rev != self.rev {
             self.memo = Memo {
@@ -5705,7 +5389,7 @@ impl eframe::App for GuiApp {
             ui.add_space(2.0);
         });
         // A phone's card table shows new messages over the table instead (`table_toast`).
-        let table = narrow && self.tab == Tab::Play && self.play.on_table() && self.play.in_game();
+        let table = narrow && on_table;
         if !table {
         Panel::bottom("status").show(ui, |ui| {
             if narrow {
@@ -5880,14 +5564,9 @@ impl eframe::App for GuiApp {
                 self.side_inspector(ui, &mut acts, "inspector_d");
                 self.central(ui, "draft_tab", |this, ui| this.draft_tab(ui, &mut acts));
             }
-            Tab::Trade => {
+            Tab::Picks => {
                 self.side_inspector(ui, &mut acts, "inspector_t");
-                // One column when narrow (no sideways scroll).
-                egui::CentralPanel::default().show(ui, |ui| self.trade_tab(ui, &mut acts));
-            }
-            Tab::Upgrades => {
-                self.side_inspector(ui, &mut acts, "inspector_u");
-                self.central(ui, "upgrades_tab", |this, ui| this.upgrades_tab(ui, &mut acts));
+                egui::CentralPanel::default().show(ui, |ui| self.picks_tab(ui, &mut acts));
             }
             Tab::Stats => {
                 self.central(ui, "stats_tab", |this, ui| this.stats_tab(ui, &mut acts));
@@ -5978,6 +5657,44 @@ pub(super) fn small_btn(ui: &mut Ui, text: impl Into<egui::WidgetText>) -> egui:
     }
 }
 
+/// A setting's value between - and + buttons, `step` at a time. True when it changed.
+fn stepper(
+    ui: &mut Ui,
+    v: &mut f32,
+    range: std::ops::RangeInclusive<f32>,
+    step: f32,
+    show: impl Fn(f32) -> String,
+) -> bool {
+    let old = *v;
+    ui.horizontal(|ui| {
+        // Filled: a menu's own buttons have no background until touched.
+        let fill = Color32::from_gray(58);
+        let button = |t: &str| egui::Button::new(t.to_string()).fill(fill).min_size(vec2(40.0, 36.0));
+        if ui.add(button("-")).clicked() {
+            *v = stepped(old, -step, &range);
+        }
+        ui.label(show(old));
+        if ui.add(button("+")).clicked() {
+            *v = stepped(old, step, &range);
+        }
+    });
+    *v != old
+}
+
+/// The zoom for a game's card table on a screen `width` points wide at 100%: the chosen text
+/// size, but never so large that less than 360 is left, where the boards don't fit (a phone at
+/// 150% showed no lands).
+fn table_zoom(text_scale: f32, width: f32) -> f32 {
+    text_scale.min((width / 360.0).max(1.0))
+}
+
+/// The next multiple of `step` in its direction (113 and +10 -> 120), within the range.
+fn stepped(v: f32, step: f32, range: &std::ops::RangeInclusive<f32>) -> f32 {
+    let n = v / step.abs();
+    let n = if step > 0.0 { (n + 0.01).floor() + 1.0 } else { (n - 0.01).ceil() - 1.0 };
+    (n * step.abs()).clamp(*range.start(), *range.end())
+}
+
 /// A small - or + button: compact on the desktop, finger-sized on a phone.
 fn step_button(ui: &mut Ui, text: &str) -> egui::Response {
     if GuiApp::narrow(ui) {
@@ -6003,4 +5720,30 @@ pub(super) fn text_row<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
         ui.horizontal_wrapped(add).inner
     })
     .inner
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_card_table_keeps_a_phones_width() {
+        assert_eq!(table_zoom(1.5, 360.0), 1.0, "a phone at large text");
+        assert_eq!(table_zoom(0.8, 390.0), 0.8, "smaller text stays");
+        assert_eq!(table_zoom(1.0, 320.0), 1.0, "never below 100% on its own");
+        assert_eq!(table_zoom(1.5, 1400.0), 1.5, "a computer keeps the chosen size");
+    }
+
+    #[test]
+    fn a_step_lands_on_the_next_round_value_and_stays_in_range() {
+        assert_eq!(stepped(100.0, 20.0, &(100.0..=240.0)), 120.0);
+        assert_eq!(stepped(113.0, 10.0, &(100.0..=240.0)), 120.0);
+        assert_eq!(stepped(113.0, -10.0, &(100.0..=240.0)), 110.0);
+        assert_eq!(stepped(100.0, -10.0, &(100.0..=240.0)), 100.0);
+        let mut v = 0.8f32;
+        for want in [0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.8] {
+            v = stepped(v, 0.1, &(0.8..=1.8));
+            assert!((v - want).abs() < 0.001, "{v} is not {want}");
+        }
+    }
 }
