@@ -512,6 +512,7 @@ pub const SPECIALS: &[Special] = &[
 /// their words where the rule applies (`Game::controls_static`).
 const STATICS: &[&str] = &[
     super::later::SALAMANDER,
+    super::later::HOLODECK,
     super::later::ENTER_AS_COPY,
     super::later::VETERAN,
     super::later::SUBMATRIX,

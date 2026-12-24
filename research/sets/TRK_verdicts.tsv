@@ -264,7 +264,7 @@ The City on the Edge of Forever	missing	-	phasing out is not in the engine; chap
 The Destruction of Praxis	exact	trk_tests::land_names_and_creature_types_are_counted	
 The Doctor, EMH	exact	trk_simple_tests::creatures_that_grow_and_fight	
 The Duras Sisters	exact	trk_simple_tests::creatures_that_grow_and_fight	
-The Holodeck	missing	-	playing cards from the graveyard with it is not in the engine
+The Holodeck	partial	trk_simple_tests::cards_played_from_exile_and_copies	cards from outside the game are not offered
 The Inner Light	exact	trk_card_tests::sagas_draw_exile_and_give_back	
 The Measure of a Man	exact	trk_card_tests::sagas_draw_exile_and_give_back	
 The Naked Time	exact	trk_card_tests::sagas_draw_exile_and_give_back	

@@ -527,6 +527,9 @@ impl<'a> Game<'a> {
         if self.finality_permit(p, c).is_some() {
             return Some(0);
         }
+        if c.is_permanent() && !c.is(T_LAND) && self.holodeck(p).is_some() {
+            return Some(0);
+        }
         if self.active != p
             || self.rules[p % 8] & R_PERMANENTS_FROM_GY == 0
             || c.is(T_LAND)
@@ -4103,6 +4106,7 @@ impl<'a> Game<'a> {
         } else if gy {
             let c = self.players[p].graveyard.remove(k);
             self.players[p].gy_types_used |= T_LAND;
+            self.land_from_graveyard(p);
             self.emit(Ev::LeavesGraveyard, p, None);
             c
         } else {

@@ -2275,6 +2275,7 @@ fn cards_played_from_exile_and_copies() {
         "Vulcan Mind-Meld",
         "Dominion Saboteur",
         "Mugato",
+        "The Holodeck",
     ];
     let d = deck(&names);
     let n = |s: &str| at(&names, s);
@@ -2368,6 +2369,32 @@ fn cards_played_from_exile_and_copies() {
         cast(&mut g, sab, plain());
         let x = g.perms.last().unwrap();
         assert!(x.is(T_ARTIFACT) && x.counters == 3 && !x.is(T_LEGENDARY) && g.players[1].exile == [CUB], "{:?}", g.log);
+    });
+    cards.check("The Holodeck", || {
+        let deck = n("The Holodeck");
+        let mut g = table(&d, 2);
+        g.players[0].graveyard = vec![RITE, 0, CUB, big];
+        assert!(!cast_grave(&mut g, CUB));
+        put(&mut g, 0, deck);
+        assert!(!cast_grave(&mut g, RITE), "a permanent card");
+        g.active = 1;
+        g.recalc();
+        assert!(!cast_grave(&mut g, CUB), "during your turns");
+        g.active = 0;
+        assert!(cast_grave(&mut g, CUB), "{:?}", g.log);
+        let cub = g.perms.iter().find(|x| x.card == Some((0, CUB))).unwrap();
+        assert!(!cub.finality);
+        assert!(!cast_grave(&mut g, big), "once");
+        assert_eq!(g.rules[0] & R_LANDS_FROM_GY, 0, "a land neither");
+        g.cleanup(0);
+        g.ext.step = Step::Main1;
+        g.recalc();
+        assert!(g.rules[0] & R_LANDS_FROM_GY != 0);
+        g.play_land_from(0, (true, 1));
+        assert_eq!(g.players[0].graveyard, [RITE, big], "the land");
+        assert_eq!(g.rules[0] & R_LANDS_FROM_GY, 0);
+        untap(&mut g);
+        assert!(!cast_grave(&mut g, big), "that was this turn's");
     });
     cards.done();
 }

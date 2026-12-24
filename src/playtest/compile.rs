@@ -201,6 +201,8 @@ pub fn rules_of(text: &str) -> u32 {
             R_OPP_NO_CAST_MY_TURN,
         ),
         ("you may play lands from your graveyard", R_LANDS_FROM_GY),
+        // (Its other permanent cards: `Game::holodeck`.)
+        (super::later::HOLODECK, R_LANDS_FROM_GY),
         (
             "you may play lands from the top of your library",
             R_LANDS_FROM_TOP,

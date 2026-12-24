@@ -77,6 +77,8 @@ const CHOOSE_NUMBER: &str = "enters, choose a number between 0 and 10";
 const CHOOSE_NAME: &str = "enters, choose a nonland card name";
 /// Dominion Saboteur.
 pub(crate) const ENTER_AS_COPY: &str = "you may have ~ enter as a copy of any artifact or creature on the battlefield, except it isn't legendary. if you do, it enters with additional counters on it equal to the same number and kinds of counters the copied permanent has on it";
+/// The Holodeck. (The bots bring nothing from outside the game.)
+pub(crate) const HOLODECK: &str = "once during each of your turns, you may play a permanent card you own from outside the game or from your graveyard";
 /// De-evolve.
 pub(crate) const SALAMANDER: &str = "enchanted creature gets -4/-0, can't block, and is a salamander";
 /// Storied Veteran's permission to cast it from the graveyard.
@@ -159,6 +161,7 @@ impl<'a> Game<'a> {
     }
 
     /// Is this so for player `p` (`CONDS`)? `src`: the permanent that asks.
+    #[cold]
     pub(crate) fn later_cond(&self, what: &str, p: usize, src: Option<usize>) -> bool {
         let mine = |x: &&Perm| x.ctrl as usize == p;
         let sub = |x: &Perm, s: &str| x.subtypes.iter().any(|t| t == s);
@@ -451,6 +454,7 @@ impl<'a> Game<'a> {
 
     /// Rules (`R_*`) in the text of permanent `x` that it doesn't have yet: Nog plays lands
     /// from the graveyard only once he is an Officer.
+    #[cold]
     pub(crate) fn rules_to_come(&self, x: &Perm) -> u32 {
         let Some(c) = x.card.map(|r| self.card(r)).filter(|c| c.special) else { return 0 };
         let not_yet = c.rules & R_LANDS_FROM_GY != 0
@@ -459,7 +463,33 @@ impl<'a> Game<'a> {
                     && a.text.starts_with("you may play lands from your graveyard")
                     && matches!(&a.cond, Cond::SourceSubtype(s) if !x.subtypes.contains(s))
             });
-        if not_yet { R_LANDS_FROM_GY } else { 0 }
+        let used = self.ext.later.grave_used.contains(&x.id);
+        if not_yet || used { R_LANDS_FROM_GY } else { 0 }
+    }
+
+    /// The Holodeck of player `p` that still lets them play a permanent card from their
+    /// graveyard this turn.
+    pub(crate) fn holodeck(&self, p: usize) -> Option<u32> {
+        if !self.ext.later.on || self.active != p {
+            return None;
+        }
+        self.perms
+            .iter()
+            .filter(|x| x.ctrl as usize == p && !self.ext.later.grave_used.contains(&x.id))
+            .find(|x| self.abilities_of(x).iter().any(|a| matches!(a.trig, Trig::Static) && a.text.contains(HOLODECK)))
+            .map(|x| x.id)
+    }
+
+    /// Player `p` plays a land from the graveyard: the Holodeck's play, if nothing else
+    /// lets them.
+    pub(crate) fn land_from_graveyard(&mut self, p: usize) {
+        let Some(id) = self.holodeck(p) else { return };
+        let mine = |x: &&Perm| x.ctrl as usize == p && self.perm_rules(x) & !self.rules_to_come(x) & R_LANDS_FROM_GY != 0;
+        let other = self.perms.iter().filter(mine).any(|x| x.card.is_some_and(|r| !self.card(r).abilities.iter().any(|a| a.text.contains(HOLODECK))));
+        if !other {
+            self.ext.later.grave_used.push(id);
+            self.recalc_state.forget();
+        }
     }
 
     /// How many permanents of player `p` (other than `not`) have the static ability `text`.
@@ -552,7 +582,10 @@ impl<'a> Game<'a> {
         self.ext.later.extra_kinds = [0; 8];
         self.ext.later.cast_top = 0;
         self.ext.later.shielded = 0;
-        self.ext.later.grave_used.clear();
+        if !self.ext.later.grave_used.is_empty() {
+            self.ext.later.grave_used.clear();
+            self.recalc_state.forget();
+        }
         for (id, own) in std::mem::take(&mut self.ext.later.renamed).into_iter().rev() {
             if let Some(i) = self.idx(id) {
                 self.perms[i].subtypes = own;
@@ -633,6 +666,9 @@ impl<'a> Game<'a> {
         if let Some(from) = self.finality_permit(p, c) {
             self.ext.later.grave_used.extend(from);
             self.ext.later.finality_cast.push(r);
+        } else if let Some(id) = self.holodeck(p) {
+            self.ext.later.grave_used.push(id);
+            self.recalc_state.forget();
         }
     }
 
