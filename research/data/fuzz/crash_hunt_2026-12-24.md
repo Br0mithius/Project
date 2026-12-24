@@ -24,6 +24,10 @@ The SIM 80 failure (seed 7104, game 2398): Game::may_respond ignores an instant 
 from exile, and in the command zone. Fixed by PR 281; the game now ends normally. Both Progenitus failures of the
 practice run (seed 7104) are gone since PR 260.
 
+`sim_fuzz` has no seed option: it always starts at league seed 0, so a run is given by its arguments
+(`<Thanos deck> <league seeds> <games> --more-sessions`). SIM 75: `8 250`. SIM 78: `2 250`. SIM 80:
+`1 250` and `12 500`. SIM 82: `1 250`, with the 24 Dec list; the others used the 17 Dec one.
+
 Not counted: the first try of the look-ahead table runs on SIM 78 was cut off by a time limit before
 it finished, and so was a simulated-league run. Both were repeated on SIM 80 with fewer games, to the end.
 

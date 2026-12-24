@@ -11,3 +11,4 @@ policy_ab	81301	81309	crash hunt (audit thread)	2026-12-24	SIM 80, league decks 
 policy_ab	81401	81410	crash hunt (audit thread)	2026-12-24	SIM 82, league decks at tables
 web play	9301	9303	crash hunt (audit thread)	2026-12-24	games played in the browser
 human_fuzz	7713	7714	crash hunt (audit thread)	2026-12-24	new sets after PR 280: 0 failed
+sim_fuzz	0	11	crash hunt (audit thread)	2026-12-24	league seeds; the tool always starts at 0, so these repeat between runs and versions
