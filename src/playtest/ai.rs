@@ -123,6 +123,7 @@ fn engine_value(abilities: &[SimAbility]) -> f32 {
             Trig::Loyalty(_) => 0.8,
             Trig::Static => 1.5,
             Trig::PowerUp(_) => 0.6,
+            Trig::Then => 1.5,
             _ => 0.0,
         };
         v += e
@@ -4826,7 +4827,17 @@ pub fn choose_modes(g: &Game, ctx: &Ctx, ab: &SimAbility, used: u32) -> Vec<usiz
     v.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap());
     // "Choose one or both" / "one or more" (Decoy Ploy, Pinecone Strike): the best mode and
     // every other one that does something.
-    let any_number = any_number_of_modes(ab);
+    // (Captain James T. Kirk: "choose one. If you have no cards in hand, choose one or more".)
+    // (Cast to counter a spell: `respond_to_spell` counters it, that mode comes first.)
+    if two && g.ext.later.countering {
+        let counters = |m: &usize| ab.effects[groups[*m].clone()].contains(&Effect::CounterSpell);
+        if let Some(m) = (0..groups.len()).find(counters) {
+            let other = v.iter().find(|x| x.1 != m && x.0 > -100.0).map(|x| x.1);
+            return std::iter::once(m).chain(other).collect();
+        }
+    }
+    let empty_hand = has_empty_hand_modes(ab) && !g.players[ctx.ctrl].hand.is_empty();
+    let any_number = any_number_of_modes(ab) && !empty_hand;
     // "Choose up to X —" (The Ruinous Wrecking Crew): up to X different modes, each only
     // if it does something.
     if has!(ab.text, "choose up to x") {
@@ -4848,6 +4859,10 @@ pub fn choose_modes(g: &Game, ctx: &Ctx, ab: &SimAbility, used: u32) -> Vec<usiz
 }
 
 /// "Choose one or both" / "choose one or more": any number of the modes, at least one.
+pub(crate) fn has_empty_hand_modes(a: &SimAbility) -> bool {
+    a.text.contains("choose one. if you have no cards in hand, choose one or more instead")
+}
+
 fn any_number_of_modes(a: &SimAbility) -> bool {
     [
         "choose one or both",
@@ -5279,6 +5294,7 @@ pub(crate) fn spell_value(g: &Game, p: usize, idx: u16, back: bool, commander: b
                     !g.ext.value_plain.get()
                         && c.kicker
                             .is_some_and(|k| g.mana_available(p) >= c.cost.total() + k.total())
+                        && spare_for_kicker(g, p, c)
                 }
                 // "If this spell was kicked, ... instead": not both halves (Rite of
                 // Replication counted six copies).
@@ -5752,7 +5768,7 @@ fn cast_opts(g: &Game, p: usize, idx: u16, back: bool, post: bool) -> CastOpts {
     }
     let mana = g.mana_available(p);
     if let Some(k) = c.kicker {
-        if mana >= c.cost.total() + k.total() {
+        if mana >= c.cost.total() + k.total() && spare_for_kicker(g, p, c) {
             o.kicker = true;
         }
     }
@@ -5764,6 +5780,15 @@ fn cast_opts(g: &Game, p: usize, idx: u16, back: bool, post: bool) -> CastOpts {
     o
 }
 
+/// Does `p` have something to spare for a kicker that is a sacrifice (Eject the Warp Core)?
+/// Yes for any other kicker.
+fn spare_for_kicker(g: &Game, p: usize, c: &SimCard) -> bool {
+    match c.kick_extra.as_deref() {
+        Some(super::compile::ExtraCost::Sacrifice(t)) => fodder(g, p, *t, u32::MAX).is_some(),
+        _ => true,
+    }
+}
+
 /// Which unblocked attacker to return for a sneak cost (CR 702.190a): the one with the
 /// least power, so the least combat damage is lost.
 pub(crate) fn sneak_returns(g: &Game, p: usize) -> Option<(u32, Def)> {
@@ -5773,6 +5798,31 @@ pub(crate) fn sneak_returns(g: &Game, p: usize) -> Option<(u32, Def)> {
         .copied()
         .filter(|&(id, _)| g.idx(id).is_some_and(|i| g.perms[i].ctrl as usize == p))
         .min_by_key(|&(id, _)| g.idx(id).map_or(i16::MAX, |i| g.perms[i].p))
+}
+
+/// What returning permanent `i` to its owner's hand costs its controller: a token is gone;
+/// a card is only the mana to cast it again, less what its arrival does a second time.
+fn beam_loss(g: &Game, i: usize) -> f32 {
+    let x = &g.perms[i];
+    let worth = perm_value(g, i).max(0.0);
+    let Some(c) = x.card.filter(|_| !x.is_token()).map(|r| g.card(r)) else {
+        return worth;
+    };
+    let arrives: f32 = c
+        .abilities
+        .iter()
+        .filter(|a| matches!(a.trig, Trig::Enters))
+        .flat_map(|a| a.effects.iter())
+        .map(effect_value)
+        .sum();
+    0.35 * worth + 0.15 * c.mv as f32 + 0.3 * x.counters.max(0) as f32 - 0.5 * arrives
+}
+
+/// Which creature to return for a beam me up cost (CR 702.196a): the one missed least.
+pub(crate) fn beam_returns(g: &Game, p: usize, given: bool) -> Option<usize> {
+    g.beamable(p, given)
+        .into_iter()
+        .min_by(|&a, &b| beam_loss(g, a).total_cmp(&beam_loss(g, b)))
 }
 
 /// Sneak (CR 702.190): in the declare blockers step, cast a creature from hand for its
@@ -6118,7 +6168,9 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
         push_cast(&mut out, Src::Adventure(k), idx, false, commander);
     }
     // Vizier of the Menagerie: a creature on top of the library.
-    if g.rules[p % 8] & R_CREATURES_FROM_TOP != 0 {
+    // (Or an artifact: Zefram Cochrane.)
+    let artifact = |g: &Game| g.players[p].library.last().is_some_and(|&c| g.top_artifact(p, &g.players[p].cards[c as usize]));
+    if g.rules[p % 8] & R_CREATURES_FROM_TOP != 0 || g.ext.later.on && artifact(g) {
         if let Some(&idx) = pl.library.last() {
             push_cast(&mut out, Src::Top, idx, false, false);
         }
@@ -6155,6 +6207,14 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
             || g.graveyard_type_free(p, c).is_some()
         {
             push_cast(&mut out, Src::Graveyard(k), idx, false, false);
+        } else if let Some((_, given)) = g.beam_cost(p, c) {
+            // Beam me up: less what returning the creature loses.
+            let from = out.len();
+            push_cast(&mut out, Src::Graveyard(k), idx, false, false);
+            let lost = beam_returns(g, p, given).map_or(0.0, |i| beam_loss(g, i));
+            for e in &mut out[from..] {
+                e.0 -= lost;
+            }
         }
         // Abilities that work from the graveyard ("{3}{B}, Exile this card from your
         // graveyard: ...", Gallia returning herself).
@@ -6274,6 +6334,12 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
                 }
             }
             let mut plan_cost = cost.total();
+            if matches!(&a.trig, Trig::Activated { extra, .. } if extra.station) {
+                if let Some((v, _)) = station_pick(g, p, x.id) {
+                    out.push((v, 0, Act::Activate(x.id, k)));
+                }
+                continue;
+            }
             match &a.trig {
                 // A loyalty ability this permanent grants to planeswalkers: paid by the
                 // one with the most loyalty, when it does something worth it.
@@ -7790,6 +7856,29 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
         }) else {
             continue;
         };
+        // "Counter target spell with mana value 2 or less. If this spell was kicked, instead
+        // counter target spell" (Highly Illogical): only small spells, or with the kicker.
+        let kicker = {
+            let c = &g.players[o].cards[g.players[o].hand[h] as usize];
+            let most = counter_text(c)
+                .split_once("counter target spell with mana value ")
+                .and_then(|(_, n)| n.split(' ').next()?.parse::<i32>().ok());
+            let mv = match (&spell.back, back) {
+                (Some(b), true) => b.cost.total() as i32,
+                _ => spell.mv as i32,
+            } + g.cur_x.unwrap_or(0).max(0);
+            most.is_some_and(|n| mv > n)
+        };
+        if kicker {
+            let c = (o as u8, g.players[o].hand[h]);
+            let why = Purpose::Spell { card: c, from_hand: true };
+            let opts = CastOpts { kicker, ..CastOpts::default() };
+            let can = g.card(c).kicker.is_some()
+                && g.cast_cost(o, Src::Hand(h), opts).is_some_and(|m| g.can_pay_for(o, &m, why));
+            if !can {
+                continue;
+            }
+        }
         let counters_in_hand = g.players[o]
             .hand
             .iter()
@@ -7861,7 +7950,10 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
         if !is_counter(counter) {
             g.note(|| format!("AI P{} casts {} to counter it", o, counter.name));
             let before = g.next_id;
-            if !g.cast(o, Src::Hand(h), CastOpts::default()) {
+            g.ext.later.countering = g.ext.later.on;
+            let cast = g.cast(o, Src::Hand(h), CastOpts::default());
+            g.ext.later.countering = false;
+            if !cast {
                 continue;
             }
             let entered = g
@@ -7875,7 +7967,8 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
             return true;
         }
         let text = counter_text(counter).to_string();
-        let Some(cost) = g.cast_cost(o, Src::Hand(h), CastOpts::default()) else {
+        let how = CastOpts { kicker, ..CastOpts::default() };
+        let Some(cost) = g.cast_cost(o, Src::Hand(h), how) else {
             continue;
         };
         let why = Purpose::Spell {
@@ -8754,6 +8847,39 @@ pub fn crew_tappers(g: &Game, p: usize, need: i16, vehicle_id: u32) -> Vec<u32> 
         total += x.p.max(0);
     }
     if total >= need { out } else { Vec::new() }
+}
+
+/// The creature `p` should tap to station the Spacecraft `ship` now, and what that is worth:
+/// the counters it brings towards the next level against the attack and the block it gives
+/// up. None when no creature is worth it.
+pub fn station_pick(g: &Game, p: usize, ship: u32) -> Option<(f32, u32)> {
+    let s = &g.perms[g.idx(ship)?];
+    let card = g.card(s.card?);
+    let goal = *card.station.iter().find(|&&n| s.other_counters < n)?;
+    let need = goal - s.other_counters;
+    let prize = if goal == card.station_at {
+        s.base_p as f32 + 0.6 * s.base_t as f32 + 2.0
+    } else {
+        5.0
+    };
+    let attacks_left = g.ext.step != super::priority::Step::Main2;
+    let safe = g.players[p].life > 2 * danger_before_turn(g, p, p) + 5;
+    let worth = |x: &Perm| {
+        // Two creatures that don't get there leave counters for the next turn.
+        let mut v = prize * (x.p.min(need) as f32 / need as f32);
+        if attacks_left && !x.sick && !x.has(DEFENDER) {
+            v -= 0.8 * x.p as f32 + 0.3;
+        }
+        v -= (x.p as f32 + 0.6 * x.t as f32) * if safe { 0.1 } else { 0.6 };
+        // The least power that does it.
+        v - 0.05 * (x.p - need).max(0) as f32
+    };
+    g.perms
+        .iter()
+        .filter(|x| x.ctrl as usize == p && x.id != ship && x.is_creature() && !x.tapped && x.p > 0)
+        .map(|x| (worth(x), x.id))
+        .filter(|w| w.0 > 0.0)
+        .max_by(|a, b| a.0.total_cmp(&b.0))
 }
 
 pub fn crew_for_combat(g: &mut Game, a: usize) {

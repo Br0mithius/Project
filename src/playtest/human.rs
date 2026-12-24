@@ -1557,6 +1557,14 @@ impl<'a> Game<'a> {
                     false,
                     " from your graveyard",
                 );
+            } else if self.beam_cost(p, c).is_some() {
+                cast(
+                    &mut out,
+                    Src::Graveyard(k),
+                    idx,
+                    false,
+                    " from your graveyard (beam me up: return a creature you control to its owner's hand)",
+                );
             }
         }
         for x in self
@@ -2546,6 +2554,19 @@ impl<'a> Game<'a> {
         }
     }
 
+    /// Which creature returns to its owner's hand for a beam me up cost.
+    pub(crate) fn h_beam_returns(&self, p: usize, given: bool) -> Option<usize> {
+        let ai_pick = ai::beam_returns(self, p, given);
+        let cands = self.beamable(p, given);
+        self.h_pick(
+            p,
+            &cands,
+            "Beam me up: return which creature to its owner's hand?",
+            ai_pick,
+            false,
+        )
+    }
+
     /// Where damage goes ("deals 3 damage to any target").
     pub(crate) fn h_damage_target(
         &self,
@@ -2942,7 +2963,10 @@ impl<'a> Game<'a> {
         }
         let t = ab.text.to_lowercase();
         let all = ab.mode_texts.len();
-        let (min, max) = if t.contains("one or more") || t.contains("any number") {
+        let one_only = ai::has_empty_hand_modes(ab) && !self.players[ctx.ctrl].hand.is_empty();
+        let (min, max) = if one_only {
+            (1, 1)
+        } else if t.contains("one or more") || t.contains("any number") {
             (1, all)
         } else if t.contains("one or both") {
             (1, 2.min(all))
