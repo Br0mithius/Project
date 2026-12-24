@@ -75,7 +75,7 @@ fn gate_colossus_goes_from_the_graveyard_to_the_top_of_the_library() {
     ]);
     let mut g = game(&[&d, &d]);
     g.active = 0;
-    g.players[0].library = vec![1, 1];
+    g.players[0].library = vec![1, 1].into();
     g.players[0].graveyard = vec![0];
     let k = ability(&d, 0, "top of your library");
     fire_card(&mut g, 0, k, None);
@@ -441,7 +441,7 @@ fn a_blinked_copy_comes_back_as_its_own_card() {
     g.recalc();
     assert_eq!(perm(&g, w).p, 6, "a copy of the 6/6");
     g.players[0].hand = vec![0];
-    g.players[0].library = vec![1; 10];
+    g.players[0].library = vec![1; 10].into();
     assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
     assert!(g.idx(w).is_none(), "exiled");
     assert!(g.players[1].exile.contains(&0), "its own card is in its owner's exile");
@@ -498,7 +498,7 @@ fn echo_copies_the_ability_on_the_stack() {
     ]);
     let mut g = game(&[&d, &d]);
     g.active = 0;
-    g.players[0].library = vec![1; 10];
+    g.players[0].library = vec![1; 10].into();
     let echo = put(&mut g, 0, 0);
     let medic = put(&mut g, 0, 1);
     let scribe = put(&mut g, 0, 2);
@@ -823,7 +823,7 @@ fn base_power_and_toughness_setters_are_layer_7b() {
     // Moon Girl and Devil Dinosaur: the second card drawn in a turn makes them 6/6 trample.
     let mut g = game(&[&d, &d]);
     g.active = 0;
-    g.players[0].library = vec![1, 1, 1];
+    g.players[0].library = vec![1, 1, 1].into();
     let mg = put(&mut g, 0, 4);
     g.draw(0, 1);
     g.run_pending();
@@ -1004,7 +1004,7 @@ fn inside_information_pays_life_instead_of_mana() {
     let mut g = game(&[&d, &d]);
     g.active = 0;
     lands(&mut g, 0, 4, 'B');
-    g.players[1].library = vec![2, 2, 2, 2, 2];
+    g.players[1].library = vec![2, 2, 2, 2, 2].into();
     g.players[0].hand = vec![0];
     let x1 = CastOpts {
         x: Some(1),
@@ -1035,7 +1035,7 @@ fn gained_triggers_start_when_they_are_gained() {
     ]);
     let mut g = game(&[&d, &d]);
     g.active = 0;
-    g.players[0].library = vec![1; 5];
+    g.players[0].library = vec![1; 5].into();
     let v = put(&mut g, 0, 0);
     let elves = |g: &Game| g.perms.iter().filter(|x| x.tok != Tok::None).count();
     put(&mut g, 0, 1);
@@ -1081,7 +1081,7 @@ fn paradox_shaper_puts_a_graveyard_card_on_the_bottom() {
     g.active = 0;
     lands(&mut g, 0, 2, 'U');
     let ps = put(&mut g, 0, 0);
-    g.players[0].library = vec![2, 2];
+    g.players[0].library = vec![2, 2].into();
     g.players[0].graveyard = vec![1];
     g.players[1].graveyard = vec![1];
     let k = ability_of(&g, ps, |a| a.text.starts_with("{2}: put target card"));
@@ -1368,7 +1368,7 @@ fn uldaros_casts_the_copies_as_spells() {
     }
     put(&mut g, 0, 1);
     put(&mut g, 0, 5);
-    g.players[0].library = vec![0; 10];
+    g.players[0].library = vec![0; 10].into();
     g.players[0].hand = vec![2];
     g.players[0].graveyard = vec![3, 4];
     let (life, hand) = (g.players[0].life, g.players[0].hand.len());

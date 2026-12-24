@@ -409,7 +409,7 @@ pub(super) mod tests {
                 .collect();
             g.rng.shuffle(&mut lib);
             g.players[p].hand = lib.split_off(lib.len() - 7);
-            g.players[p].library = lib;
+            g.players[p].library = lib.into();
         }
         g.players[0].extra_combats = 1;
         g.players[0].extra_mains = 1;

@@ -73,3 +73,10 @@ files name the switches as bits 76 and 77.
 
 With Bonferroni over the six decks all but Andrew stay above 0. Deep on Thanos 75 (secondary):
 **+19.8 ± 0.6** (+18.5 to +21.1, 8 of 8).
+
+## Rebuilt opponents (SIM 72)
+
+These numbers belong to the opponents' decks of SIM 70. One exploratory seed (110019, 300 games
+a half) on the lists rebuilt from cards the players can own: Thanos 75 +14.9 ± 2.3, Drake
++4.3 ± 1.4, Will +1.2 ± 0.7. The rebuilt Will and Drake win few games against the peer field (0.3%
+and 2.7%), so play can't add much there.

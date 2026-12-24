@@ -63,3 +63,7 @@ sim	card	what
 65	Loot, Exuberant Explorer	takes the best card, not a random one
 66	Speedball, New Warrior	chooses new targets
 69	Bolt Bend	answers one-target spells, damage and Auras; the new target's ward is paid
+71	Ajani Resolute	starts with 2 loyalty, not 3
+71	Ajani Unrelenting	starts with 5 loyalty, not 6
+71	Ajani, Caller of the Pride	starts with 4 loyalty, not 3
+71	The Theorist, Jace Beleren	starts with 3 loyalty, not 4

@@ -71,6 +71,7 @@ fn deck(card: &Card) -> Prepared {
         cards.push(Card::basic_land(name, c));
     }
     Prepared {
+        family: crate::playtest::new_family(),
         cards: cards.iter().map(compile).collect(),
         library: Vec::new(),
         commanders: Vec::new(),

@@ -165,7 +165,7 @@ mod tests {
             for (o, pl) in other.players.iter_mut().enumerate() {
                 let n = pl.hand.len();
                 if o != p {
-                    pl.library.append(&mut pl.hand);
+                    pl.library.extend(std::mem::take(&mut pl.hand));
                 }
                 rng.shuffle(&mut pl.library);
                 if o != p {

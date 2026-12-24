@@ -281,7 +281,7 @@ fn deaths_that_draw() {
 
     for (idx, gain) in [(8, 0), (9, 0), (10, 7)] {
         let mut g = table(&d, 0);
-        g.players[0].library = vec![0; 30];
+        g.players[0].library = vec![0; 30].into();
         let id = put(&mut g, 0, idx);
         let lands = g.perms.iter().filter(|x| x.is(T_LAND)).count();
         assert_eq!(lands, usize::from(idx != 10), "a tapped basic for the two fetchers");
@@ -437,7 +437,7 @@ fn exile_until_it_leaves() {
 fn land_searches_find_what_they_say() {
     let d = deck(&["Wood Elves", "Springbloom Druid", "Grow from the Ashes"]);
     let mut g = table(&d, 0);
-    g.players[0].library = vec![1, 0, 1];
+    g.players[0].library = vec![1, 0, 1].into();
     put(&mut g, 0, 7);
     assert_eq!((count(&g, 0, 0), count(&g, 0, 1)), (1, 0), "a Forest card");
     assert!(g.fetchable(&g.players[0].cards[1], true), "the next search finds a Plains again");
@@ -460,7 +460,7 @@ fn searches_for_cards() {
     let d = deck(&["Rune-Scarred Demon", "Micromancer", "Fierce Empath", "Curse-Marred Demon", "Pelakka Wurm", "Swords to Plowshares", "Quick Study"]);
     for (idx, find) in [(8, 12), (9, 11)] {
         let mut g = table(&d, 0);
-        g.players[0].library = vec![0, CUB, 11, 12, 13];
+        g.players[0].library = vec![0, CUB, 11, 12, 13].into();
         put(&mut g, 0, idx);
         assert_eq!(g.players[0].hand, [find], "card {idx}");
     }
@@ -756,7 +756,7 @@ fn temples_scry_one() {
         // Short of lands with an expensive card on top: it goes to the bottom, unseen by the
         // hand and graveyard.
         g.perms.clear();
-        g.players[0].library = vec![0, 0, 0, 8];
+        g.players[0].library = vec![0, 0, 0, 8].into();
         let id = put(&mut g, 0, 7);
         assert!(perm(&g, id).tapped, "{name}");
         assert_eq!(g.players[0].library, [8, 0, 0, 0], "{name}");
@@ -873,14 +873,14 @@ fn lands_that_are_sacrificed() {
     let d = deck(&["Hobbit Hole", "Elvenking's Halls", "Druid of the Cowl", "Room of Refuge", "Bilbo Baggins, Burglar"]);
     let mut g = table(&d, 0);
     let hole = put(&mut g, 0, 7);
-    g.players[0].library = vec![7, 7, 1];
+    g.players[0].library = vec![7, 7, 1].into();
     act(&mut g, hole, "search your library");
     assert_eq!((count(&g, 0, 7), count(&g, 0, 1)), (0, 1));
     assert!(g.perms[0].tapped);
 
     let mut g = table(&d, 1);
     g.players[0].hand = vec![7];
-    g.players[0].library = vec![CUB, 11, 0];
+    g.players[0].library = vec![CUB, 11, 0].into();
     assert!(g.cycle(0, 0));
     g.run_pending();
     assert_eq!(g.players[0].hand, [11], "a Halfling card");
@@ -1084,11 +1084,11 @@ fn returns_and_looks() {
 
     // Short of lands: expensive cards go to the graveyard, lands stay.
     let mut g = table(&d, 0);
-    g.players[0].library = vec![0, 11, 11];
+    g.players[0].library = vec![0, 11, 11].into();
     put(&mut g, 0, 9);
     assert_eq!((&g.players[0].library[..], &g.players[0].graveyard[..]), (&[0][..], &[11, 11][..]));
     let mut g = table(&d, 0);
-    g.players[0].library = vec![0, 11, 11, 11];
+    g.players[0].library = vec![0, 11, 11, 11].into();
     let t = put(&mut g, 0, 10);
     assert_eq!(g.players[0].graveyard, [11]);
     kill(&mut g, t);
