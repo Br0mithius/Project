@@ -1,3 +1,4 @@
+purpose	first	last	used_by	date	note
 deck_search	60010	60012	whole-deck search: smoke runs	2026-12-24	trial only
 deck_search	60100	60106	whole-deck search, owned cards (6 generations, 14 starts)	2026-12-24	all starts meet at one deck
 deck_search	60200	60203	whole-deck search with Brom's wishes (Saheeli in, plain bodies out)	2026-12-24	screen

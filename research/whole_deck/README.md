@@ -12,6 +12,8 @@ same games unless noted. "Realistic" is `research/tools/pods/brom_top_table.tsv`
 - **So take a handful of swaps, not the rebuild.** Most of the gain comes from the first eight.
 - **Trades are what move the stress table** (+5 to +8).
 
+The list to play is in `research/TRADE_TARGETS.md`; the decks here are evidence, not a second advice.
+
 ## Method
 
 `research/tools/deck_search.py` with `examples/deck_batch.rs`. Fourteen unlike starts (ramp, removal,
@@ -22,9 +24,10 @@ swaps. 92,400 decks, 740,000 games. Then a run with Brom's wishes (Saheeli kept;
 Avengers and other plain bodies barred) and one with trade and shop cards (at most 100 VP, 3 rares).
 The model only proposes: every number below comes from `pod_compare` on seeds the search never used.
 
-All 14 starts reached nearly the same deck, so there is one good plan here, not several. The products
-of deck totals barely improve held-out prediction (R2 0.224 against 0.223 for cards alone): cards add
-up, and no package was found that only works together.
+All 14 starts ended within a few cards of the same deck. They share one fitted model and climb it, so
+this shows that the model has one peak, not that Magic has one good deck. The products of deck totals
+barely improve held-out prediction (R2 0.224 against 0.223 for cards alone). The model never multiplies
+two named cards, so whether some package of cards only works together was **not tested**.
 
 ## Results, standard bot
 
@@ -62,6 +65,11 @@ and +6.3 on the same games for ladder 4 plus Smaug, Fellwar Stone, Drogskol Reav
 
 Removal is undersold by a few points, not by 16.
 
+## Replication
+
+Third reviewer, fresh seeds 55008 (realistic) and 55009 (stress), SIM 75, 6,000 games: best 4 +7.2 ± 0.6
+and +0.5 ± 0.6, best 8 +13.1 ± 0.7 and +1.2 ± 0.6, free +16.0 ± 0.8 and +1.2 ± 0.7.
+
 ## Limits
 
 Opponents' lists are reconstructions. Every seat is a bot. The look-ahead cells are small. The
@@ -83,3 +91,9 @@ seeds 64301-64303, realistic two, the third was cut off; se 1.0 to 1.2). Lists b
 Six-card set (R6) against five-card set (A5), rule fixed before the games (R6 if ahead by more than one
 standard error on the average of both tables), seeds 64401-64404, 1,200 games a table a seed: realistic
 +2.04 ± 0.57, stress -0.52 ± 0.70, average +0.76 ± 0.45. R6 passes, narrowly.
+
+Heavy wipes, creatures-first for our seat, 8,000 games, seed 64501, R6 against A5: +1.8 ± 0.5 when each
+opponent adds two wipes, -1.3 ± 0.5 with six strong ones (R6 still +1.2 over the Dec 17 list there).
+
+Raw output: `/mnt/project-files/whole_deck_search/` (project folder): every search game, the conditions
+table, the wipe and burst decks, and the look-ahead runs.
