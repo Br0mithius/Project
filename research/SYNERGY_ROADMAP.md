@@ -139,12 +139,18 @@ SIM 89, Thanos 24 Dec list, both tables, focus 1.3, main ec653fc.
 
 | Pack gains: the 6 sizes below | 4 seeds x 20,000 games x 7 decks | 160231-160234 | first half of the confirmation; the reviewer plays 4 more seeds of the same size, the headline |
 
-The 6 pack sizes, fixed 24 Dec 22:50 UTC after the pack screen and before any of their games: artifacts 8, legends 8, Jace 4, even 16, legends 16
+The 6 pack sizes, fixed 24 Dec 22:41 UTC after the pack screen and before any of their games: artifacts 8, legends 8, Jace 4, even 16, legends 16
 (the best five gains in standard errors; none was above zero) and odd 16 (even and odd were promised by the power-up result). **Their cuts changed, and
 that is why they get a second try.** The screen's gain decks cut the cards with the lowest general values, which are old and put Patient
 Instructor, Kree Commandos, Ravening Warg and Vigorbloom Vanguard last, though the 24 Dec swaps that brought those in won 4 to 5 points at the realistic table. They
 now cut the cards worth least in this very deck, read from the all-pairs games (`thanos_worth_sim89.tsv`, `packs.py --cuts`), Saheeli and the
 rocks kept as before. The packs and the bar (z >= 2.64, neither table below -1.64 SE) don't change. No placebos are played unless a gain clears its bar.
+Added before any result, asked by reviewer 1:
+
+- This is the last try for these packs on this list. If none clears, the answer is "no tested pack beats the list", with upper limits.
+- A gain here is a swap, not yet a pack. Artifacts 8 is one swap (Iron Man for Thor, God of Thunder) and so is legends 8 (Óin for Arbiter of Woe):
+  whatever comes out, they are called single-card swaps. The cut cards measured worst, so any fair card in their place may gain. If a larger size
+  clears, its placebos make the same cuts with random cards coming in, and only the gain beyond them is the pack's.
 
 The 10 pairs, fixed 24 Dec after the all-pairs screen and before any of their dealt games; the sign is the screen's and must hold:
 clashes Arcane Signet + Dependable Quinjet, Sol Ring + Thought Vessel, Captain Marvel + Zetalpa, Attercop + Sol Ring, Storm + Zetalpa,
