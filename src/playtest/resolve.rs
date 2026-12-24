@@ -444,7 +444,7 @@ fn counted(phrase: &str) -> (&str, u64, Rc<CountNoun>) {
 
 /// The wordings `Game::candidates` looks for in the text of an effect with a target
 /// (`aim_words`).
-mod aim {
+pub(super) mod aim {
     /// "That player controls", after a trigger on combat damage to a player.
     pub const HIT_PLAYERS: u16 = 1;
     pub const EXCEPT_TOKENS: u16 = 1 << 1;
@@ -463,7 +463,7 @@ mod aim {
 }
 
 /// Which `aim` wordings `text` has, read once per distinct text and thread (`counted`).
-fn aim_words(text: &str) -> u16 {
+pub(super) fn aim_words(text: &str) -> u16 {
     use std::cell::RefCell;
     use std::collections::HashMap;
     thread_local! {

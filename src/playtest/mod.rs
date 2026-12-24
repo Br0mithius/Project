@@ -55,6 +55,8 @@ mod league_cards_tests;
 mod payment_tests;
 #[cfg(test)]
 mod pool_cards_tests;
+#[cfg(test)]
+mod speed_tests;
 pub mod review;
 pub mod search;
 pub mod simvalues;
