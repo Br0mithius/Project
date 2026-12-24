@@ -359,6 +359,8 @@ pub struct Restr {
     pub pt_or_max: Option<i8>,
     /// "Nonattacking creature".
     pub nonattacking: bool,
+    /// "With counters on them", of any kind.
+    pub any_counter: bool,
 }
 
 const FLAG_NAMES: &[(u32, &str)] = &[
@@ -487,6 +489,9 @@ impl std::fmt::Debug for Restr {
         if self.nonattacking {
             parts.push("nonattacking".into());
         }
+        if self.any_counter {
+            parts.push("with counters".into());
+        }
         write!(f, "Restr({})", parts.join(", "))
     }
 }
@@ -506,6 +511,8 @@ pub struct Obj<'a> {
     pub attacking: bool,
     pub blocking: bool,
     pub counters: i16,
+    /// Any kind of counter on it.
+    pub any_counter: bool,
     pub equipped: bool,
     pub entered: bool,
     pub damaged: bool,
@@ -801,6 +808,8 @@ impl Restr {
         }
         if with("+1/+1 counter on") || with("+1/+1 counters on") {
             r.flags |= COUNTER;
+        } else if with("counters on them") {
+            r.any_counter = true;
         }
         if with("entered this turn") || with("entered the battlefield this turn") {
             r.flags |= ENTERED;
@@ -993,6 +1002,9 @@ impl Restr {
         use crate::playtest::compile as k;
         let kw = |b: u32| o.kw & b != 0;
         if r.has(TAPPED) && !o.tapped || r.has(UNTAPPED) && o.tapped {
+            return false;
+        }
+        if r.any_counter && !o.any_counter {
             return false;
         }
         if r.nonattacking && o.attacking {

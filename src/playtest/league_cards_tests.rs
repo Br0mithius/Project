@@ -36,6 +36,7 @@ pub(super) fn table<'a>(d: &'a Prepared, n: usize) -> Game<'a> {
 }
 
 /// Casts card `idx` from player 0's hand (just put there).
+#[track_caller]
 pub(super) fn cast(g: &mut Game, idx: u16, opts: CastOpts) {
     g.players[0].hand.push(idx);
     let h = g.players[0].hand.len() - 1;
@@ -44,6 +45,7 @@ pub(super) fn cast(g: &mut Game, idx: u16, opts: CastOpts) {
     g.sba();
 }
 
+#[track_caller]
 pub(super) fn act(g: &mut Game, id: u32, what: &str) {
     let k = ability_of(g, id, |a| a.text.contains(what));
     assert!(g.activate(0, id, k), "{what}: {:?}", g.log);
@@ -51,11 +53,13 @@ pub(super) fn act(g: &mut Game, id: u32, what: &str) {
     g.sba();
 }
 
+#[track_caller]
 pub(super) fn trigger(g: &mut Game, id: u32, what: &str) {
     let k = ability_of(g, id, |a| a.text.contains(what));
     fire(g, id, k);
 }
 
+#[track_caller]
 pub(super) fn kill(g: &mut Game, id: u32) {
     let i = g.idx(id).unwrap();
     g.leave(i, Zone::Graveyard, false);
@@ -70,6 +74,7 @@ pub(super) fn tokens(g: &Game, p: usize) -> Vec<(i32, i32)> {
         .map(|x| (x.p as i32, x.t as i32))
         .collect()
 }
+#[track_caller]
 pub(super) fn pt(g: &Game, id: u32) -> (i32, i32) {
     (perm(g, id).p as i32, perm(g, id).t as i32)
 }

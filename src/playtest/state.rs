@@ -43,8 +43,10 @@ pub enum CounterKind {
     Plus,
     /// -1/-1 counters.
     Minus,
-    /// Any other kind (loyalty, shield, charge...).
+    /// Any other kind (loyalty, shield...).
     Other,
+    /// Charge counters on an artifact (Lt. Cmdr. Geordi La Forge).
+    Charge,
 }
 
 /// A part of the game state that notes when it may have been changed: any mutable access
@@ -1335,6 +1337,17 @@ impl Perm {
     /// a copy.
     pub fn own_card(&self) -> Option<CardRef> {
         self.copy_back.as_ref().map_or(self.card, |b| b.card)
+    }
+
+    /// Does it have a counter of any kind on it?
+    pub fn has_counters(&self) -> bool {
+        self.counters != 0
+            || self.other_counters > 0
+            || self.shield > 0
+            || self.stun > 0
+            || self.kw_counters != 0
+            || self.finality
+            || self.loyalty > 0 && self.is(T_PLANESWALKER)
     }
 
     /// The power and toughness its "until your next turn" effects add, all players' together.
@@ -3930,6 +3943,7 @@ impl<'a> Game<'a> {
             Cond::Not(inner) => !self.cond_holds(inner, p, src),
             Cond::Storied => pl.enduring_story,
             Cond::AttackedThisTurn => pl.attacked_this_turn,
+            Cond::SourceAttacked => src.is_some_and(|s| self.perms[s].attacked_turn),
             Cond::CreatureDiedThisTurn => self.died_this_turn > 0,
             Cond::Graveyard(n, creatures) => {
                 let k = if *creatures {
@@ -4872,13 +4886,16 @@ impl<'a> Game<'a> {
 
     pub fn draw(&mut self, p: usize, n: u32) {
         let twice = self.draw_doublers(p);
+        // "If you would draw a card, draw two cards instead" (Mr. Spock): the first of the
+        // draw step too.
+        let always = self.statics(p, None, "if you would draw a card, draw two cards instead").min(6);
         let mut total = 0;
         for _ in 0..n {
             total += if std::mem::take(&mut self.ext.draw_step_first) {
                 1
             } else {
                 1 << twice
-            };
+            } << always;
         }
         for _ in 0..total {
             match self.players[p].library.pop() {
@@ -5425,9 +5442,10 @@ impl<'a> Game<'a> {
     /// Destroys a permanent (indestructible and shield counters stop it). True if it left.
     pub fn destroy(&mut self, i: usize) -> bool {
         let x = &mut self.perms[i];
-        if x.has(INDESTRUCTIBLE) {
+        if x.has(INDESTRUCTIBLE) || self.heals_instead(i) {
             return false;
         }
+        let x = &mut self.perms[i];
         if x.shield > 0 {
             // (Damage already dealt stays: CR 122.1c.)
             x.shield -= 1;
@@ -5479,9 +5497,10 @@ impl<'a> Game<'a> {
                 continue;
             }
             let x = &mut self.perms[i];
-            if x.has(INDESTRUCTIBLE) {
+            if x.has(INDESTRUCTIBLE) || self.heals_instead(i) {
                 continue;
             }
+            let x = &mut self.perms[i];
             if x.shield > 0 {
                 x.shield -= 1;
                 continue;
@@ -6303,6 +6322,7 @@ impl<'a> Game<'a> {
     pub fn became_tapped(&mut self, id: u32) {
         let Some(i) = self.idx(id) else { return };
         self.perms[i].taps = self.perms[i].taps.saturating_add(1);
+        self.ext.later.twice.retain(|t| t.0 != id);
         let p = self.perms[i].ctrl as usize;
         self.emit(Ev::Tapped, p, Some(id));
     }
@@ -6802,6 +6822,13 @@ impl<'a> Game<'a> {
                 // doesn't use up the turn's trigger.
                 if a.once_per_turn
                     && matches!(a.cond, Cond::AttackingPower(_))
+                    && !self.cond_holds(&a.cond, src.ctrl as usize, Some(si))
+                {
+                    continue;
+                }
+                // "Whenever you attack while creatures you control have total power 8 or
+                // greater" (Tactical Officer): true as you attack, or it doesn't trigger.
+                if has!(a.text, "whenever you attack while ")
                     && !self.cond_holds(&a.cond, src.ctrl as usize, Some(si))
                 {
                     continue;
@@ -7772,6 +7799,7 @@ impl<'a> Game<'a> {
                 if pl.alive
                     && (decked
                         || pl.life <= 0
+                            && self.statics(p, None, "you don't lose the game for having 0 or less life") == 0
                         || pl.poison >= 10
                         || pl.cmd_damage.iter().any(|d| d.iter().any(|&x| x >= 21)))
                     && !self.cant_lose(p)

@@ -864,6 +864,8 @@ pub enum Cond {
     Gift,
     Storied,
     AttackedThisTurn,
+    /// "If ~ attacked this turn": the source itself did.
+    SourceAttacked,
     CreatureDiedThisTurn,
     /// N or more cards in your graveyard (creature cards only if `creatures`).
     Graveyard(u8, bool),
@@ -1015,6 +1017,7 @@ pub const FACTS: &[&str] = &[
     " alone",
     " and gains \"",
     " attacks while ",
+    "whenever you attack while ",
     " creature spell, it gains haste",
     " in addition to its other types",
     "+1/+1 counter",
@@ -3956,6 +3959,7 @@ pub fn cond_of_state(c: &Cond) -> bool {
         Cond::AnyPermanentColor(_)
         | Cond::AttackedOrEntered(_)
         | Cond::AttackedThisTurn
+        | Cond::SourceAttacked
         | Cond::AttackerSubtype(_)
         | Cond::AttackersAtLeast(_)
         | Cond::AttackingPower(_)
@@ -5213,6 +5217,9 @@ fn cond_from(t: &str) -> Cond {
             return Cond::TypeEnteredThisTurn(types);
         }
     }
+    if t.trim_start_matches("if ").trim_end_matches(',') == "~ attacked this turn" {
+        return Cond::SourceAttacked;
+    }
     if t.contains("attacked this turn")
         || t.contains("attacked with")
         || t.contains("dealt combat damage by")
@@ -5256,6 +5263,12 @@ fn cond_from(t: &str) -> Cond {
     }
     if t.contains("or more life") {
         return Cond::LifeAtLeast(number_before(t, " or more life").unwrap_or(20) as i32);
+    }
+    // "If your life total is 0 or less" (Georgiou, Terran Emperor).
+    if let Some(rest) = t.split("your life total is ").nth(1).filter(|r| r.contains(" or less")) {
+        if let Ok(n) = rest.split(' ').next().unwrap_or("").parse::<i32>() {
+            return Cond::Not(Box::new(Cond::LifeAtLeast(n + 1)));
+        }
     }
     if t.contains("starting life total") {
         // "At least 10 life more than your starting life total" (Ayli), "at least 10
@@ -6504,6 +6517,14 @@ fn compile_abilities(parsed: &abilities::Parsed) -> Vec<SimAbility> {
             let base = out[i - 1].text.clone();
             let alt = out[i].text.clone();
             out[i].text = format!("{} {}", base, alt).into();
+        }
+    }
+    // "Whenever you attack while creatures you control have total power 8 or greater, ...".
+    for a in out.iter_mut() {
+        let Some(rest) = a.text.strip_prefix("whenever you attack while ") else { continue };
+        let when = rest.split(',').next().unwrap_or(rest);
+        if when.starts_with("creatures you control have total power ") {
+            a.cond = cond_from(when);
         }
     }
     // "II — This Saga gains 'Landfall — Whenever a land you control enters, create a 1/1
@@ -8038,6 +8059,7 @@ impl Cond {
             | Cond::HadOtherCounters
             | Cond::Harnessed => 0,
             Cond::AttackedThisTurn
+            | Cond::SourceAttacked
             | Cond::CreatureDiedThisTurn
             | Cond::Graveyard(..)
             | Cond::OpponentLostLife

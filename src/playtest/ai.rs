@@ -6101,7 +6101,9 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
         push_cast(&mut out, Src::Adventure(k), idx, false, commander);
     }
     // Vizier of the Menagerie: a creature on top of the library.
-    if g.rules[p % 8] & R_CREATURES_FROM_TOP != 0 {
+    // (Or an artifact: Zefram Cochrane.)
+    let artifact = |g: &Game| g.players[p].library.last().is_some_and(|&c| g.top_artifact(p, &g.players[p].cards[c as usize]));
+    if g.rules[p % 8] & R_CREATURES_FROM_TOP != 0 || g.ext.later.on && artifact(g) {
         if let Some(&idx) = pl.library.last() {
             push_cast(&mut out, Src::Top, idx, false, false);
         }

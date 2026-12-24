@@ -566,7 +566,7 @@ impl<'a> Game<'a> {
         if n <= 0 {
             return n;
         }
-        let mut plus: i64 = 0;
+        let mut plus: i64 = self.ext.later.extra_kinds[p % 8].into();
         let mut f: i64 = 1;
         for x in &self.perms {
             let ctrl = x.ctrl as usize;
@@ -599,7 +599,14 @@ impl<'a> Game<'a> {
                 {
                     continue;
                 }
-                let applies = if t.contains("if you would put") {
+                // Lt. Cmdr. Geordi La Forge: "charge counters on an artifact you control".
+                if t.contains("would put one or more charge counters") && kind != CounterKind::Charge {
+                    continue;
+                }
+                let applies = if t.contains("if you would put") && t.contains("you control, put twice") {
+                    // (... or "on a creature you control": Dr. Joseph M'Benga.)
+                    by == ctrl && ctrl == p && (creature || !t.contains("on a creature you control"))
+                } else if t.contains("if you would put") {
                     // Vorinclex: counters its controller puts, on anything.
                     by == ctrl
                 } else if t.contains("you control") {
@@ -1445,7 +1452,9 @@ impl<'a> Game<'a> {
             }
             // A list of card types ("artifact, enchantment, or creature with flying") decides
             // the kind by itself.
+            // (Not "a creature or Spacecraft": `perm_ok` knows it's either.)
             let listed = r.any_types != 0
+                && !(t.kind == Kind::Permanent && r.has(restrict::SUB_OR_TYPE))
                 && matches!(
                     t.kind,
                     Kind::Creature | Kind::Permanent | Kind::NonlandPermanent | Kind::Other
@@ -3699,7 +3708,8 @@ impl<'a> Game<'a> {
         };
         // "Whenever ~ attacks while you control a creature with power 4 or greater"
         // (Wilderland Scrounger): checked as it attacks (combat), not again here.
-        let holds = holds || matches!(ab.trig, Trig::Attacks) && has!(ab.text, " attacks while ");
+        let holds = holds || matches!(ab.trig, Trig::Attacks) && has!(ab.text, " attacks while ")
+            || has!(ab.text, "whenever you attack while ");
         // (The condition was the first part's: a reflexive trigger has none of its own.)
         let holds = holds || pend.reflexive;
         // "{3}{U}{U}: Until end of turn, whenever ~ deals combat damage to a player, draw two
@@ -4758,6 +4768,11 @@ impl<'a> Game<'a> {
                 self.resolve_pending(pend.clone());
                 self.sba();
             }
+            // (Dr. Beverly Crusher, Lwaxana Troi: once more for each.)
+            for _ in 0..self.triggers_again(&pend) {
+                self.resolve_pending(pend.clone());
+                self.sba();
+            }
             // ("Whenever one or more creatures die" triggers once for a wrath.)
             let from = self.pending.len();
             if let Some(k) = self.ext.ability_targets.iter().position(|e| e.0 == stack_id) {
@@ -4944,8 +4959,24 @@ impl<'a> Game<'a> {
         self.emit_about(Ev::Counters, p, &snap);
     }
 
+    /// How many counters of `kind` (not +1/+1 or -1/-1) an effect that would put `n` on
+    /// permanent `i` puts there (`counters_put`).
+    pub(crate) fn others_put(&self, i: usize, kind: &str, n: i32) -> i32 {
+        let x = &self.perms[i];
+        let kind = if kind == "charge" && x.is(T_ARTIFACT) {
+            CounterKind::Charge
+        } else {
+            CounterKind::Other
+        };
+        self.counters_put(x.ctrl as usize, x.is_creature(), kind, n)
+    }
+
     /// Plan, lore and other counters; fires "when the Nth counter is put" abilities.
     pub fn add_other_counters(&mut self, i: usize, n: i16) {
+        if self.ext.later.on && n > 0 {
+            let n = self.others_put(i, "", n as i32);
+            return self.add_other_counters_raw(i, stat(n));
+        }
         // Doc Samson: "that many plus one of each of those kinds of counters".
         let n = if n > 0 && self.rules[self.perms[i].ctrl as usize % 8] & R_EXTRA_ANY_COUNTER != 0 {
             n + 1
@@ -11657,8 +11688,7 @@ impl<'a> Game<'a> {
                     let amt = if kind == "finality" {
                         amt
                     } else {
-                        let p = self.perms[i].ctrl as usize;
-                        self.counters_put(p, false, CounterKind::Other, amt)
+                        self.others_put(i, kind, amt)
                     };
                     match kind.as_str() {
                         // Put on a returning card as it comes back (`reborn_details`).

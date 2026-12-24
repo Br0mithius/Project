@@ -48,20 +48,21 @@ const STEPS: &[(&str, &str)] = &[
         "all creatures get -x/-x until end of turn, where x is the number of differently named lands you control.⟫if you control six or more differently named lands, create two 2/1 red klingon warrior creature tokens with haste.",
     ),
     (
-        "target creature gets +2/+0 until end of turn. when that creature dies this turn, you draw a card.",
-        "target creature gets +2/+0 until end of turn.⟫when that creature dies this turn, you draw a card.",
-    ),
-    (
         "draw a card. if you control a whale and haven't begun an extra turn this game, take an extra turn after this one.",
         "draw a card.⟫if you control a whale and haven't begun an extra turn this game, take an extra turn after this one.",
     ),
     (
-        "put a permanent card from among them into your hand. if ~ is the first spell you've cast this game, you gain 2 life.",
-        "put a permanent card from among them into your hand.⟫if ~ is the first spell you've cast this game, you gain 2 life.",
+        "mill four cards. you may put a permanent card from among them into your hand. if ~ is the first spell you've cast this game, you gain 2 life.",
+        "mill four cards. you may put a permanent card from among them into your hand.⟫if ~ is the first spell you've cast this game, you gain 2 life.",
     ),
     (
         "put a +1/+1 counter on ~, then add an amount of {g} equal to the number of counters on her.",
         "put a +1/+1 counter on ~.⟫add an amount of {g} equal to the number of counters on ~.",
+    ),
+    // ("It" is the creature itself: Tactical Officer.)
+    (
+        "put a +1/+1 counter on ~. untap it.",
+        "put a +1/+1 counter on ~. untap ~.",
     ),
     // (Whole, as `special` plays them: "if" doesn't split them.)
     (

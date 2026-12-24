@@ -85,20 +85,20 @@ pub const SPECIALS: &[Special] = &[
     sp(
         "put two charge counters on target spacecraft",
         "special: two charge counters",
-        Aim::Perm("spacecraft", false),
+        Aim::Perm("permanent, a spacecraft", false),
         0.8,
     ),
     sp(
         "exile target creature or spacecraft. its controller may search their library for a basic land card, reveal it, put it into their hand, then shuffle",
         "special: exile it for a basic land",
-        Aim::Perm("creature or spacecraft", true),
+        Aim::Perm("permanent, a creature or spacecraft", true),
         3.0,
     ),
     sp(
-        "when that creature dies this turn, you draw a card",
+        "target creature gets +2/+0 until end of turn. when that creature dies this turn, you draw a card",
         "special: a card when it dies this turn",
-        Aim::None,
-        0.6,
+        Aim::Perm("creature", false),
+        0.8,
     ),
     sp(
         "choose up to one other target creature. when it dies this turn, return that card to the battlefield under its owner's control with a +1/+1 counter on it at the beginning of the next end step",
@@ -229,7 +229,7 @@ pub const SPECIALS: &[Special] = &[
         0.7,
     ),
     sp(
-        "if ~ attacked this turn, sacrifice a nonland permanent",
+        "sacrifice a nonland permanent",
         "special: a nonland permanent for attacking",
         Aim::None,
         -1.5,
@@ -344,6 +344,26 @@ pub const SPECIALS: &[Special] = &[
         Aim::None,
         2.0,
     ),
+    sp(
+        "choose another target creature you control. for as long as ~ remains tapped, if a triggered ability of that creature triggers, that ability triggers an additional time",
+        "special: its triggers again while tapped",
+        Aim::Perm("another creature you control", false),
+        1.0,
+    ),
+    sp(
+        "until end of turn, if one or more counters would be put on a permanent you control, that many plus one of each of those kinds of counters are put on that permanent instead",
+        "special: one more of each counter this turn",
+        Aim::None,
+        0.5,
+    ),
+    sp("you win the game", "special: you win the game", Aim::None, 100.0),
+    sp("double ~'s power until end of turn", "special: double its power", Aim::None, 1.0),
+    sp(
+        "target creature you control gets +1/+0 until end of turn. then that creature gains menace until end of turn if creatures you control have total power 8 or greater",
+        "special: +1/+0, and menace at total power 8",
+        Aim::Perm("creature you control", false),
+        0.8,
+    ),
 ];
 
 /// Lines that change a rule for as long as the permanent is on the battlefield, asked for by
@@ -352,6 +372,13 @@ const STATICS: &[&str] = &[
     "lands you control enter untapped",
     "other creatures you control enter with an additional +1/+1 counter on them",
     "you don't lose the game for having 0 or less life",
+    "if you would draw a card, draw two cards instead",
+    "if a creature you control would enter while you control an attacking creature, instead it enters tapped and attacking",
+    "if you gaining life causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time",
+    "if another creature you control with a +1/+1 counter on it would be destroyed, instead remove all +1/+1 counters from it and all damage already dealt to it is healed",
+    "you may choose not to untap ~ during your untap step",
+    "once during each of your turns, you may cast an artifact spell from the top of your library",
+    "spacecraft you control enter with two additional charge counters on them",
 ];
 const STATIC: Special = Special {
     text: "",
@@ -625,7 +652,8 @@ impl<'a> Game<'a> {
 
     /// Player `p` puts `n` charge, quest or like counters on permanent `i`.
     fn put_other_counters(&mut self, i: usize, p: usize, n: i32) {
-        let n = self.counters_put(p, false, CounterKind::Other, n);
+        let _ = p;
+        let n = self.others_put(i, "charge", n);
         self.add_other_counters_raw(i, n as i16);
     }
 
@@ -705,8 +733,7 @@ impl<'a> Game<'a> {
                     self.draw(p, 1);
                     self.players[p].px.no_attack_turn = self.ext.turn_no + 1;
                     if let Some(i) = self.src_idx(ctx) {
-                        let n = self.counters_put(me, false, CounterKind::Other, 1);
-                        self.add_other_counters_raw(i, n as i16);
+                        self.add_other_counters(i, 1);
                     }
                 }
             }
@@ -765,8 +792,12 @@ impl<'a> Game<'a> {
             }
             // A Good Day to Die.
             "special: a card when it dies this turn" => {
-                let who = self.last_targets.clone();
-                self.watch(ctx, On::Dies, who, "draw a card", true);
+                if let Some(i) = self.special_perm(ctx, label, "Which creature gets +2/+0?") {
+                    let id = self.perms[i].id;
+                    self.perms[i].temp_p = stat_add(self.perms[i].temp_p, 2);
+                    self.watch(ctx, On::Dies, vec![id], "draw a card", true);
+                    self.recalc();
+                }
             }
             // Dr. Leonard "Bones" McCoy.
             "special: back with a counter if it dies this turn" => {
@@ -845,7 +876,8 @@ impl<'a> Game<'a> {
             }
             // Captain Kathryn Janeway: the creature that entered.
             "special: it explores" => {
-                if let Some(id) = ctx.subject {
+                // (The other creature that entered, or Janeway herself.)
+                if let Some(id) = ctx.subject.or(ctx.src) {
                     self.explore(me, id);
                 }
             }
@@ -862,8 +894,7 @@ impl<'a> Game<'a> {
                     if plus && (!other || self.h_yes(me, "Another +1/+1 counter?", true)) {
                         self.add_counters(i, 1);
                     } else if other {
-                        let n = self.counters_put(me, false, CounterKind::Other, 1);
-                        self.add_other_counters(i, n as i16);
+                        self.add_other_counters(i, 1);
                     }
                 }
             }
@@ -1327,6 +1358,53 @@ impl<'a> Game<'a> {
                     lost += n;
                 }
                 self.gain_life(me, lost);
+            }
+            // Lwaxana Troi.
+            "special: its triggers again while tapped" => {
+                let who = self.special_perm(ctx, label, "Whose triggered abilities trigger again?");
+                if let (Some(i), Some(me)) = (who, self.src_idx(ctx).filter(|&s| self.perms[s].tapped)) {
+                    let pair = (self.perms[me].id, self.perms[i].id);
+                    self.ext.later.twice.push(pair);
+                }
+            }
+            // Brad Boimler.
+            "special: one more of each counter this turn" => {
+                let n = &mut self.ext.later.extra_kinds[me % 8];
+                *n = n.saturating_add(1);
+            }
+            // Peace in Our Time.
+            "special: you win the game" => {
+                let foes = self.opponents(me);
+                if foes.iter().any(|&o| self.players[o].alive && self.cant_lose(o)) {
+                    return;
+                }
+                self.note(|| format!("P{me} wins the game"));
+                for o in foes {
+                    self.players[o].alive = false;
+                }
+            }
+            // Worf, Honor-Bound Warrior (CR 701.10b: +X/+0, X its power as this resolves).
+            "special: double its power" => {
+                if let Some(i) = self.src_idx(ctx) {
+                    let x = &mut self.perms[i];
+                    x.temp_p = stat_add(x.temp_p, x.p as i32);
+                    self.recalc();
+                }
+            }
+            // Cantankerous Captain.
+            "special: +1/+0, and menace at total power 8" => {
+                if let Some(i) = self.special_perm(ctx, label, "Which creature gets +1/+0?") {
+                    let id = self.perms[i].id;
+                    self.perms[i].temp_p = stat_add(self.perms[i].temp_p, 1);
+                    self.recalc();
+                    if self.cond_holds(&Cond::TotalPower(8), me, None) {
+                        let ts = self.stamp();
+                        if let Some(i) = self.idx(id) {
+                            self.perms[i].grant_eot(MENACE, ts);
+                        }
+                        self.recalc();
+                    }
+                }
             }
             "special: static" => {}
             _ => debug_assert!(false, "no code for {label}"),

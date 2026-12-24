@@ -54,6 +54,8 @@ mod league_cards_tests;
 #[cfg(test)]
 mod trk_tests;
 #[cfg(test)]
+mod trk_card_tests;
+#[cfg(test)]
 mod trk_mech_tests;
 #[cfg(test)]
 mod payment_tests;
@@ -476,9 +478,10 @@ impl<'a> Game<'a> {
             Src::Top => {
                 let &c = pl.library.last()?;
                 let card = &pl.cards[c as usize];
-                if self.rules[p % 8] & R_CREATURES_FROM_TOP == 0
+                if (self.rules[p % 8] & R_CREATURES_FROM_TOP == 0
                     || !card.is(T_CREATURE)
-                    || card.is(T_LAND)
+                    || card.is(T_LAND))
+                    && !self.top_artifact(p, card)
                 {
                     return None;
                 }
@@ -1705,6 +1708,10 @@ impl<'a> Game<'a> {
                 }
             }
             Src::Top => {
+                let c = &self.players[p].cards[idx as usize];
+                if !(c.is(T_CREATURE) && self.rules[p % 8] & R_CREATURES_FROM_TOP != 0) {
+                    self.ext.later.cast_top |= 1 << (p % 8);
+                }
                 self.players[p].library.pop();
             }
             Src::Prepared(id) => {
@@ -4276,6 +4283,10 @@ impl<'a> Game<'a> {
                     })
                     // "Can't become untapped for as long as you control ~" (Spider-Woman).
                     || !self.ext.while_on.is_empty() && self.cant_become_untapped(x.id)
+                    // "You may choose not to untap ~" (Lwaxana Troi): while what she chose is
+                    // there.
+                    || self.ext.later.twice.iter().any(|t| t.0 == x.id && self.idx(t.1).is_some())
+                        && self.h_yes(a, "Leave Lwaxana Troi tapped?", true)
             })
             .map(|x| x.id)
             .collect();

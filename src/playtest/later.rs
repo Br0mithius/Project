@@ -81,6 +81,13 @@ pub struct Later {
     pub lands: Vec<(u32, Vec<u32>)>,
     /// The next card entering does so with an additional +1/+1 counter.
     pub extra_counter: bool,
+    /// "Until end of turn, if one or more counters would be put on a permanent you control,
+    /// that many plus one of each of those kinds" (Brad Boimler): how many such effects.
+    pub extra_kinds: [u8; 8],
+    /// Lwaxana Troi and the creature she chose, for as long as she remains tapped.
+    pub twice: Vec<(u32, u32)>,
+    /// Who cast an artifact spell from the top of their library this turn (Zefram Cochrane).
+    pub cast_top: u8,
 }
 
 impl<'a> Game<'a> {
@@ -163,6 +170,32 @@ impl<'a> Game<'a> {
         let me = self.perms[i].ctrl as usize;
         let mut plus = i32::from(std::mem::take(&mut self.ext.later.extra_counter));
         let creature = self.perms[i].is_creature();
+        // "Spacecraft you control enter with two additional charge counters on them" (Zefram
+        // Cochrane).
+        let charge = 2 * self.statics(me, None, "spacecraft you control enter with two additional charge counters");
+        if charge > 0 && self.perms[i].subtypes.iter().any(|s| s == "spacecraft") {
+            let k = self.counters_put_by(me, me, creature, CounterKind::Charge, charge);
+            self.perms[i].other_counters = stat_add(self.perms[i].other_counters, k);
+        }
+        // "If a creature you control would enter while you control an attacking creature,
+        // instead it enters tapped and attacking" (Kira Nerys): it attacks a player of its
+        // controller's choice, without being declared (CR 508.4).
+        if creature
+            && self.in_combat
+            && !self.perms[i].attacking
+            && self.perms.iter().any(|x| x.attacking && x.ctrl as usize == me)
+            && self.statics(me, None, "enter while you control an attacking creature, instead it enters tapped and attacking") > 0
+        {
+            let foes = self.opponents(me);
+            // (The one with the least life who is attacked already, unless a person says.)
+            let bot = foes.iter().copied().min_by_key(|&o| self.players[o].life);
+            if let Some(d) = self.h_choose_opponent(me, 0, false).or(bot) {
+                self.perms[i].tapped = true;
+                self.perms[i].attacking = true;
+                self.ext.sneaked.push((id, super::combat::Def::Player(d)));
+                self.ext.attack_def.push((id, d as u8));
+            }
+        }
         if creature {
             plus += self.statics(me, Some(id), "other creatures you control enter with an additional +1/+1 counter");
         }
@@ -266,6 +299,64 @@ impl<'a> Game<'a> {
     /// The cleanup step: what lasted "this turn" is over.
     pub(crate) fn later_cleanup(&mut self) {
         self.ext.later.watches.retain(|w| !w.this_turn);
+        self.ext.later.extra_kinds = [0; 8];
+        self.ext.later.cast_top = 0;
+    }
+
+    /// "If another creature you control with a +1/+1 counter on it would be destroyed,
+    /// instead remove all +1/+1 counters from it and all damage already dealt to it is
+    /// healed" (Dr. McCoy, Surly Surgeon). True if that happened to permanent `i`.
+    pub(crate) fn heals_instead(&mut self, i: usize) -> bool {
+        let x = &self.perms[i];
+        if !self.ext.later.on || !x.is_creature() || x.counters <= 0 {
+            return false;
+        }
+        let (id, p) = (x.id, x.ctrl as usize);
+        if self.statics(p, Some(id), "with a +1/+1 counter on it would be destroyed, instead remove all +1/+1 counters") == 0 {
+            return false;
+        }
+        self.perms[i].counters = 0;
+        self.perms[i].damage = 0;
+        self.perms[i].deathtouched = false;
+        self.note(|| format!("  #{id} is healed instead of destroyed"));
+        true
+    }
+
+    /// How many more times the triggered ability `pend` triggers: "if you gaining life causes
+    /// a triggered ability of a permanent you control to trigger" (Dr. Beverly Crusher), "if a
+    /// triggered ability of that creature triggers" (Lwaxana Troi).
+    pub(crate) fn triggers_again(&self, pend: &Pending) -> usize {
+        if !self.ext.later.on || pend.card.1 == NO_CARD || pend.ability >= EMBLEM_BASE || pend.from_graveyard {
+            return 0;
+        }
+        let Some(src) = pend.source else { return 0 };
+        let p = pend.ctrl as usize;
+        let c = self.card(pend.card);
+        let live = self.idx(src).map(|i| &self.perms[i]);
+        let back = pend.back || live.is_some_and(|x| x.transformed);
+        let list = match (&c.back, back) {
+            (Some(b), true) => &b.abilities,
+            _ => &c.abilities,
+        };
+        let Some(a) = list.get(pend.ability as usize) else { return 0 };
+        if matches!(a.trig, Trig::Activated { .. } | Trig::Loyalty(_) | Trig::Spell | Trig::Static) {
+            return 0;
+        }
+        let gain = matches!(a.trig, Trig::Event(Ev::GainLife, _));
+        let crushers = if gain { self.statics(p, None, "if you gaining life causes a triggered ability") } else { 0 };
+        let troi = self.ext.later.twice.iter().filter(|t| t.1 == src && self.idx(t.0).is_some_and(|i| self.perms[i].tapped));
+        crushers as usize + troi.count()
+    }
+
+    /// "Once during each of your turns, you may cast an artifact spell from the top of your
+    /// library" (Zefram Cochrane): may player `p` cast `card` from there now?
+    pub(crate) fn top_artifact(&self, p: usize, card: &SimCard) -> bool {
+        self.ext.later.on
+            && self.active == p
+            && self.ext.later.cast_top & (1 << (p % 8)) == 0
+            && card.is(T_ARTIFACT)
+            && !card.is(T_LAND)
+            && self.statics(p, None, "you may cast an artifact spell from the top of your library") > 0
     }
 
     pub(crate) fn resolve_later(&mut self, pend: &Pending) {

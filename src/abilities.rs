@@ -2576,7 +2576,7 @@ pub fn self_refs(text: &str, card: &Card) -> String {
         "prince", "princess", "master", "mister", "madame", "great", "white", "black", "red",
         "blue", "green", "iron", "dark", "old", "young", "little", "big", "grand", "elder",
         "ancient", "first", "last", "baron", "count", "sir", "saint", "ghost", "giant", "storm",
-        "fire", "death", "night", "shadow", "steel", "golden", "silver",
+        "fire", "death", "night", "shadow", "steel", "golden", "silver", "seven",
     ];
     let mut shorts: Vec<&str> = Vec::new();
     // The part before a comma is a real name even when it's a word ("Ghost, Spectral

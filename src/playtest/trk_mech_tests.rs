@@ -450,3 +450,10 @@ fn all_lines() {
         }
     }
 }
+#[test]
+#[ignore]
+fn read_targets() {
+    for t in std::env::var("CARDS").unwrap_or_default().split('|') {
+        eprintln!("{t} => {:?}", crate::abilities::read_target(t, false));
+    }
+}
