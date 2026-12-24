@@ -476,8 +476,6 @@ identity	505	506	static reads (author): league and peer logs vs the change befor
 checked	507	508	static reads (author): verify-recalc, 1,200 peer (507) and 1,200 league (508)	2026-12-23	no panic
 timing	509	509	target words and static reads (author): ms per game vs PR 231, 4 balanced runs each	2026-12-23	peer 16.0 to 11.1, league 12.9 to 8.8
 identity	8001	8005	PR 231 (reviewer): league 8001, peer 8002, extra turns deck 8003, copy_bench 8004, verify-copy 8005, vs main 348bf0d	2026-12-23	all identical
-mulligan_study	75001	75006	keep or mulligan, SIM 72: Thanos 75 first, second and third hands (75001-03), Will, Drake and JD first hands (75004-06)	2026-12-24	the bot keeps too many slow first hands; next free 75007 (75999 was a smoke run)
-identity	75101	75102	Opening hands page (author): league 75101 and peer 75102 logs vs main 07cc412, 1,500 games each	2026-12-24	all identical
 identity	511	512	copies written over used games (author): verify-copy vs plain, league and peer, 800 and 2,500 games each	2026-12-23	all identical
 identity	8007	8013	PR 237 (reviewer): league, peer and two conditional-static tables vs main 348bf0d (8007-8009, 8013), verify build (8010), mutants (8011, 8012)	2026-12-23	identical; two of the mutants caught
 identity	8014	8018	PR 242 (reviewer): league and peer vs main 1a4d4ab (8014, 8015), verify-copy with verify-recalc (8016, 8017), copy_bench (8018)	2026-12-23	all identical

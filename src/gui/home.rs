@@ -287,11 +287,8 @@ impl GuiApp {
                     ui.label(RichText::new("Trades for the round lock before the session: check Mana Mixer for the exact time.").small().weak());
                     ui.add_space(4.0);
                     ui.horizontal_wrapped(|ui| {
-                        if ui.button("Plan trades").clicked() {
-                            this.tab = Tab::Trade;
-                        }
-                        if ui.button("Upgrades").clicked() {
-                            this.tab = Tab::Upgrades;
+                        if ui.button("Picks & trades").clicked() {
+                            this.tab = Tab::Picks;
                         }
                         if ui.button("Draft helper").clicked() {
                             this.tab = Tab::Draft;

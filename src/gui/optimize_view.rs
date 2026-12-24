@@ -42,6 +42,11 @@ pub struct OptState {
     pub auto_apply: bool,
     /// The next job is the refine stage (value-nominated swaps first).
     pub refine_next: bool,
+    /// The next claims test plays these cards instead of the whole Public Pool (Picks &
+    /// trades, the Draft helper).
+    pub names_next: Option<Vec<String>>,
+    /// The deck the running claims test plays them in.
+    pub claims_deck: Option<crate::deck::Deck>,
     /// The next job is the card-interaction optimiser (`interact`).
     pub deep_next: bool,
 }
@@ -68,7 +73,7 @@ impl GuiApp {
         }
     }
 
-    fn start_opt(&mut self, claims: bool, effort: Effort) {
+    pub(super) fn start_opt(&mut self, claims: bool, effort: Effort) {
         if self.opt.job.is_some() {
             return;
         }
@@ -87,9 +92,14 @@ impl GuiApp {
             .table_weight
             .unwrap_or(crate::optimize::DEFAULT_TABLE_WEIGHT);
         let (table, weight) = self.opponents_for_opt(weight);
-        let names: Vec<String> = self.public_pool.counts.keys().cloned().collect();
+        let names: Vec<String> = self
+            .opt
+            .names_next
+            .take()
+            .unwrap_or_else(|| self.public_pool.counts.keys().cloned().collect());
+        self.opt.claims_deck = claims.then(|| self.deck.clone());
         if claims && names.is_empty() {
-            self.status = "No Public Pool list yet: update it on the Upgrades tab first.".into();
+            self.status = "No Public Pool list yet: paste it on the Picks & trades page first.".into();
             return;
         }
         let (db, coll, rules, deck) = (
@@ -188,7 +198,7 @@ impl GuiApp {
             rx,
             started: web_time::Instant::now(),
             what: if claims {
-                "Testing claims"
+                "Testing cards"
             } else {
                 "Optimising"
             },
@@ -231,7 +241,10 @@ impl GuiApp {
                         self.opt.report = Some(rep);
                     }
                     OptResult::Claims(Some(rep)) => {
-                        self.status = "Claim test finished.".into();
+                        self.status = "Card test finished.".into();
+                        if let Some(deck) = self.opt.claims_deck.take() {
+                            self.picks.add_results(deck, &rep);
+                        }
                         self.opt.claims = Some(rep);
                     }
                     _ => {
@@ -339,7 +352,7 @@ impl GuiApp {
                 }
                 if ui
                     .add_enabled(has_cmd, egui::Button::new("Test Public Pool claims"))
-                    .on_hover_text("Plays every Public Pool card in your colours in your deck (update the list on the Upgrades tab)")
+                    .on_hover_text("Plays every Public Pool card in your colours in your deck (update the list on the Picks & trades page)")
                     .clicked()
                 {
                     self.start_opt(true, Effort::QUICK);
@@ -348,7 +361,7 @@ impl GuiApp {
         });
         ui.horizontal_wrapped(|ui| {
             ui.label("Not claimable (ghost listings):").on_hover_text(
-                "Cards Mana Mixer still lists in the trade pool after someone took them (e.g. as a Shop purchase). Claim tests and upgrades skip them.",
+                "Cards Mana Mixer still lists in the trade pool after someone took them (e.g. as a Shop purchase). Claim tests and Picks & trades skip them.",
             );
             ui.add(
                 egui::TextEdit::singleline(&mut self.opt.unavailable_text)
