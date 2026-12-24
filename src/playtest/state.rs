@@ -2970,19 +2970,10 @@ impl<'a> Game<'a> {
         match (perm.tok, perm.card) {
             (Tok::None | Tok::Creature | Tok::Other, Some(r)) => {
                 let c = self.card(r);
-                let rules = match (&c.back, perm.transformed) {
+                match (&c.back, perm.transformed) {
                     (Some(b), true) => b.rules,
                     _ => c.rules,
-                };
-                // (Nog has this only once he is an Officer.)
-                let not_yet = c.special
-                    && rules & R_LANDS_FROM_GY != 0
-                    && c.abilities.iter().any(|a| {
-                        a.trig == Trig::Static
-                            && a.text.starts_with("you may play lands from your graveyard")
-                            && matches!(&a.cond, Cond::SourceSubtype(s) if !perm.subtypes.contains(s))
-                    });
-                rules & !(if not_yet { R_LANDS_FROM_GY } else { 0 })
+                }
             }
             _ => 0,
         }
@@ -3903,7 +3894,8 @@ impl<'a> Game<'a> {
                 .is_some_and(|r| self.card(r).rules != 0 || self.card(r).back.is_some())
             {
                 Self::found_work(work, WORK_RULES);
-                rules[x.ctrl as usize % 8] |= self.perm_rules(x);
+                let not_yet = if self.ext.later.on { self.rules_to_come(x) } else { 0 };
+                rules[x.ctrl as usize % 8] |= self.perm_rules(x) & !not_yet;
             }
         }
         self.rules = rules;
@@ -6948,6 +6940,7 @@ impl<'a> Game<'a> {
                     }
                     // "Whenever a creature you control becomes the target" (MACO Strike Team).
                     if ev == Ev::Targeted
+                        && self.ext.later.on
                         && has!(a.text, "whenever a creature you control becomes the target")
                         && !(s.ctrl == src.ctrl && s.is_creature())
                     {
@@ -6955,6 +6948,7 @@ impl<'a> Game<'a> {
                     }
                     // "Whenever a creature you control with a counter on it" (Phlox).
                     if ev == Ev::CombatDamageAny
+                        && self.ext.later.on
                         && has!(a.text, "a creature you control with a counter on it")
                         && !s.has_counters()
                     {
@@ -7061,7 +7055,8 @@ impl<'a> Game<'a> {
                 }
                 // "Whenever you attack while creatures you control have total power 8 or
                 // greater" (Tactical Officer): true as you attack, or it doesn't trigger.
-                if has!(a.text, "whenever you attack while ")
+                if self.ext.later.on
+                    && has!(a.text, "whenever you attack while ")
                     && !self.cond_holds(&a.cond, src.ctrl as usize, Some(si))
                 {
                     continue;

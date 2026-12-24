@@ -7759,6 +7759,10 @@ pub fn compile(card: &Card) -> SimCard {
             && own_text.contains("shuffle it into its owner's library instead"),
         special: abilities.iter().any(|a| {
             matches!(a.cond, Cond::Later(_)) ||
+            // (Triggers with a filter of their own: `Game::emit_inner`.)
+            ["whenever you attack while ", "whenever a creature you control becomes the target", "whenever a creature you control with a counter on it"]
+                .iter()
+                .any(|w| a.text.starts_with(w)) ||
             a.effects.iter().any(|e| matches!(e, Effect::Rule(l) if super::special::is(l)))
         }),
         chooses_color: own_text.contains("enters, choose a color"),

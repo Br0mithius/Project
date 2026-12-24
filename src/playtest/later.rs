@@ -449,6 +449,19 @@ impl<'a> Game<'a> {
         self.ext.later.name.iter().any(|&(s, r)| s == src && self.card(r).name == *name)
     }
 
+    /// Rules (`R_*`) in the text of permanent `x` that it doesn't have yet: Nog plays lands
+    /// from the graveyard only once he is an Officer.
+    pub(crate) fn rules_to_come(&self, x: &Perm) -> u32 {
+        let Some(c) = x.card.map(|r| self.card(r)).filter(|c| c.special) else { return 0 };
+        let not_yet = c.rules & R_LANDS_FROM_GY != 0
+            && c.abilities.iter().any(|a| {
+                a.trig == Trig::Static
+                    && a.text.starts_with("you may play lands from your graveyard")
+                    && matches!(&a.cond, Cond::SourceSubtype(s) if !x.subtypes.contains(s))
+            });
+        if not_yet { R_LANDS_FROM_GY } else { 0 }
+    }
+
     /// How many permanents of player `p` (other than `not`) have the static ability `text`.
     pub(crate) fn statics(&self, p: usize, not: Option<u32>, text: &str) -> i32 {
         if !self.ext.later.on {

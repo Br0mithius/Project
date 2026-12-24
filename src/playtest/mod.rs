@@ -543,10 +543,15 @@ impl<'a> Game<'a> {
     /// Can `p` cast card `c` from their graveyard for a beam me up cost (CR 702.196), its own
     /// or the one Scotty gives: that cost, and a creature they could return for it. (The
     /// `bool`: Scotty's, for which he can't be the one returned.)
+    #[inline]
     pub fn beam_cost(&self, p: usize, c: &SimCard) -> Option<(Mana, bool)> {
         if !self.ext.later.on || c.is_permanent() {
             return None;
         }
+        self.beam_cost_now(p, c)
+    }
+
+    fn beam_cost_now(&self, p: usize, c: &SimCard) -> Option<(Mana, bool)> {
         let own = c.beam.map(|m| (m, false));
         // "During your main phase, each card in your graveyard has beam me up. The beam me
         // up cost is equal to that spell's mana cost."
