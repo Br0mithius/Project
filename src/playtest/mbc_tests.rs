@@ -2059,3 +2059,27 @@ fn sash_and_waistcoat_manifest_for_everyone() {
     g.mbc_after_main(1, true);
     assert_eq!((down(&g, 1).len(), g.players[1].library.len(), g.mana_available(1)), (1, 19, 0));
 }
+
+/// research/sets/{MBC,NAU,MDD}_verdicts.tsv have every card of those sets that the league
+/// lacks, and each names a test here that has the card.
+#[test]
+fn every_card_has_a_verdict_and_a_test() {
+    let own = include_str!("mbc_tests.rs");
+    let lists = [
+        ("MBC", 72, include_str!("../../research/sets/MBC_verdicts.tsv")),
+        ("NAU", 6, include_str!("../../research/sets/NAU_verdicts.tsv")),
+        ("MDD", 7, include_str!("../../research/sets/MDD_verdicts.tsv")),
+    ];
+    for (set, n, list) in lists {
+        let rows: Vec<Vec<&str>> = list.lines().skip(1).map(|l| l.split('\t').collect()).collect();
+        assert_eq!(rows.len(), n, "{set}");
+        for row in rows {
+            let [name, verdict, test, left] = row[..] else { panic!("{row:?}") };
+            assert!(sets().get(name).is_some_and(|c| c.set == set), "{name}");
+            assert!(verdict == "exact" && left.is_empty() || verdict == "partial" && !left.is_empty(), "{name}: {verdict}");
+            let test = test.strip_prefix("mbc_tests::").unwrap();
+            let body = own.split(&format!("fn {test}(")).nth(1).unwrap_or_else(|| panic!("{name}: {test}"));
+            assert!(body.split("\n}\n").next().unwrap().contains(&format!("\"{name}\"")), "{name}: not in {test}");
+        }
+    }
+}

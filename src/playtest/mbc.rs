@@ -45,7 +45,6 @@ pub const SPECIALS: &[Special] = &[
     sp("draw a card. you may put a permanent card with mana value 4 or less from your hand onto the battlefield", "special: a card, and a permanent from the hand", Aim::None, 3.0),
     sp("put target creature card with mana value x from your graveyard onto the battlefield with a finality counter on it", "special: a creature of mana value x back", Aim::None, 2.5),
     sp("another target creature perpetually gains lifelink", "special: lifelink for good", Aim::Perm("creature", false), 1.0),
-    sp("target instant or sorcery card in your graveyard gains flashback until end of turn. the flashback cost is equal to its mana cost", "special: flashback this turn", Aim::Card, 1.2),
     sp("until end of turn, creatures you control have base power and toughness 8/8 and gain trample", "special: your creatures are 8/8 with trample", Aim::None, 6.0),
     sp("you may untap it and remove it from combat", "special: out of combat, untapped", Aim::None, 1.5),
     sp("put a number of +1/+1 counters equal to that artifact's mana value on ~", "special: a counter for each mana of its value", Aim::None, 1.0),
@@ -295,7 +294,6 @@ pub const CONDS: &[&str] = &[
 /// See `restate::STEPS`.
 pub const STEPS: &[(&str, &str)] = &[
     ("you may copy it. if you do, choose an opponent to also copy it.", "you may copy it. if you do, choose an opponent to also copy it."),
-    ("take an extra turn after this one.", "take one extra turn after this one."),
     // (Whole, as `special` plays them.)
     (GOBLINS, GOBLINS),
     (
@@ -362,6 +360,10 @@ pub fn reworded(line: String) -> String {
     }
     if let Some(rest) = line.strip_prefix("whenever a source you control deals damage, if at least one permanent or player was dealt exactly 2 of that damage, ") {
         return format!("{MATOC}, {rest}");
+    }
+    // (Time Walk: the whole card, as `special` plays it.)
+    if line == "take an extra turn after this one." {
+        return "take one extra turn after this one.".into();
     }
     // A Case: solved at its controller's end step.
     if let Some(what) = line.strip_prefix("to solve — ") {
@@ -1045,7 +1047,6 @@ impl<'a> Game<'a> {
     pub(crate) fn mbc_card_ok(&self, me: usize, label: &str, o: usize, c: &SimCard) -> bool {
         o == me
             && match label {
-                "special: flashback this turn" => c.is(T_INSTANT | T_SORCERY),
                 "special: exiles a one-mana spell for a creature" => c.is(T_INSTANT | T_SORCERY) && c.mv == 1,
                 _ => false,
             }
@@ -1893,13 +1894,6 @@ impl<'a> Game<'a> {
                         self.ext.mbc.perpetual.push((r, LIFELINK));
                     }
                     self.recalc();
-                }
-            }
-            // Sapphire Collector.
-            "special: flashback this turn" => {
-                if let Some((o, k)) = self.special_card(ctx, label, "Which card gains flashback?") {
-                    let c = self.players[o].graveyard[k];
-                    self.players[o].recast.push(c);
                 }
             }
             // Dragon's Smile.
