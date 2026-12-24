@@ -493,6 +493,9 @@ pub struct GuiApp {
     touch_style: Option<(bool, u32)>,
     /// The zoom last set here: any other value is the user's own Ctrl + / Ctrl -.
     zoom_set: f32,
+    /// egui was told about the touch screen (`raw_input_hook`).
+    #[cfg(target_arch = "wasm32")]
+    touch_told: bool,
     /// The last playtest lab report against my next table.
     lab_table: Option<crate::lab::LabReport>,
     /// Show the table report (when both exist).
@@ -722,6 +725,8 @@ impl GuiApp {
             play: Default::default(),
             touch_style: None,
             zoom_set: ctx.zoom_factor(),
+            #[cfg(target_arch = "wasm32")]
+            touch_told: false,
             lab_table: None,
             lab_show_table: false,
             lab_view: Default::default(),
@@ -5690,7 +5695,28 @@ impl GuiApp {
     }
 }
 
+/// The browser runs on a device with a touch screen.
+#[cfg(target_arch = "wasm32")]
+fn touch_screen() -> bool {
+    web_sys::window().is_some_and(|w| w.navigator().max_touch_points() > 0)
+}
+
 impl eframe::App for GuiApp {
+    /// egui lets a finger scroll only once it has seen a touch, so the first swipe after the
+    /// page loaded did nothing. One touch that never happened (cancelled) tells it at once.
+    #[cfg(target_arch = "wasm32")]
+    fn raw_input_hook(&mut self, _ctx: &egui::Context, raw: &mut egui::RawInput) {
+        if !std::mem::replace(&mut self.touch_told, true) && touch_screen() {
+            raw.events.push(egui::Event::Touch {
+                device_id: egui::TouchDeviceId(0),
+                id: egui::TouchId(0),
+                phase: egui::TouchPhase::Cancel,
+                pos: pos2(0.0, 0.0),
+                force: None,
+            });
+        }
+    }
+
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         let frame_start = web_time::Instant::now();
@@ -5704,6 +5730,8 @@ impl eframe::App for GuiApp {
         if self.touch_style != Some((narrow, hint)) {
             self.touch_style = Some((narrow, hint));
             ctx.global_style_mut(|s| {
+                // On a phone a swipe that starts on text scrolls instead of selecting it.
+                s.interaction.selectable_labels = !narrow;
                 if narrow {
                     s.spacing.button_padding = vec2(12.0, 9.0);
                     s.spacing.interact_size.y = 36.0;
