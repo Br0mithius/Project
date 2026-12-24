@@ -2399,6 +2399,11 @@ impl GuiApp {
                             .collect();
                         clicks.push(Click::Send(Answer::Attacks(v)));
                     }
+                    // Second, where "Bot plays it" was: with "No attack" there, one tap too many
+                    // skipped the attack.
+                    if ui.button(if phone { "Bot picks" } else { "Bot's attack" }).clicked() {
+                        clicks.push(Click::Send(Answer::Auto));
+                    }
                     if ui
                         .button(if phone { "All" } else { "All at target" })
                         .on_hover_text("Every creature that can attack goes at the chosen target")
@@ -2409,9 +2414,6 @@ impl GuiApp {
                     }
                     if ui.button("No attack").clicked() {
                         clicks.push(Click::Send(Answer::Attacks(Vec::new())));
-                    }
-                    if ui.button(if phone { "Bot picks" } else { "Bot's attack" }).clicked() {
-                        clicks.push(Click::Send(Answer::Auto));
                     }
                 }
                 Ask::Block { attackers, blockers, .. } => {
@@ -2501,11 +2503,12 @@ impl GuiApp {
                             .collect();
                         clicks.push(Click::Send(Answer::Blocks(v)));
                     }
-                    if ui.button("No blocks").clicked() {
-                        clicks.push(Click::Send(Answer::Blocks(Vec::new())));
-                    }
+                    // (Second here too.)
                     if ui.button(if phone { "Bot picks" } else { "Bot's blocks" }).clicked() {
                         clicks.push(Click::Send(Answer::Auto));
+                    }
+                    if ui.button("No blocks").clicked() {
+                        clicks.push(Click::Send(Answer::Blocks(Vec::new())));
                     }
                     if !phone {
                         gets_through(ui);
