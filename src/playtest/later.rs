@@ -136,6 +136,9 @@ pub struct Later {
     pub any_mana: Vec<CardRef>,
     /// Lands that entered untapped this turn ("when ~ enters untapped").
     pub untapped: Vec<u32>,
+    /// A creature is being cast to counter a spell as it enters (Wesley Crusher): that is
+    /// one of the modes it chooses.
+    pub countering: bool,
     /// The next card entering is being assimilated.
     pub assimilating: bool,
     /// Who cast an artifact spell from the top of their library this turn (Zefram Cochrane).

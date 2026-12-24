@@ -2141,10 +2141,11 @@ fn choices_kept_and_counterspells() {
         "Mugato",
         "Vulcan Mind-Meld",
         "Wesley Crusher, Starfleet Cadet",
+        "U.S.S. Discovery, at Black Alert",
     ];
     let d = deck(&names);
     let n = |s: &str| at(&names, s);
-    let (big, spell, kai) = (n("Mugato"), n("Vulcan"), n("Kai"));
+    let (big, spell, kai, costly) = (n("Mugato"), n("Vulcan"), n("Kai"), n("U.S.S. Disc"));
     let mut cards = Cards::default();
     cards.check("Nyota Uhura, Communications", || {
         for (seen, casts, draws) in [(CUB, RITE, 1), (CUB, CUB, 1), (CUB, big, 0), (big, big, 1), (big, CUB, 0)] {
@@ -2264,6 +2265,40 @@ fn choices_kept_and_counterspells() {
         cast(&mut g, wes, plain());
         assert!(!g.can_block(g.idx(foe).unwrap(), g.idx(mine).unwrap()), "{:?}", g.log);
         MODES.with(|v| v.borrow_mut().clear());
+        // Counter target noncreature spell unless its controller pays {2}, and one more.
+        for (spare, stopped) in [(1, true), (2, false)] {
+            let mut g = table(&d, 0);
+            for _ in 0..5 + spare {
+                put(&mut g, 0, 0);
+            }
+            for _ in 0..4 {
+                put(&mut g, 1, 2);
+            }
+            let cub = put(&mut g, 0, CUB);
+            g.players[1].hand = vec![wes, 0, 0];
+            g.players[0].hand = vec![costly];
+            assert!(g.cast(0, Src::Hand(0), plain()), "{:?}", g.log);
+            g.run_pending();
+            g.sba();
+            assert_eq!(count(&g, 1, wes) == 1, stopped, "{spare}: {:?}", g.log);
+            assert_eq!(g.players[0].graveyard.contains(&costly) && count(&g, 0, costly) == 0, stopped, "{spare}: {:?}", g.log);
+            if stopped {
+                let bounced = g.idx(cub).is_none() as usize;
+                let drew = (drawn(&g, 1) == 2) as usize;
+                let hidden = g.perms.iter().any(|x| x.has(UNBLOCKABLE)) as usize;
+                assert_eq!(bounced + drew + hidden, 1, "one other mode: {:?}", g.log);
+            }
+        }
+        // Not a creature spell.
+        let mut g = table(&d, 2);
+        for _ in 0..4 {
+            put(&mut g, 1, 2);
+        }
+        g.players[1].hand = vec![wes];
+        g.players[0].hand = vec![big];
+        assert!(g.cast(0, Src::Hand(0), plain()));
+        g.run_pending();
+        assert_eq!((count(&g, 0, big), count(&g, 1, wes)), (1, 0), "{:?}", g.log);
     });
     cards.done();
 }

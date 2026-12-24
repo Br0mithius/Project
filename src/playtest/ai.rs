@@ -4797,6 +4797,14 @@ pub fn choose_modes(g: &Game, ctx: &Ctx, ab: &SimAbility, used: u32) -> Vec<usiz
     // "Choose one or both" / "one or more" (Decoy Ploy, Pinecone Strike): the best mode and
     // every other one that does something.
     // (Captain James T. Kirk: "choose one. If you have no cards in hand, choose one or more".)
+    // (Cast to counter a spell: `respond_to_spell` counters it, that mode comes first.)
+    if two && g.ext.later.countering {
+        let counters = |m: &usize| ab.effects[groups[*m].clone()].contains(&Effect::CounterSpell);
+        if let Some(m) = (0..groups.len()).find(counters) {
+            let other = v.iter().find(|x| x.1 != m && x.0 > -100.0).map(|x| x.1);
+            return std::iter::once(m).chain(other).collect();
+        }
+    }
     let empty_hand = has_empty_hand_modes(ab) && !g.players[ctx.ctrl].hand.is_empty();
     let any_number = any_number_of_modes(ab) && !empty_hand;
     // "Choose up to X —" (The Ruinous Wrecking Crew): up to X different modes, each only
@@ -7896,7 +7904,10 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
         if !is_counter(counter) {
             g.note(|| format!("AI P{} casts {} to counter it", o, counter.name));
             let before = g.next_id;
-            if !g.cast(o, Src::Hand(h), CastOpts::default()) {
+            g.ext.later.countering = g.ext.later.on;
+            let cast = g.cast(o, Src::Hand(h), CastOpts::default());
+            g.ext.later.countering = false;
+            if !cast {
                 continue;
             }
             let entered = g

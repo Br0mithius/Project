@@ -296,7 +296,7 @@ Vulcan Mind-Meld	exact	trk_simple_tests::cards_played_from_exile_and_copies
 Warp Core	exact	trk_simple_tests::creatures_and_lands_with_modes	
 Warp Speed	exact	trk_tests::land_makers_and_finders	
 Watery Grave	exact	trk_simple_tests::lands_mana_and_treasures	
-Wesley Crusher, Starfleet Cadet	partial	trk_simple_tests::choices_kept_and_counterspells	the counterspell mode is not tested in play
+Wesley Crusher, Starfleet Cadet	exact	trk_simple_tests::choices_kept_and_counterspells	
 Will Riker, First in the Field	exact	trk_card_tests::creatures_that_work_each_turn	
 Worf, Honor-Bound Warrior	exact	trk_card_tests::attacking_with_total_power_eight	
 Worf, Intelligence Contractor	partial	trk_simple_tests::equipment_and_the_graveyard	the creatures it borrows are chosen as it resolves, not as the trigger goes on the stack
