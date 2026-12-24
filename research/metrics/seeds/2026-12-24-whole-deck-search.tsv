@@ -11,3 +11,5 @@ pod_compare	64001	64050	shared finalists: heavy wipes, trade lists	2026-12-24	se
 pod_compare	64101	64102	look-ahead run stopped for a new list of decks	2026-12-24	no result read
 pod_compare	64201	64201	sim76 finalists: heavy wipes, both bots	2026-12-24	see research/whole_deck/README.md
 pod_compare	64301	64303	finalists with the look-ahead bot	2026-12-24	see research/whole_deck/README.md
+pod_compare	64401	64404	six-card against five-card set with the look-ahead bot, rule fixed first	2026-12-24	+0.76 +- 0.45 on both tables
+pod_compare	64501	64501	six-card and five-card sets: heavy wipes, creatures-first	2026-12-24	for information

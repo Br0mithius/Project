@@ -66,3 +66,20 @@ Removal is undersold by a few points, not by 16.
 
 Opponents' lists are reconstructions. Every seat is a bot. The look-ahead cells are small. The
 habits and wipes tables were chosen after seeing the first result, as attempts to break it.
+
+## Shared finalists with the look-ahead bot
+
+Quick look-ahead bot in Thanos's seat only, points over the Dec 17 list (900 games a seed; stress three
+seeds 64301-64303, realistic two, the third was cut off; se 1.0 to 1.2). Lists by the tuning thread.
+
+| list | stress | realistic |
+|---|---|---|
+| Ravening Warg for Stasis Snare | +0.7 | +1.4 |
+| best 4 | -0.1 | +6.3 |
+| best 8 | -1.0 | +8.4 |
+| N_all (trades, one removal card cut) | +6.5 | +10.9 |
+| L4_all (best 4 plus the four trades) | +7.0 | +12.9 |
+
+Six-card set (R6) against five-card set (A5), rule fixed before the games (R6 if ahead by more than one
+standard error on the average of both tables), seeds 64401-64404, 1,200 games a table a seed: realistic
++2.04 ± 0.57, stress -0.52 ± 0.70, average +0.76 ± 0.45. R6 passes, narrowly.
