@@ -117,6 +117,9 @@ pub(super) struct PlayState {
     /// The bot is playing this phase for you (round, active player, phase): its small
     /// questions there are its own to answer. Never a question of a later phase or turn.
     bot_phase: Option<(u32, usize, String)>,
+    /// "Bot decides" at a chance to respond (round, active player, phase, and what you had on
+    /// the stack), until the next question that isn't about what it cast.
+    bot_response: Option<(u32, usize, String, Vec<String>)>,
     /// You have a card out that cares about creatures becoming tapped (`cares_about_tapping`):
     /// crewing is then a play of its own.
     crew_pays: bool,
@@ -274,6 +277,22 @@ impl PlayState {
     /// The answer to a question you needn't see: the bot's own small choices while it plays
     /// your phase, and steps where nothing calls for you (`every_step` off).
     fn auto_answer(&mut self, ask: &Ask, v: &GameView, every_step: bool) -> Option<Answer> {
+        // The bot pays for its own response and makes that spell's choices: asked to pay,
+        // "Cancel" stood where "Bot decides" was.
+        let mine = |n: &str| v.stack.iter().any(|s| s.ctrl == v.seat && s.name == n);
+        if let Some(b) = self.bot_response.take() {
+            let its_own = match ask {
+                Ask::Pay { prompt, auto_ok: true, .. } => prompt.starts_with("Pay for "),
+                Ask::Pick { prompt, .. } | Ask::YesNo { prompt, .. } | Ask::Number { prompt, .. } => {
+                    recap::prompt_card(prompt).is_some_and(|n| mine(n) && !b.3.iter().any(|old| old == n))
+                }
+                _ => false,
+            };
+            if its_own && (b.0, b.1, &b.2) == (v.round, v.active, &v.phase) {
+                self.bot_response = Some(b);
+                return Some(Answer::Auto);
+            }
+        }
         match ask {
             Ask::Act { phase, window, actions, .. } => {
                 // The bot's phase lasts through the responses to its spells.
@@ -326,6 +345,13 @@ impl PlayState {
         self.bot_phase = match (&self.ask, &self.view) {
             (Some(Ask::Act { window: false, .. }), Some(v)) if *a == Answer::Auto => {
                 Some((v.round, v.active, v.phase.clone()))
+            }
+            _ => None,
+        };
+        self.bot_response = match (&self.ask, &self.view) {
+            (Some(Ask::Act { window: true, .. }), Some(v)) if *a == Answer::Auto => {
+                let mine = v.stack.iter().filter(|s| s.ctrl == v.seat).map(|s| s.name.clone());
+                Some((v.round, v.active, v.phase.clone(), mine.collect()))
             }
             _ => None,
         };
@@ -496,13 +522,15 @@ fn is_crew(a: &ActOption) -> bool {
     a.perm.is_some() && a.label.starts_with("Crew ")
 }
 
-/// All you could do is crew vehicles, on an opponent's turn, and none could block: no attack
-/// is on you, or they are tapped. (A vehicle on the table stopped the game at every end step.)
+/// All you could do is crew vehicles, and none could attack or block any more: your attack is
+/// declared, or it is an opponent's turn and no attack is on you, or they are tapped. (A vehicle on the table stopped the game at every end step.)
 fn only_crew(actions: &[ActOption], v: &GameView) -> bool {
     let mut can = actions.iter().filter(|a| a.payable || a.auto_ok).peekable();
     let attacked = v.perms.iter().any(|x| x.attacking && x.attack_target == Some(v.seat));
     let tapped = |a: &ActOption| v.perms.iter().any(|x| Some(x.id) == a.perm && x.tapped);
-    v.active != v.seat && can.peek().is_some() && can.all(|a| is_crew(a) && (!attacked || tapped(a)))
+    // Your own attack is declared: too late for a vehicle to join it.
+    let late = v.active != v.seat || v.perms.iter().any(|x| x.attacking && x.ctrl == v.seat);
+    late && can.peek().is_some() && can.all(|a| is_crew(a) && (!attacked || tapped(a)))
 }
 
 /// A step where stopping seldom matters, although you hold something you could cast. Not
@@ -2403,8 +2431,11 @@ mod tests {
         v.perms.clear();
         v.stack.push(StackView::default());
         assert_eq!(answer(vec![crew.clone()], &v, false), None, "something to answer");
-        let mine = view(0, "Before combat");
-        assert_eq!(answer(vec![crew], &mine, false), None, "your own turn");
+        let mut mine = view(0, "Before combat");
+        assert_eq!(answer(vec![crew.clone()], &mine, false), None, "your own turn");
+        mine.phase = "Before blockers".into();
+        mine.perms.push(PermView { attacking: true, attack_target: Some(1), ..Default::default() });
+        assert_eq!(answer(vec![crew], &mine, false), Some(Answer::Pass), "too late to attack with it");
     }
 
     #[test]
@@ -2509,5 +2540,33 @@ mod tests {
         s.view = Some(view(1, "Upkeep (P1's turn)"));
         s.set_bot_phase(&Answer::Auto);
         assert_eq!(s.auto_answer(&edict(), &view(1, "Upkeep (P1's turn)"), false), None);
+        // But the bot pays for what it cast there.
+        let pay = |prompt: &str| Ask::Pay { prompt: prompt.into(), cost: "{W}".into(), missing: "{W}".into(), auto_ok: true };
+        let v = view(1, "Upkeep (P1's turn)");
+        s.set_bot_phase(&Answer::Auto);
+        assert_eq!(s.auto_answer(&pay("Pay for Panther Pounce"), &v, false), Some(Answer::Auto));
+        assert_eq!(s.auto_answer(&edict(), &v, false), None);
+        assert_eq!(s.auto_answer(&pay("Pay for Panther Pounce"), &v, false), None, "after another question it's yours");
+        // And chooses for it, not for a spell of yours or an opponent's.
+        let target = |card: &str| {
+            let Ask::Pick { options, min, max, suggested, perms, .. } = edict() else { unreachable!() };
+            Ask::Pick { prompt: format!("{}: Choose a target", card), options, min, max, suggested, perms }
+        };
+        let on = |ctrl, name: &str| StackView { ctrl, name: name.into(), ability: false };
+        let mut stack = view(1, "Upkeep (P1's turn)");
+        stack.stack = vec![on(0, "Opt")];
+        s.view = Some(stack.clone());
+        stack.stack.extend([on(0, "Panther Pounce"), on(1, "Burn")]);
+        for (card, says) in [("Panther Pounce", Some(Answer::Auto)), ("Opt", None), ("Burn", None)] {
+            s.set_bot_phase(&Answer::Auto);
+            assert_eq!(s.auto_answer(&target(card), &stack, false), says, "{card}");
+        }
+        s.view = Some(v.clone());
+        s.set_bot_phase(&Answer::Auto);
+        assert_eq!(s.auto_answer(&pay("Pay a cost"), &v, false), None, "not a spell of its own");
+        s.set_bot_phase(&Answer::Auto);
+        assert_eq!(s.auto_answer(&pay("Pay for Opt"), &view(2, "Upkeep (P2's turn)"), false), None);
+        s.set_bot_phase(&Answer::Pass);
+        assert_eq!(s.auto_answer(&pay("Pay for Opt"), &v, false), None, "you passed");
     }
 }
