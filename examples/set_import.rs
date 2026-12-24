@@ -1,10 +1,10 @@
-//! Brings a whole Magic set into `data/sets/` and says how much of it the simulator plays.
+//! Brings a whole Magic set into `sets/` and says how much of it the simulator plays.
 //!
 //! `cargo run --profile ci --example set_import -- TRK [options]`
 //!
-//! Downloads the set from Scryfall, writes `data/sets/TRK.json` (cards, the format of
-//! data/cards.json), `data/sets/TRK.tokens.tsv` (token art) and the set's line in
-//! `data/sets/index.tsv`, then writes the report. The set stays off (`src/sets.rs`).
+//! Downloads the set from Scryfall, writes `sets/TRK.json` (cards, the format of
+//! data/cards.json), `sets/TRK.tokens.tsv` (token art) and the set's line in
+//! `sets/index.tsv`, then writes the report. The set stays off (`src/sets.rs`).
 //!
 //! `--from <file>`  read Scryfall JSON from a file (a card list or search page) instead of
 //!                  downloading; needs `--name` and `--released` for a set not in the index
@@ -12,7 +12,7 @@
 //! `--compare`      no writing: list where a downloaded league set differs from cards.json
 //! `--previewed <file>` for a set that isn't out: cards known to be officially previewed though
 //!                  Scryfall doesn't say so, one "name<TAB>where it was shown" a line
-//! `--data <dir>`   data folder (default `data`)
+//! `--data <dir>`   data folder (default `data`), `--root <dir>` where `sets/` is (default here)
 //! `--report <file>` where the report goes (default `research/sets/<CODE>.md`)
 //!
 //! Before a set's release only officially previewed cards are taken, marked as previews.
@@ -43,18 +43,20 @@ fn run() -> Result<(), String> {
         .ok_or("which set? (its code, like TRK)")?
         .to_uppercase();
     let data = PathBuf::from(opt("--data").unwrap_or_else(|| "data".into()));
+    // Where the set files live: `<root>/sets`.
+    let root = PathBuf::from(opt("--root").unwrap_or_else(|| ".".into()));
     let league = CardDb::load_with_sets(&data.join("cards.json"), &[])?;
 
     if has("--report-only") {
-        let info = sets::known(&data)
+        let info = sets::known(&root)
             .into_iter()
             .find(|s| s.code == code)
             .ok_or_else(|| format!("{code} hasn't been imported"))?;
-        return report(&info, &sets::cards(&data, &code)?, &league, &HashMap::new(), &opt("--report"));
+        return report(&info, &sets::cards(&root, &code)?, &league, &HashMap::new(), &opt("--report"));
     }
 
     // The set itself, then one entry per printing.
-    let known = sets::known(&data).into_iter().find(|s| s.code == code);
+    let known = sets::known(&root).into_iter().find(|s| s.code == code);
     let from = opt("--from");
     let set = match &from {
         Some(_) => Value::Null,
@@ -97,7 +99,7 @@ fn run() -> Result<(), String> {
         return Ok(());
     }
 
-    let dir = data.join("sets");
+    let dir = root.join("sets");
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let write = |f: String, t: String| {
         std::fs::write(dir.join(&f), t).map_err(|e| format!("could not write {f}: {e}"))

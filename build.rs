@@ -40,10 +40,10 @@ fn main() {
     println!("cargo:rustc-env=SIM_FINGERPRINT={:016x}", h);
 }
 
-/// The new sets in data/sets, compiled into the program (`sets::BUILT_IN`).
+/// The new sets in `sets/`, compiled into the program (`sets::BUILT_IN`).
 fn extra_sets() {
-    println!("cargo:rerun-if-changed=data/sets");
-    let dir = Path::new(&std::env::var("CARGO_MANIFEST_DIR").expect("manifest")).join("data/sets");
+    println!("cargo:rerun-if-changed=sets");
+    let dir = Path::new(&std::env::var("CARGO_MANIFEST_DIR").expect("manifest")).join("sets");
     let mut codes: Vec<String> = std::fs::read_dir(&dir)
         .map(|d| {
             d.filter_map(|e| e.ok()?.file_name().to_str()?.strip_suffix(".json").map(String::from))

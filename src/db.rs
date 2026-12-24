@@ -33,6 +33,8 @@ pub struct CardDb {
     pub sim_values: crate::playtest::simvalues::SimValues,
     /// New sets that are on (`sets`): their cards are in `cards` but not in cards.json.
     pub extra_sets: Vec<String>,
+    /// Normalised names of the cards those sets added.
+    extra_cards: std::collections::HashSet<String>,
     /// Normalised name -> position in `cards`, so lookups don't scan the whole set.
     index: HashMap<String, usize>,
     /// Normalised name of each card, same order as `cards` (for searching).
@@ -48,7 +50,7 @@ pub enum Lookup<'a> {
 impl CardDb {
     /// The cards in `path` (cards.json) and those of the new sets that are on in its folder.
     pub fn load(path: &Path) -> Result<CardDb, String> {
-        let on = path.parent().map(crate::sets::enabled).unwrap_or_default();
+        let on = path.parent().map(crate::sets::readable).unwrap_or_default();
         Self::load_sets(path, &on)
     }
 
@@ -62,9 +64,9 @@ impl CardDb {
             .map_err(|e| format!("could not read {}: {}", path.display(), e))?;
         let mut cards: Vec<Card> = serde_json::from_str(&text)
             .map_err(|e| format!("could not parse {}: {}", path.display(), e))?;
-        let extra_sets = match path.parent() {
+        let added = match path.parent() {
             Some(dir) => crate::sets::add(dir, on, &mut cards)?,
-            None => Vec::new(),
+            None => Default::default(),
         };
         for (i, name) in BASIC_FOR_COLOR.iter().enumerate() {
             if !cards.iter().any(|c| c.name == *name) {
@@ -72,7 +74,8 @@ impl CardDb {
             }
         }
         let mut db = CardDb::new(cards);
-        db.extra_sets = extra_sets;
+        db.extra_sets = added.codes;
+        db.extra_cards = added.names;
         Ok(db)
     }
 
@@ -85,6 +88,7 @@ impl CardDb {
             tags_date: String::new(),
             sim_values: Default::default(),
             extra_sets: Vec::new(),
+            extra_cards: Default::default(),
             index: HashMap::new(),
             norm: Vec::new(),
         };
@@ -149,11 +153,16 @@ impl CardDb {
             .collect();
     }
 
+    /// Is this card here only because a new set is on (`sets`)?
+    pub fn is_extra(&self, c: &Card) -> bool {
+        self.extra_sets.contains(&c.set) && self.extra_cards.contains(&normalize(&c.name))
+    }
+
     pub fn save(&self, path: &Path) -> Result<(), String> {
         let custom: Vec<&Card> = self
             .cards
             .iter()
-            .filter(|c| !c.is_basic() && !self.extra_sets.contains(&c.set))
+            .filter(|c| !c.is_basic() && !self.is_extra(c))
             .collect();
         let json = serde_json::to_string_pretty(&custom).map_err(|e| e.to_string())?;
         fs::write(path, json + "\n")
