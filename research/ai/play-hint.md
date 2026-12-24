@@ -43,8 +43,8 @@ found Thanos +13.0 ± 3.6 (200 games), JD +16.0 ± 5.6 and John +12.0 ± 5.5 (10
 
 **Tried, not kept:** when "nothing more this phase" is within one standard error of an ability,
 suggest "nothing more". It lost 2.2 ± 1.0 points over 600 paired games (304000-304599; Thanos
--0.3 ± 0.9, JD -6.0 ± 2.3). Small leads are real more often than not. The hint still names the
-two as too close to call.
+-0.3 ± 0.9, JD -6.0 ± 2.3). In these games the small leads were worth following,
+mostly for JD. The hint still names the two as too close to call.
 
 Exploration before that (seeds 300000-300499): two rounds gained no more than one at twice the
 time, and against the tougher (look-ahead) opponents the gain was +6.7 ± 4.0 over 60 games.
