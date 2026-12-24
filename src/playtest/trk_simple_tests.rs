@@ -53,7 +53,7 @@ fn toks(g: &Game, p: usize, t: Tok) -> usize {
     g.perms.iter().filter(|x| x.ctrl as usize == p && x.tok == t).count()
 }
 
-fn set(g: &mut Game, id: u32, f: impl Fn(&mut Perm)) {
+pub(super) fn set(g: &mut Game, id: u32, f: impl Fn(&mut Perm)) {
     let i = g.idx(id).unwrap();
     f(&mut g.perms[i]);
     g.recalc();

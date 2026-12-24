@@ -525,6 +525,8 @@ enum HAct {
     ActivateVia(u32, usize, u32),
     ActivateGy(usize, usize),
     ActivateHand(usize, usize),
+    /// An exiled card's ability to copy it (`Game::copy_exiled`).
+    CopyExiled(usize),
     Equip(u32, u32),
     Cycle(usize),
     Crew(u32),
@@ -1126,6 +1128,8 @@ impl<'a> Game<'a> {
 
     /// A source made its mana: tapped, sacrificed (Treasure) or its counters used (Ramos).
     fn mana_source_used(&mut self, i: usize) {
+        let x = &self.perms[i];
+        self.named_source(x.ctrl as usize, x.card, x.transformed);
         if let Some(to) = self.spent_for_mana(i) {
             self.leave_why = super::audit::LeaveWhy::ManaCost;
             self.leave(i, to, to == Zone::Graveyard);
@@ -1158,11 +1162,13 @@ impl<'a> Game<'a> {
         }
         self.pool_set(pool);
         self.players[p].pool = floating;
+        let one = self.one_color_filter(i);
         self.perms[i].tapped = true;
+        self.named_source(p, self.perms[i].card, self.perms[i].transformed);
         let mut pool = self.pool_get();
         for k in 0..made as usize {
             let c = colors
-                .get(k)
+                .get(if one { 0 } else { k })
                 .or(colors.first())
                 .copied()
                 .unwrap_or(5)
@@ -1595,6 +1601,14 @@ impl<'a> Game<'a> {
         }
         // Yuriko, Blade of the Mighty: nothing but mana abilities during combat.
         let locked = self.combat_lock();
+        // (Q, Stacking the Deck.)
+        for (k, &r) in self.ext.later.copied_from_exile.iter().enumerate() {
+            if self.can_copy_exiled(p, k) {
+                let name = self.card(r).name.clone();
+                let label = format!("{name} (exiled): exile a card from your hand to copy it");
+                out.push((self.act_option(p, label, None, Purpose::Any, Some(name)), HAct::CopyExiled(k)));
+            }
+        }
         // Abilities of cards in hand and graveyard, cycling.
         for (h, &idx) in pl.hand.iter().enumerate() {
             if locked {
@@ -1780,6 +1794,18 @@ impl<'a> Game<'a> {
         out
     }
 
+    /// The human may cast the copy in place `k` of their playable cards (`Game::cast_copy_of`).
+    pub(crate) fn human_cast_copy(&mut self, p: usize, k: usize) {
+        let mut ways = self.human_actions(p, true);
+        ways.retain(|w| matches!(w.1, HAct::Cast(Src::Exile(j), _) if j == k));
+        let labels = || ways.iter().map(|w| format!("{} {}", w.0.label.replace(" from exile", " (a copy)"), w.0.cost)).collect();
+        let bot = (!ways.is_empty()).then_some(0);
+        if let Some(n) = self.h_choose(p, "Cast the copy?", labels, bot, true) {
+            let auto = self.link().opts.auto_mana;
+            self.human_do(p, ways[n].1, auto);
+        }
+    }
+
     /// Does what the human chose; `auto`: costs paid from untapped sources.
     fn human_do(&mut self, p: usize, act: HAct, auto: bool) -> bool {
         self.link().auto_pay.set(auto);
@@ -1844,6 +1870,7 @@ impl<'a> Game<'a> {
             HAct::ActivateVia(id, k, host) => self.activate_via(p, id, k, Some(host)),
             HAct::ActivateGy(gk, k) => self.activate_from_graveyard(p, gk, k),
             HAct::ActivateHand(h, k) => self.activate_from_hand(p, h, k),
+            HAct::CopyExiled(k) => self.copy_exiled(p, k),
             HAct::Equip(e, t) => self.equip(p, e, t),
             HAct::Cycle(h) => self.cycle(p, h),
             HAct::Crew(v) => self.crew(p, v),

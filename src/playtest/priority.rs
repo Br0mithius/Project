@@ -279,6 +279,10 @@ impl<'a> Game<'a> {
         {
             return true;
         }
+        // (Q, Stacking the Deck: exile a card, cast a copy.)
+        if (0..self.ext.later.copied_from_exile.len()).any(|k| self.can_copy_exiled(p, k)) {
+            return true;
+        }
         // Turning a manifested creature face up (CR 701.40b).
         if self.ext.later.on && (0..self.perms.len()).any(|i| self.turn_up_cost(p, i).is_some()) {
             return true;
