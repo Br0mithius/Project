@@ -226,6 +226,8 @@ pub const SUBTYPES: &[&str] = &[
     "worm",
     "wraith",
     "xindi",
+    // Mystery Booster: Commander Edition.
+    "nephilim",
 ];
 
 /// The subtype a (possibly plural) word names: "Elves" -> elf, "Wolves" -> wolf, "Cats" -> cat.

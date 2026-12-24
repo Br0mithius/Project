@@ -498,6 +498,8 @@ pub enum Phase {
     Draw,
     /// "At the beginning of your (pre-combat / first) main phase".
     Main,
+    /// "At the beginning of your second main phase".
+    SecondMain,
     Combat,
     End,
 }
@@ -4216,6 +4218,8 @@ pub enum BackKind {
     /// A transforming double-faced card (CR 712): only the front is cast; "transform ~"
     /// turns the permanent into its back face.
     Transform,
+    /// Cast only from its owner's graveyard, then exiled (Hela, Mistress of Darkness).
+    Grave,
     /// Other double-faced cards: the back's spell is cast once instead.
     Other,
 }
@@ -4434,6 +4438,14 @@ pub struct SimCard {
     pub extra_cost: Option<ExtraCost>,
     /// A mana ability: {T}: Add ... (rocks, dorks, Treasures-like permanents).
     pub mana_ability: bool,
+    /// Used up for three mana of any one colour (Black Lotus, Abyssal Lotus): its ability.
+    pub lotus: Option<u8>,
+    /// The cards it conjures or makes tokens of (`mbc::add_made`), by name.
+    pub makes: Vec<&'static str>,
+    /// "Protection from Demons and from Dragons": creature types.
+    pub protected_from: Vec<String>,
+    /// One of those: not a card of the deck.
+    pub made: bool,
     /// What its mana ability counts ("Elf you control", "~'s power"), if it does.
     pub mana_count: Option<String>,
     /// "Remove N +1/+1 counters from ~: Add {W}{W}{U}{U}..." once each turn (Ramos):
@@ -4561,6 +4573,11 @@ impl SimCard {
     /// double-faced card (not of a transforming one, nor a prepare spell)?
     pub fn back_castable(&self) -> bool {
         self.back.as_ref().is_some_and(|b| matches!(b.kind, BackKind::Adventure | BackKind::Other))
+    }
+
+    /// Has it a back face to cast from the graveyard, and only from there?
+    pub fn grave_back(&self) -> bool {
+        self.back.as_ref().is_some_and(|b| b.kind == BackKind::Grave)
     }
 
     pub fn is(&self, t: u16) -> bool {
@@ -5268,8 +5285,8 @@ fn cond_from(t: &str) -> Cond {
     if t.contains("you've cast a noncreature spell this turn") {
         return Cond::CastNoncreatureThisTurn;
     }
-    if let Some(k) = super::later::CONDS.iter().position(|c| t.contains(c)) {
-        return Cond::Later(k as u8);
+    if let Some(k) = super::later::cond_index(t) {
+        return Cond::Later(k);
     }
     // "If an artifact entered the battlefield under your control this turn" (Iron Man,
     // Master of Machines).
@@ -5397,6 +5414,9 @@ fn cond_from(t: &str) -> Cond {
 
 fn trig_of(w: &When, a: &abilities::Ability) -> Trig {
     let t = a.text.as_str();
+    if let Some(trig) = super::mbc::trigger_of(t) {
+        return trig;
+    }
     let head = trigger_part(t);
     match w {
         When::Spell => Trig::Spell,
@@ -5432,6 +5452,8 @@ fn trig_of(w: &When, a: &abilities::Ability) -> Trig {
                 || head.contains("beginning of each combat")
             {
                 Phase::Combat
+            } else if head.contains("second main phase") {
+                Phase::SecondMain
             } else if head.contains("main phase") {
                 Phase::Main
             } else {
@@ -5916,7 +5938,11 @@ fn pay_of(text: &str) -> Option<PayCost> {
         .min()?;
     // Gifts and overload have their own rules; "when the fourth plan counter is put on ~,
     // sacrifice it. When you do" is sacrificed as the counter goes on.
-    if text.contains("gift") || text.contains("overload") || text.contains(" counter is put on") {
+    if text.contains("gift")
+        || text.contains("overload")
+        || text.contains(" counter is put on")
+        || super::mbc::pays_itself(text)
+    {
         return None;
     }
     let before = &text[..end];
@@ -6891,6 +6917,8 @@ fn back_face(card: &Card, parsed: &abilities::Parsed) -> Option<BackFace> {
     };
     let kind = if type_line.contains("Adventure") {
         BackKind::Adventure
+    } else if only_from_graveyard(raw) {
+        BackKind::Grave
     } else if card_text_transforms(&card.text_lower(), &card.name) && types & T_CREATURE != 0 {
         BackKind::Transform
     } else if parsed
@@ -6920,10 +6948,20 @@ fn back_face(card: &Card, parsed: &abilities::Parsed) -> Option<BackFace> {
     })
 }
 
+/// "(Cast only from your graveyard. Then exile it.)" on a back face (vengeance).
+fn only_from_graveyard(raw: &str) -> bool {
+    raw.contains("Cast only from your graveyard")
+}
+
 /// "{2}{R}{R}{G}{G}: Transform Bruce Banner": the front face turns into its back.
 fn card_text_transforms(text: &str, name: &str) -> bool {
     let front = text.split("// back face:").next().unwrap_or(text);
-    front.contains(&format!("transform {}", name.to_lowercase())) || front.contains("transform ~")
+    let name = name.to_lowercase();
+    // ("You may transform Magik", of Magik, Illyana Rasputin.)
+    let short = name.split(", ").next().unwrap_or(&name);
+    front.contains(&format!("transform {name}"))
+        || front.contains("transform ~")
+        || front.contains(&format!("you may transform {short}"))
 }
 
 /// Keyword-like abilities written as sentences ("Prevent all damage that would be dealt to
@@ -7051,7 +7089,7 @@ fn self_reduce_of(own_text: &str, kw_words: &[String]) -> Vec<SelfReduce> {
     let mut out = Vec::new();
     for line in own_text.lines() {
         let l = line.trim();
-        let l = l.strip_prefix("strange new worlds — ").unwrap_or(l);
+        let l = ["strange new worlds — ", "fathomless descent — "].iter().find_map(|w| l.strip_prefix(w)).unwrap_or(l);
         let Some(rest) = l
             .strip_prefix("this spell costs {")
             .or_else(|| l.strip_prefix("~ costs {"))
@@ -7062,6 +7100,10 @@ fn self_reduce_of(own_text: &str, kw_words: &[String]) -> Vec<SelfReduce> {
             continue;
         };
         let rest = rest.trim().trim_end_matches('.');
+        // (Salinae, the Ocean Mother.)
+        if (n, rest) == ("x", ", where x is your devotion to blue") {
+            out.push(SelfReduce::Each(1, "devotion to blue".into()));
+        }
         // "{X} less to cast, where X is the number of differently named lands you control".
         if let ("x", Some(phrase)) = (n, rest.strip_prefix(", where x is the number of ")) {
             out.push(SelfReduce::Each(1, phrase.to_string()));
@@ -7429,6 +7471,7 @@ pub fn compile(card: &Card) -> SimCard {
                 mana: 0,
                 sac_self: false,
                 sac_other: false,
+                extra: ActCost { exile_self: false, .. },
                 ..
             }
         ) && a.effects.iter().any(|e| matches!(e, Effect::AddMana(_)))
@@ -7800,7 +7843,7 @@ pub fn compile(card: &Card) -> SimCard {
             }),
         shuffles_from_graveyard: own_text.contains("would be put into a graveyard from anywhere")
             && own_text.contains("shuffle it into its owner's library instead"),
-        special: abilities.iter().any(|a| {
+        special: super::mbc::needs(&own_text) || abilities.iter().any(|a| {
             matches!(a.cond, Cond::Later(_)) ||
             // (Triggers with a filter of their own: `Game::emit_inner`.)
             ["whenever you attack while ", "whenever a creature you control becomes the target", "whenever a creature you control with a counter on it"]
@@ -7882,6 +7925,10 @@ pub fn compile(card: &Card) -> SimCard {
         power_up_less,
         extra_cost: extra_cost_of(&abilities),
         mana_ability,
+        lotus: super::mbc::lotus_of(&abilities),
+        makes: super::mbc::makes_of(&own_text.to_lowercase()),
+        protected_from: super::mbc::protected_from(&kw_words),
+        made: false,
         mana_count,
         counter_mana: counter_mana_of(&abilities),
         abilities,

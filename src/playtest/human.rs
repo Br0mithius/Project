@@ -528,6 +528,9 @@ enum HAct {
     Equip(u32, u32),
     Cycle(usize),
     Crew(u32),
+    /// Saddles a Mount, turns a face-down creature up.
+    Saddle(u32),
+    TurnUp(u32),
 }
 
 /// "{2}{U}{U}" for a cost.
@@ -1053,7 +1056,7 @@ impl<'a> Game<'a> {
         h.pool.set(pool);
     }
 
-    fn pool_get(&self) -> [u8; 6] {
+    pub(crate) fn pool_get(&self) -> [u8; 6] {
         self.human.as_ref().map_or([0; 6], |h| h.pool.get())
     }
 
@@ -1123,9 +1126,9 @@ impl<'a> Game<'a> {
 
     /// A source made its mana: tapped, sacrificed (Treasure) or its counters used (Ramos).
     fn mana_source_used(&mut self, i: usize) {
-        if self.sacrificed_for_mana(i) {
+        if let Some(to) = self.spent_for_mana(i) {
             self.leave_why = super::audit::LeaveWhy::ManaCost;
-            self.leave(i, Zone::Graveyard, true);
+            self.leave(i, to, to == Zone::Graveyard);
         } else if let Some((need, ..)) = self.perms[i]
             .card
             .and_then(|r| self.card(r).counter_mana)
@@ -1137,6 +1140,7 @@ impl<'a> Game<'a> {
             self.recalc();
         } else {
             self.perms[i].tapped = true;
+            self.mbc_tapped_for_mana(i);
         }
     }
 
@@ -1556,6 +1560,9 @@ impl<'a> Game<'a> {
         }
         for (k, &idx) in pl.graveyard.iter().enumerate() {
             let c = &pl.cards[idx as usize];
+            if c.grave_back() {
+                cast(&mut out, Src::Graveyard(k), idx, true, " from your graveyard");
+            }
             if pl.recast.contains(&idx)
                 || c.flashback.is_some()
                 || self.graveyard_type_free(p, c).is_some()
@@ -1644,10 +1651,33 @@ impl<'a> Game<'a> {
         }
         // Abilities of permanents, equip, crew.
         for (i, x) in self.perms.iter().enumerate() {
-            if x.ctrl as usize != p {
+            if x.ctrl as usize != p && !self.open_to_all(x) {
                 continue;
             }
             let name = self.perm_name(x);
+            if self.ext.later.on && x.ctrl as usize == p {
+                if main && !locked && !self.ext.mbc.saddled.contains(&x.id) && !self.saddlers(p, x.id).is_empty() {
+                    out.push((
+                        ActOption {
+                            label: format!("Saddle {} (taps creatures with power 2)", name),
+                            payable: true,
+                            auto_ok: true,
+                            perm: Some(x.id),
+                            ..Default::default()
+                        },
+                        HAct::Saddle(x.id),
+                    ));
+                }
+                if let Some(cost) = self.turn_up_cost(p, i) {
+                    let real = x.own_card().map(|r| self.card(r).name.clone());
+                    let label = format!("Turn {} face up", real.clone().unwrap_or_default());
+                    let mut o = self.act_option(p, label, Some(cost), Purpose::Any, real);
+                    o.perm = Some(x.id);
+                    if o.payable || o.auto_ok {
+                        out.push((o, HAct::TurnUp(x.id)));
+                    }
+                }
+            }
             // Jace's Machinations: this turn, a Jace's loyalty abilities at instant speed.
             let jace_now = self.players[p].px.jace_instant == self.ext.turn_no
                 && x.is(T_PLANESWALKER)
@@ -1817,6 +1847,8 @@ impl<'a> Game<'a> {
             HAct::Equip(e, t) => self.equip(p, e, t),
             HAct::Cycle(h) => self.cycle(p, h),
             HAct::Crew(v) => self.crew(p, v),
+            HAct::Saddle(id) => self.saddle(p, id),
+            HAct::TurnUp(id) => self.turn_up(p, id),
         };
         self.link().auto_pay.set(false);
         self.run_pending();
@@ -3716,14 +3748,14 @@ impl<'a> Game<'a> {
     }
 
     /// A card from `p`'s library (library index), among `cands`.
-    fn pick_library(
+    pub(crate) fn pick_library(
         &self,
         p: usize,
         cands: Vec<usize>,
         prompt: &str,
         ai_pick: Option<usize>,
     ) -> Option<usize> {
-        if cands.is_empty() {
+        if cands.is_empty() || !self.is_human(p) {
             return ai_pick;
         }
         let pl = &self.players[p];

@@ -666,7 +666,7 @@ impl<'a> Game<'a> {
         ctx.src.and_then(|id| self.idx(id))
     }
 
-    fn src_perm(&self, ctx: &Ctx) -> Option<Perm> {
+    pub(crate) fn src_perm(&self, ctx: &Ctx) -> Option<Perm> {
         self.src_idx(ctx)
             .map(|i| self.perms[i].clone())
             .or_else(|| ctx.snap.clone())
@@ -1152,6 +1152,11 @@ impl<'a> Game<'a> {
                 holds
             }};
         }
+        if self.ext.later.on {
+            if let Some(n) = self.mbc_count(me, src, p) {
+                return Some(n);
+            }
+        }
         let pl = &self.players[me];
         let alive = |o: usize| self.players[o].alive;
         let cards_matching = |cards: &[u16], list: &[SimCard], types: u16| -> i32 {
@@ -1464,6 +1469,9 @@ impl<'a> Game<'a> {
         if !self.ext.not_targets.is_empty() {
             c.retain(|&i| !self.ext.not_targets.contains(&self.perms[i].id));
         }
+        if self.ext.later.on {
+            self.mbc_worth_it(ctx, &mut c);
+        }
         // "Whenever ~ deals combat damage to a player, ... target artifact or enchantment
         // that player controls" (Trygon Predator): a player it dealt combat damage to this
         // turn, not any opponent.
@@ -1613,7 +1621,7 @@ impl<'a> Game<'a> {
                 }
                 // Protection from a colour: no source of that colour targets it, its
                 // controller's included (CR 702.16b).
-                if x.protection & src_colors != 0 {
+                if x.protection & src_colors != 0 || ctx.card.is_some_and(|c| self.type_protected(x, &c.subtypes)) {
                     continue;
                 }
                 // Protection from everything: no one can target it, its controller either.
@@ -3579,6 +3587,7 @@ impl<'a> Game<'a> {
         // until it is done; then the outer resolution's again.)
         let outer_that = std::mem::replace(&mut self.ext.that_player, pend.that_player);
         self.ext.resolving_depth += 1;
+        self.ext.mbc.event = self.ext.mbc.event.wrapping_add(self.ext.later.on as u32);
         if total == 1 {
             if let Some(ab) = own_ability {
                 if pend.reflexive {
@@ -3591,10 +3600,15 @@ impl<'a> Game<'a> {
             }
         }
         let steps = self.steps_after(&pend);
+        let me = pend.ctrl as usize;
+        let watched = self.jester_watches(me);
         if steps == 0 {
             self.resolve_pending_inner(pend);
         } else {
             self.resolve_steps(pend, steps);
+        }
+        if let Some(before) = watched {
+            self.jester_saw(me, before);
         }
         self.ext.resolving_depth -= 1;
         self.ext.that_player = outer_that;
@@ -4891,6 +4905,10 @@ impl<'a> Game<'a> {
                 continue;
             }
             let ended = self.end_turn;
+            // Its announced targets, taken as it leaves the stack: resolving it an additional
+            // time below can cast a spell, which runs triggers of its own (Kuroki).
+            let stored = self.ext.ability_targets.iter().position(|e| e.0 == stack_id);
+            let stored = stored.map(|k| self.ext.ability_targets.swap_remove(k).1);
             // Bifur: the Dwarf's ability triggered an additional time.
             if self.triggers_twice(&pend) {
                 self.resolve_pending(pend.clone());
@@ -4903,8 +4921,8 @@ impl<'a> Game<'a> {
             }
             // ("Whenever one or more creatures die" triggers once for a wrath.)
             let from = self.pending.len();
-            if let Some(k) = self.ext.ability_targets.iter().position(|e| e.0 == stack_id) {
-                self.ext.ability_stored = Some(self.ext.ability_targets.swap_remove(k).1);
+            if stored.is_some() {
+                self.ext.ability_stored = stored;
             }
             self.ext.step_now.clear();
             if !self.ext.step_targets.is_empty() {
@@ -5210,6 +5228,9 @@ impl<'a> Game<'a> {
     /// A token for `ctrl` (`new_perm`), or None at the cap (`TOKEN_CAP`): every token is
     /// created through here, `make_token` or `make_item`.
     pub fn new_token(&mut self, ctrl: usize, owner: usize, card: Option<CardRef>, tok: Tok) -> Option<usize> {
+        if self.ext.later.on && self.mbc_token(ctrl, &tok) {
+            return None;
+        }
         self.token_room(ctrl).then(|| self.new_perm(ctrl, owner, card, tok))
     }
 
@@ -5405,6 +5426,7 @@ impl<'a> Game<'a> {
     /// its enter triggers queued.
     pub(crate) fn enter_token_copy(&mut self, me: usize, r: CardRef) -> Option<usize> {
         let c = self.card(r);
+        self.ext.mbc.becomes = self.ext.later.on;
         let t = self.new_token(me, me, Some(r), Tok::Other)?;
         let id = self.perms[t].id;
         self.after_enter(t);
@@ -5557,6 +5579,7 @@ impl<'a> Game<'a> {
                     }
                     let n = self.tokens_made(ctrl as usize, n as i32, true);
                     let angels = self.tokens_become(ctrl as usize, false, true);
+                    let n = self.mbc_tokens(ctrl as usize, n, &Tok::Creature);
                     for _ in 0..n.min(20) {
                         let (p, t, kw, subs, colors) = angels.clone().unwrap_or((
                             p as i32,
@@ -5787,6 +5810,7 @@ impl<'a> Game<'a> {
             return;
         }
         self.players[p].grave_push(c);
+        self.mbc_discarded(p, c);
         self.emit(Ev::Discard, p, None);
         self.to_graveyard(p, &[c]);
         let card = &self.players[p].cards[c as usize];
@@ -5824,6 +5848,9 @@ impl<'a> Game<'a> {
             if let Some(c) = self.players[p].library.pop() {
                 self.players[p].grave_push(c);
                 self.players[p].px.milled_turn += 1;
+                if self.ext.later.on {
+                    self.ext.mbc.milled.push((p as u8, c));
+                }
                 milled.push(c);
             }
         }
@@ -5875,6 +5902,14 @@ impl<'a> Game<'a> {
         if self.perms[i].protection & (ctx.card.map(|c| c.colors).unwrap_or(0) | PROT_ALL) != 0 {
             return;
         }
+        if self.safe_from_creatures(i) && src.as_ref().is_some_and(|s| s.is_creature()) {
+            return;
+        }
+        // Protection from a creature type stops its damage too (CR 702.16e).
+        let kinds = src.as_ref().map(|s| &s.subtypes).or(ctx.card.map(|c| &c.subtypes));
+        if self.ext.later.on && kinds.is_some_and(|k| self.type_protected(&self.perms[i], k)) {
+            return;
+        }
         // Crystal Barricade: noncombat damage to its controller's other creatures.
         let (owner, target) = (self.perms[i].ctrl as usize, self.perms[i].id);
         if self.rules[owner % 8] & R_PREVENT_NONCOMBAT != 0
@@ -5908,6 +5943,7 @@ impl<'a> Game<'a> {
             .map_or(0, |s| s.eff_kw & (WITHER | INFECT))
             | if deathtouch { DEATHTOUCH } else { 0 };
         let dealt = self.damage_perm_kw(i, stat(n), kw);
+        self.mbc_dealt(ctx.ctrl, ctx.src, None, dealt as i32);
         if let Some(s) = self.src_idx(ctx) {
             self.perms[s].dealt_damage = true;
         }
@@ -5983,6 +6019,7 @@ impl<'a> Game<'a> {
         let n = self.modified_damage(ctx.ctrl, ctx.src, o, n);
         let infect = self.src_perm(ctx).is_some_and(|s| s.has(INFECT));
         self.damage_player(ctx.ctrl, o, n, 0, infect);
+        self.mbc_dealt(ctx.ctrl, ctx.src, Some(o), n);
         // (Damage a player deals to themselves counts for their opponents' "whenever an
         // opponent is dealt noncombat damage": Massacre Girl, Most Wanted.)
         if n > 0 {
@@ -7187,11 +7224,17 @@ impl<'a> Game<'a> {
                     let pa = pa.saturating_mul(self.damage_times(ca, Some(my_id), cb) as i16);
                     let pb = pb.saturating_mul(self.damage_times(cb, Some(id), ca) as i16);
                     self.perms[b].hurt_by = my_id;
-                    self.damage_perm_kw(b, pa, da);
+                    let (pa, pb) = (
+                        if self.safe_from_creatures(b) || self.type_protected(&self.perms[b], &self.perms[a].subtypes) { 0 } else { pa },
+                        if self.safe_from_creatures(a) || self.type_protected(&self.perms[a], &self.perms[b].subtypes) { 0 } else { pb },
+                    );
+                    let dealt = self.damage_perm_kw(b, pa, da);
+                    self.mbc_dealt(ca, Some(my_id), None, dealt as i32);
                     if !text.contains("deals damage equal to its power") || text.contains("fight") {
                         if let Some(a) = self.idx(my_id) {
                             self.perms[a].hurt_by = id;
-                            self.damage_perm_kw(a, pb, db);
+                            let dealt = self.damage_perm_kw(a, pb, db);
+                            self.mbc_dealt(cb, Some(id), None, dealt as i32);
                         }
                     }
                 }
@@ -8457,6 +8500,7 @@ impl<'a> Game<'a> {
                     return;
                 }
                 n = self.tokens_made(me, n, true);
+                n = self.mbc_tokens(me, n, &Tok::Creature);
                 let mut made = Vec::new();
                 let artifact = text.contains("artifact creature token");
                 // Verdant Kraken's Forest Tentacles: lands too, that tap for mana (`sources`).
@@ -8575,6 +8619,14 @@ impl<'a> Game<'a> {
                 // be tapped for mana until their controller's next untap step.
                 let tapped = text.contains(&format!("tapped {}", kind));
                 let mut made = Vec::new();
+                let tok = match kind.as_str() {
+                    "food" => Tok::Food,
+                    "blood" => Tok::Blood,
+                    "map" => Tok::Map,
+                    "clue" => Tok::Clue,
+                    _ => Tok::Other,
+                };
+                let n = self.mbc_tokens(to, n, &tok);
                 for _ in 0..n.min(10) {
                     made.extend(self.make_item_tapped(to, &kind, tapped));
                 }
@@ -10548,7 +10600,8 @@ impl<'a> Game<'a> {
                     other: false,
                     restricted: false,
                     restr: Default::default(),
-                    count: 1,
+                    // (Sifa Grent.)
+                    count: if text.contains("goad up to two target creatures") { 2 } else { 1 },
                 };
                 for id in self.choose(ctx, &t, true) {
                     if let Some(i) = self.idx(id) {
@@ -11008,6 +11061,7 @@ impl<'a> Game<'a> {
                             let h = self.rand(n);
                             let c = self.players[me].hand.remove(h);
                             self.put_discarded(me, c);
+                            self.mbc_random(me);
                         }
                     }
                 }
@@ -12462,7 +12516,7 @@ impl<'a> Game<'a> {
     /// "Create a token that's a copy of ...": of target creature, of the card itself, of
     /// each creature a player controls; "except it has haste and 'at the beginning of the
     /// end step, sacrifice this token'", "except it isn't legendary".
-    fn token_copies(&mut self, ctx: &Ctx, n: i32) {
+    pub(crate) fn token_copies(&mut self, ctx: &Ctx, n: i32) {
         let me = ctx.ctrl;
         let text = Txt(ctx.text);
         let mut models: Vec<(CardRef, Option<Perm>)> = Vec::new();
@@ -12475,6 +12529,14 @@ impl<'a> Game<'a> {
                     .filter(|x| x.ctrl as usize == me && x.is_creature() && !x.is_token())
                     .filter_map(card_of),
             );
+        } else if text.contains("for each creature token you control") {
+            // The Chief Magistrate of Mercadia.
+            for x in self.perms.iter().filter(|x| x.ctrl as usize == me && x.is_creature() && x.is_token()) {
+                match card_of(x) {
+                    Some(m) => models.push(m),
+                    None => token_models.push(x.clone()),
+                }
+            }
         } else if text.contains("choose x target creatures your opponents control") {
             // Dominion Infiltration: the best X of them (chosen as it resolves).
             let t = crate::abilities::target_of("creature an opponent controls", false);
@@ -12747,6 +12809,13 @@ impl<'a> Game<'a> {
         // many each model makes depends only on whether it's a creature (`tokens_made`).
         let (k_creature, k_other) = (self.tokens_made(me, n, true), self.tokens_made(me, n, false));
         let mut own_enters: Vec<(u32, CardRef)> = Vec::new();
+        // (Clues instead: Flitwing.)
+        let is = |c: bool| if c { k_creature } else { k_other };
+        let total: i32 = token_models.iter().map(|m| is(m.is(T_CREATURE))).sum::<i32>()
+            + models.iter().map(|m| is(self.card(m.0).is(T_CREATURE) || becomes.is_some())).sum::<i32>();
+        if self.mbc_tokens(me, total, &Tok::Other) < total {
+            return;
+        }
         for m in &token_models {
             let k = if m.is(T_CREATURE) { k_creature } else { k_other };
             for _ in 0..k.min(10) {

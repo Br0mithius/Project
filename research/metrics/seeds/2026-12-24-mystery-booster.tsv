@@ -1,0 +1,3 @@
+purpose	first	last	used_by	date	note
+identity	7001	7002	Mystery Booster, Nauctis, Darkhold Destiny (author): 4,000 league (7001) and 4,000 peer games (7002) vs main, sets off	2026-12-24	Main 0112e997 against the branch, no sets_on.txt: all 8,000 games identical
+smoke	9200	9560	Mystery Booster, Nauctis, Darkhold Destiny (author): 65 decks led by their commanders, 13 tables of five (seeds 9200-9260 with 300 games each, 9500-9560 with 600), sets on, checked build	2026-12-24	11,700 games, no assertion failed

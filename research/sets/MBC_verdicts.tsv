@@ -1,0 +1,73 @@
+card	verdict	test	what is left
+Arzakon	exact	mbc_tests::walkers_make_tokens_of_named_cards	
+Ashaya's Enduring Bond	exact	mbc_tests::ashayas_bond_discovers_what_was_spent	
+Autumn Willow, Harmony	partial	mbc_tests::land_creatures_and_islands_make_more	the additional {G} of a land creature that isn't a Forest comes in that land's own colors
+Balefang the Unslayable	exact	mbc_tests::balefang_gives_a_goaded_angel	
+Blor the Impervious	exact	mbc_tests::plain_statics_and_exile	
+Boss Uramon, Shadow's Reach	exact	mbc_tests::shadow_blocks_only_shadow	
+Case of the Lost Witness	exact	mbc_tests::case_of_the_lost_witness_conjures_fblthps_and_is_solved	
+Chief Magistrate of Mercadia	exact	mbc_tests::the_chief_magistrate_and_the_monarch	
+Chira, All In	exact	mbc_tests::chira_likes_a_gamble	
+Davvol, Evincar of Rath	exact	mbc_tests::davvol_turns_creatures_into_mana	
+Dragon's Smile	partial	mbc_tests::dragons_smile_exiles_and_plays_one_free	{0} is paid for the first spell cast from exile in the turn; the player isn't asked to keep it for a later one
+Dust to Dust	exact	mbc_tests::plain_statics_and_exile	
+Dyfed, the Guiding Hand	partial	mbc_tests::walkers_make_tokens_of_named_cards	the X of [-X] is chosen and paid as it resolves
+Ekthi, Contaminator Priest	partial	mbc_tests::ekthi_gives_equipment_germs	the living weapon trigger is Ekthi's own, not the Equipment's
+Elda, Conjurer of Spectacle	exact	mbc_tests::elda_demonstrates_the_first_plain_creature	
+Emerald Collector	exact	mbc_tests::emerald_collector_conjures_at_the_third_card	
+Euru, Acorn Scrounger	exact	mbc_tests::euru_forages_for_a_chitterspitter	
+Feroz, Ulgrotha's Warden	exact	mbc_tests::walkers_make_tokens_of_named_cards	
+Flitwing, Lyev Detective	exact	mbc_tests::flitwing_makes_clues_instead	
+Glava, Five-Advents Mage	exact	mbc_tests::glava_makes_x_five	
+Grakk the Pacifist	exact	mbc_tests::grakk_draws_once_for_auras_on_their_creatures	
+Grandmother Goby	exact	mbc_tests::goby_makes_merfolk_of_noncreature_spells	
+Greensleeves	exact	mbc_tests::walkers_make_tokens_of_named_cards	
+Grizzlegom, Hurloon Hero	exact	mbc_tests::grizzlegom_counts_each_basic_land_type	
+Gustha Ebbasdotter	exact	mbc_tests::gustha_draws_on_opponents_turns	
+Homer, the Hermit	partial	mbc_tests::homer_mills_for_crabs	the players who mill are chosen as it resolves
+Istvan, Butcher of Eln	exact	mbc_tests::istvan_is_safe_from_creatures_and_grows	
+Itazura, Lingering Wick	exact	mbc_tests::itazura_sells_to_the_highest_number	
+Jabs, Mistress of Mockery	exact	mbc_tests::jabs_doubles_what_was_stolen	
+Jandor, Fortuned Traveler	exact	mbc_tests::jandor_saddles_beasts	
+Jet Collector	partial	mbc_tests::pearl_and_jet_collectors_look_at_the_second_main_phase	the creature card is chosen as it resolves
+Jeweled Amulet	exact	mbc_tests::jeweled_amulet_keeps_a_mana	
+Joven and Chandler	partial	mbc_tests::joven_and_chandler_grow_and_borrow	artifacts put into graveyards at once are seen one at a time
+Kuroki, Thief of Talents	exact	mbc_tests::kuroki_offers_four_cards	
+Lyna, Veil of Vengeance	exact	mbc_tests::shadow_blocks_only_shadow	
+Massimo, the Magician	exact	mbc_tests::massimo_teaches_a_spell	
+Matoc, Lavamancer	exact	mbc_tests::matoc_wants_exactly_two	
+Maular, the Next Evolution	exact	mbc_tests::maular_doubles_big_attackers	
+Meatsqueak, Hoard Lord	exact	mbc_tests::plain_statics_and_exile	
+Miss Highwater	exact	mbc_tests::miss_highwater_collects_when_they_lose	
+Nephilim Epochal	exact	mbc_tests::nephilim_epochal_leads_nephilim	
+Nivea, Beloved Battlemage	exact	mbc_tests::nivea_becomes_akroma	
+Olag and Miau, New Friends	exact	mbc_tests::olag_and_miau_befriend_cats_and_zombies	
+Olinda the Oblivious	partial	mbc_tests::olinda_leaves_a_smell	the creatures that get odor counters are chosen as it resolves
+Oracle of the Alpha	exact	mbc_tests::oracle_of_the_alpha_conjures_the_power_nine	
+Overcooked	exact	mbc_tests::overcooked_makes_food_or_a_food_fight	
+Pearl Collector	exact	mbc_tests::pearl_and_jet_collectors_look_at_the_second_main_phase	
+Perforator Crocodile	exact	mbc_tests::perforator_crocodile_wounds_every_opposing_creature	
+Rikala, Homarid King	exact	mbc_tests::rikala_has_tides	
+Ruby Collector	exact	mbc_tests::ruby_collector_conjures_once_for_three_attackers	
+Sahir, Visitor in Darkness	exact	mbc_tests::sahir_grows_from_a_single_point	
+Sapphire Collector	exact	mbc_tests::sapphire_collector_conjures_and_gives_flashback	
+Sash and Waistcoat, Unmen	exact	mbc_tests::sash_and_waistcoat_manifest_for_everyone	
+Selenia, the Cursed Heart	exact	mbc_tests::selenia_doubles_life_and_curses	
+Seluma, Light of Aysen	exact	mbc_tests::seluma_brings_back_angels	
+Sifa Grent	exact	mbc_tests::sifa_grent_plays_their_cards	
+The Everforger	exact	mbc_tests::the_everforger_copies_once_a_turn	
+The Madcap Jester	exact	mbc_tests::the_madcap_jester_plays_what_was_exiled	
+The Muckslinger Gang	partial	mbc_tests::plain_statics_and_exile	creature spells and cards in other zones don't get +3/+3
+The Unluckiest Planeswalker	partial	mbc_tests::the_unluckiest_planeswalker_loves_auras	a bot's floating mana pays generic costs only, whatever its color
+The Weaver King	partial	mbc_tests::the_weaver_king_takes_what_was_milled	only milled cards count, not cards put into the graveyard from a library another way
+Thomil, the Destroyer	exact	mbc_tests::walkers_make_tokens_of_named_cards	
+Tolabow, Loch Rascal	exact	mbc_tests::tolabow_makes_otters_with_prowess	
+Tresserhorn's Lord, Returned	exact	mbc_tests::tresserhorns_lord_wants_three_creatures	
+Tsagan, Raider Warlord	exact	mbc_tests::tsagan_starts_the_engines	
+Uugguu, the Omniplasm	exact	mbc_tests::uugguu_copies_dead_oozes	
+Valko Indorian	exact	mbc_tests::plain_statics_and_exile	
+Venser, Visionary Traveler	exact	mbc_tests::venser_blinks_and_adds_counters	
+Whtz, the Bibliophile	exact	mbc_tests::whtz_is_free_with_a_big_deck	
+Worzel, the Protector	exact	mbc_tests::walkers_make_tokens_of_named_cards	
+Yume, Chronicler of Valor	partial	mbc_tests::yume_shares_the_first_spell	help is asked for only with a spell its caster could pay for alone, and not with convoke
+Zagorka, Mother of Sanctum	exact	mbc_tests::zagorka_gives_sanctums_for_peace	
