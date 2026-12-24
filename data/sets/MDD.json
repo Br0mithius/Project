@@ -1,0 +1,123 @@
+[
+  {
+    "name": "Penance Stare",
+    "mana_cost": "{W}",
+    "cmc": 1.0,
+    "type_line": "Instant",
+    "oracle_text": "Destroy target attacking creature with mana value 3 or less.",
+    "power": null,
+    "toughness": null,
+    "rarity": "uncommon",
+    "color_identity": [
+      "W"
+    ],
+    "set": "MDD",
+    "collector_number": "28",
+    "confidence": "partial",
+    "note": "Preview of Marvel: Darkhold Destiny (out 2027-04-09), from Scryfall on 2026-12-24: the text may still change."
+  },
+  {
+    "name": "The Darkhold",
+    "mana_cost": "{1}{B}{B}",
+    "cmc": 3.0,
+    "type_line": "Legendary Artifact — Book",
+    "oracle_text": "{T}: Put a sin counter on The Darkhold. Draw a card for each sin counter on it, then you lose 1 life for each card in your hand.\n{6}{B}{B}, {T}: Each player's life total becomes the lowest life total among all players. Activate only as a sorcery.",
+    "power": null,
+    "toughness": null,
+    "rarity": "mythic",
+    "color_identity": [
+      "B"
+    ],
+    "set": "MDD",
+    "collector_number": "92",
+    "confidence": "partial",
+    "note": "Preview of Marvel: Darkhold Destiny (out 2027-04-09), from Scryfall on 2026-12-24: the text may still change."
+  },
+  {
+    "name": "Hela, Mistress of Darkness",
+    "mana_cost": "{4}{B}{B}",
+    "cmc": 6.0,
+    "type_line": "Legendary Creature — God Sorcerer Villain",
+    "oracle_text": "Whenever a player loses life during your turn, you may create that many tapped 2/2 black Zombie creature tokens. Do this only once each turn.\n\n// Back face: Dark Tutor {1}{B}{B}\nSorcery — Vengeance\n(Cast only from your graveyard. Then exile it.)\nSearch your library for a card, put it into your hand or graveyard, then shuffle. You lose 3 life.",
+    "power": "6",
+    "toughness": "6",
+    "rarity": "mythic",
+    "color_identity": [
+      "B"
+    ],
+    "set": "MDD",
+    "collector_number": "106",
+    "confidence": "partial",
+    "note": "Preview of Marvel: Darkhold Destiny (out 2027-04-09), from Scryfall on 2026-12-24: the text may still change."
+  },
+  {
+    "name": "Hela's Arcanum",
+    "mana_cost": "{3}{B}{B}",
+    "cmc": 5.0,
+    "type_line": "Instant — Arcane",
+    "oracle_text": "Choose up to five {P} worth of modes. You may choose the same mode more than once.\n{P} — Target creature gets +1/+0 and gains deathtouch until end of turn.\n{P}{P} — Until end of turn, target creature gains \"When this creature dies, return it to the battlefield tapped under its owner's control.\"\n{P}{P}{P} — Destroy each non-Zombie creature with power 3 or less.",
+    "power": null,
+    "toughness": null,
+    "rarity": "rare",
+    "color_identity": [
+      "B"
+    ],
+    "set": "MDD",
+    "collector_number": "107",
+    "confidence": "partial",
+    "note": "Preview of Marvel: Darkhold Destiny (out 2027-04-09), from Scryfall on 2026-12-24: the text may still change."
+  },
+  {
+    "name": "Rise from the Nether",
+    "mana_cost": "{6}{R}",
+    "cmc": 7.0,
+    "type_line": "Sorcery — Arcane",
+    "oracle_text": "Create a 3/1 black Mindless-One creature token for each noncreature, nonland card in your graveyard.",
+    "power": null,
+    "toughness": null,
+    "rarity": "uncommon",
+    "color_identity": [
+      "R"
+    ],
+    "set": "MDD",
+    "collector_number": "161",
+    "confidence": "partial",
+    "note": "Preview of Marvel: Darkhold Destiny (out 2027-04-09), from Scryfall on 2026-12-24: the text may still change."
+  },
+  {
+    "name": "Magik, Illyana Rasputin",
+    "mana_cost": "{1}{B}{R}",
+    "cmc": 3.0,
+    "type_line": "Legendary Creature — Mutant Sorcerer Hero",
+    "oracle_text": "At the beginning of your upkeep, exile the top card of your library. You may play that card this turn.\nAt the beginning of your end step, if you've sacrificed two or more permanents this turn, you may transform Magik.\n\n// Back face: Darkchild, Demon Uncaged {3}{B}{R}\nLegendary Creature — Mutant Demon Sorcerer 4/4\nAt the beginning of your upkeep, exile cards from the top of your library until you exile a nonland card. You may play those cards this turn.\nPay 4 life: Darkchild gains indestructible until end of turn. Tap her.",
+    "power": "3",
+    "toughness": "3",
+    "rarity": "mythic",
+    "color_identity": [
+      "B",
+      "R"
+    ],
+    "set": "MDD",
+    "collector_number": "242",
+    "confidence": "partial",
+    "note": "Preview of Marvel: Darkhold Destiny (out 2027-04-09), from Scryfall on 2026-12-24: the text may still change."
+  },
+  {
+    "name": "Temple of Khonshu",
+    "mana_cost": "",
+    "cmc": 0.0,
+    "type_line": "Land",
+    "oracle_text": "This land enters tapped unless you control a Dimension.\n{T}: Add {W} or {B}.",
+    "power": null,
+    "toughness": null,
+    "rarity": "common",
+    "color_identity": [
+      "W",
+      "B"
+    ],
+    "set": "MDD",
+    "collector_number": "288",
+    "confidence": "partial",
+    "note": "Preview of Marvel: Darkhold Destiny (out 2027-04-09), from Scryfall on 2026-12-24: the text may still change."
+  }
+]

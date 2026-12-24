@@ -1,3 +1,5 @@
 # New Magic sets that are not in the league: code, name, release date, date the cards were fetched.
 # Off unless the data folder has a sets_on.txt naming the code. Written by examples/set_import.rs.
 TRK	Star Trek	2026-11-13	2026-12-24
+MDD	Marvel: Darkhold Destiny	2027-04-09	2026-12-24
+MBC	Mystery Booster Commander Edition	2026-10-19	2026-12-24

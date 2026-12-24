@@ -77,7 +77,11 @@ fn run() -> Result<(), String> {
     if picked.is_empty() {
         return Err(format!("no cards of {code} to bring in ({} not previewed yet)", held_back.len()));
     }
-    let cards: Vec<Card> = picked.iter().filter_map(|v| to_card(v, &info)).collect();
+    // Scryfall fills in what boosters hold some time after release; until then every card
+    // says no.
+    let boosters_known = prints.iter().any(|v| v["booster"].as_bool() == Some(true));
+    let cards: Vec<Card> =
+        picked.iter().filter_map(|v| to_card(v, &info, boosters_known)).collect();
 
     if has("--compare") {
         compare(&cards, &league);
@@ -190,7 +194,7 @@ fn pick(prints: &[Value], code: &str, info: &SetInfo) -> (Vec<Value>, Vec<String
     (out, held.into_iter().collect())
 }
 
-fn to_card(v: &Value, info: &SetInfo) -> Option<Card> {
+fn to_card(v: &Value, info: &SetInfo, boosters_known: bool) -> Option<Card> {
     let mut c = setdata::card_from_scryfall(v)?;
     if info.is_preview() {
         c.confidence = "partial".into();
@@ -200,7 +204,7 @@ fn to_card(v: &Value, info: &SetInfo) -> Option<Card> {
         );
     }
     // (`packs::set_contents` leaves these out of boosters.)
-    if v["booster"].as_bool() == Some(false) {
+    if boosters_known && v["booster"].as_bool() == Some(false) {
         c.note += " Product-only: not in boosters.";
     }
     if v["legalities"]["commander"].as_str() == Some("banned") {
@@ -364,6 +368,14 @@ fn plain_words(c: &Card) -> BTreeSet<String> {
         .collect()
 }
 
+/// "Landfall — Whenever...", "• Sensors — Draw two cards": a label with no rules of its own.
+fn is_label(c: &Card, m: &str) -> bool {
+    c.oracle_text.lines().any(|l| {
+        let l = l.trim_start_matches(['•', ' ']).to_lowercase();
+        l.strip_prefix(m).is_some_and(|r| r.starts_with(" —"))
+    })
+}
+
 /// The mechanic without its cost or number ("ward {2}" -> "ward").
 fn base_name(m: &str) -> String {
     let m = keyword_base(m).unwrap_or(m);
@@ -388,6 +400,7 @@ fn report(
     let texts: Vec<String> = league.cards.iter().map(|c| c.oracle_text.to_lowercase()).collect();
     let mut is_new: BTreeMap<String, bool> = BTreeMap::new();
     let mut users: BTreeMap<String, Vec<&str>> = BTreeMap::new();
+    let mut labels: BTreeMap<String, Vec<&str>> = BTreeMap::new();
     let mut words: BTreeMap<String, Vec<&str>> = BTreeMap::new();
     let mut groups: [Vec<(&Card, String)>; 4] = Default::default();
     let mut reasons: BTreeMap<String, Vec<&str>> = BTreeMap::new();
@@ -401,7 +414,12 @@ fn report(
             words.entry(w).or_default().push(&c.name);
         }
         for m in mechanics(c, keywords).iter().map(|m| base_name(m)).collect::<BTreeSet<_>>() {
-            if m.is_empty() {
+            // ("typecycling" and the like are cycling, which is played.)
+            if m.is_empty() || m.contains("cycling") {
+                continue;
+            }
+            if is_label(c, &m) {
+                labels.entry(m).or_default().push(&c.name);
                 continue;
             }
             let new = *is_new.entry(m.clone()).or_insert_with(|| {
@@ -464,6 +482,13 @@ fn report(
     }
     for (m, c) in &users {
         out += &format!("- **{}** ({}): {}\n", m, c.len(), c.join("; "));
+    }
+    labels.retain(|m, c| c.len() > 1 && !texts.iter().any(|t| contains_word(t, m)));
+    if !labels.is_empty() {
+        out += "\n## New ability words, a label with no rules of its own\n\n";
+        for (m, c) in ranked(labels) {
+            out += &format!("- {} ({}): {}\n", m, c.len(), c.join("; "));
+        }
     }
     words.retain(|w, c| {
         c.len() > 1 && !users.iter().any(|(m, _)| m == w) && !texts.iter().any(|t| contains_word(t, w))
