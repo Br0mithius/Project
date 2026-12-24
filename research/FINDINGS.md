@@ -2352,8 +2352,8 @@ scored on held-out hands (10-fold). Points of win rate per hand.
 A separate test with its own rule (`data/values_without_league_rows/`, SIM 87). **Not shipped: main keeps its values.**
 
 - 256 commanders outside the bench panel: +1.06 ± 0.16 (t 6.8, bar 3.34). The panel's 22: +0.56 ± 0.10. Ahead on all 16 seeds.
-- Thanos gate, paired: **-0.65 ± 0.07, behind on all 6 seeds: fails.** The same two drafts at Brom's realistic tables: +7.30 ± 0.17; at
-  the stress tables -0.05 ± 0.26. The gate and the realistic tables disagree on Thanos.
+- Thanos gate, paired: **-0.65 ± 0.07, behind on all 6 seeds: fails.** The same two drafts at Brom's realistic tables: +7.30 ± 0.16; at
+  the stress tables -0.05 ± 0.27. The gate and the realistic tables disagree on Thanos.
 - League decks' own card values make their commanders' decks worse. Elrond, Ramos, Super-Skrull, Gandalf and Thorin gained 2 to 17
   points without them (one seed each).
 

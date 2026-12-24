@@ -8,8 +8,8 @@ L minus main throughout; the opponents were the same for both.
 | 1. 256 commanders outside the panel, 8 seeds | +1.06 ± 0.16, t = 6.8, 8 of 8 seeds ahead | t >= 3.34 | passes |
 | 2. The panel's 22, 8 seeds | +0.56 ± 0.10, lower bound +0.37, 8 of 8 | mean >= 0, lower bound >= -0.25 | passes |
 | 3a. Thanos gate (30% table, 70% peer field), 6 seeds | **-0.65 ± 0.07**, 0 of 6 ahead; mean + 2 se = -0.51, mean - 2.02 se = -0.79 | >= 0 and >= -0.25 | **fails** |
-| 3b. Thanos at `brom_top_table`, 4 seeds | +7.30 ± 0.17 | mean + 2 se >= 0 | passes |
-| 3c. Thanos at `stress_table`, 4 seeds | -0.05 ± 0.26 | mean + 2 se >= 0 | passes |
+| 3b. Thanos at `brom_top_table`, 4 seeds | +7.30 ± 0.16 | mean + 2 se >= 0 | passes |
+| 3c. Thanos at `stress_table`, 4 seeds | -0.05 ± 0.27 | mean + 2 se >= 0 | passes |
 
 All had to pass, so L doesn't ship, the reviewer's repeat isn't needed, and no other export of this campaign is tested.
 All runs reported 64 and 44 decks. Nothing crashed or was repeated.
