@@ -466,12 +466,6 @@ policy_ab	99904	99905	CMDR_ADVENTURE (bit 76; author): Andrew one seat without t
 checked	9559	9559	SIM 71 (author): checked build, Thanos 75 with Captain America, Supper for Spiders, Rise of the Dark Realms, The Theorist and Bilbo as hero vs the peer field, 3k	2026-12-23	no mismatch or crash
 fuzz	785	786	SIM 71 (author): checked human_fuzz 2 x 300, the same list and league decks	2026-12-23	0 failures
 identity	501	502	game copies (author): league and peer logs, plain and with verify-copy, vs main cb757a2	2026-12-23	all identical
-identity	7827	7828	SIM 71 at 0b277d7 (reviewer): league and peer logs vs main 348bf0d	2026-12-23	5,092 and 2,988 of 10k change
-gate	1130	1131	SIM 71 at 0b277d7 (reviewer): Thanos 75 paired gate vs main 348bf0d	2026-12-23	-0.81/-0.52 vs -0.84/-0.60
-hero	9532	9532	SIM 71 at 0b277d7 (reviewer): Thanos 75 hero vs main 348bf0d	2026-12-23	18.86 vs 18.92 (se 0.28)
-hero	9533	9533	SIM 71 at 0b277d7 (reviewer): Andrew hero vs main 348bf0d	2026-12-23	8.20 vs 7.95 (se 0.19)
-checked	9560	9560	SIM 73 (author): checked build, Thanos 75 with Darksteel Colossus, Progenitus, Garruk, Veiled Butcher, Necrodominance and Biogenic Upgrade as hero vs the peer field, 3k	2026-12-23	no mismatch or crash
-fuzz	787	787	SIM 73 (author): checked human_fuzz 300, the same list with Andrew, Thomas and Spencer	2026-12-23	0 failures
 policy_ab	110041	110048	Look-ahead bot confirmation (author, pilot thread): quick setting (width 8, first main, min 3, race 2, 4 deals, one round), one seat, panel T75/Drake/Will/JD/Andrew/Spencer, 300 games per half per seed	2026-12-23	pre-stated 22:15 UTC: primary = panel mean, seed is the unit, t-CI above 0; per deck reported with Bonferroni over 6; strong setting (8 deals, two rounds) T75 only, secondary. RESULT: panel +9.55 +- 0.23, 8 of 8; strong T75 +19.83 +- 0.56
 pod_compare	56001	56012	next card-value campaign CLAIM: Thanos table weight 30% or 50%, draft against draft on the Brom table mix (56001-56006) and the stress table (56007-56012)	2026-12-23	
 pod_compare	48001	48005	SIM 72 at af07565 (reviewer): Dec 17 list on the table mix (48001/3/4) and the stress test (48002/5)	2026-12-23	42.9, 43.8, 44.2; 21.9, 22.9; 6,000 games each
@@ -482,6 +476,6 @@ identity	505	506	static reads (author): league and peer logs vs the change befor
 checked	507	508	static reads (author): verify-recalc, 1,200 peer (507) and 1,200 league (508)	2026-12-23	no panic
 timing	509	509	target words and static reads (author): ms per game vs PR 231, 4 balanced runs each	2026-12-23	peer 16.0 to 11.1, league 12.9 to 8.8
 identity	8001	8005	PR 231 (reviewer): league 8001, peer 8002, extra turns deck 8003, copy_bench 8004, verify-copy 8005, vs main 348bf0d	2026-12-23	all identical
-identity	7831	7832	SIM 73 at ec4cbb9 (reviewer): league and peer logs vs main db91ae8	2026-12-24	25 and 37 of 10k change
-gate	1132	1132	SIM 73 at ec4cbb9 (reviewer): builder gate vs main db91ae8	2026-12-24	-1.02 vs -1.03
-identity	7837	7838	SIM 73 at a255c08 (reviewer): league (4k) and peer (7k) logs vs main 07cc412	2026-12-24	0 and 22 change
+identity	511	512	copies written over used games (author): verify-copy vs plain, league and peer, 800 and 2,500 games each	2026-12-23	all identical
+identity	8007	8013	PR 237 (reviewer): league, peer and two conditional-static tables vs main 348bf0d (8007-8009, 8013), verify build (8010), mutants (8011, 8012)	2026-12-23	identical; two of the mutants caught
+identity	8014	8018	PR 242 (reviewer): league and peer vs main 1a4d4ab (8014, 8015), verify-copy with verify-recalc (8016, 8017), copy_bench (8018)	2026-12-23	all identical

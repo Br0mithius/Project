@@ -1091,6 +1091,11 @@ impl RecalcState {
         self.settled = false;
         self.skipped = false;
     }
+
+    #[cfg(test)]
+    pub(crate) fn forgotten(&self) -> bool {
+        !self.settled && !self.skipped
+    }
 }
 
 /// What `recalc` remembers of its last run (`Game::recalc`).
@@ -1746,8 +1751,9 @@ pub struct Game<'a> {
     pub quiet_enter: bool,
     /// The seat a person plays by hand (the Play tab), if any (`human`).
     pub human: Option<Box<super::human::HumanLink>>,
-    /// When set, a copy of the game is added before every bot main phase action, for looking
-    /// at the decisions afterwards (`examples/copy_bench`). None in play.
+    /// When set, a copy of the game is added at every point it can play on from
+    /// (`Game::keep_copy`), for looking at the decisions afterwards (`examples/copy_bench`).
+    /// None in play.
     pub mains: Option<Vec<Game<'a>>>,
 }
 

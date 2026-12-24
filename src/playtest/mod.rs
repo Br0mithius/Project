@@ -4298,15 +4298,10 @@ impl<'a> Game<'a> {
             }
         }
         if hijacked {
-            // An opponent runs this turn (MSH Plans): they play a land and nothing useful.
+            self.ext.at.place = Place::Hijacked;
             self.priority_window();
-            if let Some(h) = self.players[a]
-                .hand
-                .iter()
-                .position(|&c| self.players[a].cards[c as usize].is(T_LAND))
-            {
-                self.play_land(a, h);
-            }
+            self.keep_copy();
+            self.hijacked_main(a);
         } else {
             self.phase_triggers(a, Phase::Main);
             self.priority_window_except(1 << a);
@@ -4320,6 +4315,19 @@ impl<'a> Game<'a> {
             }
             self.after_main(a);
         }
+    }
+
+    /// An opponent runs this turn of player `a` (MSH Plans): they play a land and nothing
+    /// useful.
+    fn hijacked_main(&mut self, a: usize) {
+        if let Some(h) = self.players[a]
+            .hand
+            .iter()
+            .position(|&c| self.players[a].cards[c as usize].is(T_LAND))
+        {
+            self.play_land(a, h);
+        }
+        self.ext.at.place = Place::NotMain;
     }
 
     /// The rest of player `a`'s combats and main phases, once the main phase `GameExtra::at`

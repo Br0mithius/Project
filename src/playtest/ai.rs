@@ -7162,9 +7162,7 @@ pub fn modes_worth_paying(g: &Game, p: usize, vals: &[f32], n: u32) -> usize {
 
 /// A main phase: land, then the best plan for the mana, re-planned after each action.
 pub fn main_phase(g: &mut Game, p: usize, post: bool) {
-    g.ext.at.actions = 0;
-    g.ext.at.failed.clear();
-    g.ext.at.done = false;
+    g.ext.at.new_main();
     main_phase_on(g, p, post);
 }
 
@@ -7286,12 +7284,7 @@ fn look_ahead(
 fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
     // (How many actions were taken and which failed is kept in the game, for its copies.)
     while g.ext.at.actions < 30 {
-        #[cfg(feature = "verify-copy")]
-        g.swap_for_copy();
-        if g.mains.is_some() {
-            let c = g.copy();
-            g.mains.as_mut().unwrap().push(c);
-        }
+        g.keep_copy();
         g.ext.at.actions += 1;
         if !g.players[p].alive || g.alive_count() <= 1 {
             return;

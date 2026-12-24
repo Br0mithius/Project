@@ -24,7 +24,7 @@ use super::{MAX_ROUNDS, after_turns, ai, round_from, round_limit};
 /// Which main phase of a turn is being played.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Place {
-    /// None: another part of the turn, or a turn an opponent runs.
+    /// None: another part of the turn.
     #[default]
     NotMain,
     /// The first main phase.
@@ -33,6 +33,8 @@ pub enum Place {
     Between,
     /// The second main phase, or an additional one after the last combat.
     Last,
+    /// The one main phase of a turn an opponent runs, before its land.
+    Hijacked,
 }
 
 /// How far `Game::play_on` plays. Turns are only stopped between, never inside.
@@ -63,6 +65,15 @@ pub struct TurnAt {
     /// `Game::play_on`: how far to play, and whether it got there.
     pub until: Until,
     pub stopped: bool,
+}
+
+impl TurnAt {
+    /// A main phase begins: nothing done in it yet.
+    pub(super) fn new_main(&mut self) {
+        self.actions = 0;
+        self.failed.clear();
+        self.done = false;
+    }
 }
 
 /// A copy of `from` in the storage of `to`, which is left empty.
@@ -306,8 +317,12 @@ impl<'a> Game<'a> {
         assert!(place != Place::NotMain, "a copy plays on from a main phase");
         self.ext.at.until = until;
         self.ext.at.stopped = false;
-        ai::main_phase_on(self, a, place != Place::First);
-        self.after_main(a);
+        if place == Place::Hijacked {
+            self.hijacked_main(a);
+        } else {
+            ai::main_phase_on(self, a, place != Place::First);
+            self.after_main(a);
+        }
         self.finish_turn(a);
         // (Set during an extra turn: `take_turns`.)
         self.players[a].no_powerups = false;
@@ -342,6 +357,17 @@ impl<'a> Game<'a> {
         stop
     }
 
+    /// A point a copy can play on from: before each bot main phase action, and before the
+    /// land of a turn an opponent runs. Adds a copy to `Game::mains`, if they are kept.
+    pub(super) fn keep_copy(&mut self) {
+        #[cfg(feature = "verify-copy")]
+        self.swap_for_copy();
+        if self.mains.is_some() {
+            let c = self.copy();
+            self.mains.as_mut().unwrap().push(c);
+        }
+    }
+
     /// `--features verify-copy`: goes on as a copy of itself.
     #[cfg(feature = "verify-copy")]
     pub(super) fn swap_for_copy(&mut self) {
@@ -349,9 +375,16 @@ impl<'a> Game<'a> {
             return;
         }
         let mut c = self.copy();
-        // (Over a used game too, so that both ways of copying are checked.)
-        c.players[0].library.clear();
-        c.perms.clear();
+        // (Over a used game too, so that both ways of copying are checked: every so often one
+        // that has really played on, with the emblems, tokens and delayed triggers of its own
+        // future.)
+        if self.ext.playout || self.tick % 8 != 0 {
+            c.players[0].library.clear();
+            c.perms.clear();
+        } else {
+            c.hide_from(self.active, self.tick);
+            c.play_on(Until::Turns(3));
+        }
         self.copy_into(&mut c);
         c.log = self.log.take();
         c.stats = self.stats.take();
@@ -549,5 +582,187 @@ pub(super) mod tests {
             (c.players[0].lands_played, c.players[0].hand.len()),
             (0, hand)
         );
+    }
+
+    /// Everything a copy must hold, as text, part by part: all of the game but what copies
+    /// leave out (`Game::copy`) and what `recalc` remembers. A new field of `Game` doesn't
+    /// compile until it is listed; the lists inside print themselves whole.
+    fn state(g: &Game) -> Vec<(&'static str, String)> {
+        macro_rules! parts {
+            ([$($f:ident),* $(,)?], [$($o:ident),* $(,)?]) => {{
+                let Game { $($f,)* $($o: _,)* } = g;
+                vec![$((stringify!($f), format!("{:?}", $f))),*]
+            }};
+        }
+        let mut v = parts!(
+            [
+                next_id,
+                round,
+                active,
+                start_life,
+                died_this_turn,
+                dead,
+                last_excess,
+                focus_card,
+                pending,
+                stack,
+                next_stack_id,
+                fog,
+                in_combat,
+                resolved_this_action,
+                focus,
+                last_targets,
+                last_ctrl,
+                targeted,
+                actor,
+                tick,
+                reborn,
+                entering_x,
+                cur_x,
+                casting,
+                entering_kicked,
+                last_left,
+                last_discarded,
+                last_countered,
+                last_destroyed,
+                last_drawn,
+                rules,
+                end_turn,
+                cause,
+                leave_why,
+                effect_kind,
+                dmg_flag,
+                quiet_enter,
+            ],
+            [
+                players,
+                perms,
+                ext,
+                rng,
+                recalc_state,
+                vcache,
+                tcache,
+                wcache,
+                stats,
+                human,
+                mains,
+                log,
+            ]
+        );
+        v.push(("perms", format!("{:?}", *g.perms)));
+        v.push(("luck", format!("{:?}", g.rng.clone().next())));
+        for p in g.players.iter() {
+            let mut p = p.clone();
+            p.cards = &[];
+            v.push(("player", format!("{p:?}")));
+        }
+        let mut ext = g.ext.clone();
+        ext.playout = false;
+        v.push(("ext", format!("{ext:?}")));
+        v
+    }
+
+    /// A copy holds all of its game's state, whatever the storage it is written over held:
+    /// here a later point of the same game, played on, with emblems, delayed triggers and
+    /// half a main phase of its own.
+    #[test]
+    fn a_copy_over_a_used_game_leaves_nothing_behind() {
+        let d = deck();
+        let mut g = start(&d);
+        g.mains = Some(Vec::new());
+        play(&mut g);
+        let mains = g.mains.take().unwrap();
+        for (k, m) in mains.iter().enumerate() {
+            let mut m = m.copy();
+            m.ext.at.failed = vec![format!("a play that failed {k}")];
+            m.ext.at.actions = 3;
+            if k % 2 == 0 {
+                m.players[0].emblems.push(((0, 0), 0));
+                m.ext.delayed.push(Delayed::Return {
+                    owner: 0,
+                    card: 1,
+                    ctrl: 0,
+                    phase: Phase::End,
+                    other_counters: 0,
+                    from_graveyard: true,
+                });
+            }
+            let mut spare = mains[mains.len() - 1 - k].copy();
+            spare.play_on(Until::Turns(3));
+            spare.ext.at.failed.push("the spare's".into());
+            spare.players[0].emblems.push(((1, 2), 0));
+            spare.players[1].emblems.push(((1, 2), 0));
+            spare.ext.delayed.clear();
+            spare.recalc();
+            spare.recalc();
+            m.copy_into(&mut spare);
+            for c in [&spare, &m.copy()] {
+                for (a, b) in state(c).iter().zip(&state(&m)) {
+                    assert_eq!(a, b, "main phase {k}");
+                }
+                assert!(
+                    c.recalc_state.forgotten(),
+                    "the spare's last run isn't this game's"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn an_extra_turn_ends_and_an_extra_combat_comes_after_the_last_main_phase() {
+        let d = deck();
+        let mut g = start(&d);
+        g.mains = Some(Vec::new());
+        play(&mut g);
+        let mains = g.mains.take().unwrap();
+        let extra = mains.iter().find(|m| m.players[0].no_powerups).unwrap();
+        let mut c = extra.copy();
+        c.play_on(Until::TurnEnd);
+        assert!(!c.players[0].no_powerups, "only for the extra turn");
+        // A combat granted during the second main phase is still fought.
+        let last = mains
+            .iter()
+            .find(|m| m.ext.at.place == Place::Last)
+            .unwrap();
+        let mut c = last.copy();
+        c.players[c.active].extra_combats = 1;
+        c.play_on(Until::TurnEnd);
+        assert_eq!(c.ext.at.combats, last.ext.at.combats + 1);
+        let mut c = last.copy();
+        c.play_on(Until::TurnEnd);
+        assert_eq!(c.ext.at.combats, last.ext.at.combats);
+    }
+
+    #[test]
+    fn a_copy_plays_on_in_a_turn_an_opponent_runs() {
+        let d = deck();
+        let mut g = start(&d);
+        g.mains = Some(Vec::new());
+        play(&mut g);
+        let mains = g.mains.take().unwrap();
+        // The turn after player 0's first main phase began, run by an opponent.
+        let mut g = mains[0].copy();
+        g.players[0].hand = vec![15, 0, 0];
+        g.players[0].extra_combats = 0;
+        g.players[0].hijacked = true;
+        g.mains = Some(Vec::new());
+        g.take_turn(0, false);
+        let kept = g.mains.take().unwrap();
+        assert_eq!(kept.len(), 1, "one point to play on from, and no bot main phase");
+        let m = &kept[0];
+        assert_eq!(m.ext.at.place, Place::Hijacked);
+        let lands = |c: &Game| {
+            let mine = |x: &&Perm| x.ctrl == 0 && x.is(T_LAND);
+            c.perms.iter().filter(mine).count()
+        };
+        let mut c = m.copy();
+        assert_eq!(c.play_on(Until::TurnEnd), None);
+        // Its land and nothing else: no spell, no combat. The same as in the game itself.
+        for c in [&c, &g] {
+            assert_eq!((lands(c), c.perms.len()), (lands(m) + 1, m.perms.len() + 1));
+            assert_eq!(c.ext.at.combats, m.ext.at.combats);
+            assert_eq!(c.ext.at.place, Place::NotMain);
+            assert_eq!(c.players[0].hand, g.players[0].hand);
+        }
     }
 }
