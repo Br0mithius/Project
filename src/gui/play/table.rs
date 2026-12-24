@@ -90,6 +90,22 @@ fn step_index(phase: &str) -> Option<usize> {
     order.iter().find(|(k, _)| p.contains(k)).map(|(_, i)| *i)
 }
 
+/// Your attack once blocks are set: "Blocks are set: 3 unblocked, for 10".
+fn unblocked(v: &GameView) -> String {
+    let mine: Vec<&PermView> = v.perms.iter().filter(|x| x.attacking && x.ctrl == v.seat).collect();
+    let free: Vec<i32> = mine
+        .iter()
+        .filter(|a| !v.perms.iter().any(|b| b.blocking && b.blocks == Some(a.id)))
+        .map(|a| a.p.max(0) as i32)
+        .collect();
+    match (mine.len(), free.len()) {
+        (0, _) => "Blocks are set".into(),
+        (1, 0) => "You're blocked".into(),
+        (_, 0) => "All blocked".into(),
+        (_, n) => format!("Blocks are set: {} unblocked, for {}", n, free.iter().sum::<i32>()),
+    }
+}
+
 /// What a chance to respond is, in plain words ("Main phase 1" and the like stay).
 fn phase_label(v: &GameView, phase: &str) -> String {
     let seat = v.seat;
@@ -119,14 +135,14 @@ fn phase_label(v: &GameView, phase: &str) -> String {
         .and_then(|r| r.split_once("'s turn"))
     {
         return if who == format!("P{}", seat) {
-            "Blocks are set - pump or trick?".into()
+            format!("{} - pump or trick?", unblocked(v))
         } else {
             format!("{} attacked, blocks are set - respond?", who)
         };
     }
     match phase {
         "Before blockers" => coming("respond before blocking?"),
-        "After blockers (combat tricks)" => "Blocks are set - combat tricks?".into(),
+        "After blockers (combat tricks)" => format!("{} - combat tricks?", unblocked(v)),
         p => p.into(),
     }
 }
@@ -617,12 +633,14 @@ impl GuiApp {
                 egui::Key::Num8,
                 egui::Key::Num9,
             ];
-            if let Some(Ask::Act { .. }) = ask.as_ref() {
-                let hand = v
-                    .players
-                    .get(v.seat)
-                    .map(|p| p.hand.clone())
-                    .unwrap_or_default();
+            // For a play, or for a choice among the cards in your hand (a discard).
+            let hand = v.players.get(v.seat).map(|p| p.hand.clone()).unwrap_or_default();
+            let keys = match ask.as_ref() {
+                Some(Ask::Act { .. }) => true,
+                Some(Ask::Pick { prompt, options, .. }) => all_in_hand(prompt, options, &hand),
+                _ => false,
+            };
+            if keys {
                 let slots = hand_order(&self.db, &hand);
                 for (k, key) in NUMS.iter().enumerate() {
                     if ctx.input(|i| i.key_pressed(*key)) {
@@ -3410,6 +3428,19 @@ impl GuiApp {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn blocks_set_says_what_gets_through() {
+        let mut v = GameView::default();
+        let at = |id, p| PermView { id, p, attacking: true, attack_target: Some(1), ..Default::default() };
+        v.perms = vec![at(1, 4), at(2, 6)];
+        let tricks = "After blockers (combat tricks)";
+        assert_eq!(phase_label(&v, tricks), "Blocks are set: 2 unblocked, for 10 - combat tricks?");
+        v.perms.push(PermView { id: 3, ctrl: 1, blocking: true, blocks: Some(2), ..Default::default() });
+        assert_eq!(phase_label(&v, tricks), "Blocks are set: 1 unblocked, for 4 - combat tricks?");
+        v.perms.push(PermView { id: 4, ctrl: 1, blocking: true, blocks: Some(1), ..Default::default() });
+        assert_eq!(phase_label(&v, tricks), "All blocked - combat tricks?");
+    }
 
     #[test]
     fn a_tax_you_cannot_pay_only_asks_to_go_on() {
