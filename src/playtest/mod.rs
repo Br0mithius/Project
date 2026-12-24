@@ -35,12 +35,16 @@ mod cr_tests;
 #[cfg(test)]
 mod cr_cast_tests;
 #[cfg(test)]
+mod cr_combat_tests;
+#[cfg(test)]
 mod cr_trigger_tests;
 #[cfg(test)]
 mod burst_tests;
 pub mod coverage;
 pub mod coverage_audit;
 pub mod human;
+#[cfg(test)]
+mod human_menu_tests;
 #[cfg(test)]
 mod human_tests;
 pub mod lab;
