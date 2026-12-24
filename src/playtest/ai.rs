@@ -8127,7 +8127,11 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
             let cname = g.players[o].cards[g.players[o].hand[h] as usize]
                 .name
                 .clone();
-            g.h_counter(o, caster, &spell.name, &cname, threat_v >= threshold)
+            let yes = g.h_counter(o, caster, &spell.name, &cname, threat_v >= threshold);
+            // (A hint's play-outs mustn't know whether the other seats hold a counterspell.
+            // This seat's own hand, and so `h`, stays as it is.)
+            g.fork_check(false);
+            yes
         } else {
             threat_v >= threshold
         };
