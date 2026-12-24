@@ -1926,6 +1926,12 @@ pub fn mechanic_needs() -> impl Iterator<Item = &'static str> {
     MECHANICS.iter().map(|m| m.need)
 }
 
+/// How many feeders a 60-card deck wants for this `need`, and whether its payoffs do little
+/// without them.
+pub fn mechanic_wants(need: &str) -> Option<(f32, bool)> {
+    MECHANICS.iter().find(|m| m.need == need).map(|m| (m.wanted, m.gates))
+}
+
 /// How strongly `card` rewards the mechanic with this `need` (0..1; the commander reading,
 /// so loose heuristics count), or None for an unknown need.
 pub fn mechanic_payoff(need: &str, card: &Card) -> Option<f32> {

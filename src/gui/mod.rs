@@ -12,6 +12,7 @@ mod lab_extra;
 mod night;
 mod opponents;
 mod optimize_view;
+mod packs_view;
 mod picks_view;
 mod play;
 mod table_view;
@@ -104,6 +105,7 @@ enum Tab {
     Play,
     Hands,
     Archetypes,
+    Packs,
 }
 
 /// Navigation: sections across the top, each with its pages underneath.
@@ -116,6 +118,7 @@ const GROUPS: [(&str, &[(Tab, &str)]); 5] = [
             (Tab::Stats, "Stats & mana"),
             (Tab::Commanders, "Commanders"),
             (Tab::Archetypes, "Archetypes"),
+            (Tab::Packs, "Packs & synergy"),
         ],
     ),
     (
@@ -156,13 +159,14 @@ const WEB_NOTE: &str = "The web version runs long jobs (Lab, card power, optimis
     Playgroup.gg ratings are desktop-only. Your pool, decks and settings are kept in this browser.";
 
 #[allow(dead_code)]
-const TABS: [(Tab, &str); 12] = [
+const TABS: [(Tab, &str); 13] = [
     (Tab::Build, "Deck Builder"),
     (Tab::Lab, "Playtest Lab"),
     (Tab::Play, "Play"),
     (Tab::Hands, "Opening hands"),
     (Tab::Commanders, "Commanders"),
     (Tab::Archetypes, "Archetypes"),
+    (Tab::Packs, "Packs & synergy"),
     (Tab::Draft, "Draft Helper"),
     (Tab::Picks, "Picks & trades"),
     (Tab::Stats, "Stats & Playtest"),
@@ -430,6 +434,8 @@ struct Memo {
     arch_rows: Option<Vec<arch_tab::ArchRow>>,
     /// The archetype the deck plays best: (index, closeness, fitting cards).
     best_arch: Option<Option<(usize, f32, usize)>>,
+    /// Packs & synergy: the readings of the deck.
+    packs: Option<std::rc::Rc<packs_view::Seen>>,
 }
 
 /// The ratings update button: the web version can only fetch Scryfall's tags.
@@ -520,6 +526,7 @@ pub struct GuiApp {
     home: home::HomeState,
     /// Archetypes tab.
     arch: arch_tab::ArchState,
+    packs: packs_view::PacksState,
     /// My table: the real opponents (data/table.json) and their editor.
     table: crate::table::Table,
     table_ui: table_view::TableUi,
@@ -743,6 +750,7 @@ impl GuiApp {
             opt: Default::default(),
             picks,
             arch: Default::default(),
+            packs: Default::default(),
             table: crate::table::Table::default(),
             table_ui: Default::default(),
             night: Default::default(),
@@ -5614,6 +5622,10 @@ impl eframe::App for GuiApp {
             Tab::Archetypes => {
                 self.side_inspector(ui, &mut acts, "inspector_a");
                 self.central(ui, "archetypes_tab", |this, ui| this.archetypes_tab(ui, &mut acts));
+            }
+            Tab::Packs => {
+                self.side_inspector(ui, &mut acts, "inspector_k");
+                self.central(ui, "packs_tab", |this, ui| this.packs_tab(ui, &mut acts));
             }
             Tab::Collection => {
                 self.side_inspector(ui, &mut acts, "inspector_p");

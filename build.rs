@@ -4,7 +4,7 @@
 use std::path::Path;
 
 /// Files that can't change a simulated season (user interface, the playtest AI).
-const SKIP: &[&str] = &["app.rs", "ui.rs", "main.rs", "lab.rs"];
+const SKIP: &[&str] = &["app.rs", "ui.rs", "main.rs", "lab.rs", "synergy.rs", "theme_packs.rs"];
 
 fn main() {
     let mut files: Vec<std::path::PathBuf> = std::fs::read_dir("src")
