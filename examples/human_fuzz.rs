@@ -130,7 +130,11 @@ fn check(ask: &Ask) -> Option<String> {
             min,
             max,
             suggested,
+            perms,
         } => {
+            if !perms.is_empty() && perms.len() != options.len() {
+                return Some(format!("pick names {} permanents for {} options: {}", perms.len(), options.len(), prompt));
+            }
             if min > max {
                 return Some(format!("pick with min {} > max {}: {}", min, max, prompt));
             }

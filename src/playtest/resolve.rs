@@ -5433,12 +5433,12 @@ impl<'a> Game<'a> {
                 };
                 let options = || {
                     let pl = &self.players[o];
-                    pick.map(|h| format!("{} (from the hand)", pl.cards[pl.hand[h] as usize].name))
+                    pick.map(|h| (format!("{} (from the hand)", pl.cards[pl.hand[h] as usize].name), None))
                         .into_iter()
-                        .chain(cands.iter().map(|&i| self.perm_desc(&self.perms[i])))
+                        .chain(cands.iter().map(|&i| (self.perm_desc(&self.perms[i]), Some(self.perms[i].id))))
                         .collect()
                 };
-                match self.h_choose(
+                match self.h_choose_of(
                     me,
                     "Exile which: the card or a creature?",
                     options,
@@ -14098,15 +14098,15 @@ impl<'a> Game<'a> {
             }
         }
         let choice = if self.is_human(me) {
-            self.h_choose(
+            self.h_choose_of(
                 me,
                 "Become a copy of which creature until your next turn? (or none)",
                 || {
                     on.iter()
-                        .map(|&i| self.perm_desc(&self.perms[i]))
+                        .map(|&i| (self.perm_desc(&self.perms[i]), Some(self.perms[i].id)))
                         .chain(cards.iter().map(|&r| {
                             let c = self.card(r);
-                            format!("{} {}/{} (in a graveyard)", c.name, c.power, c.toughness)
+                            (format!("{} {}/{} (in a graveyard)", c.name, c.power, c.toughness), None)
                         }))
                         .collect()
                 },

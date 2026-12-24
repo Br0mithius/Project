@@ -44,6 +44,8 @@ pub mod coverage;
 pub mod coverage_audit;
 pub mod human;
 #[cfg(test)]
+mod human_menu_tests;
+#[cfg(test)]
 mod human_tests;
 pub mod lab;
 pub mod layers;

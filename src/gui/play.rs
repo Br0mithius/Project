@@ -1411,6 +1411,7 @@ impl GuiApp {
                 min,
                 max,
                 suggested,
+                ..
             } => {
                 ui.label(RichText::new(recap::tidy_prompt(&prompt, seat)).strong());
                 if (min, max) != (1, 1) {
@@ -2131,6 +2132,7 @@ mod tests {
             min: 1,
             max: 1,
             suggested: vec![0],
+            perms: Vec::new(),
         }
     }
 
