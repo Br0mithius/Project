@@ -45,6 +45,7 @@ mod cr_trigger_tests;
 #[cfg(test)]
 mod burst_tests;
 pub mod coverage;
+pub mod dealt;
 pub mod coverage_audit;
 pub mod human;
 #[cfg(test)]

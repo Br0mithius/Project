@@ -1,0 +1,5 @@
+purpose	first	last	used_by	date	note
+synergy_lab	160001	160004	synergy tests: dealt pair, planted link (trial)	2026-12-24	SIM 88, method check only
+synergy_lab	160011	160011	synergy tests: Thanos's power-up, odd and even (trial)	2026-12-24	SIM 88, 12,096 games x 8 decks
+synergy_lab	160021	160032	synergy tests: all pairs at once (trial)	2026-12-24	SIM 88, 160032 has the planted link
+synergy_lab	160041	160041	synergy tests: a pack test runs (trial)	2026-12-24	SIM 88, 3,000 games x 5 decks, smoke run

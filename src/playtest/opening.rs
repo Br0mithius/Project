@@ -26,6 +26,9 @@ pub enum Opening {
     Keep { hand: Vec<u16>, taken: u8 },
     /// Put them back and draw seven new ones.
     Mulligan { taken: u8 },
+    /// The shuffled library is in this order (indices into `Prepared::cards`, the top card
+    /// last); the bot mulligans from there as in any game. See `dealt`.
+    Order(Vec<u16>),
 }
 
 /// Mulligans the helper looks at: with this many taken, the hand is kept.
@@ -51,6 +54,11 @@ pub(crate) fn deal(g: &mut Game, p: usize, o: &Opening) {
             ai::bottom_cards(g, p, *taken);
         }
         Opening::Mulligan { taken } => ai::mulligan_from(g, p, taken + 1),
+        Opening::Order(cards) => {
+            debug_assert_eq!(cards.len(), g.players[p].library.len());
+            g.players[p].library = cards.clone().into();
+            ai::mulligan(g, p);
+        }
     }
 }
 
