@@ -32,6 +32,7 @@ fn main() {
         opts: Default::default(),
         rules: msh_deckbuilder::league::app_rules(&dir, None),
         decks,
+        looked: Default::default(),
     };
     let run = |answers: Vec<Answer>, fork: Option<(usize, u64)>| {
         let io = std::rc::Rc::new(ScriptIo {

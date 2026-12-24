@@ -4845,7 +4845,9 @@ fn ai_uses_thanos_power_up_the_turn_he_enters() {
         put(&mut g, 0, k);
     }
     g.players[0].command = vec![(0, 0)];
-    // A 3-drop competes for the mana left after Thanos.
+    // A 3-drop competes for the mana left after Thanos (it would come first by
+    // `CREATURES_FIRST`).
+    g.players[0].ai_flags = ai::exp::CREATURES_FIRST;
     g.players[0].hand = vec![8];
     let masque = put(&mut g, 1, 7);
     let masque2 = put(&mut g, 1, 7);
@@ -4950,6 +4952,8 @@ fn ai_uses_abilities_that_work_from_the_hand() {
     let mut g = game(&[&d, &d]);
     lands(&mut g, 0, 4, 'G');
     let drake = put(&mut g, 1, 2);
+    // (`CREATURES_FIRST` would cast the Sower.)
+    g.players[0].ai_flags = ai::exp::CREATURES_FIRST;
     g.players[0].hand = vec![1];
     ai::main_phase(&mut g, 0, false);
     assert!(g.idx(drake).is_none(), "{{3}}{{G}}, discard Sureshot Sower");
@@ -5624,6 +5628,7 @@ fn pool_review_readings() {
     let im = put(&mut g, 0, 0);
     let i = g.idx(im).unwrap();
     g.perms[i].entered_turn = false;
+    g.players[0].px.entered_types = 0;
     let k = ab_with(&g, im, "whenever ~ attacks");
     let cond = g.abilities_of(perm(&g, im))[k].cond.clone();
     assert_eq!(cond, Cond::TypeEnteredThisTurn(T_ARTIFACT));

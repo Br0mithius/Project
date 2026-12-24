@@ -2057,8 +2057,15 @@ pub(crate) fn keepable(g: &Game, p: usize, attempt: u8) -> bool {
 
 /// London mulligan (CR 103.5), with the first mulligan free as in multiplayer Commander.
 pub fn mulligan(g: &mut Game, p: usize) {
-    for attempt in 0..3u8 {
-        if attempt > 0 {
+    mulligan_from(g, p, 0);
+}
+
+/// `mulligan` from hand number `first` (0: the opening hand) on: a seat that already took
+/// `first` mulligans. The third hand, or a later first one, is kept whatever it is.
+pub(crate) fn mulligan_from(g: &mut Game, p: usize, first: u8) {
+    let last = first.max(2);
+    for attempt in first..=last {
+        if attempt > first {
             let hand = std::mem::take(&mut g.players[p].hand);
             g.players[p].library.extend(hand);
             let mut lib = std::mem::take(&mut g.players[p].library);
@@ -2094,7 +2101,7 @@ pub fn mulligan(g: &mut Game, p: usize) {
                 .collect();
             let verdict = if keep {
                 "keepable"
-            } else if attempt == 2 {
+            } else if attempt == last {
                 "not keepable, kept anyway (third hand)"
             } else {
                 "not keepable (needs 3-5 lands, 6 after a mulligan, or 2 with a mana rock and a \
@@ -2112,19 +2119,8 @@ pub fn mulligan(g: &mut Game, p: usize) {
                 )
             });
         }
-        if keep || attempt == 2 {
-            // Bottom one card per mulligan after the free one.
-            let bottom = attempt.saturating_sub(1);
-            for _ in 0..bottom {
-                if let Some(h) = discard_choice(g, p) {
-                    let c = g.players[p].hand.remove(h);
-                    if g.log.is_some() {
-                        let name = g.players[p].cards[c as usize].name.clone();
-                        g.note(|| format!("P{} puts {} on the bottom", p, name));
-                    }
-                    g.players[p].library.insert(0, c);
-                }
-            }
+        if keep || attempt == last {
+            bottom_cards(g, p, attempt);
             let kept = g.players[p].hand.len() as u8;
             if let Some(s) = g.stats.as_mut() {
                 s.players[p].mulligans = attempt;
@@ -2134,6 +2130,24 @@ pub fn mulligan(g: &mut Game, p: usize) {
             return;
         }
     }
+}
+
+/// One card to the bottom per mulligan after the free one: the worst for the hand. Returns
+/// the cards put there.
+pub(crate) fn bottom_cards(g: &mut Game, p: usize, mulligans: u8) -> Vec<u16> {
+    let mut out = Vec::new();
+    for _ in 0..mulligans.saturating_sub(1) {
+        if let Some(h) = discard_choice(g, p) {
+            let c = g.players[p].hand.remove(h);
+            if g.log.is_some() {
+                let name = g.players[p].cards[c as usize].name.clone();
+                g.note(|| format!("P{} puts {} on the bottom", p, name));
+            }
+            g.players[p].library.insert(0, c);
+            out.push(c);
+        }
+    }
+    out
 }
 
 // ------------------------------------------------------------ spell analysis
@@ -2466,7 +2480,17 @@ pub mod exp {
         | PW_KEEP
         | ETB_PAYABLE
         | SAC_HOLD
-        | LETHAL_KW;
+        | LETHAL_KW
+        | CREATURES_FIRST
+        | NO_POWERUP_DRAW;
+    // CREATURES_FIRST adopted at SIM_VERSION 78 (24 Dec; look-ahead training thread, first
+    // seen by the play guide thread), and with it NO_POWERUP_DRAW: a power-up commander's deck
+    // no longer draws first through round 6. One seat, both changes: Thanos 75 +3.79 +- 0.17
+    // at the realistic table (8 of 8 seeds, 150002-150009) and +0.88 +- 0.37 at the stress
+    // table; mean of the eight league decks at league tables +1.77 +- 0.13 (8 of 8,
+    // 150041-150048; Andrew +4.5, John +3.9, Spencer -0.9); 60 built decks +0.64 +- 0.27;
+    // every seat, a league seat that stops -1.68 +- 0.15 (4 seeds). A bonus of 2, 5 or 10 and
+    // stopping after round 6 or 10 screened no better (seed 150031).
     // FLICKER_KEEP (bit 75, 15 Dec; pilot) NOT adopted: Thanos 75 -0.012 +- 0.004 over 16
     // fresh seeds (reviewer CI wholly below 0, pre-registered rule): keeping the Mind
     // Stone's target sacrificed something worth more on the board. Off by default.
@@ -2570,7 +2594,8 @@ pub mod exp {
     /// with the wipe weight at 3 as well +2.51 +/- 0.41 and +1.73 +/- 0.40, and with every
     /// seat playing both, a Thanos seat that goes back loses 3.12 +/- 0.41 / 2.15 +/- 0.40.
     pub const NO_POWERUP_WAIT: Bits = 1 << 27;
-    /// Turns OFF "a power-up commander's deck draws first" (on by default since
+    /// Turns OFF "a power-up commander's deck draws first" (ADOPTED at SIM 78 with
+    /// `CREATURES_FIRST`: the bit now brings that rule back; the rule was the default from
     /// 2026-11-30): through round 6, a deck whose commander has a power-up rates its
     /// card-drawing plays first (as DRAW_FIRST does for every deck). The commander is
     /// waiting for its power-up mana anyway, so digging costs it nothing. DRAW_FIRST for
@@ -2991,7 +3016,15 @@ pub mod exp {
     /// (the rules always allowed it, CR 716.3a, 903.8; the engine didn't): Gandalf, Goblins'
     /// Bane exiles two cards to play first, and is then cast from exile without the tax.
     pub const CMDR_ADVENTURE: Bits = 1 << 76;
+    /// (Adopted: on by default, the bit turns it off.) Creature spells from hand that are worth
+    /// casting come before every other play of the turn (`CREATURES_FIRST_BONUS` each in the
+    /// turn's plan): a body played now attacks, blocks and draws attention away for the rest of
+    /// the game, which its value alone didn't show.
+    pub const CREATURES_FIRST: Bits = 1 << 79;
 }
+
+/// `exp::CREATURES_FIRST`: what a creature spell from hand adds to its value in the plan.
+const CREATURES_FIRST_BONUS: f32 = 50.0;
 
 /// A tunable number of an experiment, read once from the environment (`MSH_...=<n>`) so
 /// it can be swept without a rebuild. (Tests set one for their thread with `TUNE_TEST`.)
@@ -7258,7 +7291,7 @@ fn look_ahead(
     if moves.len() < 3 {
         return pick;
     }
-    let best = super::search::best(g, p, moves.len(), cfg, |c, m| match moves[m] {
+    let make = |c: &mut Game, m: usize| match moves[m] {
         Some(k) => {
             // (Only the plan's own first action has mana set aside for what follows it.)
             if m > 0 {
@@ -7268,7 +7301,12 @@ fn look_ahead(
             take_act(c, p, opts[k].2);
         }
         None => c.end_main_phase(),
+    };
+    // (In the Play tab a game played again takes what it chose before.)
+    let best = g.looked(super::search::deal_seed(g, p, 0), || {
+        super::search::best(g, p, moves.len(), cfg, make)
     });
+    let best = if best < moves.len() { best } else { 0 };
     if best > 0 {
         g.ext.reserve.set(0);
         g.ext.follow.set(Mana::default());
@@ -7457,6 +7495,16 @@ fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
             for o in opts.iter_mut() {
                 if o.0 > 0.3 && is_rock_act(g, p, &o.2) {
                     o.0 += 100.0;
+                }
+            }
+        }
+        if exp_on(g, p, exp::CREATURES_FIRST) {
+            let pl = &g.players[p];
+            for o in opts.iter_mut().filter(|o| o.0 > 0.3) {
+                if let Act::Cast(Src::Hand(h), _) = o.2 {
+                    if pl.cards[pl.hand[h] as usize].is(T_CREATURE) {
+                        o.0 += CREATURES_FIRST_BONUS;
+                    }
                 }
             }
         }
@@ -7687,6 +7735,11 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
         spell.types
     };
     let spell_colors = spell.colors;
+    // (The X chosen for the spell counts in its mana value: CR 202.3e.)
+    let countered_x = g
+        .cur_x
+        .filter(|_| g.casting == Some((card, back)))
+        .map_or(0, |x| x.clamp(0, 100) as u8);
     for k in 1..n {
         let o = (caster + k) % n;
         if !g.players[o].alive {
@@ -7863,14 +7916,7 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
         g.players[o].hand.remove(h);
         g.spell_to_graveyard(o, counter_idx);
         // "If that spell's mana value was 2 or less, recruit" (Sound the Trumpets).
-        g.ext.countered_mv = Some(if back {
-            spell
-                .back
-                .as_ref()
-                .map_or(spell.mv, |b| b.cost.total() as u8)
-        } else {
-            spell.mv
-        });
+        g.ext.countered_mv = Some(spell.face_mv(back) + countered_x);
         g.ext.counter_how = if text.starts_with("return target spell to its owner's hand") {
             Some((1, o as u8))
         } else if text.contains("if a permanent spell is countered this way, exile it instead") {
@@ -7881,7 +7927,12 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
         // "Its controller creates two Treasure tokens" (An Offer You Can't Refuse).
         g.ext.countered_caster = Some(caster as u8);
         g.ext.casting_from_hand = true;
+        // (What it is and what was paid for it, for the triggers that ask.)
+        let outer = (g.casting, g.cur_x, g.ext.mana_spent_cast);
+        (g.casting, g.cur_x, g.ext.mana_spent_cast) =
+            (Some(((o as u8, counter_idx), false)), None, cost.total() as i32);
         g.on_cast(o, counter);
+        (g.casting, g.cur_x, g.ext.mana_spent_cast) = outer;
         g.ext.casting_from_hand = false;
         // Other effects on the counterspell (draw a card, etc.).
         for (k2, a) in counter.abilities.iter().enumerate() {
@@ -8608,7 +8659,12 @@ pub fn end_of_turn(g: &mut Game, p: usize, next: bool) {
         // Instant-speed abilities: card draw, Clues, mana sinks.
         let mut acted = false;
         for i in 0..g.perms.len() {
-            if i >= g.perms.len() || g.perms[i].ctrl as usize != p {
+            if i >= g.perms.len()
+                || g.perms[i].ctrl as usize != p
+                || !g
+                    .activatable(&g.perms[i])
+                    .any(|(_, a)| matches!(a.trig, Trig::Activated { .. } | Trig::Loyalty(_)))
+            {
                 continue;
             }
             let x = g.perms[i].clone();
@@ -9098,8 +9154,11 @@ impl Blocking<'_, '_> {
         // (attacker dies, blocker dies) when `b` alone blocks `a` (the same combat model as
         // everywhere else: combat power, double strike).
         let duel = |a: usize, b: usize| -> (bool, bool) {
-            let c = clash(g, a, &[b]);
-            (c.att_dies, c.dead.contains(&b))
+            let bits = g.duel_memo(a, b, || {
+                let c = clash(g, a, &[b]);
+                c.att_dies as u8 | (c.dead.contains(&b) as u8) << 1
+            });
+            (bits & 1 != 0, bits & 2 != 0)
         };
         for &a in atts {
             let at = &g.perms[a];
@@ -9630,6 +9689,7 @@ fn plan_blocks(
     log: bool,
     skip: Option<usize>,
 ) -> Option<(f32, BlockPlan)> {
+    let _board = g.ext.sources_memo.scope();
     let mut atts: Vec<usize> = attacks.iter().filter_map(|at| g.idx(at.attacker)).collect();
     if atts.is_empty() {
         return None;
@@ -10588,6 +10648,7 @@ fn declare_attacks_inner(
     me: usize,
     mut why: Option<&mut Vec<String>>,
 ) -> Vec<(u32, Def)> {
+    let _board = g.ext.sources_memo.scope();
     let name = |i: usize| g.perm_name(&g.perms[i]);
     let mut ready: Vec<usize> = (0..g.perms.len())
         .filter(|&i| g.perms[i].ctrl as usize == me && g.can_attack(i))

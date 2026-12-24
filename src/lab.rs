@@ -528,6 +528,11 @@ pub struct ColorOption {
     pub deck: Deck,
 }
 
+/// The bar for calling a change better: a gain of more than two standard errors.
+fn beats_noise(gain: &Measure) -> bool {
+    gain.z() > 2.0
+}
+
 /// Swaps that were combined and confirmed on fresh games.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Combination {
@@ -799,10 +804,16 @@ pub fn explore_with(
         let full = effort.round_games(spells.len(), bench.len(), sets);
         if left < full {
             effort = effort.scaled(left as f32 / full as f32);
-            notes.push(format!(
-                "Played on fewer games to fit the time budget ({:.0}% of the planned games).",
-                100.0 * effort.round_games(spells.len(), bench.len(), sets) as f32 / full as f32
-            ));
+            let cut = effort.round_games(spells.len(), bench.len(), sets);
+            notes.push(if cut < full {
+                format!(
+                    "Played on fewer games to fit the time budget ({:.0}% of the planned games).",
+                    100.0 * cut as f32 / full as f32
+                )
+            } else {
+                "Already at the fewest games that show a difference, so it may run past the time budget."
+                    .to_string()
+            });
         }
     }
     let colour_sets = if effort.colors > 0 {
@@ -1369,15 +1380,15 @@ pub fn explore_with(
         // The single swap wins when it clears the bar and the combination doesn't beat it.
         let final_combo = match (final_combo, solo_combo) {
             (Some(c), Some(o))
-                if o.gain.z() > 2.0 && !(c.gain.z() > 2.0 && c.gain.gain >= o.gain.gain) =>
+                if beats_noise(&o.gain) && !(beats_noise(&c.gain) && c.gain.gain >= o.gain.gain) =>
             {
                 Some(o)
             }
-            (None, Some(o)) if o.gain.z() > 2.0 => Some(o),
+            (None, Some(o)) if beats_noise(&o.gain) => Some(o),
             (c, _) => c,
         };
         match final_combo {
-            Some(c) if c.gain.z() > 2.0 => best = Some(c),
+            Some(c) if beats_noise(&c.gain) => best = Some(c),
             Some(c) => rejected = Some(c),
             None => rejected = Some(tried),
         }
@@ -2157,6 +2168,79 @@ mod tests {
         assert!(!r.lands.iter().find(|l| l.delta > 0).unwrap().past_goal);
     }
 
+    /// Three 20/20s on the bench of a deck that is mostly 0/1 walls: they lead the additions, and swaps
+    /// that bring them in are the best combination.
+    #[test]
+    fn strong_bench_cards_make_the_best_combination() {
+        let (db, pool) = setup();
+        let gauntlet = opponents(&db, &pool, &Rules::sixty());
+        let mut cards = db.cards.clone();
+        let mut counts = pool.counts.clone();
+        for n in ["Colossus A", "Colossus B", "Colossus C"] {
+            cards.push(mk(n, "{1}{R}", "Creature — Giant", "R", 20, 20));
+            counts.insert(n.into(), 1);
+        }
+        // Big, so it scores well, but too dear to ever cast: it must drop down the list.
+        cards.push(mk("Statue", "{29}{R}", "Creature — Giant", "R", 40, 40));
+        counts.insert("Statue".into(), 1);
+        cards.sort_by(|a, b| a.name.cmp(&b.name));
+        let db = CardDb::new(cards);
+        let coll = Collection::new(PathBuf::new(), counts);
+        let rules = Rules::sixty();
+        let boss = db.get("Boss").unwrap().clone();
+        let mut deck = Deck::new("walls");
+        deck.commander = Some("Boss".into());
+        deck.add("Wall", 21);
+        deck.add("Titan", 12);
+        deck.add("Mountain", 13);
+        deck.add("Swamp", 13);
+        // (24 games an addition are too few to tell a Wall from a Titan as the cut.)
+        let effort = Effort {
+            bench: 6,
+            additions: 60,
+            ..TINY
+        };
+        let r = explore_with(
+            &boss,
+            &deck,
+            &db,
+            &coll,
+            &rules,
+            effort,
+            &gauntlet,
+            &Progress::new(),
+        )
+        .unwrap();
+        let colossus = |n: &str| n.starts_with("Colossus");
+        assert!(r.additions.len() > 3);
+        assert!(
+            r.additions
+                .windows(2)
+                .all(|w| w[0].gain.gain >= w[1].gain.gain)
+        );
+        // The builder's score puts the Statue first; the games don't.
+        let statue = r.additions.iter().find(|a| a.add == "Statue").unwrap();
+        assert!(r.additions.iter().all(|a| a.heuristic <= statue.heuristic));
+        assert!(r.additions[..3].iter().all(|a| colossus(&a.add)));
+        let b = r.best.as_ref().expect("a combination");
+        assert!(r.rejected.is_none());
+        assert!(beats_noise(&b.gain));
+        assert_eq!(b.gain.games, effort.confirm);
+        assert!(b.swaps.iter().any(|(s, _)| colossus(&s.add)));
+        assert!(b.swaps.iter().all(|(s, _)| s.cut == "Wall"));
+        let swaps: Vec<Swap> = b.swaps.iter().map(|s| s.0.clone()).collect();
+        assert_eq!(b.deck, apply_swaps(&r.base, &swaps, &db));
+        assert_eq!(b.deck.main_count(), r.base.main_count());
+    }
+
+    #[test]
+    fn a_change_is_better_only_past_two_standard_errors() {
+        let m = |gain| Measure { gain, stderr: 0.01, games: 1000 };
+        assert!(beats_noise(&m(0.021)));
+        assert!(!beats_noise(&m(0.019)));
+        assert!(!beats_noise(&m(-0.05)));
+    }
+
     #[test]
     fn identical_variant_gains_exactly_nothing() {
         let (db, coll) = setup();
@@ -2310,8 +2394,11 @@ mod tests {
             explore(&p)
         };
         let one = budgeted().expect("finished");
-        // The budget does cut it short (else this would pass with the budget ignored).
+        // The budget reached the lab (else this would pass with it ignored). These games are
+        // already the fewest, so it says so and doesn't claim a cut; the cut itself is
+        // checked in `budget_scales_effort_and_counts_what_is_left`.
         assert_ne!(body(&one), body(&r));
+        assert!(one.notes.iter().any(|n| n.starts_with("Already at the fewest games")));
         let farmed = crate::playtest::lab::farm::simulate(3, budgeted).expect("finished");
         assert_eq!(body(&farmed), body(&one));
     }

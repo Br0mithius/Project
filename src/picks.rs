@@ -36,6 +36,11 @@ pub const QUICK_SCALE: f32 = 0.7;
 /// How far that estimate sits from a swap's played-out gain, beyond the values' own errors,
 /// in win-rate points (0.62 over the 106 swaps, with 0.2 to 0.3 of game noise in it).
 pub const QUICK_SD: f32 = 0.6;
+/// How much of each pick after a plan's best one shows up when the whole plan is played: picks
+/// chosen together overlap, and choosing the best of many flatters them (research/picks/README.md).
+pub const LATER_PICKS: f32 = 0.67;
+/// The commander the estimates were checked with. For a weaker deck they ran 4 times too high.
+pub const CHECKED_WITH: &str = "Thanos, the Mad Titan";
 /// What giving up a VP of spares is worth, so that a plan doesn't trade cards for nothing.
 const VP_LOSS: f32 = 0.02;
 /// A pick must gain more than this to be worth making.
@@ -338,8 +343,10 @@ pub struct RoundPlan {
     pub gives: Vec<Give>,
     /// VP the picks cost.
     pub cost: u32,
-    /// Win-rate points the deck gains, and the standard error.
+    /// The picks' win-rate points added up, less what their better cuts were worth.
     pub gain: f32,
+    /// The points to expect from the whole plan (`LATER_PICKS`), and the standard error.
+    pub expected: f32,
     pub se: f32,
 }
 
@@ -354,7 +361,7 @@ impl RoundPlan {
 pub struct Plans {
     /// The best plan within `Round::budget`, or why there is none.
     pub best: Result<RoundPlan, String>,
-    /// The best gain for each amount of VP that buys more than the one before: (VP, gain).
+    /// The gain to expect for each amount of VP that buys more than the one before.
     pub ladder: Vec<(u32, f32)>,
 }
 
@@ -653,12 +660,13 @@ fn plan_with(
         chosen.sort_by(|&x, &y| offers[y].gain.total_cmp(&offers[x].gain));
         // Each spell replaces the weakest card left that it may.
         let (mut gain, mut var) = (0.0, 0.0);
+        let lead = chosen.first().map_or(0.0, |&i| offers[i].gain);
         let mut used: BTreeSet<&str> = BTreeSet::new();
         let mut picks = Vec::new();
         for i in chosen {
             let p = &offers[i];
             gain += p.gain;
-            var += p.se * p.se;
+            var += (p.se * if picks.is_empty() { 1.0 } else { LATER_PICKS }).powi(2);
             let own = judge.cuts.iter().find(|(n, _)| *n == p.cut);
             let cut = match own {
                 Some((n, w)) if !p.card.is_land() => {
@@ -685,6 +693,7 @@ fn plan_with(
             gives: gives.read(upto[k], need, f_units + u),
             cost: spent as u32,
             gain,
+            expected: lead + LATER_PICKS * (gain - lead),
             se: var.sqrt(),
         }
     };
@@ -696,7 +705,7 @@ fn plan_with(
         if let Some(c) = c {
             if top.is_none_or(|(_, t)| c.0 > t.0) {
                 top = Some((spent, *c));
-                let gain = build(spent, c).gain;
+                let gain = build(spent, c).expected;
                 // Steps smaller than this aren't a choice worth showing.
                 if spent > 0 && ladder.last().is_none_or(|(_, g)| gain > g + 0.2) {
                     ladder.push((spent as u32, gain));
@@ -895,11 +904,20 @@ mod tests {
         check(&p, &offers, &round);
         assert_eq!(p.picks.len(), 2);
         assert!(p.gives.iter().all(|g| !g.from_deck));
+        // The best pick counts in full, the other one in part.
+        assert!((p.expected - (3.0 + LATER_PICKS * (p.gain - 3.0))).abs() < 1e-4);
+        assert!(p.expected < p.gain && p.expected > 3.0);
         // One pick at half the budget, and the ladder shows both steps.
         let round = Round { budget: 10, ..round };
         let plans = plan(&judge, &offers, &pool_with(&deck, &spare), &round);
         assert_eq!(plans.best.unwrap().picks.len(), 1);
         assert_eq!(plans.ladder.iter().map(|l| l.0).collect::<Vec<_>>(), [8, 16]);
+    }
+
+    #[test]
+    fn debt_raises_the_minimum_and_not_the_credit() {
+        let round = Round { wins: 2, debt: 3, ..Default::default() };
+        assert_eq!((round.credit(), round.minimum()), (10, 13));
     }
 
     #[test]
@@ -923,12 +941,12 @@ mod tests {
     fn offers_leave_out_what_cannot_be_bought_or_played() {
         let (db, deck, rules) = setup();
         let judge = Judge::new(&deck, &db, &rules).unwrap();
-        let r = names(&judge, "rare", 3);
+        let r = names(&judge, "rare", 4);
         let pool = Collection::new(
             "none.txt".into(),
-            [(r[0].clone(), 1), (r[1].clone(), 1), (deck.cards.keys().next().unwrap().clone(), 1)].into(),
+            [(r[0].clone(), 1), (r[1].clone(), 1), (r[3].clone(), 1), (deck.cards.keys().next().unwrap().clone(), 1)].into(),
         );
-        let coll = pool_with(&deck, &[]);
+        let coll = pool_with(&deck, &[&r[3]]);
         let round = Round { extra: vec![r[2].clone(), r[0].clone()], ..Default::default() };
         let tested = Tested::from([(
             r[2].clone(),
@@ -936,7 +954,7 @@ mod tests {
         )]);
         let v = on_offer(&judge, &coll, &pool, &[r[1].clone()], &round, &tested);
         let of = |o: Origin| v.iter().filter(|p| p.origin == o).collect::<Vec<_>>();
-        assert_eq!(of(Origin::Pool).len(), 2, "one not claimable, one in the deck, one twice");
+        assert_eq!(of(Origin::Pool).len(), 2, "one not claimable, one in the deck, one owned as a spare, one twice");
         // Played results lead, with the card they replaced.
         assert_eq!((&v[0].card.name, v[0].basis), (&r[2], Basis::Tested));
         assert!((v[0].gain - 9.0).abs() < 0.5);

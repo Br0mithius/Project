@@ -77,7 +77,12 @@ fn today_days() -> i64 {
 }
 
 pub fn today() -> String {
-    let (y, m, d) = civil_from_days(today_days());
+    date_of(today_days() as u64 * 86400)
+}
+
+/// The UTC date ("YYYY-MM-DD") `secs` seconds after 1970 began.
+pub fn date_of(secs: u64) -> String {
+    let (y, m, d) = civil_from_days((secs / 86400) as i64);
     format!("{:04}-{:02}-{:02}", y, m, d)
 }
 

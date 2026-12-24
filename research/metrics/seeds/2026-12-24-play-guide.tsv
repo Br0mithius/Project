@@ -1,0 +1,14 @@
+purpose	first	last	used_by	date	note
+play_guide	70001	70023	play guide, exploration	2026-12-24	scratch code vs 9a54b76 in /mnt/project-files/play_guide; 70014 and 70018 not run, 70017 stopped at 1,154 games
+play_guide	70101	70108	play guide, confirmation at the realistic table	2026-12-24	8 seeds x 6,000 games, rule written first (PREREG.md)
+play_guide	70111	70114	play guide, confirmation at the stress table	2026-12-24	4 seeds x 6,000 games
+play_guide	70121	70124	play guide, confirmation with the look-ahead bot	2026-12-24	4 seeds x 500 games
+play_guide	70131	70132	play guide, repeat of the decision tests	2026-12-24	70131 realistic table, 70132 stress table
+play_guide	70201	70207	play guide, opponent pages	2026-12-24	70201/70202 smoke; 70203/70204 draw-order test 200,000 games each; 70205 big turns; 70206/70207 free-exile test
+play_guide	70211	70218	play guide, rules on the creatures-first bot, realistic table	2026-12-24	8 seeds x 6,000 games, rule written first (PREREG_newbot.md)
+play_guide	70221	70224	play guide, rules on the creatures-first bot, stress table	2026-12-24	4 seeds x 6,000 games
+play_guide	70231	70231	play guide, decision test on the creatures-first bot	2026-12-24	1,200 games
+play_guide	70241	70241	play guide, mulligan test on the creatures-first bot	2026-12-24	48,000 deals
+play_guide	70251	70254	play guide, rules on the new lists, realistic table	2026-12-24	6,000 games a seed
+play_guide	70261	70262	play guide, rules on the new lists, stress table	2026-12-24	6,000 games a seed
+play_guide	70271	70272	play guide, decision tests on the new lists	2026-12-24	700 games each

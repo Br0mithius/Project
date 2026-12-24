@@ -55,6 +55,11 @@ pub const COMMANDS: &[(&str, &str, &str)] = &[
         "",
         "Add new cards from every league set (incl. Nauctis once released) via Scryfall",
     ),
+    (
+        "sets",
+        "[on|off <code>]",
+        "New sets outside the league: list them, turn one on or off",
+    ),
     ("commander", "<card>", "Set the deck's commander"),
     (
         "add",
@@ -371,6 +376,7 @@ impl App {
             "archetypes" | "archetype" | "arch" => self.archetypes(rest),
             "ratings" => self.ratings(),
             "update-cards" => self.update_cards(),
+            "sets" => self.sets(rest),
             "import" => self.import(rest),
             "unimport" => self.unimport(rest),
             "commander" | "cmd" => self.set_commander(rest),
@@ -1180,7 +1186,7 @@ impl App {
                 }
                 println!(
                     "  Costs {} VP; trade-ins {} VP + wins {} VP. Gain {:+.1} ± {:.1}.",
-                    p.cost, p.vp_in(), round.credit(), p.gain, p.se
+                    p.cost, p.vp_in(), round.credit(), p.expected, p.se
                 );
             }
         }
@@ -1340,6 +1346,33 @@ impl App {
                 }
             }
             Err(e) => println!("{}", e),
+        }
+    }
+
+    /// `sets`: the new sets outside the league; `sets on TRK`, `sets off TRK`.
+    fn sets(&mut self, rest: &str) {
+        let mut words = rest.split_whitespace();
+        if let (Some(how @ ("on" | "off")), Some(code)) = (words.next(), words.next()) {
+            let done = crate::sets::set_enabled(&self.data_dir, code, how == "on")
+                .and_then(|_| CardDb::load(&self.data_dir.join("cards.json")));
+            match done {
+                Ok(mut db) => {
+                    db.attach_ratings(&self.data_dir);
+                    self.db = db;
+                    self.names_changed = true;
+                }
+                Err(e) => println!("  {}", e),
+            }
+        }
+        println!("New sets, not in the league (`sets on CODE`, `sets off CODE`):");
+        for s in crate::sets::known(&self.data_dir) {
+            println!(
+                "  {} {} {}{}",
+                if self.db.extra_sets.contains(&s.code) { "on " } else { "off" },
+                s.code,
+                s.name,
+                if s.is_preview() { " (previews)" } else { "" }
+            );
         }
     }
 
@@ -2272,6 +2305,7 @@ impl App {
                 400,
             )
             .map(|p| p.0),
+            ..Default::default()
         });
         match log.save(&self.data_dir) {
             Ok(()) => {

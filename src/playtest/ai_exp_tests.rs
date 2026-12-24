@@ -178,6 +178,7 @@ fn thanos_cast(d: &Prepared, flags: exp::Bits, round: u32, recasts: u8) -> bool 
     g.perms.iter().any(|x| x.card == Some((0, 0)))
 }
 
+/// (Without `CREATURES_FIRST`, which adds as much to the creature.)
 #[test]
 fn draw_first_puts_card_draw_ahead() {
     let d = prep(&[
@@ -186,7 +187,7 @@ fn draw_first_puts_card_draw_ahead() {
         vanilla("Brute", "{2}{U}", "6", "6"),
     ]);
     let run = |flags: exp::Bits, round: u32| {
-        let mut g = game(&[&d, &d], flags);
+        let mut g = game(&[&d, &d], flags | exp::CREATURES_FIRST);
         lands(&mut g, 0, 3);
         g.round = round;
         g.players[0].hand = vec![1, 2];
@@ -210,6 +211,29 @@ fn powerup_commander_waits_by_default() {
         thanos_cast(&d, exp::NO_POWERUP_WAIT, 5, 0),
         "the off-switch: cast at once"
     );
+}
+
+/// Three mana for a 1/1 or for a sorcery the bot rates higher: the creature comes first;
+/// with mana for both the plan holds both.
+#[test]
+fn creatures_come_before_other_spells() {
+    let d = prep(&[
+        Card::basic_land("Island", 'U'),
+        card("Insight", "{2}{U}", "Sorcery", "Draw three cards.", None),
+        vanilla("Squire", "{2}{U}", "1", "1"),
+    ]);
+    let run = |flags: exp::Bits, n: usize| {
+        let mut g = game(&[&d, &d], flags);
+        lands(&mut g, 0, n);
+        g.players[0].hand = vec![1, 2];
+        g.active = 0;
+        main_phase(&mut g, 0, false);
+        main_phase(&mut g, 0, true);
+        (on_board(&g, 0, "Squire"), !g.players[0].hand.contains(&1))
+    };
+    assert_eq!(run(0, 3), (true, false), "default: the 1/1");
+    assert_eq!(run(exp::CREATURES_FIRST, 3), (false, true), "the bit: the cards");
+    assert_eq!(run(0, 6), (true, true), "mana for both: both");
 }
 
 // ---- Fourth batch (2026-11-30): deck-aware rules.
@@ -386,9 +410,10 @@ fn engine_early_casts_the_engine_commander_first() {
         ),
     ]);
     assert!(engine_card(&d.cards[2]) && !engine_card(&d.cards[4]));
-    // Five lands: the commander or the 12/12. True if the commander was cast.
+    // Five lands: the commander or the 12/12 (without `CREATURES_FIRST`, which adds as much to
+    // the 12/12). True if the commander was cast.
     let run = |flags: exp::Bits, commander: u16, round: u32| {
-        let mut g = game(&[&d, &d], flags);
+        let mut g = game(&[&d, &d], flags | exp::CREATURES_FIRST);
         lands(&mut g, 0, 3);
         for _ in 0..2 {
             put(&mut g, 0, 1);
@@ -453,7 +478,7 @@ fn finale_x_takes_the_draw_bonus_only_at_the_largest_x() {
     ]);
     // Five Islands, the X draw spell and a 2-mana 5/5; true if the 5/5 was cast too.
     let run = |flags: exp::Bits| {
-        let mut g = game(&[&d, &d], flags | exp::DRAW_FIRST);
+        let mut g = game(&[&d, &d], flags | exp::DRAW_FIRST | exp::CREATURES_FIRST);
         lands(&mut g, 0, 5);
         g.players[0].hand = vec![1, 2];
         g.active = 0;

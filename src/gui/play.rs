@@ -80,6 +80,8 @@ pub(super) struct PlayState {
     inspect: Option<table::Inspect>,
     /// The list of mana sources, opened while paying a cost.
     mana_list: bool,
+    /// A choice among cards on the table is shown as a list too.
+    pick_list: bool,
     /// The status text the phone's table last showed, and when it appeared.
     toast: (String, f64),
     menu_age: u32,
@@ -99,6 +101,9 @@ pub(super) struct PlayState {
     /// your last answer on your own turn.
     recap: Vec<recap::TurnRecap>,
     recap_from: usize,
+    /// Where the log stood when the bot was given your phase: what it did is shown until
+    /// your next answer in the same turn (the round, the line).
+    bot_from: Option<(u32, usize)>,
     recap_next: (usize, u32),
     recap_open: bool,
     /// The bot is playing this phase for you (round, active player, phase): its small
@@ -247,7 +252,8 @@ impl PlayState {
                     && !every_step
                     && !self.opts.stop_every_window
                     && v.stack.is_empty()
-                    && quiet_step(phase, v);
+                    && quiet_step(phase, v)
+                    || !*window && !every_step && self.empty_main_2(ask, v);
                 skip.then_some(Answer::Pass)
             }
             Ask::Pick { .. } | Ask::YesNo { .. } | Ask::Number { .. } | Ask::Pay { auto_ok: true, .. }
@@ -260,6 +266,18 @@ impl PlayState {
             }
             _ => None,
         }
+    }
+
+    /// Your second main phase opens with nothing you could play: the turn ends by itself. Not
+    /// after something you (or the bot) just did, so you see how that went.
+    fn empty_main_2(&self, ask: &Ask, v: &GameView) -> bool {
+        let Ask::Act { phase, actions, .. } = ask else { return false };
+        v.active == v.seat
+            && phase == "Main phase 2"
+            && v.stack.is_empty()
+            && self.bot_from.is_none_or(|b| b.0 != v.round)
+            && !actions.iter().any(|a| a.payable || a.auto_ok)
+            && self.seen.as_ref().is_some_and(|s| s.round == v.round && s.phase != v.phase)
     }
 
     /// The bot plays the phase only when asked in a main phase: not one of your choices, nor
@@ -367,9 +385,15 @@ fn pool_label(ui: &mut Ui, pool: &[u8; 6]) {
 }
 
 /// A step where stopping seldom matters, although you hold something you could cast. Not
-/// quiet: anyone's attack or blocks being declared, and an opponent's end step. (Your main
-/// phases, an attack on you and your combat tricks ask in their own windows.)
+/// quiet: anyone's attack, blocks (if something does block; your own attack always), and an
+/// opponent's end step. (Your main phases, an attack on you and your combat tricks ask in
+/// their own windows.)
 fn quiet_step(phase: &str, v: &GameView) -> bool {
+    // An opponent's attack that nothing blocks: you could answer it when it was declared.
+    let unblocked = v.active != v.seat && !v.perms.iter().any(|x| x.blocking);
+    if phase == "After blockers (combat tricks)" {
+        return unblocked;
+    }
     let Some((step, _)) = phase.split_once(" (P") else {
         return false;
     };
@@ -389,7 +413,7 @@ fn quiet_step(phase: &str, v: &GameView) -> bool {
         return v.active == v.seat && step == "End step";
     }
     let declared = matches!(step, "Declare attackers step" | "Declare blockers step");
-    !(declared && v.perms.iter().any(|x| x.attacking))
+    !(declared && v.perms.iter().any(|x| x.attacking)) || step == "Declare blockers step" && unblocked
 }
 
 /// A log line showing a bot's hidden cards or the AI's reasoning (shown only with "show the
@@ -605,7 +629,9 @@ impl GuiApp {
         // never opens on "Yes, concede".
         self.play.concede_armed = false;
         self.play.set_bot_phase(&a);
+        self.play.bot_from = self.play.bot_phase.as_ref().map(|b| (b.0, self.play.log.len()));
         self.play.tapped = None;
+        self.play.pick_list = false;
         self.play.recap_open = false;
         self.play.seen = self.play.view.clone();
         if let Some(v) = self.play.view.as_ref().filter(|v| v.active == v.seat) {
@@ -639,6 +665,7 @@ impl GuiApp {
             opts: self.play.opts.clone(),
             rules: self.rules.clone(),
             decks,
+            looked: Default::default(),
         };
         let handle = start(setup.clone(), self.db.clone());
         if self.settings.play_opts != self.play.opts {
@@ -1088,6 +1115,19 @@ impl GuiApp {
                 }
             }
         }
+        ui.horizontal_wrapped(|ui| {
+            let tougher = &mut self.play.opts.tougher_bots;
+            ui.label("Opponents play:");
+            ui.selectable_value(tougher, false, "Normal");
+            ui.selectable_value(tougher, true, "Tougher");
+            if *tougher {
+                ui.label(
+                    RichText::new("They try moves out before choosing, so their turns take longer.")
+                        .small()
+                        .weak(),
+                );
+            }
+        });
         // Start comes before the options, so on a phone it is on the first screen.
         ui.add_space(8.0);
         let ready =
@@ -1482,7 +1522,24 @@ impl GuiApp {
                 suggested,
             } => {
                 ui.label(RichText::new(recap::tidy_prompt(&prompt, seat)).strong());
-                ui.add(egui::Slider::new(&mut self.play.number, min..=max));
+                if Self::narrow(ui) {
+                    // A phone: no slider to drag to an exact number.
+                    let mut n = self.play.number as f32;
+                    let range = min as f32..=max as f32;
+                    ui.horizontal(|ui| {
+                        super::stepper(ui, &mut n, range, 1.0, |v| format!("{:.0}", v));
+                        if max - min > 3 {
+                            for (label, to) in [("Least", min), ("Most", max)] {
+                                if ui.button(label).clicked() {
+                                    n = to as f32;
+                                }
+                            }
+                        }
+                    });
+                    self.play.number = n.round() as _;
+                } else {
+                    ui.add(egui::Slider::new(&mut self.play.number, min..=max));
+                }
                 ui.label(
                     RichText::new(format!("Bot would choose {}", suggested))
                         .small()
@@ -2137,13 +2194,45 @@ mod tests {
             for step in ["Declare attackers step", "Declare blockers step"] {
                 let mut v = view(active, &format!("{} (P{}'s turn)", step, active));
                 v.perms.push(PermView { ctrl: active, attacking: true, attack_target: Some(2), ..Default::default() });
-                assert_eq!(window(&v, false), None, "{step} P{active}");
+                // Nothing blocks an opponent's attack: they asked at the attack already.
+                let once = active == 1 && step == "Declare blockers step";
+                assert_eq!(window(&v, false), once.then_some(Answer::Pass), "{step} P{active}");
+                v.perms.push(PermView { ctrl: 2, blocking: true, ..Default::default() });
+                assert_eq!(window(&v, false), None, "{step} P{active}, blocked");
             }
         }
         // The end of an opponent's turn, and the windows of your own combat and defence.
-        for phase in ["End step (P1's turn)", "End of P1's turn", "Before blockers", "After blockers (combat tricks)"] {
+        for phase in ["End step (P1's turn)", "End of P1's turn", "Before blockers"] {
             assert_eq!(window(&view(1, phase), false), None, "{phase}");
         }
+        let tricks = "After blockers (combat tricks)";
+        assert_eq!(window(&view(0, tricks), false), None, "your own attack");
+        let mut v = view(1, tricks);
+        assert_eq!(window(&v, false), Some(Answer::Pass), "nothing blocks");
+        assert_eq!(window(&v, true), None, "stop at every step");
+        v.perms.push(PermView { blocking: true, ..Default::default() });
+        assert_eq!(window(&v, false), None);
+    }
+
+    #[test]
+    fn an_empty_second_main_phase_ends_the_turn() {
+        let ask = |ok| {
+            let mut a = act("Main phase 2", false);
+            if let Ask::Act { actions, .. } = &mut a {
+                actions.push(ActOption { payable: ok, ..Default::default() });
+            }
+            a
+        };
+        let v = view(0, "Main phase 2");
+        let mut s = PlayState { seen: Some(view(0, "Main phase 1")), ..Default::default() };
+        assert_eq!(s.auto_answer(&ask(false), &v, false), Some(Answer::Pass));
+        assert_eq!(s.auto_answer(&ask(true), &v, false), None, "something to play");
+        assert_eq!(s.auto_answer(&ask(false), &v, true), None, "stop at every step");
+        s.bot_from = Some((v.round, 0));
+        assert_eq!(s.auto_answer(&ask(false), &v, false), None, "see what the bot did");
+        s.bot_from = None;
+        s.seen = Some(v.clone());
+        assert_eq!(s.auto_answer(&ask(false), &v, false), None, "you just played something");
     }
 
     #[test]

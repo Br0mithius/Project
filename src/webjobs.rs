@@ -9,7 +9,7 @@
 //! synergy test, the optimiser (and auto-build's refine) and Deep optimise (their games
 //! split over all the workers, see `run_farmed`; the optimiser's slow non-game step, the
 //! whole-deck candidates, is built once a worker, `farm::cached`); the Home forecast, one
-//! worker. Scryfall tags download
+//! worker; the Opening hands page's games, short runs. Scryfall tags download
 //! on a worker too, since only a worker may wait on the network. They run the same
 //! functions as the desktop app's threads.
 //!
@@ -101,8 +101,9 @@ enum Job {
         slice: usize,
         slices: usize,
     },
-    /// The Home tab's forecast against the next table.
-    Forecast { deck: Deck, games: u32 },
+    /// A win-rate forecast against the decks in `against` (Game night), or against my next
+    /// table when it is empty (the Home tab).
+    Forecast { deck: Deck, against: Vec<Deck>, games: u32 },
     /// The optimiser (and auto-build's refine stage), or the claims test.
     Opt {
         commander: String,
@@ -135,6 +136,8 @@ enum Job {
         max: u32,
         ms: u32,
     },
+    /// The Opening hands page: a short run of games for one hand (`opening::Ask`).
+    Opening { ask: crate::playtest::opening::Ask },
 }
 
 /// What a farmed slice answers: the job's finished answer (bincode), or its games of
@@ -205,19 +208,26 @@ fn report_count(d: Arc<AtomicUsize>) {
 }
 
 thread_local! {
-    static DB: RefCell<Option<Rc<CardDb>>> = const { RefCell::new(None) };
+    /// The worker's cards, and the new sets that were on when they were loaded.
+    static DB: RefCell<Option<(Vec<String>, Rc<CardDb>)>> = const { RefCell::new(None) };
 }
 
 fn worker_db() -> Rc<CardDb> {
     DB.with(|d| {
-        d.borrow_mut()
-            .get_or_insert_with(|| {
-                let dir = crate::paths::web_data_dir();
-                let mut db = CardDb::load(&dir.join("cards.json")).expect("built-in cards");
-                db.attach_ratings(&dir);
-                Rc::new(db)
-            })
-            .clone()
+        let mut d = d.borrow_mut();
+        let dir = PathBuf::from("/app/data");
+        // (The page's files, sets_on.txt among them, are written before this is called.)
+        if let Some((on, db)) = d.as_ref() {
+            if *on == crate::sets::enabled(&dir) {
+                return db.clone();
+            }
+        }
+        let dir = crate::paths::web_data_dir();
+        let mut db = CardDb::load(&dir.join("cards.json")).expect("built-in cards");
+        db.attach_ratings(&dir);
+        let db = Rc::new(db);
+        *d = Some((crate::sets::enabled(&dir), db.clone()));
+        db
     })
 }
 
@@ -290,7 +300,14 @@ fn exec(job: Job, db: &CardDb, rules: &Rules, dir: &std::path::Path, coll: &Coll
             };
             ser(&report)
         }
-        Job::Forecast { deck, games } => ser(&crate::games::predict(&deck, &table(), &db, &rules, games)),
+        Job::Forecast { deck, against, games } => {
+            let table = if against.is_empty() {
+                table()
+            } else {
+                against.iter().map(|d| crate::playtest::Prepared::new(d, db)).collect()
+            };
+            ser(&crate::games::predict(&deck, &table, &db, &rules, games))
+        }
         Job::Opt { commander, deck, claims, names, effort, refine, weight, budget } => {
             let Some(cmd) = db.get(&commander).cloned() else { return Vec::new() };
             let p = Arc::new(crate::lab::Progress::new());
@@ -334,6 +351,11 @@ fn exec(job: Job, db: &CardDb, rules: &Rules, dir: &std::path::Path, coll: &Coll
             let deadline = web_time::Instant::now() + std::time::Duration::from_millis(ms as u64);
             let idx = (slice as u64..max as u64).step_by(slices.max(1));
             ser(&crate::playtest::review::hint_playouts(&report, db, &opts, idx, Some(deadline), &d, &never))
+        }
+        Job::Opening { ask } => {
+            let table = crate::table::Table::load(dir);
+            let (table, _) = crate::playtest::opening::opponents(&table, db, &rules);
+            ser(&ask.play(&table, db, &rules))
         }
         Job::Synergy { deck, cards, games, table: vs_table, seed } => {
             let d = Arc::new(AtomicUsize::new(0));
@@ -700,6 +722,7 @@ fn job_name(job: &Job) -> &'static str {
         Job::Synergy { .. } => "synergy test",
         Job::Tags { .. } => "Scryfall tags",
         Job::Hint { .. } => "deep hint",
+        Job::Opening { .. } => "opening hand check",
     }
 }
 
@@ -1032,16 +1055,18 @@ pub fn lab(
     })
 }
 
-/// The Home forecast on a worker: `(rev, forecast)` arrives on `tx`.
+/// A forecast on a worker, against `against` or (when empty) my next table: `(rev, forecast)`
+/// arrives on `tx`.
 pub fn forecast(
     deck: &Deck,
+    against: &[Deck],
     coll: &Collection,
     rules: &Rules,
     games: u32,
     rev: u64,
     tx: Sender<(u64, Option<(f32, f32)>)>,
 ) -> bool {
-    let job = Job::Forecast { deck: deck.clone(), games };
+    let job = Job::Forecast { deck: deck.clone(), against: against.to_vec(), games };
     run(coll, rules, job, |_| {}, || false, move |r: Option<Option<(f32, f32)>>| {
         let _ = tx.send((rev, r.flatten()));
     })
@@ -1236,4 +1261,22 @@ pub fn hint(
         );
     }
     queued
+}
+
+/// One run of the Opening hands page's games; `done` gets None if it couldn't run. False if no
+/// worker could start.
+pub fn opening(
+    coll: &Collection,
+    rules: &Rules,
+    ask: crate::playtest::opening::Ask,
+    done: impl FnOnce(Option<(crate::playtest::opening::Tally, crate::playtest::opening::Tally)>) + 'static,
+) -> bool {
+    run(
+        coll,
+        rules,
+        Job::Opening { ask },
+        |_| {},
+        || false,
+        move |r: Option<Option<_>>| done(r.flatten()),
+    )
 }

@@ -4,9 +4,11 @@
 use eframe::egui;
 mod arch_tab;
 mod cards;
+mod hands;
 mod home;
 mod images;
 mod lab_extra;
+mod night;
 mod opponents;
 mod optimize_view;
 mod picks_view;
@@ -95,9 +97,11 @@ enum Tab {
     Draft,
     Picks,
     Stats,
+    Night,
     Season,
     Collection,
     Play,
+    Hands,
     Archetypes,
 }
 
@@ -115,13 +119,18 @@ const GROUPS: [(&str, &[(Tab, &str)]); 5] = [
     ),
     (
         "Playtest",
-        &[(Tab::Lab, "Lab & optimiser"), (Tab::Play, "Play a game")],
+        &[
+            (Tab::Lab, "Lab & optimiser"),
+            (Tab::Play, "Play a game"),
+            (Tab::Hands, "Opening hands"),
+        ],
     ),
     (
         "League",
         &[
             (Tab::Picks, "Picks & trades"),
             (Tab::Draft, "Draft helper"),
+            (Tab::Night, "Game night"),
             (Tab::Season, "Season, table & game log"),
         ],
     ),
@@ -146,15 +155,17 @@ const WEB_NOTE: &str = "The web version runs long jobs (Lab, card power, optimis
     Playgroup.gg ratings are desktop-only. Your pool, decks and settings are kept in this browser.";
 
 #[allow(dead_code)]
-const TABS: [(Tab, &str); 10] = [
+const TABS: [(Tab, &str); 12] = [
     (Tab::Build, "Deck Builder"),
     (Tab::Lab, "Playtest Lab"),
     (Tab::Play, "Play"),
+    (Tab::Hands, "Opening hands"),
     (Tab::Commanders, "Commanders"),
     (Tab::Archetypes, "Archetypes"),
     (Tab::Draft, "Draft Helper"),
     (Tab::Picks, "Picks & trades"),
     (Tab::Stats, "Stats & Playtest"),
+    (Tab::Night, "Game night"),
     (Tab::Season, "Season & Rules"),
     (Tab::Collection, "My Pool"),
 ];
@@ -315,8 +326,6 @@ enum Action {
     DraftTook(String),
     Copy(String, &'static str),
     Simulate,
-    NewHand,
-    Draw,
     RulesChanged,
     /// Mana Mixer import: (list text, replace the whole pool?).
     Import(String, bool),
@@ -469,8 +478,7 @@ pub struct GuiApp {
     public_pool: Collection,
     public_text: String,
     sim: Option<SimResult>,
-    hand: Vec<String>,
-    library: Vec<String>,
+    hands: hands::HandsState,
     ranking: Option<crate::ranking::Rankings>,
     ranking_key: String,
     rank_job: Option<RankJob>,
@@ -512,6 +520,8 @@ pub struct GuiApp {
     /// My table: the real opponents (data/table.json) and their editor.
     table: crate::table::Table,
     table_ui: table_view::TableUi,
+    /// The real game being played (Game night).
+    night: night::NightUi,
     /// How the simulator handles each card, computed when first shown.
     coverage: std::collections::HashMap<String, crate::playtest::coverage::CardCoverage>,
 }
@@ -644,6 +654,7 @@ impl GuiApp {
             CardDb::new(Vec::new())
         });
         db.attach_ratings(&data_dir);
+        token_art::TokenArtDb::use_sets(&data_dir, &db.extra_sets);
         let coll = Collection::load(&data_dir.join("collection.txt")).unwrap_or_else(|e| {
             error = Some(e);
             Collection::new(data_dir.join("collection.txt"), Default::default())
@@ -704,8 +715,7 @@ impl GuiApp {
             public_pool,
             public_text: String::new(),
             sim: None,
-            hand: Vec::new(),
-            library: Vec::new(),
+            hands: Default::default(),
             ranking: None,
             ranking_key: String::new(),
             rank_job: None,
@@ -731,6 +741,7 @@ impl GuiApp {
             arch: Default::default(),
             table: crate::table::Table::default(),
             table_ui: Default::default(),
+            night: Default::default(),
             coverage: Default::default(),
         };
         app.table = crate::table::Table::load(&app.data_dir);
@@ -762,6 +773,11 @@ impl GuiApp {
             app.images.prefetch(owned.iter());
         }
         app.play.opts = app.settings.play_opts.clone();
+        // A real game was going when the app closed (or the phone dropped the page): back to it.
+        app.night = night::NightUi::load(&app.data_dir);
+        if app.night.game.playing() {
+            app.tab = Tab::Night;
+        }
         app
     }
 
@@ -899,8 +915,6 @@ impl GuiApp {
                     | Action::StopSynergy
                     | Action::Copy(..)
                     | Action::Simulate
-                    | Action::NewHand
-                    | Action::Draw
                     | Action::DraftAdd(_)
                     | Action::DraftRemove(_)
             )
@@ -1243,21 +1257,6 @@ impl GuiApp {
                     );
                     self.sim = Some(r);
                 }
-                Action::NewHand => {
-                    let mut lib: Vec<String> = analysis::library(&self.deck, &self.db)
-                        .iter()
-                        .map(|c| c.name.clone())
-                        .collect();
-                    analysis::Rng::seeded().shuffle(&mut lib);
-                    self.hand = lib.drain(..7.min(lib.len())).collect();
-                    self.library = lib;
-                }
-                Action::Draw => {
-                    if !self.library.is_empty() {
-                        let c = self.library.remove(0);
-                        self.hand.push(c);
-                    }
-                }
                 Action::ApplyDeck(mut d, msg) => {
                     d.name = self.deck.name.clone();
                     self.deck = d;
@@ -1417,6 +1416,47 @@ impl GuiApp {
         }
     }
 
+    /// A switch for each new set outside the league (`sets`); off as shipped.
+    fn new_sets_menu(&mut self, ui: &mut Ui) {
+        let known = crate::sets::known(&self.data_dir);
+        if known.is_empty() {
+            return;
+        }
+        ui.separator();
+        ui.label(RichText::new("New sets (not in the league yet)").strong());
+        for s in known {
+            let mut on = self.db.extra_sets.contains(&s.code);
+            let label = if s.is_preview() {
+                format!("{} (previews, out {})", s.name, s.released)
+            } else {
+                s.name.clone()
+            };
+            let changed = ui
+                .add_enabled(self.data_job.is_none(), egui::Checkbox::new(&mut on, label))
+                .on_hover_text(
+                    "On: its cards join the card list, so decks, opponents and tests made from every card can use them. \
+                     Turn it off for league decks.",
+                )
+                .changed();
+            if changed {
+                self.status = match self.switch_set(&s.code, on) {
+                    Ok(()) => format!("{} is {}.", s.name, if on { "on" } else { "off" }),
+                    Err(e) => e,
+                };
+            }
+        }
+    }
+
+    fn switch_set(&mut self, code: &str, on: bool) -> Result<(), String> {
+        crate::sets::set_enabled(&self.data_dir, code, on)?;
+        let mut db = CardDb::load(&self.data_dir.join("cards.json"))?;
+        db.attach_ratings(&self.data_dir);
+        token_art::TokenArtDb::use_sets(&self.data_dir, &db.extra_sets);
+        self.db = db;
+        self.rev += 1;
+        Ok(())
+    }
+
     /// The Settings button. Its menu stays open while things in it are changed, until a click
     /// beside it.
     fn settings_button(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
@@ -1547,6 +1587,7 @@ impl GuiApp {
             self.start_data_download();
             ui.close();
         }
+        self.new_sets_menu(ui);
         ui.separator();
         if ui
             .checkbox(&mut self.settings.hover_zoom, "Zoom in on a card when the mouse rests on it")
@@ -1594,6 +1635,13 @@ impl GuiApp {
                 ui.data_mut(|d| d.insert_temp(id, v));
             }
         });
+        if self.play.in_game() && ui.ctx().zoom_factor() < self.settings.text_scale - 0.01 {
+            ui.label(
+                RichText::new("The card table stays at the largest size that fits. Other pages use this size.")
+                    .small()
+                    .weak(),
+            );
+        }
         if !narrow {
             size.response.on_hover_text("Ctrl and + / Ctrl and - also change it, Ctrl and 0 resets it.");
         }
@@ -1617,30 +1665,35 @@ impl GuiApp {
         }
     }
 
+    /// Every page in one menu, for a one-row phone header.
+    fn pages_menu(&mut self, ui: &mut Ui) {
+        ui.menu_button("Pages ▾", |ui| {
+            for (name, pages) in GROUPS.iter() {
+                if let [(t, _)] = pages {
+                    // A section of one page opens at once.
+                    if ui.button(*name).clicked() {
+                        self.tab = *t;
+                        ui.close();
+                    }
+                    continue;
+                }
+                ui.menu_button(*name, |ui| {
+                    for (t, label) in pages.iter() {
+                        if ui.selectable_label(self.tab == *t, *label).clicked() {
+                            self.tab = *t;
+                            ui.close();
+                        }
+                    }
+                });
+            }
+        });
+    }
+
     /// A phone during a game: one row instead of the title, the sections and their pages,
     /// so the table gets the height. "Pages" leads everywhere else; the game waits.
     fn game_bar(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
         ui.horizontal(|ui| {
-            ui.menu_button("Pages ▾", |ui| {
-                for (name, pages) in GROUPS.iter() {
-                    if let [(t, _)] = pages {
-                        // A section of one page opens at once.
-                        if ui.button(*name).clicked() {
-                            self.tab = *t;
-                            ui.close();
-                        }
-                        continue;
-                    }
-                    ui.menu_button(*name, |ui| {
-                        for (t, label) in pages.iter() {
-                            if ui.selectable_label(self.tab == *t, *label).clicked() {
-                                self.tab = *t;
-                                ui.close();
-                            }
-                        }
-                    });
-                }
-            });
+            self.pages_menu(ui);
             self.settings_button(ui, acts);
             if self.play.on_table() {
                 let label = if self.play.side_open { "Close log" } else { "Game & log" };
@@ -1654,6 +1707,14 @@ impl GuiApp {
     fn top_bar(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
         if Self::narrow(ui) && self.tab == Tab::Play && self.play.in_game() {
             self.game_bar(ui, acts);
+            return;
+        }
+        if Self::narrow(ui) && self.tab == Tab::Night && self.night.game.playing() {
+            // Wrapped: with large text the row is wider than the screen.
+            ui.horizontal_wrapped(|ui| {
+                self.pages_menu(ui);
+                self.night_bar(ui);
+            });
             return;
         }
         // Wrapped, so a narrow window or large text size never pushes Settings off screen.
@@ -3282,6 +3343,7 @@ impl GuiApp {
                     // The card list may have grown; reload it with the new ratings.
                     if let Ok(mut db) = CardDb::load(&self.data_dir.join("cards.json")) {
                         db.attach_ratings(&self.data_dir);
+                        token_art::TokenArtDb::use_sets(&self.data_dir, &db.extra_sets);
                         self.db = db;
                     } else {
                         self.db.attach_ratings(&self.data_dir);
@@ -4717,100 +4779,12 @@ impl GuiApp {
                     }
                 });
                 ui.separator();
-                ui.horizontal(|ui| {
-                    if ui.button("Simulate 20,000 opening hands").clicked() {
-                        acts.push(Action::Simulate);
-                    }
-                    if ui.button("Draw a sample hand").clicked() {
-                        acts.push(Action::NewHand);
-                    }
-                    if !self.hand.is_empty() && ui.button("Draw a card").clicked() {
-                        acts.push(Action::Draw);
+                text_row(ui, |ui| {
+                    ui.label("Sample hands, land odds, keep or mulligan:");
+                    if ui.link("Opening hands").clicked() {
+                        self.tab = Tab::Hands;
                     }
                 });
-                if let Some(r) = &self.sim {
-                    columns_or_stack(ui, 2, |col, ui| match col {
-                        0 => {
-                            ui.label(RichText::new("Lands in opening hand").strong());
-                            for (k, n) in r.land_hist.iter().enumerate() {
-                                let p = *n as f32 / r.trials as f32;
-                                if *n > 0 {
-                                    ui.horizontal(|ui| {
-                                        ui.label(format!("{} lands", k));
-                                        ui.add(
-                                            egui::ProgressBar::new(p)
-                                                .desired_width(220.0)
-                                                .text(format!("{:.0}%", p * 100.0)),
-                                        );
-                                    });
-                                }
-                        }
-                        ui.label(
-                            RichText::new(format!(
-                                "Keepable (2-5 lands): {:.0}%",
-                                r.keepable * 100.0
-                            ))
-                            .strong(),
-                        );
-                        }
-                        _ => {
-                            ui.label(RichText::new("Hitting land drops (on the play)").strong());
-                            for k in 0..6 {
-                                ui.label(format!(
-                                    "{} lands by turn {}: {:.0}%",
-                                    k + 1,
-                                    k + 1,
-                                    r.land_drops[k] * 100.0
-                                ));
-                        }
-                        if let Some((mv, p)) = r.commander_on_curve {
-                            ui.label(
-                                RichText::new(format!(
-                                    "Commander castable on turn {}: {:.0}%",
-                                    mv,
-                                    p * 100.0
-                                ))
-                                .strong(),
-                            );
-                        }
-                        }
-                    });
-                }
-                if !self.hand.is_empty() {
-                    let lands = self
-                        .hand
-                        .iter()
-                        .filter(|n| self.db.get(n).is_some_and(|c| c.is_land()))
-                        .count();
-                    ui.label(
-                        RichText::new(format!(
-                            "Sample hand: {} cards, {} lands",
-                            self.hand.len(),
-                            lands
-                        ))
-                        .strong(),
-                    );
-                    ui.horizontal_wrapped(|ui| {
-                        for n in self.hand.clone() {
-                            if let Some(c) = self.db.get(&n).cloned() {
-                                let resp = self.show_card(
-                                    ui,
-                                    CardLook {
-                                        card: &c,
-                                        width: 140.0,
-                                        image: None,
-                                        badge: None,
-                                        dimmed: false,
-                                        selected: false,
-                                    },
-                                );
-                                if resp.clicked() {
-                                    acts.push(Action::Select(c.name.clone()));
-                                }
-                            }
-                        }
-                    });
-                }
             });
     }
 
@@ -5376,13 +5350,18 @@ impl eframe::App for GuiApp {
             self.memo.scores = Some(scores);
         }
         let mut acts: Vec<Action> = Vec::new();
+        if self.tab == Tab::Night {
+            self.night_sync();
+        }
         Panel::top("top").show(ui, |ui| {
             ui.add_space(4.0);
             self.top_bar(ui, &mut acts);
             ui.add_space(2.0);
         });
         // A phone's card table shows new messages over the table instead (`table_toast`).
-        let table = narrow && on_table;
+        // (`night_game` shows its own line too.)
+        let table =
+            narrow && (on_table || self.tab == Tab::Night && self.night.game.playing());
         if !table {
         Panel::bottom("status").show(ui, |ui| {
             if narrow {
@@ -5564,10 +5543,17 @@ impl eframe::App for GuiApp {
             Tab::Stats => {
                 self.central(ui, "stats_tab", |this, ui| this.stats_tab(ui, &mut acts));
             }
+            Tab::Night => {
+                egui::CentralPanel::default().show(ui, |ui| self.night_tab(ui));
+            }
             Tab::Season => {
                 self.central(ui, "season_tab", |this, ui| this.season_tab(ui, &mut acts));
             }
             Tab::Play => self.play_tab(ui),
+            Tab::Hands => {
+                self.side_inspector(ui, &mut acts, "inspector_h");
+                self.central(ui, "hands_tab", |this, ui| this.hands_tab(ui, &mut acts));
+            }
             Tab::Archetypes => {
                 self.side_inspector(ui, &mut acts, "inspector_a");
                 self.central(ui, "archetypes_tab", |this, ui| this.archetypes_tab(ui, &mut acts));
