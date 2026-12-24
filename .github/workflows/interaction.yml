@@ -49,7 +49,8 @@ jobs:
           grep -E '^run=[A-Za-z0-9_-]+$' "$f" | head -1 >> "$GITHUB_OUTPUT"
           if grep -q '^commit=' "$f"; then
             # A shortened hash must not quietly play the branch's own code instead.
-            grep -E '^commit=[0-9a-f]{40}$' "$f" | head -1 >> "$GITHUB_OUTPUT" || { echo "commit= needs the full hash"; exit 1; }
+            grep -qE '^commit=[0-9a-f]{40}$' "$f" || { echo "commit= needs the full hash"; exit 1; }
+            grep -E '^commit=[0-9a-f]{40}$' "$f" | head -1 >> "$GITHUB_OUTPUT"
           fi
           echo "labels=$(grep -v -e '^run=' -e '^commit=' -e '^#' -e '^$' "$f" | cut -f1 | jq -R . | jq -sc .)" >> "$GITHUB_OUTPUT"
       - name: The commit the RUN file names
