@@ -3330,11 +3330,12 @@ impl<'a> Game<'a> {
                 x.hexproof_from = c.hexproof_from;
                 // A Spacecraft with enough charge counters is a creature (CR 722.2b), also
                 // when it has lost its abilities (that's a later layer: CR 613.6).
-                x.animated = later
-                    && c.station_at > 0
-                    && x.other_counters >= c.station_at
-                    && !x.transformed
-                    && !x.is(T_CREATURE);
+                if later {
+                    x.animated = c.station_at > 0
+                        && x.other_counters >= c.station_at
+                        && !x.transformed
+                        && !x.is(T_CREATURE);
+                }
                 work |= c.static_work;
                 // (A card that is a token of another kind has that token's abilities: no kind of
                 // token has a static one, `no_token_kind_has_a_static_ability`.)
@@ -5379,6 +5380,8 @@ impl<'a> Game<'a> {
             self.emit_about(Ev::Death, perm.ctrl as usize, &perm);
         }
         if matches!(to, Zone::Hand) {
+            // (A token too: it goes to its owner's hand before it ceases to exist, CR 111.7.)
+            self.ext.later.returned |= 1 << (perm.owner % 8);
             self.emit_about(Ev::Bounced, perm.ctrl as usize, &perm);
         }
         // The card goes to its zone.
@@ -5405,7 +5408,6 @@ impl<'a> Game<'a> {
                         Zone::Exile => pl.exile.push(r.1),
                         Zone::Hand => {
                             pl.hand.push(r.1);
-                            self.ext.later.returned |= 1 << (owner % 8);
                             // A commander returned to its owner's hand is still the
                             // commander (cast from the hand without tax; it goes to the
                             // command zone when it next dies). Without this a bounced
@@ -6441,6 +6443,9 @@ impl<'a> Game<'a> {
         }
         if snap.is(T_LAND) && !hushed {
             self.emit(Ev::Landfall, ctrl, Some(id));
+        }
+        if self.ext.later.on {
+            self.later_arrived(&snap);
         }
         if !hushed {
             self.later_entered(&snap);
@@ -8312,6 +8317,7 @@ impl<'a> Game<'a> {
         self.ext.unresolved.clear();
         self.ext.later.life_lost = [0; 8];
         self.ext.later.returned = 0;
+        self.ext.later.ship_entered = 0;
         self.ext.later.any_hand &= !(1 << (self.active % 8));
         // Echo copies an ability on the stack: at most one that resolved this turn, never
         // one from an earlier turn.

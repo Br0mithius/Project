@@ -489,6 +489,10 @@ impl<'a> Game<'a> {
             .iter()
             .filter_map(|at| self.def_player(at.def).map(|d| (at.attacker, d as u8)))
             .collect();
+        if self.ext.later.on {
+            let walkers = attacks.iter().filter(|at| matches!(at.def, Def::Walker(_)));
+            self.ext.later.at_walker = walkers.map(|at| at.attacker).collect();
+        }
         for at in &attacks {
             let bonus = self.attack_bonus_for(at.def);
             // Jace: attackers of this player (or their planeswalkers) get -5/-0.

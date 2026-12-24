@@ -4308,7 +4308,7 @@ pub struct SimCard {
     pub flashback_discard: bool,
     pub kicker: Option<Mana>,
     /// "Kicker—Sacrifice an artifact or creature" (Eject the Warp Core).
-    pub kick_extra: Option<ExtraCost>,
+    pub kick_extra: Option<Box<ExtraCost>>,
     pub overload: Option<Mana>,
     /// MSH Sneak: an alternative cost when you attacked this turn.
     pub sneak: Option<Mana>,
@@ -7722,7 +7722,7 @@ pub fn compile(card: &Card) -> SimCard {
         kick_extra: kw_words
             .iter()
             .find(|w| w.starts_with("kicker") && w.contains("sacrifice "))
-            .map(|w| ExtraCost::Sacrifice(types_in(w))),
+            .map(|w| Box::new(ExtraCost::Sacrifice(types_in(w)))),
         overload: keyword_cost(kw_words, "overload"),
         sneak: keyword_cost(kw_words, "sneak"),
         beam: keyword_cost(kw_words, "beam me up"),

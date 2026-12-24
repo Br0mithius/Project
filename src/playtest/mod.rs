@@ -56,6 +56,8 @@ mod trk_tests;
 #[cfg(test)]
 mod trk_card_tests;
 #[cfg(test)]
+mod trk_limit_tests;
+#[cfg(test)]
 mod trk_simple_tests;
 #[cfg(test)]
 mod trk_mech_tests;
@@ -953,7 +955,7 @@ impl<'a> Game<'a> {
         let extra = if back {
             c.back.as_ref().and_then(|b| b.extra_cost.as_ref())
         } else {
-            c.extra_cost.as_ref().or(c.kick_extra.as_ref().filter(|_| opts.kicker))
+            c.extra_cost.as_ref().or(c.kick_extra.as_deref().filter(|_| opts.kicker))
         };
         let mut pay = None;
         if let Some(e) = extra {
@@ -1758,7 +1760,7 @@ impl<'a> Game<'a> {
                     let types = match if back {
                         c.back.as_ref().and_then(|b| b.extra_cost.as_ref())
                     } else {
-                        c.extra_cost.as_ref().or(c.kick_extra.as_ref())
+                        c.extra_cost.as_ref().or(c.kick_extra.as_deref())
                     } {
                         Some(ExtraCost::Sacrifice(t) | ExtraCost::SacrificeOrPay(t, _)) => *t,
                         _ => 0,

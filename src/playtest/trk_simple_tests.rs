@@ -22,7 +22,7 @@ pub(super) fn asked_modes() -> Option<Vec<usize>> {
 }
 
 /// The next modal ability chooses mode `m`.
-fn mode(m: usize) {
+pub(super) fn mode(m: usize) {
     MODES.with(|v| *v.borrow_mut() = vec![vec![m]]);
 }
 

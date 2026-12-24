@@ -116,6 +116,11 @@ pub struct Later {
     pub twice: Vec<(u32, u32)>,
     /// Whose permanents were returned to their hand this turn (a bit for each player).
     pub returned: u8,
+    /// Who had an Equipment or Spacecraft enter under their control this turn (Sulu), whether
+    /// it is still there or not.
+    pub ship_entered: u8,
+    /// Attackers that attack a planeswalker, not its controller (Red Alert!).
+    pub at_walker: Vec<u32>,
     /// Players dealt no damage this turn, and with hexproof (The Needs of the Many).
     pub shielded: u8,
     /// Cards cast from the graveyard with a finality counter waiting for them.
@@ -173,10 +178,13 @@ impl<'a> Game<'a> {
                 self.ext.later.returned & 1 << (p % 8) != 0
             }
             "an equipment or spacecraft entered the battlefield under your control this turn" => {
-                let is = |x: &Perm| x.is(T_EQUIPMENT) || sub(x, "spacecraft");
-                self.perms.iter().filter(mine).any(|x| x.entered_turn && is(x))
+                self.ext.later.ship_entered & 1 << (p % 8) != 0
             }
-            "a creature is attacking you" => self.active != p && self.perms.iter().any(|x| x.attacking),
+            "a creature is attacking you" => self.ext.attack_def.iter().any(|&(id, d)| {
+                d as usize == p
+                    && !self.ext.later.at_walker.contains(&id)
+                    && self.idx(id).is_some_and(|i| self.perms[i].attacking && self.perms[i].is_creature())
+            }),
             "~ is the first spell you've cast this game" => self.ext.later.spells[p % 8] == 1,
             "you control another creature with a communicator attached to it" => {
                 let host = src.and_then(|s| self.perms[s].attached);
@@ -551,6 +559,13 @@ impl<'a> Game<'a> {
             return;
         }
         self.go_off(|w| (w.on == On::HitsPlayer && w.who.contains(&id)).then_some(Some(id)), Some(n));
+    }
+
+    /// Permanent `x` entered, whatever it sets off.
+    pub(crate) fn later_arrived(&mut self, x: &Perm) {
+        if x.is(T_EQUIPMENT) || x.subtypes.iter().any(|s| s == "spacecraft") {
+            self.ext.later.ship_entered |= 1 << (x.ctrl % 8);
+        }
     }
 
     pub(crate) fn later_entered(&mut self, x: &Perm) {

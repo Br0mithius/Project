@@ -2425,6 +2425,8 @@ impl<'a> Game<'a> {
         let outer_kind = self.effect_kind;
         let mixed = ctx.text.contains("up to") && !super::compile::first_target_optional(ctx.text);
         let outer_needs = self.ext.needs_target;
+        // The second target of an effect that chose both as it ran for the first.
+        let mut second: Option<Vec<u32>> = None;
         for (n, slot) in slots.iter().enumerate() {
             self.ext.needs_target = mixed && n == 0;
             let (t, harmful, kind) = (slot.target, slot.harmful, slot.kind);
@@ -2512,9 +2514,20 @@ impl<'a> Game<'a> {
                 | SlotKind::Player
                 | SlotKind::Keywords
                 | SlotKind::Perm => {
-                    self.ext.announce_out.clear();
-                    self.apply(ctx, effect);
-                    std::mem::take(&mut self.ext.announce_out)
+                    if let Some(ids) = second.take() {
+                        ids
+                    } else {
+                        self.ext.announce_out.clear();
+                        self.apply(ctx, effect);
+                        let mut ids = std::mem::take(&mut self.ext.announce_out);
+                        // (A player and a permanent of one effect: Rules of Acquisition.)
+                        let both = matches!(effect, Effect::Rule(l) if l.starts_with("special: "))
+                            && slots.get(n + 1).is_some_and(|s| s.effect == slot.effect);
+                        if both {
+                            second = Some(ids.split_off(ids.len().min(1)));
+                        }
+                        ids
+                    }
                 }
                 // Damage chooses its own way (what dies to it, a player's face): the
                 // effect itself runs up to its choice and what targeting sets off, and

@@ -5752,7 +5752,7 @@ fn cast_opts(g: &Game, p: usize, idx: u16, back: bool, post: bool) -> CastOpts {
 /// Does `p` have something to spare for a kicker that is a sacrifice (Eject the Warp Core)?
 /// Yes for any other kicker.
 fn spare_for_kicker(g: &Game, p: usize, c: &SimCard) -> bool {
-    match &c.kick_extra {
+    match c.kick_extra.as_deref() {
         Some(super::compile::ExtraCost::Sacrifice(t)) => fodder(g, p, *t, u32::MAX).is_some(),
         _ => true,
     }
