@@ -469,6 +469,32 @@ mod tests {
         assert_eq!(verdict(&names(2), &t).unwrap().close.len(), 1);
     }
 
+    /// "Nothing more this phase" ends the phase: with a land in hand it isn't played before
+    /// combat, where the bot's own turn plays it.
+    #[test]
+    fn nothing_more_ends_the_phase() {
+        let d = deck();
+        let mut g = start(&d);
+        g.mains = Some(Vec::new());
+        play(&mut g);
+        let mains = g.mains.take().unwrap();
+        let mut apart = 0;
+        for m in &mains {
+            let p = m.active;
+            let t = on_copies(m, p, &[Play::Stop, Play::Bot], ROUNDS, &[0, 1], None, &Default::default(), &Default::default());
+            let mut c = m.copy();
+            for (d, r) in &t {
+                m.copy_into(&mut c);
+                c.hide_from(p, search::deal_seed(m, p, *d));
+                c.end_main_phase();
+                let end = c.play_on(Until::TurnOf(p));
+                assert_eq!(r[0], Some(outcome(&c, p, end)));
+                apart += u32::from(r[0] != r[1]);
+            }
+        }
+        assert!(apart > 0);
+    }
+
     #[test]
     fn a_hint_says_what_comes_out_better() {
         let mut t = deals(&[0.5, 0.2, 0.3]);
