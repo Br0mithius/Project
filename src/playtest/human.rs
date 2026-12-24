@@ -653,7 +653,7 @@ impl<'a> Game<'a> {
             } else {
                 0
             };
-            self.rng.shuffle(&mut lib);
+            lib.shuffle(&mut self.rng);
             for _ in 0..hidden {
                 if let Some(c) = lib.pop() {
                     self.players[p].hand.push(c);
@@ -1190,7 +1190,7 @@ impl<'a> Game<'a> {
                 let hand = std::mem::take(&mut self.players[p].hand);
                 self.players[p].library.extend(hand);
                 let mut lib = std::mem::take(&mut self.players[p].library);
-                self.rng.shuffle(&mut lib);
+                lib.shuffle(&mut self.rng);
                 self.players[p].library = lib;
             }
             for _ in 0..7 {
@@ -3339,9 +3339,9 @@ impl<'a> Game<'a> {
         }
         let pl = &self.players[owner];
         let list = match pile {
-            Pile::Hand => &pl.hand,
-            Pile::Graveyard => &pl.graveyard,
-            Pile::Library => &pl.library,
+            Pile::Hand => &pl.hand[..],
+            Pile::Graveyard => &pl.graveyard[..],
+            Pile::Library => &pl.library[..],
         };
         self.h_choose(
             me,

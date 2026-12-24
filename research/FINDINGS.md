@@ -2218,3 +2218,35 @@ Planeswalkers' starting loyalty had been guessed as their mana value, held betwe
 of the pool's 13 were wrong: Ajani Resolute 2 (not 3), Ajani, Caller of the Pride 4 (not 3), The
 Theorist, Jace Beleren 3 (not 4) and Ajani Unrelenting 5 (not 6). Values of cards that hold them
 measured before SIM 71 are a little off.
+
+## 23 Dec: does Thanos's best list depend on the table, the focus or the bot? (methodology audit)
+
+106 one-card swaps in the 75-card list (each of its 41 own spells out for Kree Sentinel, and 65
+spare cards in for Ninja of the Hand), 4,000 paired games each at five tables, SIM 70, seeds
+50011-50016. Correlations and slopes are of the true gains (noise removed,
+`tools/swap_scenarios.py`); raw files are in the project folder `audit/swap_scenarios/`.
+
+| Table | list wins | true SD of the swaps | true correlation with "rebuilt" |
+|---|---|---|---|
+| rebuilt opponents (PR 236 draft), focus 1.3 | 44.7% | 0.92 | |
+| the same, no focus on Thanos | 66.3% | 0.88 | 1.0 (slope 1.0) |
+| stronger versions of them | 26.5% | 0.56 | 0.92 |
+| old opponents | 19.8% | 0.41 | 0.78 |
+| peer decks | 15.0% | 0.47 | 0.65 |
+
+- **Focus** moves the win rate, not the ranking, so it needs no scenario of its own. The 8 real
+  games can't pin it: log-likelihood -7.4 at 1.0, -5.6 at 1.3, -5.1 at 2 and at 3.
+- **Opponents' decks** move both. Values measured against the old table are on another scale, so
+  they are not pooled with new ones (PR 240).
+- **The look-ahead bot** (62cf854b, Thanos's seat only, seeds 50031-50032, 39 of the swaps,
+  1,000 games each, rebuilt opponents) wins about 63% with the same list and ranks the swaps as
+  today's bot does: raw correlation 0.82, slope 0.98 ± 0.11. So screens can use today's bot, which is
+  about 20 times faster. The 39 were chosen for being far apart, which raises the raw correlation
+  but not the slope. This is one deck.
+- **Shipped card values** predict these gains well at the old and peer tables (correlation 0.72
+  and 0.86 over own cards), weakly at the rebuilt one (0.34).
+- **Table and peer weights for Thanos**: from the same data, 50/50 is expected to match every
+  table at least about as well as today's 30/70 (rebuilt 0.86 for 0.76, peer 0.75 for 0.79, at
+  6,000 games). The weight was picked on this data, so PR 240 tests it on fresh seeds.
+
+No single swap is confirmed here; the leads went to the Thanos list work.
