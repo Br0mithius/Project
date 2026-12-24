@@ -1041,9 +1041,10 @@ impl GuiApp {
                 ui.horizontal_wrapped(|ui| {
                     ui.spinner();
                     ui.label(format!(
-                        "Simulating the league's opponent decks ({:.0} s so far; only the first \
-                         time, the result is kept)...",
-                        now - since
+                        "Simulating the league's opponent decks: {:.0} s so far{}. Only the first \
+                         time; the result is kept.",
+                        now - since,
+                        if cfg!(target_arch = "wasm32") { ", usually 1 to 2 minutes" } else { "" }
                     ));
                 });
                 ui.ctx().request_repaint_after(std::time::Duration::from_millis(500));
@@ -1087,6 +1088,20 @@ impl GuiApp {
                 }
             }
         }
+        // Start comes before the options, so on a phone it is on the first screen.
+        ui.add_space(8.0);
+        let ready =
+            self.play.opps.as_ref().is_some_and(|o| !o.is_empty()) && self.deck.commander.is_some();
+        if ui
+            .add_enabled(
+                ready,
+                egui::Button::new(RichText::new("Start game").strong()),
+            )
+            .clicked()
+        {
+            self.start_game();
+        }
+        ui.add_space(8.0);
         ui.horizontal(|ui| {
             ui.label("Seed:");
             ui.add(egui::DragValue::new(&mut self.play.seed));
@@ -1123,18 +1138,6 @@ impl GuiApp {
             &mut self.play.opts.show_bot_hands,
             "Show the bots' hands (for checking the AI)",
         );
-        ui.add_space(8.0);
-        let ready =
-            self.play.opps.as_ref().is_some_and(|o| !o.is_empty()) && self.deck.commander.is_some();
-        if ui
-            .add_enabled(
-                ready,
-                egui::Button::new(RichText::new("Start game").strong()),
-            )
-            .clicked()
-        {
-            self.start_game();
-        }
         if self.deck.commander.is_none() {
             ui.label(RichText::new("Pick a commander in the Deck Builder first.").color(WARN));
         }

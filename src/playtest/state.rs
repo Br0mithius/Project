@@ -2,6 +2,7 @@
 //! state-based actions (CR 704) that keep it legal.
 
 use super::compile::*;
+use super::library::Question;
 use super::layers::{push_parts, Change, NOT_ABILITIES};
 use crate::abilities::{Effect, Whose};
 use crate::analysis::Rng;
@@ -395,6 +396,30 @@ struct RecalcPlayer {
     gy_start: Vec<u16>,
 }
 
+/// The creature type most of these creature cards share.
+pub(super) fn most_common_type<'b>(
+    deck: &[SimCard],
+    cards: impl Iterator<Item = &'b u16>,
+) -> Option<String> {
+    let mut counts: Vec<(&str, usize)> = Vec::new();
+    for &c in cards {
+        let card = &deck[c as usize];
+        if !card.is(T_CREATURE) {
+            continue;
+        }
+        for s in &card.subtypes {
+            match counts.iter_mut().find(|e| e.0 == s) {
+                Some(e) => e.1 += 1,
+                None => counts.push((s, 1)),
+            }
+        }
+    }
+    counts
+        .into_iter()
+        .max_by_key(|e| e.1)
+        .map(|e| e.0.to_string())
+}
+
 /// Two lists differ. (Written out: most of these lists are empty or a few entries long, and
 /// the general comparison is a library call each time, sixty of them a recalc.)
 #[inline(always)]
@@ -568,6 +593,7 @@ impl RecalcInputs {
         );
         let GameExtra {
             multi_block_cards: _,
+            flyer_bar_cards: _,
             destroying: _,
             attack_plains_pumps: _,
             counter_how: _,
@@ -984,8 +1010,8 @@ impl RecalcInputs {
                 to.values.identity = *identity
             );
             piece!(
-                differ(&to.library, library),
-                copy_into(&mut to.library, library)
+                differ(&to.library, library.unseen()),
+                copy_into(&mut to.library, library.unseen())
             );
             piece!(differ(&to.hand, hand), copy_into(&mut to.hand, hand));
             piece!(
@@ -1074,7 +1100,13 @@ pub struct RecalcState {
     settled: bool,
     /// The last call skipped its work (`Game::sba` reads it).
     skipped: bool,
-    /// The inputs as they were after the last run.
+    /// What the last run's board reads apart from the battlefield (`Game::recalc_reads`).
+    reads: u8,
+    /// Whose turn it was at the last run.
+    active: usize,
+    /// The life totals and enduring stories at the last run.
+    life: [(i32, bool); 8],
+    /// The inputs as they were after the last run whose board reads them (`READS_REST`).
     inputs: RecalcInputs,
     /// Scratch space: the results before a run.
     results: Vec<RecalcResult>,
@@ -1350,6 +1382,14 @@ impl Perm {
     }
 }
 
+impl Player<'_> {
+    /// `PlayerExtra::chosen_type`, noted as an answer about the whole deck (`Library::ask`).
+    pub fn deck_type(&self) -> &Option<String> {
+        self.library.ask(Question::Type);
+        &self.px.chosen_type
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct Player<'a> {
     pub cards: &'a [SimCard],
@@ -1359,7 +1399,7 @@ pub struct Player<'a> {
     pub ai_profile: super::ai::exp::Bits,
     pub life: i32,
     pub poison: u8,
-    pub library: Vec<u16>,
+    pub library: super::library::Library,
     pub hand: Vec<u16>,
     pub graveyard: Vec<u16>,
     pub exile: Vec<u16>,
@@ -2013,6 +2053,10 @@ pub struct GameExtra {
     pub wanted_side: std::cell::Cell<bool>,
     /// A targeted player or permanent's owner is answering with Bolt Bend (`ai::redirect`).
     pub redirecting: std::cell::Cell<bool>,
+    /// Some card in this game says "creatures with flying can't attack you" (Storm,
+    /// Windrider): set once when the game is built, so `Game::flyers_barred` looks for one
+    /// in no other game.
+    pub flyer_bar_cards: bool,
     /// Some card in this game lets a creature block more than one attacker ("can block an
     /// additional creature", "any number of creatures"): set once when the game is built,
     /// so the blocking AI skips its multi-block pass (and `max_blocks`' text search) in
@@ -2376,7 +2420,8 @@ pub struct PlayerExtra {
     pub milled_turn: u16,
     /// The creature types of this player's commanders (Path of Ancestry).
     pub commander_types: Vec<String>,
-    /// The creature type chosen "as ~ enters" (the deck's most common one).
+    /// The creature type chosen "as ~ enters" (the deck's most common one). Read it with
+    /// `Player::deck_type`.
     pub chosen_type: Option<String>,
     /// The graveyard as the turn began (what's new in it was put there this turn).
     pub gy_start: Vec<u16>,
@@ -2588,6 +2633,7 @@ fn token_abilities(tok: Tok) -> &'static [SimAbility] {
             card_restr: Default::default(),
             pay: None,
             gate: None,
+            memo: Default::default(),
         };
         let it = Target {
             kind: crate::abilities::Kind::Creature,
@@ -2620,6 +2666,7 @@ fn token_abilities(tok: Tok) -> &'static [SimAbility] {
             card_restr: Default::default(),
             pay: None,
             gate: None,
+            memo: Default::default(),
         };
         let table = vec![
             (
@@ -2921,7 +2968,8 @@ impl<'a> Game<'a> {
     ///
     /// Most calls come when nothing has changed since the last one (state-based actions call
     /// it on every pass), so it does the work only if the battlefield was touched since its
-    /// last run (`Tracked`), if anything else it reads differs (`RecalcInputs`), or if that
+    /// last run (`Tracked`), if anything else this board's static abilities read differs
+    /// (`SimCard::static_reads`, `RecalcInputs`), or if that
     /// run still changed a result (a second run can then change more: an anthem that turns
     /// on a "power 4 or greater" condition). Otherwise the results already stand.
     pub fn recalc(&mut self) {
@@ -2939,13 +2987,22 @@ impl<'a> Game<'a> {
         {
             self.recalc_state.now = self.recalc_state.inputs.clone();
         }
-        // One pass compares the remembered inputs with the game, in place, and brings them
-        // up to date. (A copy of all the inputs on every call, compared afterwards, cost more
-        // time than the skipped runs saved.)
-        let mut inputs = std::mem::take(&mut self.recalc_state.inputs);
-        let same_inputs = inputs.sync(self);
-        self.recalc_state.inputs = inputs;
-        let skip = self.recalc_state.settled && !self.perms.touched() && same_inputs;
+        // The board says which of the rest matters: most have no static ability that reads
+        // anything but permanents, and then a drawn card or a lost life point changes nothing
+        // here. (Inputs nothing read are left as they were: a board that reads them now, and
+        // didn't at the last run, runs again rather than compare with old ones.)
+        let settled = self.recalc_state.settled && !self.perms.touched();
+        let reads = self.recalc_state.reads | self.lists_read();
+        let mut synced = false;
+        let skip = settled
+            && if reads & READS_REST != 0 {
+                synced = self.recalc_state.reads & READS_REST != 0;
+                synced && self.sync_recalc_inputs()
+            } else {
+                (reads & READS_TURN == 0 || self.recalc_state.active == self.active)
+                    && (reads & READS_LIFE == 0
+                        || self.recalc_state.life == self.life_totals())
+            };
         self.recalc_state.skipped = skip;
         if skip {
             #[cfg(any(test, feature = "verify-recalc"))]
@@ -3009,6 +3066,15 @@ impl<'a> Game<'a> {
         let mut before = std::mem::take(&mut self.recalc_state.results);
         before.clear();
         before.extend(self.perms.iter().map(RecalcResult::of));
+        let reads = self.recalc_reads();
+        self.recalc_state.reads = reads;
+        self.recalc_state.active = self.active;
+        if reads & READS_LIFE != 0 {
+            self.recalc_state.life = self.life_totals();
+        }
+        if reads & READS_REST != 0 && !synced {
+            self.sync_recalc_inputs();
+        }
         let rules = self.rules;
         let moved = self.recalc_run();
         let same = !moved
@@ -3021,10 +3087,8 @@ impl<'a> Game<'a> {
         self.recalc_state.results = before;
         self.recalc_state.settled = same;
         // (The run may have given a player an enduring story, which is an input too.)
-        if moved {
-            let mut inputs = std::mem::take(&mut self.recalc_state.inputs);
-            inputs.sync(self);
-            self.recalc_state.inputs = inputs;
+        if moved && reads & READS_REST != 0 {
+            self.sync_recalc_inputs();
         }
         #[cfg(feature = "recalc-trace")]
         {
@@ -3032,6 +3096,49 @@ impl<'a> Game<'a> {
             self.recalc_state.seen = format!("{:?}", *self.perms);
         }
         self.perms.clear_touched();
+    }
+
+    /// Brings the remembered inputs up to date with the game; true if they already were. One
+    /// pass compares and keeps, in place. (A copy of all the inputs on every call, compared
+    /// afterwards, cost more time than the skipped runs saved.)
+    fn sync_recalc_inputs(&mut self) -> bool {
+        let mut inputs = std::mem::take(&mut self.recalc_state.inputs);
+        let same = inputs.sync(self);
+        self.recalc_state.inputs = inputs;
+        same
+    }
+
+    fn life_totals(&self) -> [(i32, bool); 8] {
+        let mut life = [(0, false); 8];
+        for (l, p) in life.iter_mut().zip(self.players.iter()) {
+            *l = (p.life, p.enduring_story);
+        }
+        life
+    }
+
+    /// What a run on this board reads apart from the battlefield (`READS_*`).
+    fn recalc_reads(&self) -> u8 {
+        self.perms.iter().fold(self.lists_read(), |m, x| {
+            let Some(r) = x.card else { return m };
+            let own = match x.tok {
+                Tok::None | Tok::Creature | Tok::Other => 0,
+                // (Its abilities are the token's, which nobody has sorted: `abilities_of`.)
+                t if token_abilities(t).iter().any(|a| matches!(a.trig, Trig::Static)) => READS_REST,
+                _ => 0,
+            };
+            m | own | self.card(r).static_reads
+        })
+    }
+
+    /// `READS_REST` if there is an emblem, or an effect kept in a list of its own that a run
+    /// applies ("equal to the number of cards in your hand", "for as long as ~ remains").
+    #[inline]
+    fn lists_read(&self) -> u8 {
+        let any = !self.ext.hand_power.is_empty()
+            || !self.ext.land_pt.is_empty()
+            || !self.ext.while_on.is_empty()
+            || self.players.iter().any(|p| !p.emblems.is_empty());
+        if any { READS_REST } else { 0 }
     }
 
     /// `recalc` is about to skip its work: check that doing it would change nothing.
@@ -3562,7 +3669,7 @@ impl<'a> Game<'a> {
             let (Some(r), Some(t)) = (x.card, x.attached.and_then(|id| self.idx(id))) else {
                 continue;
             };
-            if x.no_abilities {
+            if x.no_abilities || !self.card(r).gives_ward {
                 continue;
             }
             for a in &self.card(r).abilities {
@@ -3674,7 +3781,7 @@ impl<'a> Game<'a> {
         let mut group_wards: Vec<(usize, u8)> = Vec::new();
         for x in &self.perms {
             let Some(r) = x.card else { continue };
-            if x.no_abilities || x.blank {
+            if x.no_abilities || x.blank || !self.card(r).gives_group_ward {
                 continue;
             }
             for a in &self.card(r).abilities {
@@ -4289,8 +4396,7 @@ impl<'a> Game<'a> {
             match sub.as_deref() {
                 Some("chosen") => Some(
                     self.players[p]
-                        .px
-                        .chosen_type
+                        .deck_type()
                         .clone()
                         .unwrap_or_else(|| "chosen".into()),
                 ),
@@ -4323,28 +4429,12 @@ impl<'a> Game<'a> {
     /// of their deck's creatures share.
     pub fn most_common_type(&self, p: usize) -> Option<String> {
         let pl = &self.players[p];
-        let mut counts: Vec<(&str, usize)> = Vec::new();
         let cards = pl
             .library
             .iter()
             .chain(pl.hand.iter())
             .chain(pl.command.iter().map(|(c, _)| c));
-        for &c in cards {
-            let card = &pl.cards[c as usize];
-            if !card.is(T_CREATURE) {
-                continue;
-            }
-            for s in &card.subtypes {
-                match counts.iter_mut().find(|e| e.0 == s) {
-                    Some(e) => e.1 += 1,
-                    None => counts.push((s, 1)),
-                }
-            }
-        }
-        counts
-            .into_iter()
-            .max_by_key(|e| e.1)
-            .map(|e| e.0.to_string())
+        most_common_type(pl.cards, cards)
     }
 
     /// `can_pay` for a purpose (restricted mana counts only for what it may pay for).
@@ -4923,9 +5013,12 @@ impl<'a> Game<'a> {
             || garruk
             || self.graveyard_exiled(perm.owner as usize, perm.tok != Tok::None);
         let shuffled_away = matches!(to, Zone::Graveyard)
-            && perm.tok == Tok::None
+            // (A token copy too: it goes to no graveyard, so it doesn't die.)
+            && matches!(perm.tok, Tok::None | Tok::Other)
             && perm.commander == 0
             && (perm.ctrl == perm.owner || !exiled)
+            && !perm.blank
+            && !perm.no_abilities
             && perm
                 .card
                 .is_some_and(|r| self.card(r).shuffles_from_graveyard);
@@ -5113,12 +5206,17 @@ impl<'a> Game<'a> {
             }
         }
         if let Some((owner, c)) = in_graveyard {
-            self.to_graveyard(owner, &[c]);
+            // (One that lost its abilities on the battlefield isn't shuffled away.)
+            if perm.blank || perm.no_abilities {
+                self.stays_in_graveyard(owner, &[c]);
+            } else {
+                self.to_graveyard(owner, &[c]);
+            }
         }
         if shuffled_away {
             let owner = perm.owner as usize;
             let mut lib = std::mem::take(&mut self.players[owner].library);
-            self.rng.shuffle(&mut lib);
+            lib.shuffle(&mut self.rng);
             self.players[owner].library = lib;
             self.note(|| format!("  (shuffled into P{}'s library instead)", owner));
         }
@@ -5185,8 +5283,10 @@ impl<'a> Game<'a> {
             && !garruk
             && !self.graveyard_exiled(x.owner as usize, x.tok != Tok::None)
             // (Darksteel Colossus is shuffled away instead.)
-            && !(x.tok == Tok::None
+            && !(matches!(x.tok, Tok::None | Tok::Other)
                 && x.commander == 0
+                && !x.blank
+                && !x.no_abilities
                 && x.card.is_some_and(|r| self.card(r).shuffles_from_graveyard))
     }
 
@@ -5827,8 +5927,7 @@ impl<'a> Game<'a> {
             // now and kept, CR 614.12, not left to follow later creatures.)
             let bot = self.chosen_type(ctrl, Some(id)).or_else(|| {
                 self.players[ctrl]
-                    .px
-                    .chosen_type
+                    .deck_type()
                     .as_deref()
                     .and_then(crate::restrict::subtype_word)
             });
@@ -6188,7 +6287,7 @@ impl<'a> Game<'a> {
         self.players[p].graveyard.remove(k);
         let mut lib = std::mem::take(&mut self.players[p].library);
         lib.push(c);
-        self.rng.shuffle(&mut lib);
+        lib.shuffle(&mut self.rng);
         self.players[p].library = lib;
         if self.log.is_some() {
             let name = self.players[p].cards[c as usize].name.clone();
@@ -6304,6 +6403,11 @@ impl<'a> Game<'a> {
         } else {
             cards
         };
+        self.stays_in_graveyard(p, cards);
+    }
+
+    /// `to_graveyard` for cards that aren't shuffled into the library instead.
+    fn stays_in_graveyard(&mut self, p: usize, cards: &[u16]) {
         // Rest in Peace: none of them gets there (no "put into a graveyard" triggers).
         if !cards.is_empty() && self.graveyard_exiled(p, false) {
             for &c in cards {
@@ -7596,7 +7700,7 @@ impl<'a> Game<'a> {
             if self.recalc_state.skipped && self.sba_quiet() {
                 #[cfg(test)]
                 SBA_SKIPS.with(|n| n.set(n.get() + 1));
-                if cfg!(debug_assertions) {
+                if cfg!(any(debug_assertions, feature = "verify-recalc")) {
                     let found = self.sba_check(true);
                     assert!(!found, "state-based actions skipped a check that finds something");
                     return false;
@@ -7611,9 +7715,8 @@ impl<'a> Game<'a> {
     }
 
     /// Nothing `sba` reads was touched since its last check found nothing.
-    /// (The players' mark is a backstop: the player values the checks read, such as life and
-    /// poison, are `recalc` inputs too, so a change to one makes `recalc` run, which touches
-    /// the battlefield. No test can tell it apart today.)
+    /// (The players' mark covers the player values the checks read, such as life and poison:
+    /// a change to one makes `recalc` run only on a board that reads it.)
     #[inline]
     fn sba_quiet(&self) -> bool {
         !self.perms.touched_since_sba()

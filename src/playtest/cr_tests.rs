@@ -198,7 +198,7 @@ fn an_intervening_if_is_checked_twice() {
     for (n, kill, drawn) in [(2, false, 0), (3, false, 1), (3, true, 0)] {
         let mut g = game(&[&d, &d]);
         g.active = 0;
-        g.players[0].library = vec![1; 3];
+        g.players[0].library = vec![1; 3].into();
         g.players[0].hand.clear();
         let host = put(&mut g, 0, 0);
         let apes: Vec<u32> = (0..n).map(|_| put(&mut g, 0, 1)).collect();
@@ -258,7 +258,7 @@ fn a_flickered_permanent_is_a_new_object() {
     g.recalc();
     assert_eq!(perm(&g, ape).p, 9);
     g.log = Some(Vec::new());
-    g.players[0].library = vec![0; 9];
+    g.players[0].library = vec![0; 9].into();
     cast(&mut g, 0, 1);
     assert!(g.idx(ape).is_none(), "{:#?}", g.log);
     let back = g.perms.iter().find(|x| x.is_creature()).expect("it came back");
@@ -316,7 +316,7 @@ fn a_commanders_adventure_is_cast_from_the_command_zone() {
     let mut g = game(&[&d, &d]);
     g.active = 0;
     g.players[0].hand.clear();
-    g.players[0].library = vec![1; 5];
+    g.players[0].library = vec![1; 5].into();
     g.players[0].command = vec![(0, 1)];
     lands(&mut g, 0, 9, 'R');
     assert_eq!(g.cast_cost(0, Src::Command(0), side).unwrap().total(), 2);
@@ -353,7 +353,7 @@ fn an_adventure_from_hand_or_exile_keeps_the_card_on_it() {
         let mut g = game(&[&d, &d]);
         g.active = 0;
         g.players[0].hand.clear();
-        g.players[0].library = vec![1; 5];
+        g.players[0].library = vec![1; 5].into();
         lands(&mut g, 0, 5, 'R');
         let src = if from_hand {
             g.players[0].hand = vec![0];
@@ -430,7 +430,7 @@ fn paying_and_gaining_life() {
     ]);
     let mut g = game(&[&d, &d]);
     g.active = 0;
-    g.players[0].library = vec![0; 9];
+    g.players[0].library = vec![0; 9].into();
     g.players[0].hand.clear();
     let altar = put(&mut g, 0, 0);
     let k = ability_of(&g, altar, |a| a.text.contains("draw a card"));
@@ -683,7 +683,7 @@ fn cards_are_drawn_one_at_a_time() {
     let mut g = game(&[&d, &d]);
     put(&mut g, 0, 0);
     g.players[0].hand.clear();
-    g.players[0].library = vec![1; 3];
+    g.players[0].library = vec![1; 3].into();
     let life = g.players[0].life;
     g.draw(0, 2);
     g.run_pending();
@@ -723,7 +723,7 @@ fn prevented_damage_does_nothing() {
         let mut g = game(&[&d, &d]);
         g.active = 0;
         g.players[0].hand.clear();
-        g.players[0].library = vec![0; 5];
+        g.players[0].library = vec![0; 5].into();
         let vamp = put(&mut g, 0, 0);
         let i = at(&g, vamp);
         g.perms[i].commander = 1;
@@ -758,7 +758,7 @@ fn a_saga_tells_its_chapters_in_order() {
     ]);
     let mut g = game(&[&d, &d]);
     for p in 0..2 {
-        g.players[p].library = vec![1; 20];
+        g.players[p].library = vec![1; 20].into();
         g.players[p].hand.clear();
     }
     let life = g.players[0].life;
@@ -783,7 +783,7 @@ fn an_extra_turn_is_taken_next() {
     ]);
     let mut g = game(&[&d, &d]);
     for p in 0..2 {
-        g.players[p].library = vec![2; 20];
+        g.players[p].library = vec![2; 20].into();
         g.players[p].hand.clear();
     }
     put(&mut g, 0, 1);
@@ -988,7 +988,7 @@ fn land_plays_add_up() {
     for (loots, want) in [(0, 1), (1, 2)] {
         let mut g = game(&[&d, &d]);
         for p in 0..2 {
-            g.players[p].library = vec![0; 20];
+            g.players[p].library = vec![0; 20].into();
             g.players[p].hand.clear();
         }
         for _ in 0..loots {
@@ -1007,7 +1007,7 @@ fn the_first_draw() {
     let d = prep(&[Card::basic_land("Forest", 'G')]);
     for n in [2, 3] {
         let mut g = game(&vec![&d; n]);
-        g.players[0].library = vec![0; 10];
+        g.players[0].library = vec![0; 10].into();
         g.players[0].hand.clear();
         g.take_turn(0, skips_first_draw(n, 1, 0));
         assert_eq!(10 - g.players[0].library.len(), (n > 2) as usize, "{n} players");
@@ -1118,7 +1118,7 @@ fn cant_beats_can() {
     ]);
     let mut g = game(&[&d, &d]);
     g.active = 0;
-    g.players[0].library = vec![1; 5];
+    g.players[0].library = vec![1; 5].into();
     put(&mut g, 1, 0);
     put(&mut g, 0, 1);
     let zerk = put(&mut g, 0, 3);
@@ -1152,7 +1152,7 @@ fn gandalf_table<'a>(d: &'a Prepared, command: bool, owner: u8) -> Game<'a> {
     let mut g = game(&[d, d]);
     g.active = 0;
     g.players[0].hand.clear();
-    g.players[0].library = vec![1; 5];
+    g.players[0].library = vec![1; 5].into();
     lands(&mut g, 0, 2, 'R');
     if command {
         g.players[0].command = vec![(0, 1)];
@@ -1246,5 +1246,87 @@ fn excess_damage_to_a_creature_planeswalker() {
         g.recalc();
         cast(&mut g, 0, 1);
         assert_eq!(g.last_excess, excess, "loyalty {loyalty}, toughness {toughness}");
+    }
+}
+
+/// CR 616.1, 111.7, 614.12: Darksteel Colossus's replacement is its controller's to choose, so
+/// one that is stolen is exiled if it can be; one that has lost its abilities goes to
+/// the graveyard. Only that one dies: a token copy, shuffled away too, doesn't.
+#[test]
+fn who_shuffles_a_colossus_away() {
+    let db = db();
+    let real = |n: &str| db.get(n).unwrap_or_else(|| panic!("{n}")).clone();
+    let d = prep(&[
+        real("Darksteel Colossus"),
+        card("Dirge", "{B}", "Enchantment", "Whenever a creature dies, you gain 1 life.", None),
+    ]);
+    // Where player 0's Colossus goes: library, graveyard, exile; and whether it died.
+    let ends = |setup: &dyn Fn(&mut Game, usize)| {
+        let mut g = game(&[&d, &d, &d]);
+        for p in 0..3 {
+            g.players[p].library.clear();
+        }
+        put(&mut g, 2, 1);
+        let life = g.players[2].life;
+        let id = put(&mut g, 0, 0);
+        let i = at(&g, id);
+        setup(&mut g, i);
+        let i = at(&g, id);
+        g.sacrifice(i);
+        g.run_pending();
+        g.sba();
+        let pl = &g.players[0];
+        (pl.library.len(), pl.graveyard.len(), pl.exile.len(), g.players[2].life > life)
+    };
+    assert_eq!(ends(&|_, _| ()), (1, 0, 0, false));
+    assert_eq!(ends(&|g, i| g.perms[i].finality = true), (1, 0, 0, false));
+    assert_eq!(ends(&|g, i| g.gain_control(i, 1, ControlEnds::Never)), (1, 0, 0, false));
+    let stolen = |g: &mut Game, i: usize| {
+        g.gain_control(i, 1, ControlEnds::Never);
+        g.perms[i].finality = true;
+    };
+    assert_eq!(ends(&stolen), (0, 0, 1, false));
+    assert_eq!(ends(&|g, i| g.perms[i].tok = Tok::Other), (0, 0, 0, false));
+    assert_eq!(ends(&|g, i| g.perms[i].no_abilities = true), (0, 1, 0, true));
+}
+
+/// The same from anywhere else (CR 614.1a): surveil, a countered spell, the pile put into the
+/// graveyard, whatever Rest in Peace says.
+#[test]
+fn a_colossus_never_reaches_the_graveyard() {
+    let db = db();
+    let real = |n: &str| db.get(n).unwrap_or_else(|| panic!("{n}")).clone();
+    let d = prep(&[
+        real("Darksteel Colossus"),
+        card("Peace", "{1}{W}", "Enchantment", "If a card or token would be put into a graveyard from anywhere, exile it instead.", None),
+        real("Riddles in the Dark"),
+        Card::basic_land("Island", 'U'),
+    ]);
+    for peace in [false, true] {
+        let table = || {
+            let mut g = game(&[&d, &d]);
+            g.active = 0;
+            g.players[0].hand.clear();
+            g.players[0].library.clear();
+            if peace {
+                put(&mut g, 1, 1);
+            }
+            g
+        };
+        let gone = |g: &Game| g.players[0].graveyard.contains(&0) || g.players[0].exile.contains(&0);
+        // It costs eleven, with no lands: a bot's surveil sends it away.
+        let mut g = table();
+        g.players[0].library = vec![0].into();
+        ai::scry(&mut g, 0, 1, true);
+        assert_eq!((g.players[0].library[..].to_vec(), gone(&g)), (vec![0], false), "surveil, {peace}");
+        let mut g = table();
+        g.spell_to_graveyard(0, 0);
+        assert_eq!((g.players[0].library[..].to_vec(), gone(&g)), (vec![0], false), "spell, {peace}");
+        // Four of them in two piles: some in hand, the others back in the library.
+        let mut g = table();
+        g.players[0].library = vec![0; 4].into();
+        cast(&mut g, 0, 2);
+        let (hand, library) = (g.players[0].hand.len(), g.players[0].library.len());
+        assert!(library > 0 && hand + library == 4 && !gone(&g), "piles, {peace}: {hand} {library}");
     }
 }

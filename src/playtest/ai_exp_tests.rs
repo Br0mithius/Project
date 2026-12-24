@@ -27,6 +27,7 @@ fn vanilla(name: &str, cost: &str, p: &str, t: &str) -> Card {
 
 fn prep(cards: &[Card]) -> Prepared {
     Prepared {
+        family: crate::playtest::new_family(),
         cards: cards.iter().map(compile).collect(),
         library: Vec::new(),
         commanders: Vec::new(),
@@ -45,7 +46,7 @@ fn game<'a>(decks: &[&'a Prepared], flags: exp::Bits) -> Game<'a> {
     let mut g = Game::new(decks, &rules, Rng::new(7));
     for p in g.players.iter_mut() {
         p.hand.clear();
-        p.library = vec![0; 30];
+        p.library = vec![0; 30].into();
         p.command.clear();
     }
     g.round = 3;
@@ -509,7 +510,7 @@ fn dig_depth_rates_a_dig_by_what_the_library_holds() {
         let mut g = game(&[&d, &d], flags);
         lands(&mut g, 0, 2);
         if creatures {
-            g.players[0].library = vec![2; 30];
+            g.players[0].library = vec![2; 30].into();
         }
         g.players[0].hand = vec![1];
         g.active = 0;
@@ -789,7 +790,7 @@ fn act_pay_values_a_resolving_cost() {
         lands(&mut g, 0, 3);
         put(&mut g, 0, 2);
         put(&mut g, 0, 1);
-        g.players[0].library = vec![0; 30];
+        g.players[0].library = vec![0; 30].into();
         g.active = 0;
         main_phase(&mut g, 0, false);
         let jace = g.perms.iter().find(|x| x.tok == Tok::Jace).expect("Jace");
@@ -821,7 +822,7 @@ fn draw_engine_deck_counts_the_library() {
     // The Ten Rings' worth with 12 cards left in the library and with 40.
     let worth = |flags: exp::Bits, lib: usize| {
         let mut g = game(&[&d, &d], flags);
-        g.players[0].library = vec![0; lib];
+        g.players[0].library = vec![0; lib].into();
         g.players[0].hand = vec![0, 0, 0];
         spell_value(&g, 0, 0, false, false)
     };
@@ -1263,7 +1264,7 @@ fn may_draw_x_refuses_one_card_for_two() {
         let mut g = game(&[&d, &d], flags);
         lands(&mut g, 0, 2);
         put(&mut g, 0, 1);
-        g.players[0].library = vec![3; 30];
+        g.players[0].library = vec![3; 30].into();
         g.players[0].hand = vec![2, 3, 3];
         g.active = 0;
         assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
@@ -1293,7 +1294,7 @@ fn wheel_hand_keeps_a_castable_hand() {
     let wheeled = |flags: exp::Bits, held: u16| {
         let mut g = game(&[&d, &d], flags);
         lands(&mut g, 0, 5);
-        g.players[0].library = vec![0; 30];
+        g.players[0].library = vec![0; 30].into();
         g.players[0].hand = vec![held; 3];
         put(&mut g, 0, 1);
         !g.players[0].graveyard.is_empty()
@@ -1324,7 +1325,7 @@ fn copy_next_cast_needs_a_spell_to_copy() {
         lands(&mut g, 0, 3);
         put(&mut g, 0, 2);
         put(&mut g, 0, 1);
-        g.players[0].library = vec![0; 30];
+        g.players[0].library = vec![0; 30].into();
         g.active = 0;
         main_phase(&mut g, 0, false);
         let jace = g.perms.iter().find(|x| x.tok == Tok::Jace).expect("Jace");

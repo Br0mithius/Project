@@ -545,7 +545,7 @@ fn searches_and_land_effects() {
     assert_eq!((landed(&g, 0), count(&g, 0, 7), g.mana_available(0)), (7, 0, 2));
 
     let mut g = table(&d, 0);
-    g.players[0].library = vec![CUB, 0, CUB];
+    g.players[0].library = vec![CUB, 0, CUB].into();
     put(&mut g, 0, 8);
     assert_eq!((g.players[0].library.last(), g.players[0].library.len()), (Some(&0), 3));
 
@@ -555,12 +555,12 @@ fn searches_and_land_effects() {
     assert_eq!((landed(&g, 0), g.players[0].hand.len()), (6, 1));
 
     let mut g = table(&d, 1);
-    g.players[0].library = vec![0, 11, 0, 0];
+    g.players[0].library = vec![0, 11, 0, 0].into();
     cast(&mut g, 10, plain());
     assert_eq!((g.players[0].library.last(), g.players[0].hand.len()), (Some(&11), 0));
 
     let mut g = table(&d, 1);
-    g.players[0].library = vec![CUB, 17, 13, RITE];
+    g.players[0].library = vec![CUB, 17, 13, RITE].into();
     cast(&mut g, 12, plain());
     assert_eq!(g.players[0].hand, [13], "the instant");
 
@@ -569,7 +569,7 @@ fn searches_and_land_effects() {
     assert_eq!(g.players[0].graveyard.len(), 1, "any card");
 
     let mut g = table(&d, 0);
-    g.players[0].library = vec![CUB, 16, 0];
+    g.players[0].library = vec![CUB, 16, 0].into();
     put(&mut g, 0, 15);
     assert!(g.players[0].hand.is_empty(), "nothing to discard");
     hand(&mut g, 0, &[0]);
@@ -817,7 +817,7 @@ fn life_and_death_tallies() {
 fn spells_that_look_back() {
     let d = deck(&["Inspiration from Beyond", "Sun-Blessed Healer", "The Mountain-king's Return", "Pelakka Wurm", "Hedron Archive", "Gatekeeper of Malakir", "Nullpriest of Oblivion", "Red Guardian, Super-Soldier", "Gnarlid Colony", "Tidings of War", "Unliving Legionnaire", "Impact Tremors"]);
     let mut g = table(&d, 1);
-    g.players[0].library = vec![0, RITE, 0, 0];
+    g.players[0].library = vec![0, RITE, 0, 0].into();
     cast(&mut g, 7, plain());
     assert_eq!((g.players[0].hand.clone(), g.players[0].graveyard.len()), (vec![RITE], 3));
 
@@ -884,7 +884,7 @@ fn small_engines() {
     let mut g = table(&d, 0);
     let l = put(&mut g, 0, 13);
     hand(&mut g, 0, &[RITE]);
-    g.players[0].library = vec![RITE; 5];
+    g.players[0].library = vec![RITE; 5].into();
     g.phase_triggers(0, Phase::Combat);
     assert_eq!((g.players[0].library.len(), g.players[0].hand.len(), pt(&g, l).0), (3, 2, 2), "a card, then the connive");
 
@@ -1623,7 +1623,7 @@ fn a_random_order_for_the_rest_leaves_the_choice() {
         let mut g = table(&d, 6);
         g.rng = Rng::new(seed);
         let loot = put(&mut g, 0, 7);
-        g.players[0].library = vec![0, 0, 9, 9, 8, 9, 9];
+        g.players[0].library = vec![0, 0, 9, 9, 8, 9, 9].into();
         act(&mut g, loot, "look at the top six");
         let found = |c| g.perms.iter().filter(|x| x.card == Some((0, c))).count();
         assert_eq!((found(8), found(9)), (1, 0), "seed {seed}");

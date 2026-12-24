@@ -462,6 +462,8 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    is a creature is dealt damage both ways (CR 120.3c).
 //    vs SIM 70 (348bf0d): 5,113 of 10k league and 3,108 of 10k peer logs change (7001 / 7002);
 //    Andrew 15.33 -> 16.16 (se 0.55), no other deck moves by more than 0.6.
+// 72: The eight league opponents rebuilt from cards each player can own (trade log and pack
+//    openings, research/opponent_decks_2026-12-23.md); no engine change.
 // 73: Darksteel Colossus and Progenitus, on their way to a graveyard, are shuffled into their
 //    owner's library even if something else would exile them (Garruk, Veiled Butcher, a finality
 //    counter, Rest in Peace): the affected permanent's controller, or the card's owner, chooses

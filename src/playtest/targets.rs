@@ -2,6 +2,7 @@
 //! battlefield, in graveyards and libraries, and for spells being cast.
 
 use super::compile::*;
+use super::library::Question;
 use super::resolve::Ctx;
 use super::state::*;
 use crate::abilities::Amount;
@@ -123,7 +124,7 @@ impl<'a> Game<'a> {
         for &k in pl
             .hand
             .iter()
-            .chain(pl.library.iter())
+            .chain(pl.library.ask(Question::Pips))
             .chain(pl.command.iter().map(|(k, _)| k))
         {
             let cost = &pl.cards[k as usize].cost;
