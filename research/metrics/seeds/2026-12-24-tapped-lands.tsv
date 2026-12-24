@@ -2,3 +2,6 @@ purpose	first	last	used_by	date	note
 policy_ab	160001	160001	TAPPED_LAND_TIMING screen: Thanos 75, both tables, 3,000 each (flag_ab)	2026-12-24	+0.4, +1.2 +- 0.7
 policy_ab	160011	160018	TAPPED_LAND_TIMING, Thanos 75, realistic and stress table, 10,000 each (primary)	2026-12-24	+1.64 +- 0.16, +0.80 +- 0.16, 8 of 8 each
 policy_ab	160021	160028	TAPPED_LAND_TIMING, eight league decks, 2,000 a deck	2026-12-24	+0.14 +- 0.07, 6 of 8
+policy_ab	120065	120072	reviewer: TAPPED_LAND_TIMING, Thanos 75, realistic and stress table, 10,000 each	2026-12-24	+1.57 +- 0.13 (8 of 8), +0.48 +- 0.12 (7 of 8)
+policy_ab	120081	120088	reviewer: TAPPED_LAND_TIMING, eight league decks, 2,000 a deck	2026-12-24	+0.21 +- 0.05, 8 of 8
+identity	8058	8059	reviewer: bit off vs main f13380e7, 4,000 league and 4,000 peer games	2026-12-24	same logs

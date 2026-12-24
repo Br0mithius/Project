@@ -2545,7 +2545,7 @@ pub mod exp {
         | NO_POWERUP_DRAW;
     // TAPPED_LAND_TIMING adopted at SIM_VERSION 91 (24 Dec; the owner's own rule of thumb), one
     // seat: Thanos 75 +1.64 +- 0.16 at the realistic and +0.80 +- 0.16 at the stress table (8 of
-    // 8 pre-stated seeds each, 160011-160018); league decks in research/FINDINGS.md.
+    // 8 pre-stated seeds each, 160011-160018), reviewer +1.57 and +0.48; league decks in research/FINDINGS.md.
     // LEARNED adopted at SIM_VERSION 87 (24 Dec; research/ai/learned-pilot.md), one seat: Thanos 75
     // +2.33 +- 0.26 at the realistic and +2.38 +- 0.41 at the stress table, mean of the eight
     // league decks +1.68 +- 0.21, 20 practice decks with commanders it never trained on +3.02 +-
