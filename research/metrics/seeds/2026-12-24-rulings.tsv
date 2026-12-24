@@ -1,0 +1,5 @@
+purpose	first	last	used_by	date	note
+baseline_hero	9601	9602	cards against their rulings (SIM 76): Thanos 75, paired with main	2026-12-24	12k and 20k games
+baseline_log_hash	7001	7002	cards against their rulings (SIM 76): the standing log comparison	2026-12-24	league 7001, peer 7002
+sim_fuzz	791	793	cards against their rulings (SIM 76)	2026-12-24	crash check
+baseline_log_hash	8511	8512	third reviewer: cards against their rulings (PR 265)	2026-12-24	league 8511, peer 8512, 2,500 games each

@@ -4457,7 +4457,24 @@ impl SimAbility {
     }
 }
 
+/// "X is the mana value of that spell", "equal to that spell's mana value" (Ovika, Thor), "the
+/// amount of mana spent to cast that spell" (Uncover the Moon-Letters).
+pub(crate) fn asks_about_the_cast(t: &str) -> bool {
+    t.contains("that spell's mana value")
+        || t.contains("mana value of that spell")
+        || t.contains("mana spent to cast that spell")
+}
+
 impl SimCard {
+    /// The mana value of a spell cast as this face (an Adventure's is its own: CR 716.3b),
+    /// without the X chosen for it.
+    pub fn face_mv(&self, back: bool) -> u8 {
+        match &self.back {
+            Some(b) if back => b.cost.total() as u8,
+            _ => self.mv,
+        }
+    }
+
     /// Has it another face a player may choose to cast: an Adventure, or the back of a modal
     /// double-faced card (not of a transforming one, nor a prepare spell)?
     pub fn back_castable(&self) -> bool {
