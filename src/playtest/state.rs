@@ -8115,6 +8115,9 @@ impl<'a> Game<'a> {
                         || pl.poison >= 10
                         || pl.cmd_damage.iter().any(|d| d.iter().any(|&x| x >= 21)))
                     && !self.cant_lose(p)
+                    // (The last player left has won already, CR 104.2a: what a permanent that
+                    // died in the same check held off no longer matters.)
+                    && (self.alive_count() > 1 || self.players.len() == 1)
                 {
                     losers.push(p);
                 }

@@ -108,7 +108,7 @@ Gaseous Anomaly	exact	trk_tests::planets_and_anomalies
 General Chang, Cold Warrior	exact	trk_simple_tests::creatures_that_watch	
 Genesis Device	exact	trk_card_tests::spells_that_draw_and_find	
 Genesis Effect	exact	trk_tests::land_makers_and_finders	
-Georgiou, Terran Emperor	exact	trk_card_tests::rules_that_stay_on	
+Georgiou, Terran Emperor	exact	trk_limit_tests::georgiou_dies_as_the_last_opponent_loses	
 Ghost of Illyria	exact	trk_simple_tests::creatures_with_one_thing_to_do	
 Godless Shrine	exact	trk_simple_tests::lands_mana_and_treasures	
 Gowron, Eager for Battle	exact	trk_simple_tests::creatures_that_watch	
