@@ -68,9 +68,11 @@ pub mod simvalues;
 pub mod state;
 pub mod synergy;
 pub mod targets;
+pub mod textfind;
 #[cfg(test)]
 mod tests;
 
+use textfind::Txt;
 use crate::analysis::Rng;
 use crate::db::{CardDb, Rules};
 use crate::deck::Deck;
@@ -2609,6 +2611,7 @@ impl<'a> Game<'a> {
 
     /// The kinds of permanent an activated "sacrifice a ..." cost takes.
     fn sac_types(text: &str) -> u16 {
+        let text = Txt(text);
         // "Sacrifice an artifact or creature" (Kingpin's Enforcers, Gollum the Abandoned),
         // "sacrifice another creature or planeswalker" (Loot, the Anomaly): either kind.
         let either = text
