@@ -403,7 +403,7 @@ fn permanents_that_ask_how_many_and_whose() {
 }
 
 /// Ability `k` of permanent `id`, on its way to resolve.
-fn pending_of(id: u32, card: CardRef, k: u16) -> Pending {
+pub(super) fn pending_of(id: u32, card: CardRef, k: u16) -> Pending {
     Pending {
         ctrl: 0,
         source: Some(id),

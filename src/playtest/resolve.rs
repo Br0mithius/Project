@@ -1615,6 +1615,19 @@ impl<'a> Game<'a> {
                 if x.protection & src_colors != 0 {
                     continue;
                 }
+                // "~ can't be the target of abilities from artifact sources your opponents
+                // control" (Species 8472; an artifact spell targets nothing).
+                if !mine
+                    && self.ext.later.on
+                    && self
+                        .src_perm(ctx)
+                        .map_or(ctx.card.is_some_and(|c| c.is(T_ARTIFACT)), |s| {
+                            s.is(T_ARTIFACT)
+                        })
+                    && self.static_holds(i, |t| t.starts_with(super::later::NO_ARTIFACTS))
+                {
+                    continue;
+                }
                 // Protection from everything: no one can target it, its controller either.
                 if x.protection & PROT_ALL != 0 {
                     continue;
@@ -1954,6 +1967,11 @@ impl<'a> Game<'a> {
         let mut held = Vec::new();
         for m in modes {
             let v = &ab.mode_views[m];
+            if let ([Effect::Rule(l)], Some(src)) = (&v.effects[..], ctx.src) {
+                if l == super::special::COUNTER_ABILITY {
+                    self.target_ability(ctx.ctrl, src);
+                }
+            }
             let slots = mode_slots(v).unwrap_or_default();
             if slots.is_empty() || out.warded {
                 held.push((m, 0));
@@ -4883,6 +4901,18 @@ impl<'a> Game<'a> {
             if pend.ability == WARD_TRIGGER {
                 self.resolve_ward(&pend);
                 self.sba();
+                continue;
+            }
+            if let Some(k) = self
+                .ext
+                .later
+                .countered
+                .iter()
+                .position(|&id| id == stack_id)
+            {
+                self.ext.later.countered.swap_remove(k);
+                self.ext.unresolved.push(stack_id);
+                self.forget_ability_targets();
                 continue;
             }
             if pend.ability >= super::later::LATER_BASE {
@@ -10307,6 +10337,7 @@ impl<'a> Game<'a> {
                                 kw: x.kw,
                                 mv: x.mv,
                                 transformed: x.transformed,
+                                tok: x.tok,
                                 keep_name: true,
                                 ends,
                             };
@@ -12476,16 +12507,28 @@ impl<'a> Game<'a> {
                     .filter_map(card_of),
             );
         } else if text.contains("choose x target creatures your opponents control") {
-            // Dominion Infiltration: the best X of them (chosen as it resolves).
-            let t = crate::abilities::target_of("creature an opponent controls", false);
-            let mut cands = self.candidates(ctx, &t, true);
-            for _ in 0..ctx.x.unwrap_or(0) {
-                let best = cands
-                    .iter()
-                    .copied()
-                    .max_by(|&a, &b| ai::perm_value(self, a).total_cmp(&ai::perm_value(self, b)));
-                let Some(i) = self.h_pick(me, &cands, "Copy which creature?", best, false) else { break };
-                cands.retain(|&c| c != i);
+            // Dominion Infiltration: the best X of them.
+            let t = &*super::compile::THEIR_CREATURE;
+            let picks = self.special_perms(ctx, t, |g| {
+                let mut cands = g.candidates(ctx, t, true);
+                let mut out = Vec::new();
+                for _ in 0..ctx.x.or(g.cur_x).unwrap_or(0) {
+                    let best = cands
+                        .iter()
+                        .copied()
+                        .max_by(|&a, &b| ai::perm_value(g, a).total_cmp(&ai::perm_value(g, b)));
+                    let Some(i) = g.h_pick(me, &cands, "Copy which creature?", best, false) else {
+                        break;
+                    };
+                    cands.retain(|&c| c != i);
+                    out.push(i);
+                }
+                out
+            });
+            if self.ext.announcing {
+                return;
+            }
+            for i in picks {
                 let x = &self.perms[i];
                 match card_of(x) {
                     Some(m) => models.push(m),

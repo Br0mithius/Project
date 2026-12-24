@@ -1147,11 +1147,12 @@ impl<'a> Game<'a> {
         }
         self.pool_set(pool);
         self.players[p].pool = floating;
+        let one = self.one_color_filter(i);
         self.perms[i].tapped = true;
         let mut pool = self.pool_get();
         for k in 0..made as usize {
             let c = colors
-                .get(k)
+                .get(if one { 0 } else { k })
                 .or(colors.first())
                 .copied()
                 .unwrap_or(5)

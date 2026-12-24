@@ -67,6 +67,8 @@ mod trk_simple_tests;
 #[cfg(test)]
 mod trk_mech_tests;
 #[cfg(test)]
+mod trk_rest_tests;
+#[cfg(test)]
 mod token_color_tests;
 #[cfg(test)]
 mod payment_tests;
@@ -850,6 +852,22 @@ impl<'a> Game<'a> {
             } else {
                 (spare / 2).max(1)
             };
+            // "Choose X target creatures": no more than there are to target (CR 601.2c).
+            let n = match c
+                .abilities
+                .iter()
+                .find(|a| self.ext.later.on && a.text.starts_with(COPIES_X))
+            {
+                Some(a) => {
+                    let ctx = self.target_ctx(p, Some(c), None, a, &a.text);
+                    let most = self.candidates(&ctx, &THEIR_CREATURE, true).len() as u32;
+                    if opts.x.is_some() && n > most {
+                        return None;
+                    }
+                    n.min(most)
+                }
+                None => n,
+            };
             cost = cost.plus_generic(n);
             x = Some(n as i32);
         }
@@ -1110,6 +1128,9 @@ impl<'a> Game<'a> {
         effects: &[crate::abilities::Effect],
     ) -> bool {
         use crate::abilities::Effect as E;
+        if matches!(effects, [crate::abilities::Effect::Rule(l)] if l == special::COUNTER_ABILITY) {
+            return self.ability_to_counter(p);
+        }
         if let Some(slots) = special::slot_of(effects) {
             return slots
                 .into_iter()
@@ -1642,6 +1663,15 @@ impl<'a> Game<'a> {
         let why = Purpose::Spell {
             card: (self.spell_list(p, src) as u8, idx),
             from_hand: matches!(src, Src::Hand(_)),
+        };
+        let cost = if self.ext.later.on
+            && c.abilities
+                .iter()
+                .any(|a| a.text.starts_with(later::SUNBURST))
+        {
+            self.sunburst_cost(p, (self.spell_list(p, src) as u8, idx), cost, why)
+        } else {
+            cost
         };
         // Convoke / improvise: tap helpers first (the cost already counts them).
         if opts.convoke && (c.convoke || self.improvises(p, c)) {

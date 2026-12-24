@@ -99,6 +99,15 @@ const STEPS: &[(&str, &str)] = &[
 /// A triggered ability a card gives to others, as one of its own that watches them: the same
 /// trigger, the same controller. (Hive Mind Coprocessor, Antagonist Incorporator, Combadge.)
 fn granted(line: String) -> String {
+    // (CR 702.44a, for a permanent that isn't a creature.)
+    if line.trim_end_matches('.') == "sunburst" {
+        return super::playtest::later::SUNBURST.to_string() + ".";
+    }
+    if let Some(rest) = line.strip_suffix(
+        "choose a color. add an amount of mana of that color equal to the number of creature types among non-borg creatures you control.",
+    ) {
+        return format!("{rest}add x mana of any one color, where x is the number of creature types among non-borg creatures you control.");
+    }
     if let Some(rest) = line.strip_prefix("when ~ enters untapped, ") {
         return format!("when ~ enters, if ~ entered untapped, {rest}");
     }

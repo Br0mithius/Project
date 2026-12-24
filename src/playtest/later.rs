@@ -72,6 +72,13 @@ pub const CONDS: &[&str] = &[
     "you control a whale and haven't begun an extra turn this game",
 ];
 
+/// Sunburst on a permanent that isn't a creature (CR 702.44a).
+pub const SUNBURST: &str =
+    "~ enters with a charge counter on it for each color of mana spent to cast it";
+/// Species 8472.
+pub const NO_ARTIFACTS: &str =
+    "~ can't be the target of abilities from artifact sources your opponents control";
+
 /// Nyota Uhura and Kai Winn.
 const CHOOSE_NUMBER: &str = "enters, choose a number between 0 and 10";
 const CHOOSE_NAME: &str = "enters, choose a nonland card name";
@@ -121,6 +128,12 @@ pub struct Later {
     pub ship_entered: u8,
     /// Attackers that attack a planeswalker, not its controller (Red Alert!).
     pub at_walker: Vec<u32>,
+    /// Abilities on the stack targeted by one that counters them (by the source of that one),
+    /// and those countered (Subcommander T'Pol).
+    pub ability_target: Vec<(u32, u32)>,
+    pub countered: Vec<u32>,
+    /// The colours of mana spent on a spell with sunburst, until it enters.
+    pub sunburst: Option<(CardRef, i32)>,
     /// Players dealt no damage this turn, and with hexproof (The Needs of the Many).
     pub shielded: u8,
     /// Cards cast from the graveyard with a finality counter waiting for them.
@@ -285,6 +298,99 @@ impl<'a> Game<'a> {
         }
     }
 
+    /// The abilities on the stack that can be countered: which, whose and what they are.
+    fn abilities_on_stack(&self) -> impl Iterator<Item = (u32, usize, &Pending)> {
+        self.stack.iter().rev().filter_map(|it| match &it.kind {
+            StackKind::Ability(q)
+                if !self
+                    .pending_ability(q)
+                    .is_some_and(|a| a.trig == Trig::Spell) =>
+            {
+                Some((it.id, q.ctrl as usize, q))
+            }
+            _ => None,
+        })
+    }
+
+    /// Is there an activated or triggered ability on the stack to counter? (For a bot, one of
+    /// an opponent's.)
+    pub(crate) fn ability_to_counter(&self, me: usize) -> bool {
+        self.abilities_on_stack()
+            .any(|(_, p, _)| p != me || self.is_human(me))
+    }
+
+    /// Targets the ability `src`'s counters. (A bot: an opponent's, the next to resolve.)
+    pub(crate) fn target_ability(&mut self, me: usize, src: u32) {
+        let all: Vec<(u32, usize, String)> = self
+            .abilities_on_stack()
+            .map(|(id, p, q)| {
+                let what = self
+                    .pending_ability(q)
+                    .map_or(String::new(), |a| a.text.to_string());
+                let name = if q.card.1 == NO_CARD {
+                    "a token".into()
+                } else {
+                    self.card(q.card).name.clone()
+                };
+                (id, p, format!("P{p}'s {name}: {what}"))
+            })
+            .collect();
+        let bot = all.iter().position(|a| a.1 != me);
+        let names = || all.iter().map(|a| a.2.clone()).collect();
+        if let Some(k) = self.h_choose(me, "Counter which ability?", names, bot, false) {
+            self.note(|| format!("    it targets {}", all[k].2));
+            self.ext.later.ability_target.push((src, all[k].0));
+        }
+    }
+
+    /// A spell with sunburst is being paid: `cost` with as many of its generic symbols as
+    /// its caster wants turned into different colours, noted for when it enters. (A bot wants
+    /// as many as destroy the most, of what it can pay.)
+    pub(crate) fn sunburst_cost(&mut self, p: usize, r: CardRef, cost: Mana, why: Purpose) -> Mana {
+        let own = cost.pips.iter().filter(|&&n| n > 0).count();
+        let mut ways: Vec<Mana> = Vec::new();
+        for mask in 0u8..32 {
+            let new = mask.count_ones() as u8;
+            let fresh = (0..5).all(|c| mask & (1 << c) == 0 || cost.pips[c] == 0);
+            let n = own + new as usize;
+            if !fresh || new > cost.generic || ways.len() > n {
+                continue;
+            }
+            let mut m = cost;
+            m.generic -= new;
+            (0..5)
+                .filter(|c| mask & (1 << c) != 0)
+                .for_each(|c| m.pips[c] += 1);
+            if self.can_pay_for(p, &m, why) && ways.len() + own == n {
+                ways.push(m);
+            }
+        }
+        // (`ways[k]` spends `own + k` colours: with k new ones payable, so are fewer.)
+        let gain = |n: usize| -> f32 {
+            let hit = |x: &&Perm| !x.is(T_LAND) && super::ai::perm_mv(self, x) as usize == n;
+            let worth = |x: &Perm| x.mv as f32 + 1.0;
+            self.perms
+                .iter()
+                .filter(hit)
+                .map(|x| {
+                    if x.ctrl as usize == p {
+                        -worth(x)
+                    } else {
+                        worth(x)
+                    }
+                })
+                .sum()
+        };
+        let best = (0..ways.len()).max_by(|&a, &b| gain(own + a).total_cmp(&gain(own + b)));
+        let names = || (0..ways.len()).map(|k| (own + k).to_string()).collect();
+        let k = self
+            .h_choose(p, "Spend mana of how many colors?", names, best, false)
+            .or(best)
+            .unwrap_or(0);
+        self.ext.later.sunburst = Some((r, (own + k) as i32));
+        ways.get(k).copied().unwrap_or(cost)
+    }
+
     /// Permanent `id` is entering (its counters are part of that: CR 614.1c).
     pub(crate) fn later_entering(&mut self, id: u32) {
         if !self.ext.later.on {
@@ -304,6 +410,13 @@ impl<'a> Game<'a> {
         // Cochrane).
         let given = std::mem::take(&mut self.ext.later.entering_charge) as i32;
         let charge = given + 2 * self.statics(me, None, "spacecraft you control enter with two additional charge counters");
+        let burst = self.ext.later.sunburst.take().filter(|b| {
+            self.casting.is_some_and(|c| c.0 == b.0) && self.perms[i].card == Some(b.0)
+        });
+        if let Some((_, n)) = burst {
+            let k = self.counters_put_by(me, me, creature, CounterKind::Charge, n);
+            self.perms[i].other_counters = stat_add(self.perms[i].other_counters, k);
+        }
         if charge > 0 && self.perms[i].subtypes.iter().any(|s| s == "spacecraft") {
             let k = self.counters_put_by(me, me, creature, CounterKind::Charge, charge);
             self.perms[i].other_counters = stat_add(self.perms[i].other_counters, k);

@@ -1905,6 +1905,7 @@ pub struct CopyBack {
     pub kw: u32,
     pub mv: u8,
     pub transformed: bool,
+    pub tok: Tok,
     /// "Except his name is ~" (Absorbing Man, Taskmaster): it keeps its own name.
     pub keep_name: bool,
     pub ends: CopyEnds,
@@ -4738,9 +4739,20 @@ impl<'a> Game<'a> {
                 ..
             } if *mana > 0
                 && (has!(a.text, "mana of any color")
+                    || has!(a.text, "add x mana of any one color, where x is")
                     || has!(a.text, "any combination of colors")) =>
             {
                 a.effects.iter().find_map(|e| match e {
+                    // (Starfleet Academy: as many as it counts now, maybe none.)
+                    crate::abilities::Effect::AddMana(n) if n.x => {
+                        let what = a
+                            .text
+                            .split("where x is the number of ")
+                            .nth(1)?
+                            .trim_end_matches('.');
+                        let made = self.count_of(x.ctrl as usize, Some(x.id), what)?;
+                        Some((*mana as u32, made.clamp(0, 100) as u8)).filter(|m| m.1 > 0)
+                    }
                     crate::abilities::Effect::AddMana(n) => {
                         Some((*mana as u32, n.n.clamp(1, 10) as u8))
                     }
@@ -4748,6 +4760,16 @@ impl<'a> Game<'a> {
                 })
             }
             _ => None,
+        })
+    }
+
+    /// Is the mana of permanent `i`'s filter all of one colour (Starfleet Academy)?
+    pub(crate) fn one_color_filter(&self, i: usize) -> bool {
+        self.perms.get(i).is_some_and(|x| {
+            self.abilities_of(x).iter().any(|a| {
+                matches!(a.trig, Trig::Activated { mana, tap: true, .. } if mana > 0)
+                    && has!(a.text, "add x mana of any one color, where x is")
+            })
         })
     }
 
@@ -4782,7 +4804,11 @@ impl<'a> Game<'a> {
         let kind = |i: usize| -> Makes {
             let s = &srcs[i];
             if filter.is_some_and(|(f, _)| f == i) {
-                Makes::Any
+                if self.one_color_filter(s.0) {
+                    Makes::One
+                } else {
+                    Makes::Any
+                }
             } else if s.2 >= 5
                 && self.perms.get(s.0).and_then(|x| x.card).is_some_and(|r| self.card(r).counter_mana.is_some())
             {
@@ -7828,6 +7854,7 @@ impl<'a> Game<'a> {
                 kw: x.kw,
                 mv: x.mv,
                 transformed: x.transformed,
+                tok: x.tok,
                 keep_name,
                 ends,
             }));
@@ -7838,6 +7865,10 @@ impl<'a> Game<'a> {
         }
         x.card = Some(model);
         x.transformed = back;
+        // (An Equipment token's own bonus isn't the card's.)
+        if matches!(x.tok, Tok::Equip(..)) {
+            x.tok = Tok::Other;
+        }
         // (A token keeps being a token.)
         x.types = types | (x.types & T_TOKEN);
         x.subtypes = subtypes;
@@ -7864,6 +7895,33 @@ impl<'a> Game<'a> {
         x.kw = b.kw;
         x.mv = b.mv;
         x.transformed = b.transformed;
+        x.tok = b.tok;
+        self.recalc();
+    }
+
+    /// Permanent `i` becomes a copy of token `m`, which copies no card (CR 707.2, 111.4).
+    pub(crate) fn become_item_copy(&mut self, i: usize, m: &Perm, ends: CopyEnds) {
+        let x = &mut self.perms[i];
+        if x.copy_back.is_none() {
+            x.copy_back = Some(Box::new(CopyBack {
+                card: x.card,
+                types: x.types,
+                subtypes: x.subtypes.clone(),
+                colors: x.colors,
+                base_p: x.base_p,
+                base_t: x.base_t,
+                kw: x.kw,
+                mv: x.mv,
+                transformed: x.transformed,
+                tok: x.tok,
+                keep_name: false,
+                ends,
+            }));
+        }
+        (x.card, x.tok, x.transformed) = (None, m.tok, false);
+        x.types = m.types & !T_TOKEN | x.types & T_TOKEN;
+        x.subtypes = m.subtypes.clone();
+        (x.colors, x.base_p, x.base_t, x.kw, x.mv) = (m.colors, m.base_p, m.base_t, m.kw, m.mv);
         self.recalc();
     }
 

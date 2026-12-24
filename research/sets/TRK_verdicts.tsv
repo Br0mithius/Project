@@ -50,7 +50,7 @@ Combadge	exact	trk_simple_tests::equipment_and_the_graveyard
 Command Decision	exact	trk_simple_tests::spells_with_modes	
 Command Subadjunct	exact	trk_simple_tests::borg_that_help_artifact_creatures	
 Commander Raffi Musiker	exact	trk_simple_tests::creatures_and_lands_with_modes	
-Common Goal	partial	trk_simple_tests::spells_and_sagas	the creatures of yours that deal the damage are chosen as it resolves, not as it is cast
+Common Goal	exact	trk_rest_tests::several_targets_are_chosen_on_the_stack	
 Conquest Mission	exact	trk_mech_tests::missions_count_quests_before_what_depends_on_them	
 Consider the Prime Directive	exact	trk_simple_tests::spells_with_modes	
 Constable Odo	exact	trk_card_tests::enters_effects	
@@ -74,7 +74,7 @@ Death Is Irrelevant	exact	trk_simple_tests::spells_and_sagas
 Deep Space 9	exact	trk_simple_tests::choices_kept_and_counterspells	
 Deep Space Scan	exact	trk_card_tests::spells_that_draw_and_find	
 Dominion Assault Force	exact	trk_simple_tests::creatures_and_lands_with_modes	
-Dominion Infiltration	partial	trk_simple_tests::cards_cast_from_elsewhere_and_odd_costs	the creatures it copies are chosen as it resolves, not as it is cast
+Dominion Infiltration	exact	trk_rest_tests::several_targets_are_chosen_on_the_stack	
 Dominion Saboteur	partial	trk_simple_tests::cards_played_from_exile_and_copies	a token that copies no card is not offered; the copied permanent's loyalty counters are not added
 Dominion Supervisor	exact	trk_card_tests::rules_that_stay_on	
 Dr. Beverly Crusher	exact	trk_card_tests::rules_that_stay_on	
@@ -88,7 +88,7 @@ Emergency Holographic Crew	exact	trk_simple_tests::creatures_and_lands_with_mode
 Emergency Medical Hologram	exact	trk_simple_tests::creatures_with_one_thing_to_do	
 Encounter the Unknown	exact	trk_simple_tests::spells_with_modes	
 Energize	exact	trk_mech_tests::beam_me_up_casts_from_the_graveyard_for_a_creature_returned	
-Engineered Explosives	missing	-	sunburst (the colours of mana spent) is not in the engine, so it enters with no counters
+Engineered Explosives	exact	trk_rest_tests::engineered_explosives_counts_colors	
 Ensign Pavel Chekov	exact	trk_card_tests::enters_effects	
 Enterprise NX-01	exact	trk_tests::ships_do_their_work_as_they_enter	
 Erica Ortegas, Plucky Pilot	exact	trk_card_tests::creatures_that_work_each_turn	
@@ -116,7 +116,7 @@ Grand Nagus Zek	exact	trk_simple_tests::creatures_that_watch
 Gray and Adira, Forever Joined	exact	trk_simple_tests::cards_cast_from_elsewhere_and_odd_costs	
 Guidance Failure	exact	trk_simple_tests::spells_and_sagas	
 Gul Dukat, Colonial Prefect	exact	trk_card_tests::creatures_that_work_each_turn	
-Gwyndala, the Progeny	partial	-	no test; Equipment tokens do not become copies
+Gwyndala, the Progeny	exact	trk_rest_tests::gwyndala_copies_equipment	
 H.M.S. Bounty, Unlikely Timeship	exact	trk_simple_tests::ships_that_charge_and_attack	
 Hallowed Fountain	exact	trk_simple_tests::lands_mana_and_treasures	
 He's Dead, Jim	exact	trk_simple_tests::spells_and_sagas	
@@ -225,17 +225,17 @@ Shuttle Ace	exact	trk_simple_tests::creatures_that_grow_and_fight
 Sickbay	exact	trk_simple_tests::creatures_that_grow_and_fight	
 Silicate Surveyor	exact	trk_simple_tests::creatures_with_one_thing_to_do	
 Spatial Anomaly	exact	trk_tests::planets_and_anomalies	
-Species 8472	partial	trk_tests::land_names_and_creature_types_are_counted	abilities of opponents' artifacts can still target it
+Species 8472	exact	trk_rest_tests::species_8472_shrugs_off_artifacts	
 Spock, Always Your Friend	exact	trk_simple_tests::equipment_and_the_graveyard	
 Stable Wormhole	exact	trk_tests::land_makers_and_finders	
-Starfleet Academy	partial	-	the Federation mana ability is not played; it taps for {C}
+Starfleet Academy	exact	trk_rest_tests::starfleet_academy_makes_mana_of_one_color	
 Starfleet Security	exact	trk_simple_tests::creatures_that_grow_and_fight	
 Starfleet Spanner Jockey	exact	trk_simple_tests::creatures_that_grow_and_fight	
 Steam Vents	exact	trk_simple_tests::lands_mana_and_treasures	
 Stomping Ground	exact	trk_simple_tests::lands_mana_and_treasures	
 Storied Veteran	exact	trk_simple_tests::cards_cast_from_elsewhere_and_odd_costs	
 Stray from History	exact	trk_simple_tests::spells_with_modes	
-Subcommander T'Pol	partial	trk_simple_tests::creatures_and_lands_with_modes	the mode that counters an ability is not played
+Subcommander T'Pol	exact	trk_rest_tests::tpol_counters_an_ability	
 Subspace Anomaly	exact	trk_tests::planets_and_anomalies	
 Sulu, Space Swashbuckler	exact	trk_limit_tests::sulu_counts_a_ship_that_has_left	
 Support Mission	exact	trk_mech_tests::missions_count_quests_before_what_depends_on_them	
@@ -299,7 +299,7 @@ Watery Grave	exact	trk_simple_tests::lands_mana_and_treasures
 Wesley Crusher, Starfleet Cadet	exact	trk_simple_tests::choices_kept_and_counterspells	
 Will Riker, First in the Field	exact	trk_card_tests::creatures_that_work_each_turn	
 Worf, Honor-Bound Warrior	exact	trk_card_tests::attacking_with_total_power_eight	
-Worf, Intelligence Contractor	partial	trk_simple_tests::equipment_and_the_graveyard	the creatures it borrows are chosen as it resolves, not as the trigger goes on the stack
+Worf, Intelligence Contractor	exact	trk_rest_tests::several_targets_are_chosen_on_the_stack	
 Xenobotanist	exact	trk_simple_tests::lands_mana_and_treasures	
 Xindi Surveyors	exact	trk_simple_tests::creatures_that_grow_and_fight	
 Year of Hell	exact	trk_simple_tests::spells_and_sagas	
