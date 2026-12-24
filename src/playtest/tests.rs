@@ -1128,7 +1128,7 @@ fn stats_are_capped_instead_of_wrapping() {
     g.perms[i].temp_t = 0;
     g.recalc();
     assert_eq!(ai::best_fighter(&g, 0), Some(i), "the capped Bear, not the 9/9");
-    assert_eq!(ai::best_fighter_except(&g, 0, Some(giant)), Some(i));
+    assert_eq!(ai::best_of(&g, &g.own_creatures(0, Some(giant))), Some(i));
     // Damage adds up to the cap, not past it.
     g.damage_perm_kw(i, 16_000, 0);
     g.damage_perm_kw(i, 16_000, 0);

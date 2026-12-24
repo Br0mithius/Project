@@ -500,6 +500,8 @@ pub struct GuiApp {
     touch_style: Option<(bool, u32)>,
     /// The zoom last set here: any other value is the user's own Ctrl + / Ctrl -.
     zoom_set: f32,
+    /// The full deck's suggested cards are shown.
+    suggest_open: bool,
     /// egui was told about the touch screen (`raw_input_hook`).
     #[cfg(target_arch = "wasm32")]
     touch_told: bool,
@@ -730,6 +732,7 @@ impl GuiApp {
             play: Default::default(),
             touch_style: None,
             zoom_set: ctx.zoom_factor(),
+            suggest_open: false,
             #[cfg(target_arch = "wasm32")]
             touch_told: false,
             lab_table: None,
@@ -868,7 +871,9 @@ impl GuiApp {
         card: &Card,
         note: Option<String>,
     ) -> egui::Response {
-        if !self.settings.hover_zoom {
+        // (A phone has no pointer to rest, and the large copy is wider than its screen.)
+        let narrow = resp.ctx.content_rect().width() < NARROW_WIDTH;
+        if narrow || !self.settings.hover_zoom {
             return match note {
                 Some(n) => resp.on_hover_text(n),
                 None => resp,
@@ -1475,7 +1480,8 @@ impl GuiApp {
             .max_height(height)
             // (Else a popup's own limit, about 400 px, cuts it short.)
             .min_scrolled_height(height)
-            .show(ui, |ui| self.settings_items(ui, acts));
+            // (A menu's own layout stretches the words to both edges.)
+            .show(ui, |ui| ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| self.settings_items(ui, acts)));
     }
 
     /// What the Settings menu holds: card images, ratings data, zoom, readability.
@@ -1586,25 +1592,22 @@ impl GuiApp {
         }
         self.new_sets_menu(ui);
         ui.separator();
-        if ui
-            .checkbox(&mut self.settings.hover_zoom, "Zoom in on a card when the mouse rests on it")
-            .changed()
-        {
-            self.save_settings();
-        }
-        ui.add_enabled_ui(self.settings.hover_zoom, |ui| {
-            ui.label("Zoomed card size");
-            let v = &mut self.settings.zoom_width;
-            let changed = if narrow {
-                stepper(ui, v, 260.0..=620.0, 20.0, |v| format!("{:.0}", v))
-            } else {
-                ui.add(egui::Slider::new(v, 260.0..=620.0)).changed()
-            };
-            if changed {
+        // (Nothing rests on a card on a phone: see with_zoom.)
+        if !narrow {
+            if ui
+                .checkbox(&mut self.settings.hover_zoom, "Zoom in on a card when the mouse rests on it")
+                .changed()
+            {
                 self.save_settings();
             }
-        });
-        ui.separator();
+            ui.add_enabled_ui(self.settings.hover_zoom, |ui| {
+                ui.label("Zoomed card size");
+                if ui.add(egui::Slider::new(&mut self.settings.zoom_width, 260.0..=620.0)).changed() {
+                    self.save_settings();
+                }
+            });
+            ui.separator();
+        }
         ui.label(RichText::new("Readability").strong());
         let size = ui.horizontal_wrapped(|ui| {
             ui.label("Text and controls size");
@@ -1876,11 +1879,12 @@ impl GuiApp {
                     .collect()
             })
             .clone();
-        ui.horizontal_wrapped(|ui| {
+        text_row(ui, |ui| {
             let frac = (total as f32 / size.max(1) as f32).min(1.0);
             ui.add(
                 egui::ProgressBar::new(frac)
                     .desired_width(ui.available_width().min(150.0))
+                    .desired_height(20.0)
                     .text(format!("{}/{} cards", total, size)),
             );
             if errors.is_empty() {
@@ -1889,6 +1893,20 @@ impl GuiApp {
                         .color(Color32::from_rgb(110, 220, 120))
                         .strong(),
                 );
+            } else if Self::narrow(ui) {
+                // Nothing to hover with: a tap opens the list.
+                let text = RichText::new(format!("{} to fix ▾", errors.len()))
+                    .color(Color32::from_rgb(255, 120, 100))
+                    .strong();
+                ui.menu_button(text, |ui| {
+                    ui.set_max_width(ui.ctx().content_rect().width() - 60.0);
+                    // (A menu's own layout stretches the words to both edges.)
+                    ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
+                        for e in &errors {
+                            ui.label(e.as_str());
+                        }
+                    });
+                });
             } else {
                 ui.label(
                     RichText::new(format!("{} to fix (hover)", errors.len()))
@@ -2443,13 +2461,49 @@ impl GuiApp {
         });
     }
 
+    /// How the deck is laid out: as cards or a list, grouped by mana value or by job.
+    fn deck_view_choice(&mut self, ui: &mut Ui) {
+        ui.selectable_value(&mut self.settings.visual_deck, true, "Cards");
+        ui.selectable_value(&mut self.settings.visual_deck, false, "List");
+        ui.separator();
+        ui.add(egui::Label::new(RichText::new("Group by").weak()).wrap_mode(egui::TextWrapMode::Extend));
+        let before = self.settings.group_by_job;
+        ui.selectable_value(&mut self.settings.group_by_job, false, "Mana value");
+        ui.selectable_value(&mut self.settings.group_by_job, true, "Job")
+            .on_hover_text("Columns by what the cards do: locks, answers, card advantage, ramp, threats - and filler, cards with no job.");
+        if before != self.settings.group_by_job {
+            self.save_settings();
+        }
+    }
+
+    fn deck_buttons(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
+        let cmd = self.deck.commander.clone();
+        if ui
+            .add_enabled(cmd.is_some(), egui::Button::new("Auto-build"))
+            .on_hover_text("Fill the deck with the best cards from your pool for this commander")
+            .clicked()
+        {
+            let piper = if self.deck.partner.as_deref() == Some(PIPER) {
+                self.deck.piper_color
+            } else {
+                None
+            };
+            acts.push(Action::AutoBuild(cmd.unwrap(), piper));
+        }
+        if ui.button("Fill with basic lands").clicked() {
+            acts.push(Action::Fill);
+        }
+        if ui.button("Clear").clicked() {
+            acts.push(Action::ClearDeck);
+        }
+    }
+
     fn deck_panel(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
         let narrow = Self::narrow(ui);
         // Commander row.
         ui.horizontal(|ui| {
-            // A small phone, or a phone at a large text size: a smaller card leaves room for
-            // the buttons beside it.
-            let cmd_w = if ui.available_width() < 320.0 { 72.0 } else { 118.0 };
+            // A phone: a smaller card, so the buttons fit beside it and your cards start higher.
+            let cmd_w = if narrow { 72.0 } else { 118.0 };
             let commanders: Vec<String> = self.deck.commanders().into_iter().cloned().collect();
             if commanders.is_empty() {
                 let (rect, resp) = ui.allocate_exact_size(card_size(cmd_w), Sense::click());
@@ -2505,7 +2559,7 @@ impl GuiApp {
                 // Wrap the buttons inside what is left beside the commander card (on a phone
                 // they ran off the right edge).
                 ui.set_max_width(ui.available_width());
-                ui.horizontal_wrapped(|ui| {
+                text_row(ui, |ui| {
                     page_title(ui, 
                         self.deck
                             .commander
@@ -2517,45 +2571,13 @@ impl GuiApp {
                     }
                 });
                 self.deck_summary(ui);
-                ui.horizontal_wrapped(|ui| {
-                    let cmd = self.deck.commander.clone();
-                    if ui
-                        .add_enabled(cmd.is_some(), egui::Button::new("Auto-build"))
-                        .on_hover_text(
-                            "Fill the deck with the best cards from your pool for this commander",
-                        )
-                        .clicked()
-                    {
-                        let piper = if self.deck.partner.as_deref() == Some(PIPER) {
-                            self.deck.piper_color
-                        } else {
-                            None
-                        };
-                        acts.push(Action::AutoBuild(cmd.unwrap(), piper));
-                    }
-                    if ui.button("Fill with basic lands").clicked() {
-                        acts.push(Action::Fill);
-                    }
-                    if ui.button("Clear").clicked() {
-                        acts.push(Action::ClearDeck);
-                    }
-                    ui.separator();
-                    ui.selectable_value(&mut self.settings.visual_deck, true, "Cards");
-                    ui.selectable_value(&mut self.settings.visual_deck, false, "List");
-                    if Self::narrow(ui) {
-                        ui.end_row();
-                    } else {
+                if !narrow {
+                    ui.horizontal_wrapped(|ui| {
+                        self.deck_buttons(ui, acts);
                         ui.separator();
-                    }
-                    ui.add(egui::Label::new(RichText::new("Group by").weak()).wrap_mode(egui::TextWrapMode::Extend));
-                    let before = self.settings.group_by_job;
-                    ui.selectable_value(&mut self.settings.group_by_job, false, "Mana value");
-                    ui.selectable_value(&mut self.settings.group_by_job, true, "Job")
-                        .on_hover_text("Columns by what the cards do: locks, answers, card advantage, ramp, threats - and filler, cards with no job.");
-                    if before != self.settings.group_by_job {
-                        self.save_settings();
-                    }
-                });
+                        self.deck_view_choice(ui);
+                    });
+                }
                 // The Prismatic Piper offer for mono-colour commanders.
                 if let Some(cmd) = self.deck.commander.as_ref().and_then(|c| self.db.get(c)) {
                     if cmd.identity().count() == 1 {
@@ -2590,11 +2612,14 @@ impl GuiApp {
                 }
             });
         });
+        if narrow {
+            // On one row under the card, so the deck itself starts higher.
+            scroll_row(ui, "deck_buttons", |ui| self.deck_buttons(ui, acts));
+        }
         ui.separator();
         // Basic land controls.
         if let Some(id) = self.deck.identity(&self.db) {
-            let narrow = Self::narrow(ui);
-            ui.horizontal_wrapped(|ui| {
+            let basics = |ui: &mut Ui| {
                 if narrow {
                     ui.spacing_mut().item_spacing.x = 5.0;
                 } else {
@@ -2629,6 +2654,14 @@ impl GuiApp {
                         ui.add_space(8.0);
                     }
                 }
+            };
+            if narrow {
+                // One row that scrolls sideways.
+                scroll_row(ui, "basics", basics);
+            } else {
+                ui.horizontal_wrapped(basics);
+            }
+            ui.horizontal_wrapped(|ui| {
                 let st = analysis::stats(&self.deck, &self.db);
                 let (lo, hi) = analysis::land_range(&self.rules);
                 ui.add(egui::Label::new(
@@ -2648,10 +2681,16 @@ impl GuiApp {
                             Color32::from_rgb(255, 190, 110)
                         },
                     ),
-                ).wrap_mode(egui::TextWrapMode::Extend));
+                ).wrap_mode(if narrow { egui::TextWrapMode::Wrap } else { egui::TextWrapMode::Extend }));
             });
             ui.separator();
         }
+        if narrow {
+            scroll_row(ui, "deck_view", |ui| self.deck_view_choice(ui));
+        }
+        // A full deck: suggestions only when asked for, so your cards get the room.
+        let full = self.deck.total_count(&self.rules) >= self.rules.deck_size;
+        let suggest = !full || self.suggest_open;
         let mut body = |this: &mut Self, ui: &mut Ui| {
             if this.deck.cards.is_empty() {
                 ui.label(RichText::new("The deck is empty. Double-click cards in your pool to add them, or press Auto-build.").weak());
@@ -2669,12 +2708,20 @@ impl GuiApp {
             let avail_h = ui.available_height();
             ScrollArea::both()
                 .id_salt("deck_scroll")
-                .max_height(avail_h - 190.0)
+                .max_height(avail_h - if !suggest { 44.0 } else if full { 222.0 } else { 190.0 })
                 .auto_shrink([false, false])
                 .show(ui, |ui| body(self, ui));
         }
         ui.separator();
-        self.suggestion_strip(ui, acts);
+        if full {
+            let label = if suggest { "Hide suggested cards" } else { "Suggested cards to swap in" };
+            if small_btn(ui, label).clicked() {
+                self.suggest_open = !self.suggest_open;
+            }
+        }
+        if suggest {
+            self.suggestion_strip(ui, acts);
+        }
     }
 
     /// Cards in columns by mana value, stacked like a real table spread.
@@ -2696,15 +2743,16 @@ impl GuiApp {
                 cols[col].push((c, n));
             }
         }
+        let narrow = Self::narrow(ui);
         // The colour key for the stripe on each card.
-        ui.horizontal_wrapped(|ui| {
+        text_row(ui, |ui| {
             ui.spacing_mut().item_spacing.x = 4.0;
             for k in crate::cohesion::Category::ALL.iter().take(6) {
                 let (r, _) = ui.allocate_exact_size(vec2(10.0, 10.0), Sense::hover());
                 ui.painter()
                     .rect_filled(r, CornerRadius::same(2), category_color(*k));
                 ui.label(RichText::new(k.label()).small());
-                ui.add_space(6.0);
+                ui.add_space(if narrow { 2.0 } else { 6.0 });
             }
         });
         for col in cols.iter_mut() {
@@ -2907,8 +2955,12 @@ impl GuiApp {
             ui.label(RichText::new("Suggested additions").strong());
             ui.label(
                 RichText::new(format!(
-                    "({} slots open · double-click to add)",
-                    space.max(0)
+                    "({} · double-click to add)",
+                    match space {
+                        1 => "1 slot open".to_string(),
+                        n if n > 1 => format!("{} slots open", n),
+                        _ => "the deck is full: take something out first".to_string(),
+                    }
                 ))
                 .small()
                 .weak(),

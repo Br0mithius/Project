@@ -1184,19 +1184,17 @@ pub fn net_target(g: &Game, p: usize) -> Option<(u32, f32)> {
     Some((id, (outcome(a, &rest) - outcome(a, &bl)).max(0.0)))
 }
 
-/// The biggest creature `me` controls other than `not`.
-pub fn best_fighter_except(g: &Game, me: usize, not: Option<u32>) -> Option<usize> {
-    (0..g.perms.len())
-        .filter(|&i| {
-            g.perms[i].ctrl as usize == me && g.perms[i].is_creature() && Some(g.perms[i].id) != not
-        })
-        .max_by_key(|&i| g.perms[i].p as i32 * 2 + g.perms[i].t as i32)
+/// The biggest of these creatures (board indices): who fights or bites.
+pub fn best_of(g: &Game, mine: &[usize]) -> Option<usize> {
+    mine.iter().copied().max_by_key(|&i| g.perms[i].p as i32 * 2 + g.perms[i].t as i32)
 }
 
+/// The biggest creature `me` controls that a spell of theirs could target (not a Progenitus:
+/// protection from everything).
 pub fn best_fighter(g: &Game, me: usize) -> Option<usize> {
-    (0..g.perms.len())
-        .filter(|&i| g.perms[i].ctrl as usize == me && g.perms[i].is_creature())
-        .max_by_key(|&i| g.perms[i].p as i32 * 2 + g.perms[i].t as i32)
+    let mut mine = g.own_creatures(me, None);
+    mine.retain(|&i| g.perms[i].protection & PROT_ALL == 0 && !g.perms[i].has(SHROUD));
+    best_of(g, &mine)
 }
 
 pub fn sacrifice_choice(g: &Game, o: usize, types: u16) -> Option<usize> {
