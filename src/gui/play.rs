@@ -1070,6 +1070,7 @@ impl GuiApp {
                         .clicked()
                     {
                         self.play.classic = false;
+                        self.play.new_armed = false;
                     }
                     self.play_side(ui)
                 });
