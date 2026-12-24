@@ -1437,7 +1437,7 @@ impl GuiApp {
             return;
         }
         ui.separator();
-        ui.label(RichText::new("New sets (not in the league)").strong());
+        ui.label(RichText::new("New sets (not in the league yet)").strong());
         for s in known {
             let mut on = self.db.extra_sets.contains(&s.code);
             let label = if s.is_preview() {

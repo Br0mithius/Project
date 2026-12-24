@@ -67,7 +67,18 @@ fn s(v: &serde_json::Value) -> String {
 /// Scryfall's text as cards.json writes it: a plain minus sign, and loyalty costs in
 /// brackets ("−2: Draw" -> "[-2]: Draw").
 fn house_text(text: &str) -> String {
-    text.replace('\u{2212}', "-")
+    // Some of Scryfall's reminder texts hold a line break mid-sentence.
+    let mut joined = String::new();
+    let mut depth = 0;
+    for ch in text.chars() {
+        match ch {
+            '(' => depth += 1,
+            ')' => depth -= 1,
+            _ => {}
+        }
+        joined.push(if ch == '\n' && depth > 0 { ' ' } else { ch });
+    }
+    joined.replace('\u{2212}', "-")
         .lines()
         .map(|l| match l.split_once(": ") {
             Some((cost, rest))
@@ -248,14 +259,14 @@ mod tests {
         assert_eq!(b.color_identity, ["U", "R", "G"]);
         let pw: serde_json::Value = serde_json::from_str(
             r#"{"name":"Ajani","type_line":"Legendary Planeswalker — Ajani","loyalty":"4","set":"fra",
-                "oracle_text":"+1: Draw a card.\n0: You gain 1 life.\n−4: Create a 2/2 token.\nX: not a cost."}"#,
+                "oracle_text":"+1: Draw a card.\n0: You gain 1 life.\n−4: Create a 2/2 token. (It stays\nin play.)\nX: not a cost."}"#,
         )
         .unwrap();
         let p = card_from_scryfall(&pw).unwrap();
         assert_eq!(p.loyalty.as_deref(), Some("4"));
         assert_eq!(
             p.oracle_text,
-            "[+1]: Draw a card.\n[0]: You gain 1 life.\n[-4]: Create a 2/2 token.\nX: not a cost."
+            "[+1]: Draw a card.\n[0]: You gain 1 life.\n[-4]: Create a 2/2 token. (It stays in play.)\nX: not a cost."
         );
     }
 }

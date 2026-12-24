@@ -9,6 +9,33 @@ season schedule in `src/league.rs`.
 Each step is one PR, or part of one, with the usual independent review. Steps 3-4 decide whether
 there is a SIM bump. Batch that bump with the rules thread's next one.
 
+## 0. A set that isn't in the league: one command
+
+```
+cargo run --profile ci --example set_import -- <CODE>
+```
+
+It downloads the set from Scryfall (needs `api.scryfall.com`), and writes `data/sets/<CODE>.json`
+(cards), `<CODE>.tokens.tsv` (token art), the set's line in `data/sets/index.tsv`, and
+`research/sets/<CODE>.md`: which cards the simulator reads in full, which partly, which not at
+all, and the new mechanics ranked by how many cards use each. "Read in full" is the parser's own
+verdict, so each of those cards still needs a test against its text (step 3).
+
+- **Off by default.** `src/sets.rs` leaves the set out of the card database, so out of every pool,
+  deck, build and game, until it is turned on: Settings > New sets, `sets on <CODE>` in the
+  command-line app, or a `sets_on.txt` naming the code in the data folder. A card the league
+  already has keeps its league copy. Tests use `CardDb::load_with_sets(path, &["TRK"])`.
+- **On** means everything built from "every card" can use it: strong opponents, the peer field,
+  realistic pools. Never leave a `sets_on.txt` in a data folder used for league measurements.
+- **Before release** only officially previewed cards are taken, marked as previews. A card
+  Scryfall lists without a preview source is left out and named; once you have confirmed where it
+  was shown, list it in `research/sets/<CODE>_previewed.txt` and pass `--previewed`. Run it again
+  after release: it replaces the files.
+- `--report-only` redoes the report, `--compare` checks a league set against `cards.json`,
+  `--from <file>` reads Scryfall JSON from a file.
+- When a set joins the league, move its cards into `data/cards.json`, delete its files here, add
+  it to `LEAGUE_SETS`, and go on with step 2.
+
 ## 1. Card data (`data/cards.json`)
 
 - Repo: `python3 tools/verify_with_forge.py --import-set <CODE> --write` once Forge's edition
