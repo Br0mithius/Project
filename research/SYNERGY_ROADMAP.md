@@ -36,15 +36,24 @@ comparing games by the *place* of two cards is a fair test. Comparing games by w
 1. **All pairs at once (screen).** One deck, many games, each with a known order. For every pair:
    how much more it wins when both cards lie where a game normally gets to, beyond what each adds
    alone. Each card's average level is taken out, because a pair competes with other pairs, not
-   with nothing. One run measures all pairs, and the spread of the results, minus the noise, says how
-   much pair synergy the whole deck holds, even when no single pair stands out.
-2. **A dealt pair (confirm).** Each game four times: both cards near the top, only one, only the
-   other, neither. For one pair this needs about a third of the games of test 1.
-3. **A pack test (themes).** Each game four times: no theme card, all N of them, a random half, the
-   other half. None + all - half - half is what the cards add to *each other*. No card's own value has to
-   be measured, and cards that are simply good don't look like synergy. The gain against the deck's
-   own cards comes from the same games. Each pack plays the deck's own best other cards in the
-   slots it takes (`research/tools/synergy/packs.py`); the lists are in `research/tools/synergy/themes.tsv`.
+   with nothing. One run measures all pairs. The spread of the results, less the spread the same games give
+   when their results are shuffled, says how much pair synergy the whole deck holds.
+2. **A dealt pair (confirm).** Each game four times: both cards in the top 17, only one, only the
+   other, neither. For one pair this needs a bit over half the games of test 1. Top 17 against the rest is worth
+   about 0.68 of "both reached" (SIM 88), so the two tests' numbers are compared after that conversion.
+3. **A pack test (themes).** Each game four times: a deck with no theme card ("none"), the same deck with the pack's N cards
+   for its N weakest, a random half of those swaps, the other half. None + all - half - half cancels each card's own
+   value. What is left is how the swaps work together: new cards with each other, *plus* the pushed-out
+   cards with each other, *minus* new with pushed-out. Placebo packs, which push out the same kind of cards,
+   are what separates the theme from the rest. The factor 2(n-1)/n is exact for pairs; an effect that needs three cards
+   counts 1.5 times.
+4. **The gain** is a different number: Brom's list with the pack cards it lacks put in for its weakest others, minus
+   Brom's list, in the same games. Other theme cards in his list stay, so "size 8" means at least the first 8. This is what a player
+   would do and feel. A size his list already has in full gets no gain row.
+
+Synergy is worked out on **log-odds** and printed as points at the table's own win rate. On plain win rates a pack that is
+simply 10 points worse than what it replaces, with no synergy at all, would show +1.8 at the stress table. The plain version is
+printed beside it.
 
 **How often it matters.** The effect "when both turn up" is always multiplied by how often both do. The
 first estimate, 4%, was for turn 8 only. Over a whole game the median Thanos game reaches 23-24 of the 74
@@ -56,31 +65,56 @@ ability in question. For the power-up: Thanos with and without it, times our cre
 all odd, all even or half and half, with the costs unchanged. That gives the most that building around
 odd or even could ever add, before any card is swapped.
 
-## Rules for calling something real (written before any final run)
+## Rules for calling something real (written before any counted game)
 
-Follows METHODOLOGY 1-4b. Tables: `brom_top_table.tsv` (realistic) and `stress_table.tsv` (stress),
-focus 1.3, read separately. The seed is the unit; the reviewer's fresh seeds are the headline.
+Follows METHODOLOGY 1-4b, with one difference in the unit. Tables: `brom_top_table.tsv` (realistic) and
+`stress_table.tsv` (stress), focus 1.3.
 
-- **The test itself passes** if a planted pair (an enchantment that turns a plain 1/1 into a 10/10 flier) is
-  found by the dealt-pair test at z >= 3, the same two bodies without the link show nothing (|z| < 2),
-  and the all-pairs test ranks the planted pair first and agrees with the dealt test within 2 SE.
-- **Pairs.** The screen names at most 10 pairs. Each is confirmed on fresh seeds with the dealt test,
-  bar z >= 2.81 for 10 (Bonferroni), and must not point the other way at either table beyond noise.
-- **Themes.** The list below is fixed before the games. Every theme and size counts as a test. A pack is
-  "confirmed" when, on at least 8 fresh seeds with at least 4 of the reviewer's, its gain over Brom's own cards
-  clears the Bonferroni bar at one table and isn't below 0 beyond noise at the other. A pack can be worth playing
-  because its cards are good, without synergy; the two numbers are reported apart.
-- **Placebo.** Packs of random cards with the same mix of costs and types run beside the themes. A theme's
-  synergy counts only beyond theirs.
-- **Clashes.** Same as pairs or packs, with the sign turned.
-- Nulls are written down with their upper limit ("at most x points"), not as "no synergy".
+- **Unit: the game, pooled over seeds.** The decks here are fixed, and every game has its own random stream, so a seed is
+  only a block of games; it doesn't draw new pools or decks as a bench seed does (METHODOLOGY 2). Errors are paired game
+  errors and the bars are z values. The seed-by-seed means are printed as a check. Still at least 8 seeds, at least 4 of
+  them the reviewer's, and the reviewer's pooled games are the headline.
+- **One deciding number per candidate**: the plain mean of the two tables. **Neither table may be below -1.64 SE** (turned
+  round for a clash).
+- **Screens only nominate.** Fresh seeds confirm, and the bar counts the most candidates a question may send there, fixed
+  here whether or not all are used. All bars are two-sided, 5% a question.
+
+| Question | Sent to confirmation, at most | Bar |
+|---|---|---|
+| Thanos: "all even" and "all odd", the part that needs the power-up | 2 (no screen) | z >= 2.24 |
+| Pairs, helping or clashing: the dealt test | 10 | z >= 2.81 |
+| Packs: the gain over Brom's list | 6 pack sizes | z >= 2.64 |
+| Packs: synergy beyond the placebos | the same 6 | t >= 3.36 on 9 df |
+| Wipe clash: Fumigate with creatures | 1 (no screen) | z >= 1.96 |
+
+- **Step 1 passes** when, at both tables pooled: the dealt link (planted minus unlinked, both dealt) has z >= 4; the all-pairs test puts
+  planted minus unlinked at z >= 4 and first; its size on the deck is within 2 SE of the plain win-rate difference; and the
+  unlinked pair's own interaction stays under z 2.58. **It must pass again on SIM 89 before any counted game**, because with
+  ten cards seen and three or more put back, a card's place no longer maps so simply to "reached". If only the size
+  check fails, the curve is re-measured and the check repeated on fresh seeds.
+- **Thanos.** The power-up's worth (deck minus deck without it) is reported with its 95% interval; it needs no bar. "All even" and "all odd"
+  are ceilings, never quoted as a gain. If neither clears its bar, no deck is built around costs. If one does, that
+  creature pack goes to confirmation whatever its screen says, inside the 6.
+- **Pairs.** The 10 largest |z| in the all-pairs screen go on.
+- **Packs.** Screen: every theme at 8 and 16 (Jace, which has 4 cards, at 4), the gain and the synergy. The 6 with the best gain in standard
+  errors go on; if one of them is confirmed, its theme's sizes 4 and 12 are measured on fresh seeds at the same bar to
+  find the smallest size that pays, and count as 2 more (bar for 8: z >= 2.73).
+  - "Confirmed" means the gain clears its bar. Cards can be good without synergy; the two numbers are reported apart.
+  - Synergy counts only beyond **10 placebos made for that pack**: random other cards, creature for creature and spell for spell at
+    the nearest costs Brom's cards allow (average cost off by up to 1.4 for the packs of the most expensive cards). Theme minus placebo mean, with error sqrt(SE^2 + tau^2 + s^2/10): SE is the theme's own, s^2 the variance
+    of the placebos' results, tau^2 what of it their own errors don't explain (`synergy.py beyond`).
+- **Wipe clash.** The average raw interaction of Fumigate with our creatures (`synergy.py pairs --group`), over all games of the all-pairs runs, with card averages left in.
+- Nulls are written down with their upper limit ("at most x points"), not as "no synergy". A pack size not tested is
+  "not tested", never "doesn't pay".
+- Precision: a 16-card pack's synergy has an error of about 2.65 from 2,000 games of each deck, so ±0.6 at one table
+  takes 40,000 (the screen) and ±0.3 takes 150,000. The gain's error is a bit over half of that for the same games.
 
 ## Themes to test
 
 From Brom's cards: Villains; noncreature spells with prowess, both Thors and Saheeli; artifacts;
 legendaries (storied); +1/+1 counters and power-ups; big creatures (power 4+, teamwork); empower Jace;
 enters-the-battlefield creatures with The Mind Stone; odd creatures; even creatures. Clash: board wipes with
-creatures. The lists are in `research/tools/synergy/themes.tsv` and are frozen at the first counted game.
+creatures (one planned test on the all-pairs games, not a pack). The lists are in `research/tools/synergy/themes.tsv` and are frozen at the first counted game.
 Other commanders come after Thanos, with the themes that hold up.
 
 ## Output
@@ -91,29 +125,28 @@ never go in as gains; tested packs that don't help do, marked null.
 
 ## Status
 
-**24 Dec, SIM 88, author's trial on one seed per test.** Old mulligan rule, so nothing here is a result.
-Output: `research/data/synergy_trial_2026-12-24.txt`; seeds: `research/metrics/seeds/2026-12-24-synergy-trial.tsv`.
-Thanos 24 Dec list, realistic / stress table.
+**24 Dec, SIM 88, trial.** Old mulligan rule, so nothing here is a result. Author's output:
+`research/data/synergy_trial_2026-12-24.txt`; seeds: `research/metrics/seeds/2026-12-24-synergy-trial.tsv`.
+Thanos 24 Dec list, both tables pooled.
 
-| Check | Result |
-|---|---|
-| Dealt pair, planted link | +8.1 ± 1.8 / +7.0 ± 1.6 when both are dealt: found at both tables |
-| Dealt pair, same cards without the link | -0.8 ± 1.7 / +2.9 ± 1.6: nothing clear |
-| All pairs, planted link | ranked 1st of 820, z 5.1 (55,680 games) |
-| Link alone, all-pairs test against the plain win-rate difference | +0.57 on the deck against +0.54 ± 0.05: agree |
-| All pairs with the results shuffled between games (12 times) | spread 0.02 to 0.12 ± 0.08: close to none, as it should be |
+| Check | Author | Reviewer 1 |
+|---|---|---|
+| Dealt pair: the link itself (planted minus unlinked) | +6.9 ± 0.5 | |
+| Dealt pair, planted, interaction | +7.5 ± 1.2 | +6.4 ± 1.2 realistic, +5.1 ± 1.2 stress |
+| Dealt pair, same cards without the link | +0.9 ± 1.2 | -2.0 ± 1.2 realistic, +0.6 ± 1.1 stress |
+| All pairs, planted minus unlinked | first of 820, z 11.1 | z 10.5 |
+| Its size on the deck, against the plain difference | +0.61 ± 0.05, +0.55 ± 0.04 | +0.59, +0.52 ± 0.05 |
 
-So step 1 works, pending review. First hints, to be tested on fresh seeds and SIM 89:
+Step 1 passes on SIM 88 and has to pass again on SIM 89. First hints, to be tested on fresh seeds:
 
-- **The power-up is worth about 9 / 10 points** to the deck. If every creature of ours had an even cost and nothing else
-  changed, it would add +1.1 ± 0.5 / +3.2 ± 0.5; all odd +1.4 ± 0.5 / -0.4 ± 0.5. That is the ceiling: a real
-  deck can only move a few creatures and pays for it in card quality. The list is split 12 even, 9 odd.
-- **Pairs are small.** The spread of true pair synergies is about 0.7 points when both turn up, under 0.1 on the
-  deck for a typical pair. The strongest is a clash: Arcane Signet with Dependable Quinjet (-0.6 on the deck, z -4.5),
-  two mana sources that overlap.
-- Themes (test 3) have only had a smoke run. `packs.py` writes the decks: 10 themes and 5 placebos.
-  A whole pack's synergy is noisy: about ±0.3 at one table takes 90,000 games of each deck. So the screen plays sizes 8
-  and 16 first, and 4 and 12 only for themes that show something.
+- **The power-up is worth about 9 points realistic, 10 stress.** If every creature of ours had an even cost and nothing else
+  changed: +1.1 ± 0.5 / +3.2 ± 0.5; all odd: +1.4 ± 0.5 / -0.4 ± 0.5. That is a ceiling. The list has 12 even and 9 odd.
+- **Pairs are small.** The spread of true pair synergies read 0.65 points when both are reached on the author's games and less
+  on the reviewer's; about 0.5 together, some 0.05 on the deck for a typical pair. The author's largest pairs shrank on the reviewer's
+  seeds (Arcane Signet with Dependable Quinjet z -4.5, then -2.6; Arbiter of Woe with Celebrate the Mountain-king +3.9, then +1.5).
+- **One random pack in five looked like synergy** (reviewer's run of five unmatched placebos: +7.8 ± 2.7 at the realistic table), which is
+  why synergy is now judged against matched placebos.
+- Themes (tests 3 and 4) have only had a smoke run.
 
-Next: SIM 89, then the all-pairs run and the odd-or-even arms on 8 fresh seeds, then themes with their placebos, then
-confirmations with the reviewer. The large runs go to GitHub after the coordinator has given a slot.
+Next: SIM 89, step 1 again, then the all-pairs run and the odd-or-even arms, then the pack screen on GitHub
+(`research/tools/synergy/RUN.tsv`, at most 6 jobs), then confirmations with the reviewer.

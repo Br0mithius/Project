@@ -20,8 +20,9 @@
 //!
 //! `--split A=X/B=Y/...`: a pack test. Four decks a game: none of the swaps (A stays), all of them
 //! (X for A, Y for B, ...), a random half of them, and the other half. Then
-//! none + all - half - other half is what the pack's cards add *to each other* across the
-//! halves; times 2(n-1)/n (n even) it is the whole pack's synergy, whatever each card is worth
+//! none + all - half - other half has every card's own value cancelled. What is left is how the
+//! swaps work together: the new cards with each other, plus the pushed-out cards with each other,
+//! minus new with pushed-out. Times 2(n-1)/n (n even) it is the whole pack, whatever each card is worth
 //! alone. Variants come after these four.
 //!
 //! Out: a line of JSON (cards by slot, variants, tables), then one record a game: table (1 byte),
@@ -221,6 +222,8 @@ fn main() {
     let mut out = std::io::BufWriter::new(std::fs::File::create(&a[3]).expect("out file"));
     writeln!(out, "{head}").unwrap();
     let out = Mutex::new(out);
+    // Random streams of their own, that no neighbouring seed shares.
+    let stream = |salt: u64| seed.wrapping_add(salt.wrapping_mul(0x9E37_79B9_7F4A_7C15));
     let next = AtomicU64::new(0);
     let t0 = std::time::Instant::now();
     const CHUNK: u64 = 64;
@@ -248,7 +251,7 @@ fn main() {
                                 let rest: Vec<u8> =
                                     ord.iter().copied().filter(|&c| c != x && c != y).collect();
                                 let r = |salt: u64, m: usize| {
-                                    dealt::order(m, seed ^ salt, n)[0] as usize
+                                    dealt::order(m, stream(salt), n)[0] as usize
                                 };
                                 let (hx, hy) = (r(1, top), r(2, top - 1));
                                 let (lx, ly) = (top + r(3, slots - top), top + r(4, slots - top - 1));
@@ -267,7 +270,7 @@ fn main() {
                         let halves: Vec<Prepared> = if split.is_empty() {
                             Vec::new()
                         } else {
-                            let pick = dealt::order(split.len(), seed ^ 5, n);
+                            let pick = dealt::order(split.len(), stream(5), n);
                             let (x, y) = pick.split_at(split.len() / 2);
                             [x, y]
                                 .iter()

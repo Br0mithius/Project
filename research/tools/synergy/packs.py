@@ -1,16 +1,25 @@
 #!/usr/bin/env python3
-"""Turns research/tools/synergy/themes.tsv into decks for examples/synergy_lab --split.
+"""Turns research/tools/synergy/themes.tsv into jobs for examples/synergy_lab.
 
   packs.py <deck file> <pool file> <out dir> [theme ...] [--sizes 4,8,12,16] [--placebo N]
 
-For each theme and size N: "none" is the deck without any of the theme's cards, "all" has exactly
-its first N. Slots are filled in one fixed order of the other cards: the deck's mana rocks, its other
-cards by measured value, then the pool's spares by value. So both decks hold the best other
-cards there are, the lands never change, and N theme cards stand against the N best cards they push
-out. Writes <theme>_<N>.none.txt and a line in jobs.tsv: name, deck, --split text.
+For each theme and size N, one line in jobs.tsv: name, deck, --split text, --variant texts, what the gain
+deck puts in and cuts. Decks:
 
---placebo N: N packs of random cards from the deck and pool, sizes 8 and 16 (seeded, so they are
-the same each time), as what a pack with no idea behind it measures.
+  none    the deck without any card of the theme's list: mana rocks, the deck's other cards by
+          measured value, then the pool's spares by value (<name>.none.txt)
+  pack    none with exactly the first N theme cards, in the slots of its N weakest cards (--split)
+  list    the deck as it is (first --variant)
+  gain    what a player would do: the deck plus those of the first N it lacks, for its weakest cards
+          that aren't in the first N. Other theme cards it holds stay unless they are the weakest
+          (second --variant, <name>.gain.txt). Left out when the deck has all N already.
+
+none, pack and its halves measure synergy; gain minus list is the gain. Lands never change; mana rocks
+and Saheeli (Brom's wish) are never cut from the list.
+
+--placebo N: for each theme and size also N packs of random cards, creature for creature
+and spell for spell with costs as close as the cards allow (seeded, so the same each time). They
+have no gain deck. Printed: the worst difference in average cost.
 """
 import json
 import os
@@ -19,6 +28,7 @@ import re
 import sys
 
 ROCKS = ["Sol Ring", "Arcane Signet", "The Mind Stone", "Thought Vessel"]
+KEEP = ROCKS + ["Saheeli, Jewel of Avishkar"]
 BARRED = {"Kree Sentinel", "Necrodominance"}
 BASICS = {"Plains", "Island", "Swamp", "Mountain", "Forest"}
 ROOT = os.path.join(os.path.dirname(__file__), "../../..")
@@ -64,26 +74,64 @@ def main():
     order = [r for r in ROCKS if r in spells] + rank([n for n in spells if n not in ROCKS]) + rank(spare)
     themes = [l.rstrip("\n").split("\t") for l in open(f"{os.path.dirname(__file__)}/themes.tsv", encoding="utf-8")
               if l.strip() and l[0] != "#"]
-    todo = [(t, c.split("|"), sizes) for t, _, c in themes if not only or t in only]
-    rng = random.Random(20261224)
-    for i in range(placebo):
-        todo.append((f"placebo{i + 1}", rank(rng.sample([n for n in order if n not in ROCKS], 16)), [8, 16]))
+    unknown = set(only) - {t for t, _, _ in themes}
+    assert not unknown, f"no such theme: {unknown}"
+    creature = lambda n: "Creature" in by[n]["type_line"]
+    cost = lambda n: by[n]["cmc"]
+
+    def matched(pack, seed):
+        """Random cards outside the theme, each of the type of the one it stands for and near its cost."""
+        rng = random.Random(seed)
+        free = [n for n in order if n not in pack and n not in ROCKS]
+        got = {}
+        for c in rng.sample(pack, len(pack)):
+            same = [n for n in free if creature(n) == creature(c)]
+            near = min(max(1, sorted(abs(cost(n) - cost(c)) for n in same)[min(3, len(same) - 1)]), 9)
+            pick = rng.choice([n for n in same if abs(cost(n) - cost(c)) <= near])
+            free.remove(pick)
+            got[c] = pick
+        return [got[c] for c in pack]
+
+    def write(f, spells_):
+        body = [f"1 {c}" for c in spells_] + [f"{k} {c}" for c, k in lands]
+        open(f, "w", encoding="utf-8").write(f"Commander\n1 {commander}\n\nDeck\n" + "\n".join(body) + "\n")
+
     os.makedirs(out, exist_ok=True)
+    worst = 0.0
     with open(f"{out}/jobs.tsv", "w", encoding="utf-8") as jobs:
-        for name, pack, ns in todo:
-            for n in pack:
-                assert n in order, f"{name}: {n} isn't one of the player's cards"
-            rest = [n for n in order if n not in pack]
-            none = rest[:len(spells)]
-            for n in ns:
-                if n > len(pack):
+        for t, _, c in themes:
+            if only and t not in only:
+                continue
+            theme = c.split("|")
+            for n in theme:
+                assert n in order, f"{t}: {n} isn't one of the player's cards"
+            for n in sizes:
+                if n > len(theme):
                     continue
-                f = f"{out}/{name}_{n}.none.txt"
-                body = [f"1 {c}" for c in none] + [f"{k} {c}" for c, k in lands]
-                open(f, "w", encoding="utf-8").write(
-                    f"Commander\n1 {commander}\n\nDeck\n" + "\n".join(body) + "\n")
-                gone = none[len(spells) - n:]
-                jobs.write(f"{name}_{n}\t{f}\t" + "/".join(f"{o}={c}" for o, c in zip(gone, pack)) + "\n")
+                packs = [(f"{t}_{n}", theme)]
+                for i in range(placebo):
+                    q = matched(theme[:n], f"{t} {n} {i}")
+                    worst = max(worst, abs(sum(map(cost, q)) - sum(map(cost, theme[:n]))) / n)
+                    packs.append((f"{t}_{n}_placebo{i + 1}", q))
+                for name, pack in packs:
+                    none = [x for x in order if x not in pack][:len(spells)]
+                    write(f"{out}/{name}.none.txt", none)
+                    swaps = "/".join(f"{o}={i}" for o, i in zip(none[len(spells) - n:], pack))
+                    variants, change = [], ""
+                    if pack is theme:
+                        new = [x for x in theme[:n] if x not in spells]
+                        weak = [x for x in reversed(order) if x in spells and x not in theme[:n] and x not in KEEP]
+                        cut = weak[:len(new)]
+                        if new and len(cut) == len(new):
+                            write(f"{out}/{name}.gain.txt", [x for x in spells if x not in cut] + new)
+                            variants = [f"deck={deck_file}", f"deck={out}/{name}.gain.txt"]
+                            change = f"in {'|'.join(new)} out {'|'.join(cut)}"
+                        else:
+                            why = "the deck has all of them" if not new else "too few cards can go"
+                            print(f"{name}: no gain deck, {why}")
+                    jobs.write("\t".join([name, f"{out}/{name}.none.txt", swaps, ";".join(variants), change]) + "\n")
+    if placebo:
+        print(f"placebos: average cost off by at most {worst:.2f}")
 
 
 main()
