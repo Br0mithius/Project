@@ -521,7 +521,13 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    (`exp::ADOPTED`).
 //    vs the same build with both switched off: 8,949 of 9k league and peer logs change
 //    (110151-110153; the logs also show the changed worths).
-pub const SIM_VERSION: u32 = 82;
+// 86: A token copy enters as the card would (CR 707.5, 714.3a): with its counters and loyalty,
+//    tapped, a Saga with chapter I; copies made together don't count one another (CR 614.12a).
+//    Bots don't destroy, exile or phase out what alone keeps them from losing (Fumigate at 0
+//    life or less), unless they gain enough life by it.
+//    vs SIM 82 (3281b4e3): 0 of 4k league and 21 of 4k peer logs change (7001 / 7002): Rite of
+//    Replication on Prime Speaker Zegana, copied Sagas, wipes at 0 life or less.
+pub const SIM_VERSION: u32 = 86;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
