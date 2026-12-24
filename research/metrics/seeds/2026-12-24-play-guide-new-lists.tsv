@@ -1,0 +1,6 @@
+purpose	first	last	used_by	date	note
+play_guide	70281	70284	play guide, rules on the final after-trades list, realistic table	2026-12-24	6,000 games a seed
+play_guide	70291	70292	play guide, rules on the final after-trades list, stress table	2026-12-24	6,000 games a seed
+play_guide	70301	70304	play guide, rules on the five-swap owned list, realistic table	2026-12-24	6,000 games a seed
+play_guide	70311	70312	play guide, rules on the five-swap owned list, stress table	2026-12-24	6,000 games a seed
+play_guide	70321	70322	play guide, decision tests on those two lists	2026-12-24	700 games each
