@@ -459,6 +459,11 @@ pub fn win_odds(g: &Game, o: usize) -> f32 {
     win_score_v2(g, o, perm_value)
 }
 
+/// `win_features` with the bot's values.
+pub fn win_features_of(g: &Game, o: usize) -> [f32; WIN_FEATURES] {
+    win_features(g, o, perm_value)
+}
+
 /// `win_features` without filling caches (for collecting positions to fit the predictor).
 pub fn win_features_peek(g: &Game, o: usize) -> [f32; WIN_FEATURES] {
     win_features(g, o, perm_value_peek)
@@ -2151,7 +2156,7 @@ pub(crate) fn bottom_cards(g: &mut Game, p: usize, mulligans: u8) -> Vec<u16> {
 
 // ------------------------------------------------------------ spell analysis
 
-fn spell_abilities(c: &SimCard, back: bool) -> &[SimAbility] {
+pub(super) fn spell_abilities(c: &SimCard, back: bool) -> &[SimAbility] {
     if back {
         c.back
             .as_ref()
@@ -2481,7 +2486,9 @@ pub mod exp {
         | SAC_HOLD
         | LETHAL_KW
         | CREATURES_FIRST
-        | NO_POWERUP_DRAW;
+        | NO_POWERUP_DRAW
+        | LEARNED;
+    // @@RESULT@@
     // CREATURES_FIRST adopted at SIM_VERSION 78 (24 Dec; look-ahead training thread, first
     // seen by the play guide thread), and with it NO_POWERUP_DRAW: a power-up commander's deck
     // no longer draws first through round 6. One seat, both changes: Thanos 75 +3.79 +- 0.17
@@ -3020,6 +3027,15 @@ pub mod exp {
     /// turn's plan): a body played now attacks, blocks and draws attention away for the rest of
     /// the game, which its value alone didn't show.
     pub const CREATURES_FIRST: Bits = 1 << 79;
+    /// (Adopted: on by default, the bit turns it off.) Before combat a small network trained on
+    /// the look-ahead's choices picks the play (`learned`), among the plan's own, stopping and
+    /// the other plays worth most.
+    pub const LEARNED: Bits = 1 << 80;
+    /// (Tool) The look-ahead scores every play before combat and the scores are written down
+    /// (`learned::teach`); the seat plays on as it would have, with `TEACH_FOLLOW` the search's
+    /// choice.
+    pub const TEACH: Bits = 1 << 81;
+    pub const TEACH_FOLLOW: Bits = 1 << 82;
 }
 
 /// `exp::CREATURES_FIRST`: what a creature spell from hand adds to its value in the plan.
@@ -6565,7 +6581,7 @@ fn rock_first(g: &Game, p: usize, post: bool) -> Option<usize> {
 /// best one to do first.
 /// Creature spells that don't help this turn's combat wait until after it (they can't attack
 /// yet, and holding them hides information and keeps mana up for tricks).
-fn waits_for_combat(g: &Game, p: usize, act: &Act) -> bool {
+pub(super) fn waits_for_combat(g: &Game, p: usize, act: &Act) -> bool {
     let Act::Cast(src, opts) = act else {
         return false;
     };
@@ -6614,7 +6630,7 @@ fn pumps_team_on_entry(g: &Game, p: usize, c: &SimCard) -> bool {
 
 /// The best set of actions for the mana (a small knapsack): the chosen options and their
 /// total value. Options in `skip` are left out.
-fn plan_set(options: &[(f32, u32, Act)], budget: u32, skip: &[usize]) -> Option<(Vec<usize>, f32)> {
+pub(super) fn plan_set(options: &[(f32, u32, Act)], budget: u32, skip: &[usize]) -> Option<(Vec<usize>, f32)> {
     let items: Vec<usize> = (0..options.len())
         .filter(|&i| options[i].0 > 0.3 && !skip.contains(&i))
         .collect();
@@ -7383,6 +7399,101 @@ fn look_ahead(
     moves[best]
 }
 
+/// The plays the network weighs: the plan's `pick`, stopping, and the other affordable
+/// actions worth most by the bot's own numbers.
+fn learned_moves(ch: &super::learned::Choice, pick: Option<usize>) -> Vec<Option<usize>> {
+    let mut rest: Vec<usize> = (0..ch.opts.len())
+        .filter(|&k| Some(k) != pick && ch.opts[k].1 <= ch.avail && ch.opts[k].0 > 0.3)
+        .collect();
+    rest.sort_by(|&a, &b| ch.opts[b].0.partial_cmp(&ch.opts[a].0).unwrap());
+    let mut moves = vec![pick];
+    if pick.is_some() {
+        moves.push(None);
+    }
+    moves.extend(rest.into_iter().map(Some));
+    moves.truncate(8);
+    moves
+}
+
+/// (`exp::LEARNED`) The action to take now, or None to end the main phase, by the network.
+fn learned_choice(
+    g: &mut Game,
+    ch: &super::learned::Choice,
+    pick: Option<usize>,
+) -> Option<usize> {
+    let moves = learned_moves(ch, pick);
+    // (One action or none: it learned nothing about those.)
+    if moves.len() < 3 {
+        return pick;
+    }
+    let best = super::learned::best(g, ch, &moves);
+    if best > 0 {
+        // (Only the plan's own first action has mana set aside for what follows it.)
+        g.ext.reserve.set(0);
+        g.ext.follow.set(Mana::default());
+        if g.log.is_some() {
+            let name = |m: Option<usize>| m.map_or("nothing".into(), |k| act_name(g, ch.p, &ch.opts[k].2));
+            let (took, own) = (name(moves[best]), name(pick));
+            g.note(|| format!("AI P{} has learned: {} instead of {}", ch.p, took, own));
+        }
+    }
+    moves[best]
+}
+
+/// (`exp::TEACH`) Scores a third of the choices with the look-ahead, `MSH_TEACH_DEALS` deals
+/// and `MSH_TEACH_ROUNDS` rounds on, and writes them down: how many plays, the seat, the round,
+/// the board, and for each play its lead over the bot's own and that lead's standard error, and
+/// its numbers. Returns the search's choice with `TEACH_FOLLOW`.
+fn teach_choice(
+    g: &mut Game,
+    ch: &super::learned::Choice,
+    pick: Option<usize>,
+) -> Option<Option<usize>> {
+    use super::learned::{self, teach};
+    let p = ch.p;
+    let moves = learned_moves(ch, pick);
+    let one_in = tuned!("MSH_TEACH_ONE_IN", 3.0) as u64;
+    if moves.len() < 3
+        || !teach::on()
+        || !(g.tick / 7 + g.next_id as u64 * 5 + g.round as u64).is_multiple_of(one_in)
+    {
+        return None;
+    }
+    let deals = tuned!("MSH_TEACH_DEALS", 2.0) as u32;
+    let rounds = tuned!("MSH_TEACH_ROUNDS", 2.0) as u32;
+    let t = super::search::table(g, p, moves.len(), deals, rounds, |c, m| match moves[m] {
+        Some(k) => {
+            if m > 0 {
+                c.ext.reserve.set(0);
+                c.ext.follow.set(Mana::default());
+            }
+            take_act(c, p, ch.opts[k].2);
+        }
+        None => c.end_main_phase(),
+    });
+    teach::put(&[moves.len() as f32, p as f32, g.round as f32]);
+    teach::put(&learned::state(g, ch));
+    let d = t.len() as f64;
+    let mut best = (0, 0.0);
+    for (m, &k) in moves.iter().enumerate() {
+        let leads = t.iter().map(|r| r[m] - r[0]);
+        let mean = leads.clone().sum::<f64>() / d;
+        let sq = leads.map(|x| x * x).sum::<f64>() / d;
+        let se = ((sq - mean * mean).max(0.0) / (d - 1.0)).sqrt();
+        if mean > se && mean > best.1 {
+            best = (m, mean);
+        }
+        teach::put(&[mean as f32, se as f32]);
+        teach::put(&learned::cand(g, ch, k, m == 0));
+    }
+    if best.0 == 0 || !exp_on(g, p, exp::TEACH_FOLLOW) {
+        return None;
+    }
+    g.ext.reserve.set(0);
+    g.ext.follow.set(Mana::default());
+    Some(moves[best.0])
+}
+
 fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
     // (How many actions were taken and which failed is kept in the game, for its copies.)
     while g.ext.at.actions < 30 {
@@ -7562,6 +7673,10 @@ fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
                 }
             }
         }
+        // (The learned pilot reads the values without that bonus.)
+        let learned = !post && exp_on(g, p, exp::LEARNED);
+        let teaching = !post && !g.ext.playout && exp_on(g, p, exp::TEACH);
+        let raw = if learned || teaching { opts.clone() } else { Vec::new() };
         if exp_on(g, p, exp::CREATURES_FIRST) {
             let pl = &g.players[p];
             for o in opts.iter_mut().filter(|o| o.0 > 0.3) {
@@ -7641,6 +7756,22 @@ fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
             }
         }
         let mut pick = pick.map(|(i, _)| i);
+        if learned || teaching {
+            let ch = super::learned::Choice {
+                p,
+                opts: &raw,
+                avail,
+                budget,
+                plan: plan_set(&raw, budget, &[]).map_or(0.0, |x| x.1),
+            };
+            // (Training scores every play against the ordinary bot's, the network playing on.)
+            let taught = if teaching { teach_choice(g, &ch, pick) } else { None };
+            pick = match taught {
+                Some(t) => t,
+                None if learned => learned_choice(g, &ch, pick),
+                None => pick,
+            };
+        }
         // (After combat the search gained nothing; a copy never searches itself.)
         if !post && !g.ext.playout {
             let cfg = if exp_on(g, p, exp::LOOKAHEAD_DEEP) {

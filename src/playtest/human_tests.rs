@@ -4120,7 +4120,7 @@ fn a_fair_fork_replays_to_the_fork_and_hint_playouts_count() {
 #[test]
 fn tougher_opponents_keep_their_choices_when_the_game_is_played_again() {
     let db = db();
-    let mut setup = test_setup(&db, 23);
+    let mut setup = test_setup(&db, 24);
     setup.opts.tougher_bots = true;
     let io = Rc::new(ScriptIo::new(Vec::new()));
     let (_, answers, _) = play_with(&setup, &db, Box::new(SharedIo(io.clone())));

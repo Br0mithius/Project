@@ -1572,7 +1572,8 @@ impl<'a> Game<'a> {
             .iter()
             .filter(|x| x.ctrl as usize == p && x.prepared)
         {
-            if let Some(r) = x.card {
+            // (A stolen creature's spell can't be cast: `spell_card`.)
+            if let Some(r) = x.card.filter(|r| r.0 as usize == p) {
                 cast(&mut out, Src::Prepared(x.id), r.1, true, " (prepared)");
             }
         }
