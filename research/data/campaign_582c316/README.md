@@ -211,3 +211,10 @@ cards 0.3 apart can be told apart; closer ones can't, and swapping them costs li
 - **Stage 4's picks:** the drafts from main's values and from both exports (`builder_gate`, seed 1300, 1,000 games; the win
   rates decide nothing) and the tested list differ in the nonland cards of `export/differing_cards.txt`; plus the 30 cards
   nearest the cut line. Queued with 32,000 games, seed 103.
+- **Stage 4** (run 51534026133, done 24 Dec 08:38 UTC): all 48 cards, no panic. Rows added.
+
+**Change of 24 Dec, 09:05 UTC, after all measuring and before any test game** (30% or 50%, bench, gate): the tests run on
+main 0112e997 (SIM 82), not on the campaign's commit. The bot has changed twice since (creatures first, SIM 78; removal
+last and aimed at the leader, SIM 82), and the values would ship to that bot. If they only helped the old one they should fail.
+Seeds, sizes, bars, the 30/50 choice and the fallback stay as written. The gate's tested list is Brom's current one (24 Dec, five
+swaps); the gate is read paired, so the list cancels but for noise. Rows keep the stamp 72 they were measured under.
