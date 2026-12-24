@@ -2483,7 +2483,16 @@ pub mod exp {
         | SAC_HOLD
         | LETHAL_KW
         | CREATURES_FIRST
+        | REMOVAL_LAST
+        | COUNTER_LETHAL
         | NO_POWERUP_DRAW;
+    // REMOVAL_LAST adopted at SIM_VERSION 82 (24 Dec; pilot), measured on top of
+    // CREATURES_FIRST, one seat: mean of nine decks +0.32 +- 0.03 (8 of 8 pre-stated seeds,
+    // 110121-110128): Thanos 75 +0.91 +- 0.19 at the realistic table, +0.20 +- 0.21 at the
+    // stress table, Andrew +0.72, Javi +0.39, Spencer +0.31, Drake -0.13 +- 0.11. Its parts
+    // alone: last +0.13, the leader +0.17. Every seat: a seat that stops -0.23 +- 0.09.
+    // COUNTER_LETHAL adopted with it: a correctness fix (rulings thread: Sound the Trumpets let
+    // an Exsanguinate for exactly lethal resolve); it comes up in about 1 game in 5,000.
     // CREATURES_FIRST adopted at SIM_VERSION 78 (24 Dec; look-ahead training thread, first
     // seen by the play guide thread), and with it NO_POWERUP_DRAW: a power-up commander's deck
     // no longer draws first through round 6. One seat, both changes: Thanos 75 +3.79 +- 0.17
@@ -3022,10 +3031,24 @@ pub mod exp {
     /// turn's plan): a body played now attacks, blocks and draws attention away for the rest of
     /// the game, which its value alone didn't show.
     pub const CREATURES_FIRST: Bits = 1 << 79;
+    /// (Adopted: on by default, the bit turns it off.) One-for-one removal spells are cast after
+    /// everything else the turn can pay for (`REMOVAL_LAST_SHARE` of their worth), and removal
+    /// aimed at anyone but the opponent likeliest to win counts `REMOVAL_NOT_LEADER` of its
+    /// worth. In a four-player game removal pays for the whole table; a board pays for us.
+    pub const REMOVAL_LAST: Bits = 1 << 96;
+    /// (Adopted: on by default, the bit turns it off.) A counterspell answers any spell about to
+    /// take the last of its holder's life (`deadly_to`), whatever the card is worth.
+    pub const COUNTER_LETHAL: Bits = 1 << 97;
 }
 
 /// `exp::CREATURES_FIRST`: what a creature spell from hand adds to its value in the plan.
 const CREATURES_FIRST_BONUS: f32 = 50.0;
+
+/// `exp::REMOVAL_LAST`: the share of its worth a removal spell keeps in the turn's plan.
+const REMOVAL_LAST_SHARE: f32 = 0.15;
+/// `exp::REMOVAL_LAST`: the share of its worth removal keeps on an opponent who isn't the
+/// likeliest to win.
+const REMOVAL_NOT_LEADER: f32 = 0.2;
 
 /// A tunable number of an experiment, read once from the environment (`MSH_...=<n>`) so
 /// it can be swept without a rebuild. (Tests set one for their thread with `TUNE_TEST`.)
@@ -3412,6 +3435,11 @@ fn removal_discount(g: &Game, p: usize, i: usize) -> f32 {
     let x = &g.perms[i];
     let o = x.ctrl as usize;
     let mut f = 1.0;
+    if exp_on(g, p, exp::REMOVAL_LAST)
+        && g.opponents(p).iter().any(|&q| win_score(g, q) > win_score(g, o))
+    {
+        f *= REMOVAL_NOT_LEADER;
+    }
     if x.commander > 0 {
         // It comes back, but for two more mana each time: a real tempo gain still.
         f *= 0.85;
@@ -5970,12 +5998,16 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
                 // casts at instant speed, held up to 13 turns; cast at full worth, the
                 // planned Thanos deck won 1.3-1.6 points more in 20,000 games on each of
                 // two seeds).
+                let spot = !back && is_spot_removal(c);
+                if spot && exp_on(g, p, exp::REMOVAL_LAST) {
+                    return v * REMOVAL_LAST_SHARE;
+                }
                 if !back && c.is(T_INSTANT) {
                     v *= 0.6;
                 }
                 // One-for-one removal is kept for a target worth it: a bigger threat may
                 // come (half the old hold-back: see `removal_discount`).
-                if !back && is_spot_removal(c) {
+                if spot {
                     v -= (0.75 + 0.2 * g.round as f32).min(2.75);
                 }
                 v
@@ -7765,6 +7797,54 @@ fn spell_threat(g: &Game, o: usize, caster: usize, card: CardRef, back: bool) ->
     v
 }
 
+/// Would the spell `card` that `caster` is casting take the last of `o`'s life as it
+/// resolves: a drain or burn at each opponent, or at `o` as its announced target?
+fn deadly_to(g: &Game, o: usize, caster: usize, card: CardRef, back: bool) -> bool {
+    let c = g.card(card);
+    if !back && c.is_permanent() {
+        return false;
+    }
+    let targets = match g.stack.last().map(|top| &top.kind) {
+        Some(super::state::StackKind::Spell(s)) if (s.list as u8, s.idx) == card => {
+            s.targets.as_ref()
+        }
+        _ => None,
+    };
+    let aimed = targets
+        .is_some_and(|t| t.slots.iter().flatten().any(|&id| subject_player(id) == Some(o)));
+    let mut loss = 0;
+    for a in spell_abilities(c, back).iter().filter(|a| matches!(a.trig, Trig::Spell)) {
+        let ctx = Ctx {
+            ctrl: caster,
+            src: None,
+            snap: None,
+            card: Some(c),
+            card_ref: Some(card),
+            subject: None,
+            text: &a.text,
+            until_eot: false,
+            overload: false,
+            card_restr: a.card_restr,
+            x: None,
+            paid: None,
+            teamwork: false,
+            about: None,
+        };
+        for e in &a.effects {
+            match e {
+                Effect::Drain { amount, each } if *each || aimed => loss += g.x_value(&ctx, amount),
+                Effect::Damage { amount, to }
+                    if aimed && (to.kind.takes_both() || to.kind == Kind::Player) =>
+                {
+                    loss += g.x_value(&ctx, amount)
+                }
+                _ => {}
+            }
+        }
+    }
+    loss > 0 && loss >= g.players[o].life as i32
+}
+
 /// "Counter target spell unless its controller pays {N}": N (None for a hard counter).
 fn soft_counter_tax(text: &str) -> Option<u32> {
     let i = text.find("unless its controller pays {")?;
@@ -7918,7 +7998,11 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
         if counters_in_hand <= 1 && g.card(card).mv <= 2 {
             threshold += 1.0;
         }
-        let threat_v = spell_threat(g, o, caster, card, back);
+        let threat_v = if exp_on(g, o, exp::COUNTER_LETHAL) && deadly_to(g, o, caster, card, back) {
+            1000.0
+        } else {
+            spell_threat(g, o, caster, card, back)
+        };
         if g.log.is_some() {
             let cname = g.players[o].cards[g.players[o].hand[h] as usize]
                 .name

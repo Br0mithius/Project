@@ -1684,16 +1684,15 @@ impl<'a> Game<'a> {
         if w.discard_or_mana {
             return mana_ok || discard_ok;
         }
-        let mine = self
-            .perms
-            .iter()
-            .filter(|y| y.ctrl as usize == me && y.commander == 0)
-            .count();
+        // (Counted only for a ward that asks for it: this runs for every candidate target.)
+        let mine = || {
+            self.perms.iter().filter(|y| y.ctrl as usize == me && y.commander == 0).count()
+        };
         mana_ok
             && (!w.discard || discard_ok)
             && (w.life == 0 || pl.life > w.life as i32 + 5)
             && (w.poison == 0 || (pl.poison as u32 + w.poison as u32) < 10)
-            && (w.sacrifice == 0 || mine > w.sacrifice as usize + 2)
+            && (w.sacrifice == 0 || mine() > w.sacrifice as usize + 2)
     }
 
     /// Pays the ward of permanent `i` targeted by `me`. False if it can't be paid (the
