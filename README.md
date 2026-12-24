@@ -67,6 +67,7 @@ To update later: `git pull` and the same `cargo run --release`. To build the Win
 | Trades & VP | Trade-in plan for the 10 VP minimum (with the rarity floor), VP prices, Skill Tree costs, Shop |
 | Upgrades | Cards that would improve your deck: what to claim from the Public Pool now (VP cost, rarity floor, a trade-in plan to pay for it) and what could come in the packs still to be handed out, with the odds that you, your draft table, or anyone in the league opens it |
 | Stats & Playtest | Mana curve vs. targets, colour sources, roles, weakest cards, 20,000-hand simulation, sample hands |
+| Game night | For a real league game at the table, made for a phone: life for 3 to 5 players, commander damage from each commander, poison, turns, quick notes and an undo; every change is saved, so a locked phone or a reload picks the game up again. Saving the result adds it to the real-games log with the seats, the winner, the turn and the list you played |
 | Season & Rules | The Season 2 schedule; picking a session sets deck size (60 through Session 5, 75 from Session 6) and singleton; the simulated opponents' decks and season logs, with pinning of their real commanders |
 | My Pool | Import from Mana Mixer, add/remove cards you own, copy your pool for Mana Mixer |
 

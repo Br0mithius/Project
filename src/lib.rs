@@ -11,6 +11,7 @@ pub mod colorpacks;
 pub mod db;
 pub mod deck;
 pub mod edhrec;
+pub mod gamenight;
 pub mod games;
 pub mod gui;
 pub mod interact;

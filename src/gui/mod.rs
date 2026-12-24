@@ -7,6 +7,7 @@ mod cards;
 mod home;
 mod images;
 mod lab_extra;
+mod night;
 mod opponents;
 mod optimize_view;
 mod play;
@@ -95,6 +96,7 @@ enum Tab {
     Trade,
     Upgrades,
     Stats,
+    Night,
     Season,
     Collection,
     Play,
@@ -123,6 +125,7 @@ const GROUPS: [(&str, &[(Tab, &str)]); 5] = [
             (Tab::Trade, "Trades & VP"),
             (Tab::Upgrades, "Upgrades"),
             (Tab::Draft, "Draft helper"),
+            (Tab::Night, "Game night"),
             (Tab::Season, "Season, table & game log"),
         ],
     ),
@@ -147,7 +150,7 @@ const WEB_NOTE: &str = "The web version runs long jobs (Lab, card power, optimis
     Playgroup.gg ratings are desktop-only. Your pool, decks and settings are kept in this browser.";
 
 #[allow(dead_code)]
-const TABS: [(Tab, &str); 11] = [
+const TABS: [(Tab, &str); 12] = [
     (Tab::Build, "Deck Builder"),
     (Tab::Lab, "Playtest Lab"),
     (Tab::Play, "Play"),
@@ -157,6 +160,7 @@ const TABS: [(Tab, &str); 11] = [
     (Tab::Trade, "Trades & VP"),
     (Tab::Upgrades, "Upgrades"),
     (Tab::Stats, "Stats & Playtest"),
+    (Tab::Night, "Game night"),
     (Tab::Season, "Season & Rules"),
     (Tab::Collection, "My Pool"),
 ];
@@ -511,6 +515,8 @@ pub struct GuiApp {
     /// My table: the real opponents (data/table.json) and their editor.
     table: crate::table::Table,
     table_ui: table_view::TableUi,
+    /// The real game being played (Game night).
+    night: night::NightUi,
     /// How the simulator handles each card, computed when first shown.
     coverage: std::collections::HashMap<String, crate::playtest::coverage::CardCoverage>,
 }
@@ -730,6 +736,7 @@ impl GuiApp {
             arch: Default::default(),
             table: crate::table::Table::default(),
             table_ui: Default::default(),
+            night: Default::default(),
             coverage: Default::default(),
         };
         app.table = crate::table::Table::load(&app.data_dir);
@@ -761,6 +768,11 @@ impl GuiApp {
             app.images.prefetch(owned.iter());
         }
         app.play.opts = app.settings.play_opts.clone();
+        // A real game was going when the app closed (or the phone dropped the page): back to it.
+        app.night = night::NightUi::load(&app.data_dir);
+        if app.night.game.playing() {
+            app.tab = Tab::Night;
+        }
         app
     }
 
@@ -1618,22 +1630,27 @@ impl GuiApp {
         }
     }
 
+    /// Every page in one menu, for a one-row phone header.
+    fn pages_menu(&mut self, ui: &mut Ui) {
+        ui.menu_button("Pages ▾", |ui| {
+            for (name, pages) in GROUPS.iter() {
+                ui.menu_button(*name, |ui| {
+                    for (t, label) in pages.iter() {
+                        if ui.selectable_label(self.tab == *t, *label).clicked() {
+                            self.tab = *t;
+                            ui.close();
+                        }
+                    }
+                });
+            }
+        });
+    }
+
     /// A phone during a game: one row instead of the title, the sections and their pages,
     /// so the table gets the height. "Pages" leads everywhere else; the game waits.
     fn game_bar(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
         ui.horizontal(|ui| {
-            ui.menu_button("Pages ▾", |ui| {
-                for (name, pages) in GROUPS.iter() {
-                    ui.menu_button(*name, |ui| {
-                        for (t, label) in pages.iter() {
-                            if ui.selectable_label(self.tab == *t, *label).clicked() {
-                                self.tab = *t;
-                                ui.close();
-                            }
-                        }
-                    });
-                }
-            });
+            self.pages_menu(ui);
             self.settings_button(ui, acts);
             if self.play.on_table() {
                 let label = if self.play.side_open { "Close log" } else { "Game & log" };
@@ -1647,6 +1664,14 @@ impl GuiApp {
     fn top_bar(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
         if Self::narrow(ui) && self.tab == Tab::Play && self.play.in_game() {
             self.game_bar(ui, acts);
+            return;
+        }
+        if Self::narrow(ui) && self.tab == Tab::Night && self.night.game.playing() {
+            // Wrapped: with large text the row is wider than the screen.
+            ui.horizontal_wrapped(|ui| {
+                self.pages_menu(ui);
+                self.night_bar(ui);
+            });
             return;
         }
         // Wrapped, so a narrow window or large text size never pushes Settings off screen.
@@ -5763,7 +5788,10 @@ impl eframe::App for GuiApp {
             ui.add_space(2.0);
         });
         // A phone's card table shows new messages over the table instead (`table_toast`).
-        let table = narrow && self.tab == Tab::Play && self.play.on_table() && self.play.in_game();
+        // (`night_game` shows its own line too.)
+        let table = narrow
+            && (self.tab == Tab::Play && self.play.on_table() && self.play.in_game()
+                || self.tab == Tab::Night && self.night.game.playing());
         if !table {
         Panel::bottom("status").show(ui, |ui| {
             if narrow {
@@ -5949,6 +5977,9 @@ impl eframe::App for GuiApp {
             }
             Tab::Stats => {
                 self.central(ui, "stats_tab", |this, ui| this.stats_tab(ui, &mut acts));
+            }
+            Tab::Night => {
+                egui::CentralPanel::default().show(ui, |ui| self.night_tab(ui));
             }
             Tab::Season => {
                 self.central(ui, "season_tab", |this, ui| this.season_tab(ui, &mut acts));

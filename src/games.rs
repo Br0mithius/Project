@@ -36,6 +36,19 @@ pub struct GameRecord {
     pub mana: String,
     /// The simulator's win rate for the deck against that table when the game was logged.
     pub predicted: Option<f32>,
+    // The rest is filled by the game-night page (`gamenight`); empty for a game logged by hand.
+    /// Our place in the turn order, from 1 (0 = not noted). When it is set, `opponents` are
+    /// in turn order too and nobody is missing from the table.
+    pub our_seat: u32,
+    /// How it was won ("combat", "commander damage"...).
+    pub how: String,
+    /// The list we played: its name and its text.
+    pub deck_name: String,
+    pub deck: String,
+    /// When it started (seconds since 1970; 0 = not noted).
+    pub started: u64,
+    /// Everyone's life in turn order, at the end of each turn and when the game ended.
+    pub life_by_turn: Vec<Vec<i32>>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -148,13 +161,15 @@ impl GameLog {
     pub fn to_tsv(&self, deck_file: &str) -> String {
         let mut s = String::from("game\tdate\tsession\tformat\tpod\twinner\thero\tsource\tnotes\n");
         for (i, g) in self.games.iter().enumerate() {
-            let mut pod = vec![format!("me={}.txt", deck_file)];
-            pod.extend(
-                g.opponents
-                    .iter()
-                    .map(|o| format!("{}={}.txt", o.player, o.player)),
-            );
-            while pod.len() < 4 {
+            let mut pod: Vec<String> = g
+                .opponents
+                .iter()
+                .map(|o| format!("{}={}.txt", o.player, o.player))
+                .collect();
+            let me = (g.our_seat.max(1) as usize - 1).min(pod.len());
+            pod.insert(me, format!("me={}.txt", deck_file));
+            // With our seat noted everyone at the table is listed; else a seat may be missing.
+            while g.our_seat == 0 && pod.len() < 4 {
                 pod.push("?".into());
             }
             let winner = if g.won {
@@ -164,15 +179,20 @@ impl GameLog {
             } else {
                 g.winner.clone()
             };
-            let notes = format!(
-                "{} {}",
-                g.notes,
-                if g.turns > 0 {
-                    format!("{} turns", g.turns)
-                } else {
-                    String::new()
-                }
-            );
+            let mut notes: Vec<String> = Vec::new();
+            if g.turns > 0 {
+                notes.push(format!("{} turns", g.turns));
+            }
+            if !g.how.is_empty() {
+                notes.push(format!("won by {}", g.how));
+            }
+            if g.started > 0 {
+                // Tells two games of one evening apart when the rows are imported.
+                let t = g.started % 86400;
+                notes.push(format!("started {:02}:{:02} UTC", t / 3600, t / 60 % 60));
+            }
+            notes.push(g.notes.split_whitespace().collect::<Vec<_>>().join(" "));
+            let notes = notes.join("; ");
             s.push_str(&format!(
                 "{}\t{}\t{}\t\t{}\t{}\tme\tapp game log\t{}\n",
                 i + 1,
@@ -180,7 +200,7 @@ impl GameLog {
                 g.session,
                 pod.join(";"),
                 winner,
-                notes.trim()
+                notes.trim_end_matches("; ")
             ));
         }
         s
