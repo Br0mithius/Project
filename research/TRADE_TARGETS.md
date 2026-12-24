@@ -2,22 +2,26 @@
 
 ## Current: 24 Dec, for the 75-card Dec 17 list (SIM 72, opponents rebuilt from cards they can own)
 
-Gains are win-rate points against the Dec 17 list, mean ± SE over 8 pre-stated seeds (40181-40188, 2,000
+Gains are win-rate points against the Dec 17 list, mean ± SE over 8 pre-stated seeds (40221-40228, 3,000
 paired games each), focus 1.3, at the realistic table (`tools/pods/brom_top_table.tsv`) and the stress
-table (`stress_table.tsv`). "Creatures first" is a scratch play setting for our seat: creature spells
-before other spells, and no "draw first". Author's numbers; reviewer's replication pending.
+table (`stress_table.tsv`). Every seat casts creatures before other spells and has "draw first" off, the
+play planned for SIM 76. The Dec 17 list itself wins 48.5% / 24.1% there. Author's numbers; reviewer's
+replication pending.
 
-| List | Out | In | Realistic / stress, standard bot | Realistic / stress, creatures first |
+| List | Out | In | Realistic | Stress |
 |---|---|---|---|---|
-| Now, owned | Stasis Snare | Ravening Warg | +2.8 ± 0.1 / +0.7 ± 0.2 | +2.6 ± 0.2 / +0.8 ± 0.2 |
-| Four owned swaps (fails the stress rule) | Stasis Snare, Political Triumph, HULK SMASH!, Visions of Villainy | Kree Commandos, Vigorbloom Vanguard, Patient Instructor, Thor Odinson | +7.4 ± 0.3 / +0.4 ± 0.2 | +6.9 ± 0.3 / -0.1 ± 0.3 |
-| With trades (about 36 VP) | the same four, Red Hulk, Futurist Forge, Web Up, a Plains | the same four, Fellwar Stone, Smaug, Exotic Orchard, Drogskol Reaver | +15.7 ± 0.3 / +6.1 ± 0.4 | +13.8 ± 0.6 / +5.4 ± 0.4 |
-| With trades, more removal kept | Stasis Snare, Futurist Forge, Red Hulk, Political Triumph, Visions of Villainy, a Plains | Ravening Warg, Fellwar Stone, Smaug, Kree Commandos, Drogskol Reaver, Exotic Orchard | +12.6 ± 0.5 / +5.6 ± 0.3 | +11.2 ± 0.5 / +5.3 ± 0.5 |
+| Owned, five swaps (A5) | Stasis Snare, Beorn's Hospitality, Red Hulk, Iron Man, Political Triumph | Ravening Warg, Patient Instructor, Thor Odinson, Kree Commandos, Vigorbloom Vanguard | +8.2 ± 0.2 | +1.5 ± 0.2 |
+| Owned, six swaps (R6) | Stasis Snare, Extended Absence, Web Up, HULK SMASH!, Beorn's Hospitality, Red Hulk | the same five, Doc Samson | +10.6 ± 0.3 | +2.4 ± 0.4 |
+| With trades, about 36 VP (N_all) | the five of A5, Futurist Forge, a Plains | Ravening Warg, Patient Instructor, Thor Odinson, Fellwar Stone, Smaug, Exotic Orchard, Drogskol Reaver | +13.2 ± 0.3 | +7.1 ± 0.3 |
 
-The rule, written before the games: beat the Dec 17 list at the realistic table under both bots (Holm over
-10 lists), with a stress mean of at least 0 and a one-sided lower bound of at least -0.25. Three owned
-builds of four or five swaps failed it at the stress table with creatures first (lower bounds -0.66 to
--1.31). Ravening Warg for Stasis Snare is the only owned change tested here that passed.
+The rule, written before the games: gain at the realistic table (Holm over 11 lists), stress mean of at
+least 0 with a one-sided lower bound of at least -0.25, then the highest average, where lists within one
+point tie and the one that cuts fewer removal cards wins. All 11 lists passed. The rule picks N_all with
+trades, which cuts one removal card, and R6 without. R6 cuts four, so the look-ahead bot, which uses
+removal better, decides between R6 and A5 (pending).
+
+With today's bot instead, or creatures first at our seat only, an earlier set of trade lists with the same
+four trades gained 11 to 16 points and 5 to 7 (seeds 40181-40188).
 
 Each trade alone, on a list with Ravening Warg and Patient Instructor (seeds 40121-40128, standard bot,
 mean of three realistic cases / stress):
@@ -38,8 +42,8 @@ worth its price.
 Read these with care:
 
 - **The bot gets too little from removal.** The whole-deck search found that forbidding instant and sorcery spot
-  removal costs the standard bot nothing and the look-ahead bot about 3 points. These lists cut two or
-  three removal cards, so expect less than the table says. The last list keeps Web Up and HULK SMASH!.
+  removal costs the standard bot nothing and the look-ahead bot about 3 points. A list that cuts removal
+  is therefore flattered by these numbers.
 - The lists were chosen after many screens on other seeds; only the runs above are confirmations.
 - A full rebuild from owned cards (12 or more swaps) gained 12 to 20 points at the realistic table in a
   two-seed screen, and about nothing at the stress table, so it is not recommended.
