@@ -1365,3 +1365,39 @@ fn an_untargetable_creature_of_ours_doesnt_fight() {
         }
     }
 }
+
+/// CR 116.1, 716.3d: an instant Adventure gives its player something to do at instant speed
+/// from the hand, the command zone and exile (their own card only), so no stop is skipped.
+#[test]
+fn an_instant_adventure_keeps_priority_stops_in_every_zone() {
+    let d = prep(&[
+        db().get("Velvetwing Butterflies").unwrap().clone(),
+        Card::basic_land("Plains", 'W'),
+        beast("Ape", "", "3"),
+        Card::basic_land("Mountain", 'R'),
+    ]);
+    let side = CastOpts { back: true, ..Default::default() };
+    for (zone, there) in [("none", false), ("hand", true), ("command", true), ("exile", true), ("theirs", false)] {
+        let mut g = if zone == "command" || zone == "exile" || zone == "theirs" {
+            gandalf_table(&d, zone == "command", (zone == "theirs") as u8)
+        } else {
+            game(&[&d, &d])
+        };
+        if zone == "hand" {
+            g.players[0].hand = vec![0];
+        }
+        g.active = 1;
+        g.ext.step = priority::Step::Upkeep;
+        assert_eq!(g.may_respond(0), there, "{zone}");
+        let src = match zone {
+            "hand" => Src::Hand(0),
+            "command" => Src::Command(0),
+            _ => Src::Exile(0),
+        };
+        if there {
+            lands(&mut g, 0, 2, 'W');
+            put(&mut g, 1, 2);
+            assert!(g.cast(0, src, side), "{zone}");
+        }
+    }
+}

@@ -67,6 +67,11 @@ pub struct Outcomes {
 }
 
 impl Outcomes {
+    /// Deck-games played: each game counts once per deck.
+    pub fn deck_games(&self) -> usize {
+        self.games as usize * self.wins.len()
+    }
+
     pub fn decks(&self) -> usize {
         self.wins.len()
     }
@@ -727,6 +732,27 @@ pub mod farm {
         pub decks: usize,
         pub games: u32,
         pub wins: Vec<(u32, Vec<bool>)>,
+        /// Seconds of the replay before the first of these games (without the one-off work
+        /// `cached` keeps), and seconds of playing them. Only for `next_slices`.
+        pub setup: f32,
+        pub play: f32,
+    }
+
+    /// Most slices per worker, and the share of the playing time the extra replays may take.
+    const MOST: usize = 4;
+    const EXTRA: f32 = 0.05;
+
+    /// How many slices to cut the next call into, given this call's parts. With one slice
+    /// per worker, a round lasts as long as its slowest worker takes, and the others wait
+    /// (a phone has quick and slow cores; on four equal ones about a tenth of the time went
+    /// this way). With more, a worker that finishes early takes another, but each slice
+    /// replays the job first, so jobs of many short calls keep to one.
+    pub fn next_slices(parts: &[Part], workers: usize) -> usize {
+        let workers = workers.max(1);
+        let setup = parts.iter().map(|p| p.setup).sum::<f32>() / parts.len().max(1) as f32;
+        let play = parts.iter().map(|p| p.play).sum::<f32>() / workers as f32;
+        let extra = (EXTRA * play / setup.max(0.001)) as usize;
+        workers * (1 + extra).min(MOST)
     }
 
     struct Farm {
@@ -737,6 +763,9 @@ pub mod farm {
         /// `cached` calls made so far in this replay.
         cached: usize,
         part: Option<Part>,
+        /// When this run began, and the seconds of it spent on new `cached` values.
+        began: web_time::Instant,
+        making: f32,
     }
 
     /// Values `cached` kept for one job (by its id), in the order the job asked for them.
@@ -763,7 +792,16 @@ pub mod farm {
             }
         });
         FARM.with(|f| {
-            *f.borrow_mut() = Some(Farm { memo, slice, slices: slices.max(1), calls: 0, cached: 0, part: None })
+            *f.borrow_mut() = Some(Farm {
+                memo,
+                slice,
+                slices: slices.max(1),
+                calls: 0,
+                cached: 0,
+                part: None,
+                began: web_time::Instant::now(),
+                making: 0.0,
+            })
         });
         let r = job();
         let part = FARM.with(|f| f.borrow_mut().take()).and_then(|f| f.part);
@@ -799,7 +837,13 @@ pub mod farm {
         if let Some(v) = hit {
             return v;
         }
+        let t = web_time::Instant::now();
         let v = make();
+        FARM.with(|f| {
+            if let Some(f) = f.borrow_mut().as_mut() {
+                f.making += t.elapsed().as_secs_f32();
+            }
+        });
         let clean = FARM.with(|f| f.borrow().as_ref().is_some_and(|f| f.part.is_none() && f.calls == calls));
         if clean {
             CACHE.with(|c| {
@@ -844,12 +888,13 @@ pub mod farm {
             return Some(o);
         }
         let mut wins = Vec::new();
+        let start = web_time::Instant::now();
         for g in (slice as u32..games).step_by(slices) {
             if cancel.load(Ordering::Relaxed) {
                 break;
             }
             wins.push((g, play(g)));
-            // Every slice plays at about the same pace: count the games of all of them.
+            // Counted as if every slice were as far (`webjobs` takes their average).
             done.fetch_add(decks * slices, Ordering::Relaxed);
             #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
             crate::webjobs::tick();
@@ -859,7 +904,9 @@ pub mod farm {
         if !stopped {
             FARM.with(|f| {
                 if let Some(f) = f.borrow_mut().as_mut() {
-                    f.part = Some(Part { decks, games, wins });
+                    let setup = (start - f.began).as_secs_f32() - f.making;
+                    let play = start.elapsed().as_secs_f32();
+                    f.part = Some(Part { decks, games, wins, setup, play });
                 }
             });
         }
@@ -867,12 +914,14 @@ pub mod farm {
     }
 
     /// Runs `job` the way the web build splits it over `slices` workers, one slice after
-    /// another in this process (for tests: the answer must equal `job()`'s).
+    /// another in this process (for tests: the answer must equal `job()`'s). Every round is
+    /// cut into a different number of slices, as `next_slices` may.
     pub fn simulate<R>(slices: usize, job: impl Fn() -> R) -> R {
         static IDS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
         let id = IDS.fetch_add(1, Ordering::Relaxed);
         let mut memo = Vec::new();
         loop {
+            let slices = slices + memo.len() % 3;
             let mut parts = Vec::new();
             let mut answer = None;
             for slice in 0..slices {
@@ -913,6 +962,17 @@ pub mod farm {
             }
         }
         seen.iter().all(|&s| s).then_some(Outcomes { games, wins })
+    }
+
+    #[test]
+    fn more_slices_only_when_replays_are_cheap() {
+        let part = |setup, play| Part { decks: 1, games: 1, wins: Vec::new(), setup, play };
+        // Eight slices of 10 s on 4 workers: 20 s each, of which 1 s may go to replays.
+        assert_eq!(next_slices(&vec![part(0.3, 10.0); 8], 4), 16);
+        assert_eq!(next_slices(&vec![part(0.6, 10.0); 8], 4), 8);
+        assert_eq!(next_slices(&vec![part(2.0, 10.0); 8], 4), 4);
+        assert_eq!(next_slices(&vec![part(0.0, 0.0); 4], 4), 4);
+        assert_eq!(next_slices(&[], 0), 1);
     }
 }
 

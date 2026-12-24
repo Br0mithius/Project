@@ -3768,7 +3768,7 @@ fn a_replay_with_some_answers_shows_the_next_question_only() {
     // The browser's Play tab replays the game from the start after every answer
     // (`ReplayIo`): the GUI must see exactly what a live game would show next.
     let db = db();
-    let setup = test_setup(&db, 23);
+    let setup = test_setup(&db, 24);
     let io = Rc::new(ScriptIo::new(Vec::new()));
     let (_, answers, _) = play_with(&setup, &db, Box::new(SharedIo(io.clone())));
     let asks = io.asks.borrow().clone();
@@ -4045,7 +4045,7 @@ fn a_fair_fork_replays_to_the_fork_and_hint_playouts_count() {
     use super::review::{hint_options, hint_playouts};
     use std::sync::atomic::{AtomicBool, AtomicUsize};
     let db = db();
-    let setup = test_setup(&db, 23);
+    let setup = test_setup(&db, 24);
     let io = Rc::new(ScriptIo::new(Vec::new()));
     let (_, answers, _) = play_with(&setup, &db, Box::new(SharedIo(io.clone())));
     let log = io.log.borrow().clone();
@@ -5735,6 +5735,8 @@ fn bend_against(name: &str, yes: bool) -> (Game<'static>, Vec<String>) {
     }
     put(&mut g, 1, 4);
     g.players[0].life = 10; // (the opponent such a spell picks)
+    // (Removal too: not the likeliest winner's creature, but the first of equals.)
+    g.players[1].ai_flags = ai::exp::REMOVAL_LAST;
     g.players[0].hand.push(1);
     g.players[1].hand = vec![3];
     let log: Log = Default::default();

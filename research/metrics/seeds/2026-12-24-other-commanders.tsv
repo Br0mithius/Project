@@ -1,0 +1,11 @@
+purpose	first	last	used_by	date	note
+pod_compare	65001	65001	commander screen 1, 465 builds	2026-12-24	600 games a table kind
+pod_compare	65101	65101	commander screen 2, best 15 commanders	2026-12-24	2,000 games a table kind
+pod_compare	65201	65206	commander tuning, first runs	2026-12-24	choosing only; the tuned Thanos comes from here
+pod_compare	65211	65215	commander tuning: Thanos, Zetalpa, Storm, Captain Marvel, one spare	2026-12-24	choosing only
+pod_compare	65290	65291	picking each commander's best tuned list	2026-12-24	choosing only
+pod_compare	65301	65308	commander confirmation, 4,000 games a table kind	2026-12-24	see research/other_commanders.md
+pod_compare	65401	65408	commander finalists with the look-ahead bot	2026-12-24	240 games a table kind
+pod_compare	65501	65503	first cast countered, and focus 3	2026-12-24	scratch switch, not in the repo
+pod_compare	65591	65592	commander_lab: smoke runs of the committed tool (SIM 78)	2026-12-24	trial only
+pod_compare	65601	65608	reviewer: Zetalpa + Piper vs tuned Thanos, SIM 72 and SIM 79	2026-12-24	4,000 games a table kind

@@ -10,6 +10,7 @@ Start with `STATE.md` (what is true now), then `ROADMAP.md` (what is left).
 | metrics/ | The metrics scoreboard (`tools/scoreboard.py`) and the ledger of used seeds |
 | ROADMAP.md | Definition of done, the owner's standing decisions, how data is kept, current work and its plans |
 | TRADE_TARGETS.md | Trade-pool, shop and skill-tree cards for the Thanos lists; top section is current |
+| other_commanders.md | Is any other commander better than Thanos? 107 others tested on 24 Dec 2026: no |
 | FINDINGS.md | Dated log of every experiment and result (older numbers may be superseded) |
 | PC_JOBS.md | How the owner's PC runs queued jobs (`scripts/pc.sh --watch`) |
 | ML_RESEARCH.md | Machine learning and data techniques that apply here, ranked, with sources |

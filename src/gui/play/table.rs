@@ -307,31 +307,16 @@ fn all_in_hand(prompt: &str, options: &[String], hand: &[String]) -> bool {
         })
 }
 
-/// Which option of a choice is permanent `x`: the one described like it ("Wolf token 2/2
-/// (P3)"); among several described alike, the one in the same place in the row.
-fn option_of(options: &[String], v: &GameView, x: &PermView) -> Option<usize> {
-    let desc = |x: &PermView| {
-        let stat = if x.creature {
-            format!(" {}/{}", x.p, x.t)
-        } else if x.planeswalker {
-            format!(" [{}]", x.loyalty)
-        } else {
-            String::new()
-        };
-        format!("{}{} (P{})", x.name, stat, x.ctrl)
-    };
-    let mine = desc(x);
-    let same: Vec<usize> = (0..options.len()).filter(|&k| options[k].starts_with(&mine)).collect();
-    let twins: Vec<u32> = v.perms.iter().filter(|y| desc(y) == mine).map(|y| y.id).collect();
-    let nth = twins.iter().position(|&id| id == x.id).unwrap_or(0);
-    if same.len() == twins.len() {
-        return same.get(nth).copied();
-    }
-    // Only some of the twins can be chosen: which ones isn't known here, so the first.
-    same.first().copied().or_else(|| {
-        let tag = format!("(P{})", x.ctrl);
-        options.iter().position(|o| o.starts_with(&x.name) && o.contains(&tag))
-    })
+/// Which option of a choice (or defender of an attack) is this permanent: `perms` has the id
+/// of each option that is one, so two alike are told apart.
+fn option_of(perms: &[Option<u32>], id: u32) -> Option<usize> {
+    perms.iter().position(|p| *p == Some(id))
+}
+
+/// Lands alike share one card on the table: these are one stack.
+fn same_stack(a: &PermView, b: &PermView) -> bool {
+    let land = |x: &PermView| x.land && !x.creature && !x.planeswalker;
+    land(a) && land(b) && a.ctrl == b.ctrl && a.name == b.name && a.tapped == b.tapped
 }
 
 /// The player an option names ("P2 Smaug (36 life)", "P2 (36 life)", "You (28 life)").
@@ -346,34 +331,22 @@ fn option_player(option: &str, v: &GameView) -> Option<usize> {
 }
 
 /// Every option of a choice is a player or a permanent you can point at on the table (and
-/// one at least is a permanent). Not when several may be chosen (`max`) and some look alike
-/// without being creatures: the table stacks those as one card.
-fn all_on_table(options: &[String], max: usize, v: &GameView) -> bool {
-    let stacked = |x: &PermView| {
-        !x.creature && !x.planeswalker && {
-            let mine = format!("{} (P{})", x.name, x.ctrl);
-            options.iter().filter(|o| o.starts_with(&mine)).count() > 1
-        }
+/// one at least is a permanent). Not when several may be chosen (`max`) and two of them are
+/// in one stack of lands, which shows as one card.
+fn all_on_table(options: &[String], perms: &[Option<u32>], max: usize, v: &GameView) -> bool {
+    let there: Vec<&PermView> = v.perms.iter().filter(|x| option_of(perms, x.id).is_some()).collect();
+    let stacked = || there.iter().enumerate().any(|(k, a)| there[..k].iter().any(|b| same_stack(a, b)));
+    let seen = |k: usize| match perms.get(k).copied().flatten() {
+        Some(id) => there.iter().any(|x| x.id == id),
+        None => option_player(&options[k], v).is_some(),
     };
-    if max > 1 && v.perms.iter().any(stacked) {
-        return false;
-    }
-    let mut seen: Vec<bool> =
-        options.iter().map(|o| option_player(o, v).is_some()).collect();
-    let mut perms = false;
-    for x in &v.perms {
-        if let Some(k) = option_of(options, v, x) {
-            seen[k] = true;
-            perms = true;
-        }
-    }
-    perms && seen.iter().all(|&s| s)
+    !there.is_empty() && (0..options.len()).all(seen) && (max <= 1 || !stacked())
 }
 
 /// A choice you can point at without a window: on the table, or in your hand.
-fn in_view(prompt: &str, options: &[String], max: usize, v: &GameView) -> bool {
+fn in_view(prompt: &str, options: &[String], perms: &[Option<u32>], max: usize, v: &GameView) -> bool {
     let hand = v.players.get(v.seat).map_or(&[][..], |p| &p.hand[..]);
-    all_on_table(options, max, v) || all_in_hand(prompt, options, hand)
+    all_on_table(options, perms, max, v) || all_in_hand(prompt, options, hand)
 }
 
 /// What Space answers to a choice: the options chosen, if they are enough. Too few or too
@@ -713,13 +686,19 @@ impl GuiApp {
             .iter()
             .filter_map(|x| x.blocks.map(|a| (x.id, a)))
             .collect();
+        // Each attacker you are sending at a planeswalker, and which.
+        let mut at_walkers: Vec<(u32, u32)> = Vec::new();
         match ask {
             Some(Ask::Attack {
                 attackers,
                 defenders,
+                walkers,
                 ..
             }) => {
                 for ((id, _), d) in attackers.iter().zip(&self.play.attacks) {
+                    if let Some(w) = d.and_then(|d| walkers.get(d).copied().flatten()) {
+                        at_walkers.push((*id, w));
+                    }
                     let player = d.and_then(|d| {
                         (0..v.players.len()).find(|&p| defender_of(defenders, p) == Some(d))
                     });
@@ -765,6 +744,11 @@ impl GuiApp {
             let from = r.center();
             let to = m.shrink(10.0).clamp(from);
             arrow(from, to, ATTACK.gamma_multiply(0.85));
+        }
+        for (a, w) in at_walkers {
+            if let (Some(ra), Some(rw)) = (self.play.perm_rects.get(&a), self.play.perm_rects.get(&w)) {
+                arrow(ra.center(), rw.clamp(ra.center()), ATTACK.gamma_multiply(0.85));
+            }
         }
         for (b, a) in blocks {
             let (Some(rb), Some(ra)) = (self.play.perm_rects.get(&b), self.play.perm_rects.get(&a))
@@ -1787,7 +1771,13 @@ impl GuiApp {
                         groups.sort_by(|a, b| a.1.cmp(&b.1).then(a.0.cmp(&b.0)));
                         let mut rest: Vec<(&PermView, f32, usize)> =
                             back.iter().map(|x| (*x, 0.8, 1)).collect();
-                        rest.extend(groups.iter().map(|g| (g.2[0], 0.7, g.2.len())));
+                        // A stack stands for the land in it that the question is about, if any.
+                        let asked = |x: &&&PermView| {
+                            matches!(ask, Some(Ask::Pick { perms, .. }) if option_of(perms, x.id).is_some())
+                        };
+                        rest.extend(groups.iter().map(|g| {
+                            (*g.2.iter().find(asked).unwrap_or(&g.2[0]), 0.7, g.2.len())
+                        }));
                         let lead: Vec<(&PermView, f32, usize)> =
                             front.iter().map(|x| (*x, 1.0, 1)).collect();
                         let rows: Vec<Vec<(&PermView, f32, usize)>> = if one_row {
@@ -1931,7 +1921,10 @@ impl GuiApp {
                     });
                 }
             }
-            Some(Ask::Attack { attackers, .. }) => {
+            Some(Ask::Attack { attackers, walkers, .. }) => {
+                if let Some(d) = option_of(walkers, x.id) {
+                    outline = Some(if self.play.attack_target == d { ATTACK } else { Color32::from_gray(200) });
+                }
                 if let Some(k) = attackers.iter().position(|a| a.0 == x.id) {
                     outline = Some(match self.play.attacks.get(k).copied().flatten() {
                         Some(_) => ATTACK,
@@ -1957,8 +1950,8 @@ impl GuiApp {
                     });
                 }
             }
-            Some(Ask::Pick { options, .. }) => {
-                if let Some(k) = option_of(options, v, x) {
+            Some(Ask::Pick { perms, .. }) => {
+                if let Some(k) = option_of(perms, x.id) {
                     outline = Some(if self.play.picks.get(k).copied().unwrap_or(false) {
                         SELECT
                     } else {
@@ -2029,15 +2022,17 @@ impl GuiApp {
         if let Some(Ask::Attack {
             attackers,
             defenders,
+            walkers,
             ..
         }) = ask
         {
             if let Some(k) = attackers.iter().position(|a| a.0 == x.id) {
                 if let Some(d) = self.play.attacks.get(k).copied().flatten() {
-                    let who = defenders
-                        .get(d)
-                        .and_then(|s| s.split_whitespace().next())
-                        .unwrap_or("?");
+                    let who = match walkers.get(d).copied().flatten() {
+                        // (The arrow shows which planeswalker.)
+                        Some(_) => "PW",
+                        None => defenders.get(d).and_then(|s| s.split_whitespace().next()).unwrap_or("?"),
+                    };
                     // Below the counters on a small card, where the two would overlap.
                     let marked = x.commander || x.counters != 0 || x.other_counters > 0;
                     let down = if w < 70.0 && marked { small.size + 6.0 } else { 0.0 };
@@ -2500,8 +2495,8 @@ impl GuiApp {
                     }
                 }
                 // Targets on the table: pointed at there, with your board and hand in view.
-                Ask::Pick { prompt, options, min, max, suggested }
-                    if !Self::narrow(ui) && !self.play.pick_list && in_view(prompt, options, *max, v) =>
+                Ask::Pick { prompt, options, min, max, suggested, perms }
+                    if !Self::narrow(ui) && !self.play.pick_list && in_view(prompt, options, perms, *max, v) =>
                 {
                     if self.play.picks.len() != options.len() {
                         self.play.picks = (0..options.len()).map(|k| suggested.contains(&k)).collect();
@@ -2738,10 +2733,10 @@ impl GuiApp {
         let title = match &ask {
             // On a computer your hand is in view already, with the buttons above it.
             Ask::Mulligan { .. } if phone => "Opening hand",
-            Ask::Pick { prompt, options, max, .. }
+            Ask::Pick { prompt, options, max, perms, .. }
                 if !phone
                     && !self.play.pick_list
-                    && in_view(prompt, options, *max, v) =>
+                    && in_view(prompt, options, perms, *max, v) =>
             {
                 return
             }
@@ -2834,7 +2829,7 @@ impl GuiApp {
                 }
                 // A choice among cards (surveil, discard, tutor, a graveyard target): the
                 // cards themselves, click to choose.
-                if let Ask::Pick { prompt, options, min, max, suggested } = &ask {
+                if let Ask::Pick { prompt, options, min, max, suggested, .. } = &ask {
                     let names: Vec<Option<String>> = options
                         .iter()
                         .map(|o| {
@@ -3307,7 +3302,9 @@ impl GuiApp {
                 };
                 // In combat a phone's tap on anything that can't attack or block opens it.
                 let idle = match ask {
-                    Ask::Attack { attackers, .. } => !attackers.iter().any(|a| a.0 == id),
+                    Ask::Attack { attackers, walkers, .. } => {
+                        !attackers.iter().any(|a| a.0 == id) && option_of(walkers, id).is_none()
+                    }
                     Ask::Block { attackers, blockers, .. } => {
                         !attackers.iter().any(|a| a.0 == id) && !blockers.iter().any(|b| b.0 == id)
                     }
@@ -3319,7 +3316,10 @@ impl GuiApp {
                     return;
                 }
                 match ask {
-                    Ask::Attack { attackers, .. } => {
+                    Ask::Attack { attackers, walkers, .. } => {
+                        if let Some(d) = option_of(walkers, id) {
+                            self.play.attack_target = d;
+                        }
                         if let Some(k) = attackers.iter().position(|a| a.0 == id) {
                             if self.play.attacks.len() != attackers.len() {
                                 self.play.attacks = vec![None; attackers.len()];
@@ -3357,8 +3357,8 @@ impl GuiApp {
                             };
                         }
                     }
-                    Ask::Pick { options, min, max, .. } => {
-                        if let Some(k) = option_of(options, v, &x) {
+                    Ask::Pick { perms, min, max, .. } => {
+                        if let Some(k) = option_of(perms, id) {
                             self.choose(k, *min, *max);
                         }
                     }
@@ -3520,23 +3520,26 @@ mod tests {
                 perm(1, "Wolf token", 2),
                 perm(2, "Wolf token", 2),
                 perm(3, "Bear", 0),
-                PermView { creature: false, ..perm(4, "Forest", 0) },
-                PermView { creature: false, ..perm(5, "Forest", 0) },
+                PermView { creature: false, land: true, ..perm(4, "Forest", 0) },
+                PermView { creature: false, land: true, ..perm(5, "Forest", 0) },
             ],
             ..Default::default()
         };
-        let on_max = |o: &[&str], max| {
-            all_on_table(&o.iter().map(|s| s.to_string()).collect::<Vec<_>>(), max, &v)
+        let on = |o: &[&str], ids: &[Option<u32>], max| {
+            all_on_table(&o.iter().map(|s| s.to_string()).collect::<Vec<_>>(), ids, max, &v)
         };
-        let on = |o: &[&str]| on_max(o, 1);
         // "Any target", in the engine's words.
-        assert!(on(&["P1 (4 life)", "P2 (36 life)", "You (28 life)", "Bear 2/2 (P0)"]));
-        assert!(on_max(&["Forest (P0)", "Forest (P0)"], 1));
-        assert!(!on_max(&["Forest (P0)", "Forest (P0)"], 2), "stacked as one card");
-        assert!(on(&["Wolf token 2/2 (P2)", "Wolf token 2/2 (P2)", "Bear 2/2 (P0)"]));
-        assert!(on(&["Bear 2/2 (P0)", "P2 Smaug (36 life)", "P1 (4 life)"]));
-        assert!(!on(&["Bear 2/2 (P0)", "Opt"]), "a card that isn't on the battlefield");
-        assert!(!on(&["P1 (4 life)", "P2 (4 life)"]), "players only: the window has room");
+        let any = ["P1 (4 life)", "P2 Smaug (36 life)", "You (28 life)", "Bear 2/2 (P0)"];
+        assert!(on(&any, &[None, None, None, Some(3)], 1));
+        let forests = ["Forest (P0)", "Forest (P0)"];
+        assert!(on(&forests, &[Some(4), Some(5)], 1));
+        assert!(!on(&forests, &[Some(4), Some(5)], 2), "stacked as one card");
+        let wolves = ["Wolf token 2/2 (P2)", "Wolf token 2/2 (P2)", "Bear 2/2 (P0)"];
+        assert!(on(&wolves, &[Some(1), Some(2), Some(3)], 2));
+        assert!(!on(&["Bear 2/2 (P0)", "Opt"], &[Some(3), None], 1), "a card that isn't on the battlefield");
+        assert!(!on(&["P1 (4 life)", "P2 (4 life)"], &[], 1), "players only: the window has room");
+        assert_eq!(option_of(&[None, Some(2)], 2), Some(1), "the second of two alike, the only one allowed");
+        assert_eq!(option_of(&[None, Some(2)], 1), None, "its twin can't be chosen");
         assert_eq!(option_player("P2 Smaug (36 life)", &v), Some(2));
         assert_eq!(option_player("P7 (36 life)", &v), None);
         assert_eq!(option_player("Pacifism (P2)", &v), None);
