@@ -2317,3 +2317,29 @@ scored on held-out hands (10-fold). Points of win rate per hand.
   land count, where good and bad hands with the same lands cancel out.
 - A lead, not a rule: the features were chosen after seeing these hands. A bot rule needs
   `policy_ab` on fresh seeds (pilot thread).
+
+## 24 Dec: does the bot waste removal, counterspells and wipes? (SIM 82)
+
+Asked because the whole-deck search kept swapping removal for creatures. Everything here is one seat
+on top of creatures first (SIM 78); Thanos 75 at the realistic and stress tables with focus 1.3, the
+league decks at league tables. Seeds and plan: `metrics/seeds/2026-12-24-removal-habits.tsv`.
+
+- **Not any more.** With the old bot Thanos won as often when he might not cast his removal
+  spells. With creatures first, forbidding them costs 2.2 ± 0.5, 1.6 ± 0.5 and 1.8 ± 0.4 points at the
+  realistic table and 2.3 ± 0.6 at the stress table. The look-ahead bot gets the same from them
+  (+12.4 with, +10.7 without, each ± 0.7; 6,000 games).
+- Never wiping costs Thanos 3.9 ± 0.4 (stress 1.5 ± 0.4). Never countering costs Drake 1.8 ± 0.5 and
+  Andrew 1.6 ± 0.3.
+- **Headline (reviewer's fresh seeds, 125008-125015, both rules against neither): +0.21 ± 0.05 over
+  nine decks, 8 of 8 seeds; Thanos +0.59 ± 0.18 realistic, +0.23 ± 0.29 stress.** The author's
+  numbers below ran higher, as a rule picked from 18 habits does.
+- **Adopted: removal last, at the leader** (`REMOVAL_LAST`). Eight pre-stated seeds, 4,000 games a
+  deck: mean of nine decks +0.32 ± 0.03, 8 of 8. Thanos +0.91 ± 0.19 realistic, +0.20 ± 0.21 stress;
+  Andrew +0.72, Javi +0.39, Spencer +0.31, Will +0.27, John +0.19, JD +0.15, Thomas +0.10,
+  Drake -0.13 ± 0.11. Last alone +0.13, the leader alone +0.17. Every seat: a seat that stops -0.23 ± 0.09.
+- **Fixed: lethal spells are countered** (`COUNTER_LETHAL`). A counterspell never looked at its
+  holder's life. Rare: 1 game in 5,000 changed for Andrew, none for Drake or John.
+- Screened with no clear gain (one or two seeds each): removal worth 1.5 times as much, no hold-back,
+  only from round 6, only big targets, instants kept for the opponent's turn, only after combat, only
+  what threatens us, commanders counted less, wipes at 0.5 or 1.5 times, counters more or less often.
+- These are fixed habits. A smarter choice in single cases could still gain something.
