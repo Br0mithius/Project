@@ -65,6 +65,16 @@ pub struct Ctx<'a> {
     pub about: Option<usize>,
 }
 
+/// "... that player loses 1 life", "whenever an opponent ..., ~ deals 2 damage to that
+/// player": the player the trigger is about, not one its controller chooses. (With a target
+/// player, "that player" is the target.)
+fn hurts_that_player(text: &str) -> bool {
+    text.contains("that player loses")
+        || text.starts_with("whenever ")
+            && text.contains(" damage to that player")
+            && !text.contains("target ")
+}
+
 /// "Exile ... until ~ leaves the battlefield": the source holds the card (CR 610.3).
 const UNTIL_SOURCE_LEAVES: &str = "until ~ leaves the battlefield";
 
@@ -3869,7 +3879,8 @@ impl<'a> Game<'a> {
             0
         };
         // Who a cast trigger's "that player" is (the spell's stand-in carries its caster).
-        let about = pend.subject.and_then(|id| {
+        let about = pend.that_player.map(usize::from).or_else(|| {
+            let id = pend.subject?;
             if id == u32::MAX {
                 self.ext.cast_probe.as_ref().map(|x| x.ctrl as usize)
             } else if let Some(o) = subject_player(id) {
@@ -4811,7 +4822,8 @@ impl<'a> Game<'a> {
         'a: 'c,
     {
         // The creature the event was about, as it is or as it last was.
-        let about = pend.subject.and_then(|id| {
+        let about = pend.that_player.map(usize::from).or_else(|| {
+            let id = pend.subject?;
             if id == u32::MAX {
                 self.ext.cast_probe.as_ref().map(|x| x.ctrl as usize)
             } else if let Some(o) = subject_player(id) {
@@ -9161,9 +9173,10 @@ impl<'a> Game<'a> {
                     o.filter(|&o| Some(self.players[o].life) == at).into_iter().collect()
                 } else if let Some(o) = ctx
                     .about
-                    .filter(|&o| o != me && text.contains("that player loses"))
+                    .filter(|&o| o != me && hurts_that_player(&text))
                 {
-                    // "Whenever an opponent casts a spell, that player loses 5 life".
+                    // "Whenever an opponent casts a spell, that player loses 5 life",
+                    // "... enters, ~ deals 1 damage to that player".
                     vec![o]
                 } else if targets_one_player(ctx.text, e)
                     || super::compile::hurts_then_picks_a_card(ctx.text)
@@ -10964,7 +10977,9 @@ impl<'a> Game<'a> {
                     let owner = x.owner as usize;
                     let back_ctrl = if text.contains("under your control") {
                         me
-                    } else if text.contains("under its owner's control") {
+                    } else if text.contains("under its owner's control")
+                        || text.contains("under their owner's control")
+                    {
                         owner
                     } else {
                         x.ctrl as usize
