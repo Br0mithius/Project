@@ -3351,6 +3351,7 @@ impl<'a> Game<'a> {
 
     fn activate_inner(&mut self, p: usize, id: u32, k: usize, host: Option<u32>) -> bool {
         let Some(i) = self.idx(id) else { return false };
+        let mut klingon = false;
         let Some((cost, x_paid)) = self.activation_plan(p, i, k) else {
             return false;
         };
@@ -3495,6 +3496,9 @@ impl<'a> Game<'a> {
                     }
                     if *sac_other {
                         if let Some(f) = self.h_sac_cost(p, id, &ab.text) {
+                            // ("If you sacrificed a Klingon this way": Gowron.)
+                            klingon = self.perms[f].subtypes.iter().any(|s| s == "klingon")
+                                && ab.text.contains("if you sacrificed a klingon this way");
                             self.sacrifice(f);
                         }
                     }
@@ -3592,7 +3596,7 @@ impl<'a> Game<'a> {
             from_graveyard: false,
             kicked: false,
             overloaded: false,
-            x: stationed.map(|s| s.1).or(x_paid),
+            x: stationed.map(|s| s.1).or(x_paid).or(klingon.then_some(1)),
             cast: false,
             that_player: None,
             reflexive: false,

@@ -3668,7 +3668,11 @@ impl<'a> Game<'a> {
                             {
                                 continue;
                             }
-                        } else if !t.is_creature() && filt.types & !T_CREATURE == 0 {
+                        } else if !t.is_creature()
+                            && filt.types & !T_CREATURE == 0
+                            // ("Spacecraft you control have hexproof", stationed or not.)
+                            && !(to.kind == crate::abilities::Kind::Permanent && r.subtypes[0] != 0)
+                        {
                             continue;
                         }
                         if countered && !t.countered_turn {

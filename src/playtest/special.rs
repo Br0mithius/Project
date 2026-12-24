@@ -45,6 +45,12 @@ const fn sp(text: &'static str, label: &'static str, aim: Aim, value: f32) -> Sp
 
 pub const SPECIALS: &[Special] = &[
     sp(
+        "~ gains trample until end of turn. if you sacrificed a klingon this way, you draw a card and lose 1 life",
+        "special: trample, and a card for a klingon",
+        Aim::None,
+        0.8,
+    ),
+    sp(
         "target opponent loses 1 life. that player loses 2 life instead if there are seven or more quest counters on ~",
         "special: 1 life, or 2 with seven quest counters",
         Aim::Player,
@@ -810,6 +816,17 @@ impl<'a> Game<'a> {
         let me = ctx.ctrl;
         let src = self.src_idx(ctx);
         match label {
+            // Gowron, Eager for Battle.
+            "special: trample, and a card for a klingon" => {
+                if let Some(i) = src {
+                    self.perms[i].temp_kw |= TRAMPLE;
+                    self.recalc();
+                }
+                if ctx.x.is_some() {
+                    self.draw(me, 1);
+                    self.lose_life(me, 1);
+                }
+            }
             // Vengeance Mission.
             "special: 1 life, or 2 with seven quest counters" => {
                 let Some(o) = self.player_target(ctx, |g| g.h_choose_opponent(me, 0, true)) else {
