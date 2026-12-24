@@ -539,7 +539,12 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    (`exp::LEARNED`, learned.rs, research/ai/learned-pilot.md). One seat: Thanos 75 +2.3 at the
 //    realistic and +2.4 at the stress table, the league decks +1.7 on average (`exp::ADOPTED`).
 //    vs the same build with it switched off: nearly every game changes.
-pub const SIM_VERSION: u32 = 87;
+// 88: "Target creature you own" goes by the owner (CR 108.3): Charming Prince and The Eagles Are
+//    Coming! can take one of ours back from an opponent, and can't choose one we took.
+//    vs SIM 87 (47c6a546): 2 of 10k league and 113 of 10k peer logs change beside the wording of
+//    Prince's log line (7001 / 7002); no league win rate moves, no peer deck's by more
+//    than 0.32.
+pub const SIM_VERSION: u32 = 88;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

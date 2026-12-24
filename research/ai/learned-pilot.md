@@ -67,12 +67,44 @@ from another generator and other seeds.
   the old rules makes Thanos win more: see `OPPONENT_FLAGS` in `examples/flag_ab.rs` and seeds
   150251-150254 (54.7 to 55.5% at the realistic
   table, 26.1 to 28.9% at the stress table; the network then gains Thanos 2.4 and 2.8).
-- Speed, against main with PR 296's faster engine, one thread: -0.7% ± 0.6 on desktop (20 runs of
-  1,500 games each). The first version lost 5.4% in CI, the next 4.4%. An on/off comparison in one
+- Speed, against main with PR 296's faster engine, one thread: -3.5% in CI, the figure to
+  quote (-0.7% ± 0.6 on the author's machine). The first version lost 5.4% in CI, the next 4.4%. An on/off comparison in one
   build had read +3.0% ± 3.5: too few runs to see it. Reading the board once, listing the inputs that
   aren't zero and adding them half a layer at a time changed no play.
-- The look-ahead (4 deals, one round) still adds a lot on top: Thanos +18 ± 3, league decks +12 ± 2
-  (150205, exploratory, few games). The network catches a small part of what a search sees.
+- The look-ahead still adds a lot on top: next section.
+
+## A cheaper look-ahead on top of it (24 Dec 2026, SIM 87): not adopted
+
+Question: can a trimmed look-ahead run in bulk games (5% at most)? No. A game costs about as much
+as ten one-round tries, so 5% pays for less than one try a game. Gain in win-rate points for one
+seat that looks ahead, everyone playing the network; seeds 150311-150313; author's figures.
+Cost: how many times longer a game takes with every seat looking ahead.
+
+| Look-ahead | Cost | Thanos 75 realistic | Thanos 75 stress | Eight league decks | 20 unseen commanders | Will |
+|---|---|---|---|---|---|---|
+| Only between plays the network scores close, 3 plays, 4 deals | 12x | +1.9 ± 0.5 | +1.7 ± 0.6 | +2.2 ± 0.7 | +3.4 ± 0.7 | +0.7 ± 1.6 |
+| The network's best 3 plays, 2 deals | 27x | +7.5 ± 0.7 | +5.0 ± 0.8 | +3.8 ± 0.8 | +6.6 ± 0.9 | +4.2 ± 2.0 |
+| The network's best 3 plays, 4 deals | 40x | +8.4 ± 0.7 | +8.7 ± 0.9 | +5.2 ± 0.8 | +7.6 ± 0.9 | +6.7 ± 2.1 |
+| Up to 8 plays, 2 deals | 41x | +8.6 ± 0.7 | +7.9 ± 0.9 | +4.4 ± 0.8 | +7.6 ± 0.9 | +5.6 ± 2.1 |
+| `exp::LOOKAHEAD` as it is (8 plays, 4 deals) | 69x | **+10.1 ± 0.7** | **+12.0 ± 0.9** | **+8.4 ± 0.9** | **+10.4 ± 0.9** | +7.6 ± 2.3 |
+
+The middle sizes keep 42 to 86% of the gain at 39 to 59% of the cost, but none comes near the 5% limit
+for bulk games, and "Tougher" has time for the full one, so it keeps `LOOKAHEAD`. (The
++18 for Thanos and +12 for league decks first reported on top of the network, seed 150205, were too
+high.) What else was tried, measured as the look-ahead's lead a decision in points on real decks no
+network trained on:
+
+- The network takes 0.27 of about 1.3 points on offer (4,376 decisions). The rest is spread over all kinds
+  of play and is no larger where the network is unsure, which is why looking only there fails.
+- Four times the training data: 0.27 to 0.33. Eight times the width: no better (0.31).
+- Also showing the network the board right after each play: +0.11 ± 0.02 (needs a game copy for every
+  play). The board at the end of its own turn: +0.28 ± 0.04, twice the plain network trained on the
+  same games. It needs a turn played out for every play; by estimate about 8x, for a gain
+  the 12x row suggests is no bargain. Not played in real games.
+- Adding the network's score to the look-ahead's: nothing at any weight.
+
+Left: something that says what a play does on this board without playing it out. The experiments'
+code, data and scripts: `pilot_ab/trimmed_look/` in the project files.
 
 ## Training it again
 

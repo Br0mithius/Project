@@ -5,7 +5,7 @@
 //!
 //! `cargo run --release --example play_hint_ab -- <data dir> <games> <deck file> <opp deck>
 //! <opp deck> <opp deck> [...]`
-//! Env: `TOUGH=1` (opponents that look ahead: "Tougher"), `SEED` (first game's), `DEALS` for each play (24), `ROUNDS` played on (1), `SHOW` (print that many hints).
+//! Env: `TOUGH=1` (opponents that look ahead: "Tougher"), `SEED` (first game's), `DEALS` for each play (24), `ROUNDS` played on (1), `SHOW` (print that many hints), `EACH=1` (print who won each game, to compare two builds).
 use msh_deckbuilder::db::CardDb;
 use msh_deckbuilder::playtest::human::{Answer, Ask, FnIo, Report, Setup, play_with};
 use msh_deckbuilder::playtest::play_hint::{Play, plays, tries, verdict};
@@ -108,6 +108,9 @@ fn main() {
                     });
                     let (hint_w, _, _) = play_with(&setup, db, Box::new(io));
                     shown.fetch_add(*shown_n.borrow(), Relaxed);
+                    if env("EACH", 0) > 0 {
+                        println!("game {} {} {}", setup.seed, u8::from(bot_w == seat), u8::from(hint_w == seat));
+                    }
                     let mut t = sum.lock().unwrap();
                     match (bot_w == seat, hint_w == seat) {
                         (true, true) => t[0] += 1,

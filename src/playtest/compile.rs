@@ -1553,6 +1553,8 @@ pub struct TargetWords {
     /// "When you do" or "if you do".
     pub later: bool,
     pub fighter: bool,
+    /// `targets_what_you_own`.
+    pub owned: bool,
     /// How many times it says "target".
     pub targets: u32,
 }
@@ -1575,6 +1577,7 @@ impl TargetWords {
             }),
             later: text.contains("when you do") || text.contains("if you do"),
             fighter: bites(text) || text.contains("target creature you control fights "),
+            owned: targets_what_you_own(text),
             targets: text.matches("target").count() as u32,
         }
     }
@@ -1855,7 +1858,7 @@ fn blinks_one_target(text: &str) -> bool {
     ]
     .iter()
     .any(|w| exile.starts_with(w))
-        // ("Another target creature you own" - Charming Prince: `blink_types` keeps to ours.)
+        // ("Another target creature you own" - Charming Prince: `Game::owned_targets`.)
         && (exile.ends_with(" you control") || exile.ends_with(" you own"))
         && body.matches("target").count() == 1
         && (body.contains("if you do, return it to the battlefield")
@@ -2862,6 +2865,12 @@ pub(crate) fn returns_chosen_creatures(text: &str) -> bool {
     text.starts_with("choose target creature you own. return each chosen creature to your hand")
 }
 
+/// "Target creature you own" (Charming Prince, The Eagles Are Coming!): whoever controls it,
+/// and not one of another player's that we took (CR 108.3): `Game::owned_targets`.
+pub(crate) fn targets_what_you_own(text: &str) -> bool {
+    text.contains("target creature you own")
+}
+
 /// "Draw X cards, where X is the number of cards that were put into target player's
 /// graveyard from their library this turn" (Cruel Calculations).
 pub(crate) fn draws_for_a_milled_player(text: &str) -> bool {
@@ -3853,7 +3862,8 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
                 (t, t.whose != Whose::Yours, SlotKind::Pick)
             }
             Effect::Blink if only && blinks_one_target(text) => {
-                out.push(slot(&*OWN_PERMANENT, false, SlotKind::Blink));
+                let t = if targets_what_you_own(text) { &*ANOTHER_CREATURE } else { &*OWN_PERMANENT };
+                out.push(slot(t, false, SlotKind::Blink));
                 continue;
             }
             Effect::Blink if only && blinks_anyones(text) => {
