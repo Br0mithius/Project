@@ -26,6 +26,7 @@ impl<'a> Game<'a> {
             attacking: x.attacking,
             blocking: x.blocking,
             counters: x.counters,
+            any_counter: x.has_counters(),
             equipped: need_equipped
                 && !probe
                 && self
@@ -202,6 +203,7 @@ impl<'a> Game<'a> {
                     attacking: false,
                     blocking: false,
                     counters: 0,
+                    any_counter: false,
                     equipped: false,
                     entered: false,
                     damaged: false,

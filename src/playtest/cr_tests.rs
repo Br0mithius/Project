@@ -1330,3 +1330,38 @@ fn a_colossus_never_reaches_the_graveyard() {
         assert!(library > 0 && hand + library == 4 && !gone(&g), "piles, {peace}: {hand} {library}");
     }
 }
+
+/// CR 702.16b, 601.2c: our own Progenitus can't be chosen for "target creature you control
+/// fights" or "deals damage": another creature is, or nobody.
+#[test]
+fn an_untargetable_creature_of_ours_doesnt_fight() {
+    let db = db();
+    let spells = [
+        "Target creature you control fights target creature you don't control.",
+        "Target creature you control deals damage equal to its power to target creature you don't control.",
+    ];
+    for text in spells {
+        let d = prep(&[
+            db.get("Progenitus").unwrap().clone(),
+            card("Clash", "{G}", "Sorcery", text, None),
+            beast("Ape", "", "4"),
+            beast("Ox", "", "3"),
+        ]);
+        for helper in [true, false] {
+            let mut g = game(&[&d, &d]);
+            g.active = 0;
+            let progenitus = put(&mut g, 0, 0);
+            let ape = helper.then(|| put(&mut g, 0, 2));
+            let ox = put(&mut g, 1, 3);
+            g.players[0].hand = vec![1];
+            let ok = g.cast(0, Src::Hand(0), CastOpts { free: true, ..Default::default() });
+            g.run_pending();
+            g.sba();
+            assert_eq!((ok, g.idx(ox).is_none()), (helper, helper), "{text}");
+            assert_eq!(perm(&g, progenitus).damage, 0);
+            if let Some(ape) = ape {
+                assert_eq!(perm(&g, ape).damage, if text.contains("fights") { 3 } else { 0 });
+            }
+        }
+    }
+}

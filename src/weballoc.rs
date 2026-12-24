@@ -205,4 +205,37 @@ mod tests {
             unsafe { a.dealloc(x.0, x.1) };
         }
     }
+
+    /// Pieces of every size until dozens of chunks are used up, none given back: each lies
+    /// within one chunk and overlaps no other, also those cut from a chunk's leftover.
+    #[test]
+    fn pieces_stay_within_their_chunk() {
+        let a = SmallLists::new();
+        let mut chunks: Vec<(usize, usize)> = Vec::new();
+        let mut held: Vec<(usize, usize)> = Vec::new();
+        for step in 0..20_000usize {
+            let size = STEP * (1 + step * 37 % (MAX / STEP));
+            let layout = Layout::from_size_align(size, STEP).unwrap();
+            let p = unsafe { a.alloc(layout) } as usize;
+            let lists = unsafe { &*a.0.get() };
+            let end = lists.rest as usize + lists.left;
+            if chunks.last().is_none_or(|c| c.1 != end) {
+                chunks.push((end - CHUNK, end));
+            }
+            assert!(
+                chunks.iter().any(|c| c.0 <= p && p + size <= c.1),
+                "step {step}: {size} bytes reach outside their chunk"
+            );
+            held.push((p, p + size));
+        }
+        assert!(chunks.len() > 100, "{}", chunks.len());
+        held.sort();
+        assert!(
+            held.windows(2).all(|w| w[0].1 <= w[1].0),
+            "two pieces overlap"
+        );
+        // Nearly every leftover was handed out: little of the chunks is unused.
+        let used: usize = held.iter().map(|h| h.1 - h.0).sum();
+        assert!(chunks.len() * CHUNK - used < 4 * CHUNK);
+    }
 }
