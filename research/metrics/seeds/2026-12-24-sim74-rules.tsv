@@ -1,0 +1,3 @@
+purpose	first	last	used_by	date	note
+checked	9561	9561	SIM 74 (author): checked build, Thanos 75 with Winter, Team Player, Go Nuts!, Bite Down, Graft Surgeon and Progenitus as hero vs the peer field, 3k	2026-12-24	no mismatch or crash
+fuzz	788	788	SIM 74 (author): checked human_fuzz 300, the same list with Andrew, Thomas and Spencer	2026-12-24	0 failures
