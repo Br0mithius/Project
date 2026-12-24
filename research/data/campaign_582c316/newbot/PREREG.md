@@ -1,0 +1,24 @@
+# Do the card values survive the coming bot change (SIM 76)? Written 24 Dec 2026, 01:50 UTC, before any game
+SIM 76 makes the bot cast creatures before other spells and stops it from drawing first. The campaign is pinned to
+the old bot. This decides whether it goes on or starts over on the new one.
+
+- **Bots:** campaign commit 582c316a plus the play guide's rule (bit 109: a castable creature spell worth more
+  than 0.3 gets +50). Old = no flags. New = every seat with bits 109 and 1024 (`MSH_AI_EXP`), as SIM 76 will be.
+  One binary for both.
+- **Cards:** 40 per deck, drawn at random by kind (seed 20261224; rules text sorts them): 14 creatures, 10 removal
+  spells, 10 card draw spells, 6 mana rocks (`cards.tsv`). Decks: Brom's list, King T'Challa (WU), Elenda (WB).
+- **Games:** `measure_commander`, campaign inputs and options, 6,000 games per card (half table, half peers), seed 104,
+  Brom's list first. Value = the 30/70 blend.
+- **Read:** shift = new - old per card. Card values are above a baseline, so only differences between kinds count.
+  Errors: spread of the shifts within a kind.
+
+**Start over if any of these holds** (the real spread of card values in a deck is about 0.6, and the
+builder's close calls are about 0.3 apart):
+1. Creatures against all other kinds move apart by 0.30 or more, with a 95% interval that leaves out 0, in Brom's
+   list or on average over the three decks.
+2. Any one kind against the rest moves by 0.40 or more, with |z| >= 2.6, in Brom's list or on average.
+3. The two bots' values, corrected for their errors, correlate less than 0.85 over the cards of all three decks
+   (each deck's mean removed).
+
+If rule 1 lands between 0.20 and 0.30 in Brom's list, his 40 cards play another 12,000 games (seed 105), pooled, and the
+rules are read once more. Otherwise the campaign goes on.
