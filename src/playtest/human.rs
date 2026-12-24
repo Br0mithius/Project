@@ -14,6 +14,7 @@
 //! its seed, decks and answers (`Report`, `replay`) - the way bug reports are reproduced.
 
 use super::ai;
+use super::audit::Cause;
 use super::combat::{Attack, Def};
 use super::compile::*;
 use super::resolve::Ctx;
@@ -3160,6 +3161,21 @@ impl<'a> Game<'a> {
         }
     }
 
+    /// "Discard a card", with what makes you: the hand limit, or the card that is acting
+    /// (the spell being cast, for a cost).
+    fn discard_prompt(&self, p: usize) -> String {
+        match self.cause {
+            Cause::Rule("hand size") => format!(
+                "Discard a card (your turn is over: down to {} cards)",
+                self.max_hand_size(p)
+            ),
+            Cause::Card(r, _) if r.1 != super::NO_CARD => {
+                format!("{}: discard a card", self.card(r).name)
+            }
+            _ => "Discard a card".into(),
+        }
+    }
+
     /// A card to discard (hand slot).
     pub(crate) fn h_discard(&self, p: usize) -> Option<usize> {
         let ai_pick = ai::discard_choice(self, p);
@@ -3174,7 +3190,7 @@ impl<'a> Game<'a> {
             .collect();
         match self.ask(
             Ask::Pick {
-                prompt: "Discard a card".into(),
+                prompt: self.discard_prompt(p),
                 options,
                 min: 1,
                 max: 1,

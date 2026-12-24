@@ -76,6 +76,8 @@ mod trk_mech_tests;
 #[cfg(test)]
 mod trk_rest_tests;
 #[cfg(test)]
+mod trk_edge_tests;
+#[cfg(test)]
 mod mbc_tests;
 #[cfg(test)]
 mod token_color_tests;
