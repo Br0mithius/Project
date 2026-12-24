@@ -63,11 +63,11 @@ project files, `trades/2026-12-24-sim89/`.
 
 - **Against the Dec 17 list** the lead is smaller than on SIM 87 (3.7 against 5.0 realistic), and it is behind by 1.3 at the
   stress table, so it still fails the stress rule. No single swap looks wrong: Kree Commandos and Vigorbloom Vanguard
-  are level with what they replaced, and the other three earn their place.
+  are level with what they replaced, Patient Instructor is slightly ahead (1.5 SE), and the other two are clearly ahead.
 - **Trades:** each one also adds to the other three (+1.1 to +2.5 on average). The order holds: Smaug and Drogskol
   Reaver first (a tie, +0.2 ± 0.2), then Fellwar Stone and Exotic Orchard (a tie). If only one, Smaug.
 - **Lands and mana rocks** (screen, seeds 41121-41123, 3,000 games, focus on the owner): 33 lands is right. 32 to 34
-  tie, two or more fewer lose 0.4 to 1.5 on average, three more lose 0.9 at the realistic table and gain 1.1 at the stress
+  tie (32 only with the better fillers), two or more fewer lose 0.4 to 1.5 on average, three more lose 0.9 at the realistic table and gain 1.1 at the stress
   table. Arcane Signet (-2.3), The Mind Stone (-1.2), Dependable Quinjet (-0.8) and Thought Vessel (-0.4) should all
   stay; Futurist Forge is level with a land.
 - **Spares and cuts** (same screen): every spare for Kree Commandos, except Kree Sentinel, Pet Avengers and Necrodominance;
