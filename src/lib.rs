@@ -30,6 +30,7 @@ pub mod ranking;
 pub mod ratings;
 pub mod restate;
 pub mod restrict;
+pub mod rulebreaker;
 pub mod season;
 pub mod setdata;
 pub mod sets;

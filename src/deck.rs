@@ -245,7 +245,11 @@ impl Deck {
             }
         }
         let total = self.total_count(rules);
-        if total != rules.deck_size {
+        if self.no_maximum(db) {
+            if total < rules.deck_size {
+                err(format!("Deck has {total} cards; the format needs at least {}.", rules.deck_size));
+            }
+        } else if total != rules.deck_size {
             err(format!(
                 "Deck has {} cards{}; the format needs exactly {}.",
                 total,
@@ -301,7 +305,7 @@ impl Deck {
             }
             if rules.enforce_color_identity {
                 if let Some(id) = identity {
-                    if !card.identity().is_subset_of(id) {
+                    if !self.allows(db, card) {
                         err(format!(
                             "{} ({}) is outside your commander's color identity ({}).",
                             name,

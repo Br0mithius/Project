@@ -813,10 +813,7 @@ impl GuiApp {
     }
 
     fn fits(&self, card: &Card) -> bool {
-        match self.deck.identity(&self.db) {
-            Some(id) if self.rules.enforce_color_identity => card.identity().is_subset_of(id),
-            _ => true,
-        }
+        !self.rules.enforce_color_identity || self.deck.allows(&self.db, card)
     }
 
     /// Full-resolution image (or the thumbnail while it loads) for big views.
@@ -1955,7 +1952,6 @@ impl GuiApp {
     // ------------------------------------------------------------------ build tab
 
     fn pool_cards(&self) -> Vec<&Card> {
-        let identity = self.deck.identity(&self.db);
         let q = crate::db::normalize(&self.search);
         let any_color = self.colors.iter().any(|b| *b);
         let mut cards: Vec<&Card> = self
@@ -1989,7 +1985,7 @@ impl GuiApp {
             })
             .filter(|c| self.role_filter.is_none_or(|r| c.has_role(r)))
             .filter(|c| self.mv_max >= 7 || c.mana_value() <= self.mv_max)
-            .filter(|c| !self.fits_only || identity.is_none_or(|id| c.identity().is_subset_of(id)))
+            .filter(|c| !self.fits_only || self.deck.allows(&self.db, c))
             .filter(|c| !self.avail_only || self.available(c) > 0)
             .filter(|c| self.set_filter.is_empty() || c.set == self.set_filter)
             .collect();
