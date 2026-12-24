@@ -422,7 +422,7 @@ mod tests {
             assert!(bottom.iter().all(|c| hand.contains(c)));
             let all: Vec<u16> = pl.hand.iter().chain(pl.library.iter()).copied().collect();
             assert_eq!(sorted(all), whole, "no card lost or made");
-            orders.insert(pl.library.clone());
+            orders.insert(pl.library.to_vec());
             // The bot's view names the same cards for the bottom.
             let (_, down) = bot_view(&d, &Rules::default(), &hand, taken);
             let mut down = down;

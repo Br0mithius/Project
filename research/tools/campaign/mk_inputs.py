@@ -6,7 +6,7 @@
 Writes <campaign dir>/inputs/: data/ (data/cards.json, data/peer_field.txt and
 research/s6_setup/{rules,table,avoid,unavailable}), decks/ (the league decks from league_data/decks,
 the owner's Thanos list (default: Dec 17) as owner_Thanos_75, and each peer-field deck as peer_<commander>),
-collection.txt (Brom's pool, data/collection.txt), DECKS.txt (`--typical 5 --typical-seed N`, Thanos
+collection.txt (Brom's pool, data/collection.txt), DECKS.txt (`--typical 5 --typical-seed N --table-share 0.5`, Thanos
 decks first; Javi `--colours WBG` as before), LANDS.txt (the owner's deck, for stage "lands") and SHA256SUMS. Same layout as campaign_ec72db5, whose
 script was lost with its container.
 
@@ -58,7 +58,7 @@ for d in sorted(os.listdir(os.path.join(inp, "decks"))):
         bad.append(f"{d}: {size} cards, not 75")
 if bad:
     sys.exit("\n".join(bad))
-opts = f"--typical 5 --typical-seed {tseed}"
+opts = f"--typical 5 --typical-seed {tseed} --table-share 0.5"
 thanos = [p for p in peers if "Thanos" in p]
 rows = ["owner_Thanos_75"] + thanos + [f"league_{p}" for p in league] + [p for p in peers if p not in thanos]
 with open(os.path.join(inp, "DECKS.txt"), "w") as f:

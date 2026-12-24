@@ -2,6 +2,7 @@
 //! state-based actions (CR 704) that keep it legal.
 
 use super::compile::*;
+use super::library::Question;
 use super::layers::{push_parts, Change, NOT_ABILITIES};
 use crate::abilities::{Effect, Whose};
 use crate::analysis::Rng;
@@ -393,6 +394,30 @@ struct RecalcPlayer {
     commander_types: Vec<String>,
     chosen_type: Option<String>,
     gy_start: Vec<u16>,
+}
+
+/// The creature type most of these creature cards share.
+pub(super) fn most_common_type<'b>(
+    deck: &[SimCard],
+    cards: impl Iterator<Item = &'b u16>,
+) -> Option<String> {
+    let mut counts: Vec<(&str, usize)> = Vec::new();
+    for &c in cards {
+        let card = &deck[c as usize];
+        if !card.is(T_CREATURE) {
+            continue;
+        }
+        for s in &card.subtypes {
+            match counts.iter_mut().find(|e| e.0 == s) {
+                Some(e) => e.1 += 1,
+                None => counts.push((s, 1)),
+            }
+        }
+    }
+    counts
+        .into_iter()
+        .max_by_key(|e| e.1)
+        .map(|e| e.0.to_string())
 }
 
 /// Two lists differ. (Written out: most of these lists are empty or a few entries long, and
@@ -985,8 +1010,8 @@ impl RecalcInputs {
                 to.values.identity = *identity
             );
             piece!(
-                differ(&to.library, library),
-                copy_into(&mut to.library, library)
+                differ(&to.library, library.unseen()),
+                copy_into(&mut to.library, library.unseen())
             );
             piece!(differ(&to.hand, hand), copy_into(&mut to.hand, hand));
             piece!(
@@ -1357,6 +1382,14 @@ impl Perm {
     }
 }
 
+impl Player<'_> {
+    /// `PlayerExtra::chosen_type`, noted as an answer about the whole deck (`Library::ask`).
+    pub fn deck_type(&self) -> &Option<String> {
+        self.library.ask(Question::Type);
+        &self.px.chosen_type
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct Player<'a> {
     pub cards: &'a [SimCard],
@@ -1366,7 +1399,7 @@ pub struct Player<'a> {
     pub ai_profile: super::ai::exp::Bits,
     pub life: i32,
     pub poison: u8,
-    pub library: Vec<u16>,
+    pub library: super::library::Library,
     pub hand: Vec<u16>,
     pub graveyard: Vec<u16>,
     pub exile: Vec<u16>,
@@ -2387,7 +2420,8 @@ pub struct PlayerExtra {
     pub milled_turn: u16,
     /// The creature types of this player's commanders (Path of Ancestry).
     pub commander_types: Vec<String>,
-    /// The creature type chosen "as ~ enters" (the deck's most common one).
+    /// The creature type chosen "as ~ enters" (the deck's most common one). Read it with
+    /// `Player::deck_type`.
     pub chosen_type: Option<String>,
     /// The graveyard as the turn began (what's new in it was put there this turn).
     pub gy_start: Vec<u16>,
@@ -4362,8 +4396,7 @@ impl<'a> Game<'a> {
             match sub.as_deref() {
                 Some("chosen") => Some(
                     self.players[p]
-                        .px
-                        .chosen_type
+                        .deck_type()
                         .clone()
                         .unwrap_or_else(|| "chosen".into()),
                 ),
@@ -4396,28 +4429,12 @@ impl<'a> Game<'a> {
     /// of their deck's creatures share.
     pub fn most_common_type(&self, p: usize) -> Option<String> {
         let pl = &self.players[p];
-        let mut counts: Vec<(&str, usize)> = Vec::new();
         let cards = pl
             .library
             .iter()
             .chain(pl.hand.iter())
             .chain(pl.command.iter().map(|(c, _)| c));
-        for &c in cards {
-            let card = &pl.cards[c as usize];
-            if !card.is(T_CREATURE) {
-                continue;
-            }
-            for s in &card.subtypes {
-                match counts.iter_mut().find(|e| e.0 == s) {
-                    Some(e) => e.1 += 1,
-                    None => counts.push((s, 1)),
-                }
-            }
-        }
-        counts
-            .into_iter()
-            .max_by_key(|e| e.1)
-            .map(|e| e.0.to_string())
+        most_common_type(pl.cards, cards)
     }
 
     /// `can_pay` for a purpose (restricted mana counts only for what it may pay for).
@@ -5188,7 +5205,7 @@ impl<'a> Game<'a> {
         if shuffled_away {
             let owner = perm.owner as usize;
             let mut lib = std::mem::take(&mut self.players[owner].library);
-            self.rng.shuffle(&mut lib);
+            lib.shuffle(&mut self.rng);
             self.players[owner].library = lib;
             self.note(|| format!("  (shuffled into P{}'s library instead)", owner));
         }
@@ -5897,8 +5914,7 @@ impl<'a> Game<'a> {
             // now and kept, CR 614.12, not left to follow later creatures.)
             let bot = self.chosen_type(ctrl, Some(id)).or_else(|| {
                 self.players[ctrl]
-                    .px
-                    .chosen_type
+                    .deck_type()
                     .as_deref()
                     .and_then(crate::restrict::subtype_word)
             });
@@ -6258,7 +6274,7 @@ impl<'a> Game<'a> {
         self.players[p].graveyard.remove(k);
         let mut lib = std::mem::take(&mut self.players[p].library);
         lib.push(c);
-        self.rng.shuffle(&mut lib);
+        lib.shuffle(&mut self.rng);
         self.players[p].library = lib;
         if self.log.is_some() {
             let name = self.players[p].cards[c as usize].name.clone();
