@@ -1,0 +1,6 @@
+SIM 89, seeds 160203
+  table 0, 40000 games a deck: 56.3 58.1 57.1 57.0
+  table 1, 40000 games a deck: 26.1 25.9 26.2 25.9
+pack synergy: both +0.15 ± 0.31, z +0.47  (+0.42 ± 0.43 / -0.12 ± 0.45)
+pack synergy on plain win rates: both +0.14 ± 0.31, z +0.46  (+0.41 ± 0.43 / -0.12 ± 0.45)
+all minus none: both +0.83 ± 0.18, z +4.55  (+1.88 ± 0.26 / -0.23 ± 0.25)
