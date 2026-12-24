@@ -2481,7 +2481,17 @@ pub mod exp {
         | PW_KEEP
         | ETB_PAYABLE
         | SAC_HOLD
-        | LETHAL_KW;
+        | LETHAL_KW
+        | CREATURES_FIRST
+        | NO_POWERUP_DRAW;
+    // CREATURES_FIRST adopted at SIM_VERSION 78 (24 Dec; look-ahead training thread, first
+    // seen by the play guide thread), and with it NO_POWERUP_DRAW: a power-up commander's deck
+    // no longer draws first through round 6. One seat, both changes: Thanos 75 +3.79 +- 0.17
+    // at the realistic table (8 of 8 seeds, 150002-150009) and +0.88 +- 0.37 at the stress
+    // table; mean of the eight league decks at league tables +1.77 +- 0.13 (8 of 8,
+    // 150041-150048; Andrew +4.5, John +3.9, Spencer -0.9); 60 built decks +0.64 +- 0.27;
+    // every seat, a league seat that stops -1.68 +- 0.15 (4 seeds). A bonus of 2, 5 or 10 and
+    // stopping after round 6 or 10 screened no better (seed 150031).
     // FLICKER_KEEP (bit 75, 15 Dec; pilot) NOT adopted: Thanos 75 -0.012 +- 0.004 over 16
     // fresh seeds (reviewer CI wholly below 0, pre-registered rule): keeping the Mind
     // Stone's target sacrificed something worth more on the board. Off by default.
@@ -2585,7 +2595,8 @@ pub mod exp {
     /// with the wipe weight at 3 as well +2.51 +/- 0.41 and +1.73 +/- 0.40, and with every
     /// seat playing both, a Thanos seat that goes back loses 3.12 +/- 0.41 / 2.15 +/- 0.40.
     pub const NO_POWERUP_WAIT: Bits = 1 << 27;
-    /// Turns OFF "a power-up commander's deck draws first" (on by default since
+    /// Turns OFF "a power-up commander's deck draws first" (ADOPTED at SIM 78 with
+    /// `CREATURES_FIRST`: the bit now brings that rule back; the rule was the default from
     /// 2026-11-30): through round 6, a deck whose commander has a power-up rates its
     /// card-drawing plays first (as DRAW_FIRST does for every deck). The commander is
     /// waiting for its power-up mana anyway, so digging costs it nothing. DRAW_FIRST for
@@ -3006,7 +3017,15 @@ pub mod exp {
     /// (the rules always allowed it, CR 716.3a, 903.8; the engine didn't): Gandalf, Goblins'
     /// Bane exiles two cards to play first, and is then cast from exile without the tax.
     pub const CMDR_ADVENTURE: Bits = 1 << 76;
+    /// (Adopted: on by default, the bit turns it off.) Creature spells from hand that are worth
+    /// casting come before every other play of the turn (`CREATURES_FIRST_BONUS` each in the
+    /// turn's plan): a body played now attacks, blocks and draws attention away for the rest of
+    /// the game, which its value alone didn't show.
+    pub const CREATURES_FIRST: Bits = 1 << 79;
 }
+
+/// `exp::CREATURES_FIRST`: what a creature spell from hand adds to its value in the plan.
+const CREATURES_FIRST_BONUS: f32 = 50.0;
 
 /// A tunable number of an experiment, read once from the environment (`MSH_...=<n>`) so
 /// it can be swept without a rebuild. (Tests set one for their thread with `TUNE_TEST`.)
@@ -7542,6 +7561,16 @@ fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
             for o in opts.iter_mut() {
                 if o.0 > 0.3 && is_rock_act(g, p, &o.2) {
                     o.0 += 100.0;
+                }
+            }
+        }
+        if exp_on(g, p, exp::CREATURES_FIRST) {
+            let pl = &g.players[p];
+            for o in opts.iter_mut().filter(|o| o.0 > 0.3) {
+                if let Act::Cast(Src::Hand(h), _) = o.2 {
+                    if pl.cards[pl.hand[h] as usize].is(T_CREATURE) {
+                        o.0 += CREATURES_FIRST_BONUS;
+                    }
                 }
             }
         }
