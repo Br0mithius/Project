@@ -71,6 +71,7 @@ pub(super) fn deck(cards: &[Card]) -> Prepared {
     }
     all.extend(cards[1..].iter().cloned());
     Prepared {
+        family: crate::playtest::new_family(),
         cards: all.iter().map(compile).collect(),
         library: Vec::new(),
         commanders: Vec::new(),
