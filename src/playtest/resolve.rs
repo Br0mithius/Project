@@ -10510,7 +10510,8 @@ impl<'a> Game<'a> {
                     other: false,
                     restricted: false,
                     restr: Default::default(),
-                    count: 1,
+                    // (Sifa Grent.)
+                    count: if text.contains("goad up to two target creatures") { 2 } else { 1 },
                 };
                 for id in self.choose(ctx, &t, true) {
                     if let Some(i) = self.idx(id) {

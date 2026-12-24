@@ -4460,7 +4460,7 @@ impl<'a> Game<'a> {
                     .filter(|(_, w)| x.subtypes.iter().any(|s| s == *w))
                     .fold(0, |a, (k, _)| a | 1 << k);
                 if colors != 0 {
-                    add(Some((i, colors, 1, false)), None);
+                    add(Some((i, colors, 1 + self.mbc_more_mana(p, x), false)), None);
                 }
                 continue;
             }
@@ -4552,8 +4552,9 @@ impl<'a> Game<'a> {
                     && self.players[p].px.mountain_bonus != 0
                     && self.players[p].px.mountain_bonus == self.ext.turn_no
                     && x.subtypes.iter().any(|s| s == "mountain");
+                let extra = self.mbc_more_mana(p, x);
                 let makes = |colors: u8, amount: u8| -> Option<Source> {
-                    let amount = amount + more as u8;
+                    let amount = if amount > 0 { amount + more as u8 + extra } else { more as u8 };
                     let any = if rainbow && amount <= 1 { 0b11111 } else { 0 };
                     (amount > 0).then_some((i, colors | any, amount, false))
                 };
@@ -5127,7 +5128,10 @@ impl<'a> Game<'a> {
                     })
             })
             .count() as i32;
-        let n = n + plus;
+        let mut n = n + plus;
+        if self.ext.later.on {
+            n = self.mbc_life(p, n, true);
+        }
         let before = self.players[p].life;
         self.players[p].life += n;
         if self.auditing() {
@@ -5166,6 +5170,7 @@ impl<'a> Game<'a> {
         if n <= 0 || !self.players[p].alive {
             return;
         }
+        let n = if self.ext.later.on { self.mbc_life(p, n, false) } else { n };
         let before = self.players[p].life;
         self.players[p].life -= n;
         if self.auditing() {
@@ -5756,6 +5761,9 @@ impl<'a> Game<'a> {
                     });
                 }
             }
+        }
+        if self.ext.later.on {
+            self.mbc_sacrificed(&subject);
         }
         self.emit_about(Ev::Sacrifice, p, &subject);
     }
@@ -7434,6 +7442,7 @@ impl<'a> Game<'a> {
     /// Fires the spell-cast triggers: "whenever you cast", prowess, extort.
     pub fn on_cast(&mut self, p: usize, card: &SimCard) {
         self.ext.later.spells[p % 8] += 1;
+        self.mbc_cast(p, card);
         self.players[p].spells_this_turn = self.players[p].spells_this_turn.saturating_add(1);
         if card.is(T_CREATURE) {
             self.players[p].creature_spells_turn = self.players[p].creature_spells_turn.saturating_add(1);
@@ -8134,6 +8143,7 @@ impl<'a> Game<'a> {
                         // An Aura on nothing, or on something it can't enchant now
                         // (CR 704.5m).
                         || (x.is(T_AURA)
+                            && !(self.ext.later.on && self.on_a_player(x.id))
                             && x.attached.is_none_or(|a| {
                                 !self.perms.iter().any(|y| y.id == a && self.can_enchant(x, y))
                             }))
@@ -8188,6 +8198,9 @@ impl<'a> Game<'a> {
             });
             for p in 0..self.players.len() {
                 if !self.players[p].alive {
+                    if self.ext.later.on {
+                        self.mbc_lost(p);
+                    }
                     // A player who leaves takes what they own with them, and the effects that
                     // give them control of something end: it goes back to whoever controls it
                     // without them. What they still control then (a creature they put onto the

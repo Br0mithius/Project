@@ -695,6 +695,13 @@ impl<'a> Game<'a> {
         if spell_abilities.is_some_and(|a| !self.targets_exist(p, c, a)) {
             return None;
         }
+        // A legendary sorcery (CR 205.4e).
+        if c.is(T_SORCERY)
+            && c.is(T_LEGENDARY)
+            && !self.perms.iter().any(|x| x.ctrl as usize == p && x.is(T_LEGENDARY) && (x.is_creature() || x.is(T_PLANESWALKER)))
+        {
+            return None;
+        }
         // Stashed cards: only during your turn (and not once their owner has left the game).
         if let Src::Exile(k) = src {
             if self.players[p].playable[k].own_turn && self.active != p
@@ -1594,6 +1601,11 @@ impl<'a> Game<'a> {
         } else {
             // ("X is the amount of mana spent to cast that spell": Uncover the Moon-Letters.)
             self.ext.mana_spent_cast = cost.total() as i32;
+        }
+        if self.ext.later.on && c.is(T_SORCERY) && c.is(T_LEGENDARY) {
+            let r = (list as u8, idx);
+            self.ext.mbc.spent.retain(|e| e.0 != r);
+            self.ext.mbc.spent.push((r, self.ext.mana_spent_cast));
         }
         // "If mana from a Treasure was spent to cast it" (Smaug).
         self.ext.treasure_spent = treasures(self) < treasures_before;
@@ -4378,6 +4390,9 @@ impl<'a> Game<'a> {
         }
         let hijacked = std::mem::take(&mut self.players[a].hijacked);
         self.enter_step(Step::Upkeep);
+        if self.ext.later.on {
+            self.mbc_upkeep(a);
+        }
         self.phase_triggers(a, Phase::Upkeep);
         self.priority_window();
         self.empty_pools();

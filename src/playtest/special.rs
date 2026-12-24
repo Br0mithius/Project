@@ -865,6 +865,33 @@ impl<'a> Game<'a> {
         None
     }
 
+    /// Player `me` discovers `n` (CR 701.57).
+    pub(crate) fn discover(&mut self, me: usize, n: i32) {
+        let mut away = Vec::new();
+        let mut hit = None;
+        while let Some(c) = self.players[me].library.pop() {
+            let card = &self.players[me].cards[c as usize];
+            if !card.is(T_LAND) && card.mv as i32 <= n {
+                hit = Some(c);
+                break;
+            }
+            away.push(c);
+        }
+        if let Some(c) = hit {
+            let r = (me as u8, c);
+            let name = &self.card(r).name;
+            self.note(|| format!("  P{me} discovers {name}"));
+            if self.free_cast_legal(me, r)
+                && self.h_yes(me, &format!("Cast {name} for free? (Or put it into your hand.)"), self.free_cast_useful(me, r))
+            {
+                self.cast_foreign(me, r, false);
+            } else {
+                self.players[me].hand.push(c);
+            }
+        }
+        self.to_bottom_shuffled(me, away);
+    }
+
     pub(crate) fn special(&mut self, ctx: &Ctx, label: &str) {
         let me = ctx.ctrl;
         let src = self.src_idx(ctx);
@@ -1332,31 +1359,7 @@ impl<'a> Game<'a> {
                 }
             }
             // U.S.S. Discovery, at Black Alert (CR 701.57).
-            "special: discover 5" => {
-                let mut away = Vec::new();
-                let mut hit = None;
-                while let Some(c) = self.players[me].library.pop() {
-                    let card = &self.players[me].cards[c as usize];
-                    if !card.is(T_LAND) && card.mv <= 5 {
-                        hit = Some(c);
-                        break;
-                    }
-                    away.push(c);
-                }
-                if let Some(c) = hit {
-                    let r = (me as u8, c);
-                    let name = &self.card(r).name;
-                    self.note(|| format!("  P{me} discovers {name}"));
-                    if self.free_cast_legal(me, r)
-                        && self.h_yes(me, &format!("Cast {name} for free? (Or put it into your hand.)"), self.free_cast_useful(me, r))
-                    {
-                        self.cast_foreign(me, r, false);
-                    } else {
-                        self.players[me].hand.push(c);
-                    }
-                }
-                self.to_bottom_shuffled(me, away);
-            }
+            "special: discover 5" => self.discover(me, 5),
             // Will Riker, First in the Field.
             "special: two lands for the turn" => {
                 let (mut lands, mut rest) = (Vec::new(), Vec::new());

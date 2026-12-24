@@ -1230,3 +1230,305 @@ fn davvol_turns_creatures_into_mana() {
     cast(&mut g, CUB, plain());
     assert_eq!((life(&g, 0), g.players[0].pool), (l - 1, pool + 1));
 }
+
+#[test]
+fn ekthi_gives_equipment_germs() {
+    let more = vec![card("Blade", "{2}", "Artifact — Equipment", "Equipped creature gets +2/+0.\nEquip {2}", None)];
+    let d = deck_and(&["Ekthi, Contaminator Priest"], more);
+    let mut g = table(&d, 3);
+    let e = put(&mut g, 0, 7);
+    cast(&mut g, 8, plain());
+    let t = toks(&g, 0);
+    assert_eq!((t.len(), t[0].p, t[0].t, pt(&g, e)), (1, 3, 1, (3, 3)));
+    let id = t[0].id;
+    assert_eq!(named(&g, 0, 8)[0].attached, Some(id));
+    cast(&mut g, RITE, plain());
+    assert_eq!(toks(&g, 0).len(), 1);
+}
+
+#[test]
+fn seluma_brings_back_angels() {
+    let d = deck_and(&["Seluma, Light of Aysen"], vec![bear("Halo", "{4}{W}", "Creature — Angel")]);
+    let mut g = table(&d, 0);
+    let s = put(&mut g, 0, 7);
+    assert!(perm(&g, s).has(FLYING));
+    g.players[0].graveyard = vec![CUB, 8];
+    swing(&mut g, &[s]);
+    assert_eq!((named(&g, 0, 8).len(), g.players[0].graveyard.clone()), (1, vec![CUB]));
+}
+
+#[test]
+fn tolabow_makes_otters_with_prowess() {
+    let d = deck(&["Tolabow, Loch Rascal"]);
+    let mut g = table(&d, 4);
+    put(&mut g, 0, 7);
+    cast(&mut g, RITE, plain());
+    cast(&mut g, CUB, plain());
+    let t = toks(&g, 0);
+    assert_eq!((t.len(), t[0].p, t[0].t, t[0].colors), (1, 1, 1, 0b01010));
+    assert_eq!(t[0].subtypes, ["otter"]);
+    let id = t[0].id;
+    cast(&mut g, RITE, plain());
+    assert_eq!((pt(&g, id), toks(&g, 0).len()), ((2, 2), 2));
+}
+
+#[test]
+fn kuroki_offers_four_cards() {
+    let more = vec![card("Gift", "{4}{U}", "Sorcery", "You gain 5 life.", None)];
+    let d = deck_and(&["Kuroki, Thief of Talents"], more);
+    let mut g = table(&d, 0);
+    let k = put(&mut g, 0, 7);
+    library(&mut g, 1, &[0; 12]);
+    g.players[1].hand = vec![8];
+    let l = life(&g, 0);
+    phase(&mut g, 0, super::compile::Phase::End);
+    assert_eq!((life(&g, 0), g.players[1].hand.len(), counters(&g, k)), (l + 5, 4, 0));
+    assert_eq!(g.players[1].graveyard, [8]);
+    phase(&mut g, 0, super::compile::Phase::End);
+    assert_eq!((g.players[1].hand.len(), counters(&g, k)), (4, 2), "a full hand: no");
+}
+
+#[test]
+fn miss_highwater_collects_when_they_lose() {
+    let more = vec![card("Rock", "{3}", "Artifact", "", None)];
+    let d = deck_and(&["Miss Highwater"], more);
+    let mut g = table(&d, 0);
+    let m = put(&mut g, 0, 7);
+    library(&mut g, 1, &[0; 30]);
+    g.players[1].hand = vec![CUB];
+    g.players[1].life = 20;
+    let i = g.idx(m).unwrap();
+    g.perms[i].hit_turn = 0b10;
+    let k = ability_of(&g, m, |a| a.text.contains("contract"));
+    let r = g.perms[i].card.unwrap();
+    for n in [7, 7] {
+        let mut q = g.pending_of(0, r, k as u16);
+        q.source = Some(m);
+        q.that_player = Some(1);
+        g.pending.push(q);
+        g.run_pending();
+        assert_eq!((g.players[1].hand.len(), g.players[1].graveyard.clone()), (n, vec![CUB]), "once");
+    }
+    for c in [8, CUB, 0] {
+        put(&mut g, 1, c);
+    }
+    g.make_item(1, "treasure");
+    g.lose_life(1, 99);
+    g.sba();
+    let mut got: Vec<Option<u16>> = toks(&g, 0).iter().map(|x| x.card.map(|c| c.1)).collect();
+    got.sort_unstable();
+    assert_eq!(got, [None, Some(CUB), Some(8)]);
+}
+
+#[test]
+fn olinda_leaves_a_smell() {
+    let d = deck(&["Olinda the Oblivious"]);
+    let mut g = table(&d, 4);
+    let (a, b) = (put(&mut g, 1, CUB), put(&mut g, 1, CUB));
+    cast(&mut g, 7, plain());
+    let o = named(&g, 0, 7)[0].id;
+    let smell = |g: &Game| [a, b].iter().filter(|&&x| perm(g, x).other_counters == 1).count();
+    assert_eq!(smell(&g), 1);
+    trigger(&mut g, o, "enters or attacks");
+    assert_eq!(smell(&g), 2);
+    trigger(&mut g, o, "enters or attacks");
+    assert_eq!(smell(&g), 2, "one counter each");
+    gone(&mut g, o);
+    let (l, m) = (life(&g, 1), life(&g, 0));
+    phase(&mut g, 0, super::compile::Phase::Upkeep);
+    g.mbc_upkeep(0);
+    g.run_pending();
+    assert_eq!((life(&g, 1), life(&g, 0)), (l, m));
+    g.mbc_upkeep(1);
+    g.run_pending();
+    assert_eq!((life(&g, 1), life(&g, 0)), (l - 4, m));
+}
+
+#[test]
+fn sifa_grent_plays_their_cards() {
+    let d = deck(&["Sifa Grent"]);
+    let mut g = table(&d, 0);
+    let s = put(&mut g, 0, 7);
+    loyalty(&mut g, s, 6);
+    let (a, b) = (life(&g, 0), life(&g, 1));
+    let c = put(&mut g, 0, CUB);
+    kill(&mut g, c);
+    assert_eq!((life(&g, 0), life(&g, 1)), (a + 1, b - 1));
+    let theirs = [CUB; 3].map(|c| put(&mut g, 1, c));
+    act(&mut g, s, "goad up to two");
+    assert_eq!(theirs.iter().filter(|&&x| perm(&g, x).goad == 1).count(), 2);
+    loyalty(&mut g, s, 6);
+    library(&mut g, 1, &[0, CUB, 0]);
+    act(&mut g, s, "exiles the top two");
+    assert_eq!((g.players[1].library.len(), g.players[0].playable.len()), (1, 2));
+    let k = g.players[0].playable.iter().position(|p| p.card.1 == CUB).unwrap();
+    assert!(g.cast(0, Src::Exile(k), plain()), "free");
+    assert_eq!(named(&g, 0, CUB).len(), 1);
+}
+
+#[test]
+fn venser_blinks_and_adds_counters() {
+    let more = vec![card("Seer", "{1}{U}", "Creature — Wizard", "When Seer enters, draw two cards.", Some(("1", "1")))];
+    let d = deck_and(&["Venser, Visionary Traveler"], more);
+    let mut g = table(&d, 3);
+    let v = put(&mut g, 0, 7);
+    loyalty(&mut g, v, 4);
+    cast(&mut g, CUB, plain());
+    let c = named(&g, 0, CUB)[0].id;
+    assert_eq!(counters(&g, c), 0, "cast from the hand");
+    g.players[0].graveyard = vec![CUB];
+    let i = g.enter_card(0, CUB, 0, false).unwrap();
+    assert_eq!(g.perms[i].counters, 2);
+    let i = g.make_token(0, 1, 1, 0, Vec::new()).unwrap();
+    g.after_enter(i);
+    assert_eq!(g.perms[i].counters, 0);
+    library(&mut g, 0, &[0; 9]);
+    let s = put(&mut g, 0, 8);
+    act(&mut g, v, "exile up to one");
+    assert!(g.idx(s).is_none(), "{:?}", g.log);
+    g.run_delayed(super::compile::Phase::End);
+    g.run_pending();
+    assert_eq!((named(&g, 0, 8)[0].counters, g.players[0].hand.len()), (2, 4), "{:?}", g.log);
+    loyalty(&mut g, v, 4);
+    put(&mut g, 1, CUB);
+    put(&mut g, 1, CUB);
+    act(&mut g, v, "for each opponent");
+    assert_eq!((named(&g, 1, CUB).len(), g.players[1].hand.len()), (1, 1));
+}
+
+#[test]
+fn tresserhorns_lord_wants_three_creatures() {
+    let d = deck(&["Tresserhorn's Lord, Returned"]);
+    let mut g = table(&d, 6);
+    library(&mut g, 0, &[0; 9]);
+    cast(&mut g, 7, plain());
+    assert!(named(&g, 0, 7).is_empty(), "nothing to pay with");
+    let hand = |g: &Game, p: usize| g.players[p].hand.len();
+    assert_eq!((hand(&g, 0), hand(&g, 1)), (1, 0), "a creature sacrificed: a card");
+    let mut g = table(&d, 6);
+    for _ in 0..3 {
+        put(&mut g, 0, CUB);
+    }
+    library(&mut g, 0, &[0; 9]);
+    library(&mut g, 1, &[0; 9]);
+    g.players[0].life = 20;
+    cast(&mut g, 7, plain());
+    let l = named(&g, 0, 7)[0];
+    assert!((l.p, l.t) == (10, 4) && l.has(TRAMPLE) && l.has(INDESTRUCTIBLE));
+    assert_eq!((named(&g, 0, CUB).len(), life(&g, 0) + 20, hand(&g, 0), hand(&g, 1)), (0, 20 + life(&g, 0), 3, 3));
+    assert_eq!(g.players[0].life, 17);
+}
+
+#[test]
+fn land_creatures_and_islands_make_more() {
+    let d = deck(&["Autumn Willow, Harmony", "Rikala, Homarid King"]);
+    let mut g = table(&d, 2);
+    cast(&mut g, 7, plain());
+    let a = named(&g, 0, 7)[0].id;
+    assert!(perm(&g, a).has(HEXPROOF));
+    let t = toks(&g, 0)[0].id;
+    assert!(perm(&g, t).is(T_LAND) && perm(&g, t).is_creature() && pt(&g, t) == (1, 1));
+    untap(&mut g);
+    let i = g.idx(t).unwrap();
+    g.perms[i].sick = true;
+    assert_eq!(g.mana_available(0), 10, "summoning sick");
+    let i = g.idx(t).unwrap();
+    g.perms[i].sick = false;
+    assert_eq!(g.mana_available(0), 12, "the Dryad makes {{G}}{{G}}");
+    let mut g = table(&d, 2);
+    let r = put(&mut g, 0, 8);
+    let i = g.idx(r).unwrap();
+    for (c, n) in [(2, 10), (3, 12)] {
+        g.perms[i].other_counters = c;
+        assert_eq!(g.mana_available(0), n, "two Islands");
+    }
+}
+
+#[test]
+fn whtz_is_free_with_a_big_deck() {
+    let small = deck(&["Whtz, the Bibliophile"]);
+    let big = deck_and(&["Whtz, the Bibliophile"], vec![bear("Page", "{W}", "Creature — Bear"); 193]);
+    for (d, spent) in [(&small, 3), (&big, 0)] {
+        let mut g = table(d, 1);
+        let w = put(&mut g, 0, 7);
+        let i = g.idx(w).unwrap();
+        g.perms[i].sick = false;
+        let (l, m) = (life(&g, 0), g.mana_available(0));
+        act(&mut g, w, "draw a card");
+        assert_eq!((life(&g, 0), g.players[0].hand.len(), m - g.mana_available(0)), (l + 1, 1, spent));
+    }
+}
+
+#[test]
+fn ashayas_bond_discovers_what_was_spent() {
+    let more = vec![bear("Ox", "{3}{G}", "Creature — Ox"), bear("Hero", "{G}", "Legendary Creature — Bear")];
+    let d = deck_and(&["Ashaya's Enduring Bond"], more);
+    let mut g = table(&d, 3);
+    g.players[0].hand = vec![7];
+    assert!(!g.can_cast(0, Src::Hand(0), plain()), "no legend");
+    put(&mut g, 0, 9);
+    g.players[0].hand.clear();
+    library(&mut g, 0, &[0, CUB, 8, 0]);
+    cast(&mut g, 7, plain());
+    assert_eq!((named(&g, 0, CUB).len(), named(&g, 0, 8).len(), g.players[0].library.len()), (1, 0, 3));
+}
+
+#[test]
+fn the_everforger_copies_once_a_turn() {
+    let more = vec![
+        bear("Robot", "{2}", "Artifact Creature — Robot"),
+        card("Blade", "{2}", "Artifact — Equipment", "Equipped creature gets +2/+0.\nEquip {2}", None),
+        card("Rock", "{2}", "Artifact", "", None),
+    ];
+    let d = deck_and(&["The Everforger"], more);
+    let mut g = table(&d, 6);
+    put(&mut g, 0, 7);
+    cast(&mut g, 10, plain());
+    cast(&mut g, CUB, plain());
+    assert!(toks(&g, 0).is_empty());
+    cast(&mut g, 8, plain());
+    assert_eq!(named(&g, 0, 8).len(), 2);
+    cast(&mut g, 9, plain());
+    assert_eq!(named(&g, 0, 9).len(), 1, "once a turn");
+    g.mbc_cleanup();
+    cast(&mut g, 9, plain());
+    assert_eq!(named(&g, 0, 9).len(), 3);
+}
+
+#[test]
+fn elda_demonstrates_the_first_plain_creature() {
+    let d = deck_and(&["Elda, Conjurer of Spectacle"], vec![bear("Hero", "{G}", "Legendary Creature — Bear")]);
+    let mut g = table(&d, 4);
+    put(&mut g, 0, 7);
+    cast(&mut g, 8, plain());
+    assert!(toks(&g, 0).is_empty());
+    cast(&mut g, CUB, plain());
+    assert_eq!((named(&g, 0, CUB).len(), named(&g, 1, CUB).len()), (2, 1));
+    cast(&mut g, CUB, plain());
+    assert_eq!((named(&g, 0, CUB).len(), named(&g, 1, CUB).len()), (3, 1));
+}
+
+#[test]
+fn selenia_doubles_life_and_curses() {
+    let d = deck(&["Selenia, the Cursed Heart"]);
+    let mut g = table(&d, 0);
+    let s = put(&mut g, 0, 7);
+    assert!(perm(&g, s).has(FLYING) && perm(&g, s).has(LIFELINK));
+    let (a, b) = (life(&g, 0), life(&g, 1));
+    g.gain_life(0, 3);
+    g.gain_life(1, 3);
+    assert_eq!((life(&g, 0), life(&g, 1)), (a + 6, b + 3));
+    kill(&mut g, s);
+    let c = called(&g, 0, "Selenia's Curse");
+    assert!(c.len() == 1 && c[0].is_token() && c[0].is(T_LEGENDARY) && c[0].colors == 4);
+    let c = c[0].id;
+    g.sba();
+    assert!(g.idx(c).is_some(), "attached to a player");
+    g.lose_life(1, 2);
+    g.lose_life(0, 2);
+    g.damage_player(0, 1, 1, 0, false);
+    assert_eq!((life(&g, 0), life(&g, 1)), (a + 4, b + 3 - 6));
+    gone(&mut g, c);
+    g.lose_life(1, 2);
+    assert_eq!(life(&g, 1), b + 3 - 8);
+}

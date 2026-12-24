@@ -325,6 +325,9 @@ impl<'a> Game<'a> {
         if creature {
             plus += self.statics(me, Some(id), "other creatures you control enter with an additional +1/+1 counter");
         }
+        if creature {
+            plus += self.mbc_plus(i);
+        }
         if plus > 0 {
             let k = self.counters_put_by(me, me, creature, CounterKind::Plus, plus);
             self.perms[i].counters = stat_add(self.perms[i].counters, k);

@@ -58,6 +58,16 @@ pub const SPECIALS: &[Special] = &[
     sp("put a tide counter on ~. then if there are four or more tide counters on ~, remove them", "special: the tide rises or falls", Aim::None, 1.0),
     sp("create two tokens that are copies of that creature, except they're 2/2 and they aren't legendary", "special: two 2/2 copies of the dead", Aim::None, 4.0),
     sp("they mill that many cards. then for each opponent, put a creature card from that player's graveyard that was put there from their library this turn onto the battlefield under your control", "special: mills, and takes a creature from each", Aim::None, 5.0),
+    sp("create a 0/0 black phyrexian germ creature token, then attach that equipment to it", "special: a germ for that equipment", Aim::None, 1.5),
+    sp("target opponent may draw four cards. if they do, look at that player's hand and you may cast a spell from their hand without paying its mana cost. if they don't, put two +1/+1 counters on ~", "special: four cards for a spell of theirs, or two counters", Aim::Player, 2.0),
+    sp("they may discard their hand. if they do, they draw seven cards and get a contract counter. for as long as they have a contract counter, when they lose the game, for each artifact and creature they controlled, create a token that's a copy of it", "special: a contract for seven cards", Aim::None, 1.0),
+    sp("for each opponent, put an odor counter on up to one target creature that player controls without an odor counter on it. each of those creatures has \"at the beginning of your upkeep, you lose 2 life\" for as long as it has an odor counter on it", "special: an odor counter for each opponent", Aim::None, 2.0),
+    sp("each opponent exiles the top two cards of their library. until end of turn, you may play those cards without paying their mana costs", "special: their top two cards, free this turn", Aim::None, 6.0),
+    sp("sacrifice him unless you sacrifice three creatures, pay 3 life, and have target opponent draw three cards", "special: him or three creatures, 3 life and three cards", Aim::Player, 0.5),
+    sp("discover x, where x is the amount of mana spent to cast ~", "special: discover the mana spent", Aim::None, 3.0),
+    sp("you may copy that spell. do this only once each turn", "special: may copy the permanent spell once a turn", Aim::None, 3.0),
+    sp("you may copy it. if you do, choose an opponent to also copy it", "special: demonstrate", Aim::None, 3.0),
+    sp("create a legendary black aura curse enchantment token named ~'s curse attached to target opponent. the token has enchant player and \"if enchanted player would lose life, they lose twice that much life instead.\"", "special: a curse on an opponent", Aim::Player, 3.0),
     // ---- Nauctis
     sp(
         "you may search your library for up to two creature cards with power 2 or less, reveal them, put them into your hand, then shuffle",
@@ -192,6 +202,11 @@ pub fn add_made(cards: &mut Vec<SimCard>) {
 /// See `special::STATICS`.
 pub const STATICS: &[&str] = &[
     "~ has shadow",
+    TWICE_LIFE,
+    VENSER,
+    "if enchanted player would lose life, they lose twice that much life instead",
+    DRYADS,
+    TIDES,
     "~ can't attack or block",
     PREVENTS,
     MUCKSLINGERS,
@@ -203,6 +218,14 @@ pub const STATICS: &[&str] = &[
     "~ costs {1} less to cast for each permanent card in your graveyard",
 ];
 
+/// Selenia.
+const TWICE_LIFE: &str = "if you would gain life, you gain twice that much life instead";
+/// Venser.
+const VENSER: &str = "each nontoken creature you control that wasn't cast from your hand enters with two additional +1/+1 counters on it";
+/// Autumn Willow ("whenever you tap a land creature for mana, add an additional {G}").
+const DRYADS: &str = "land creatures you tap for mana make an additional {g}";
+/// Rikala ("whenever you tap an Island for mana, if there are three or more ...").
+const TIDES: &str = "islands you tap for mana make an additional {u} while there are three or more tide counters on ~";
 /// Istvan.
 const PREVENTS: &str = "prevent all damage that would be dealt to ~ by creatures";
 const NEPHILIM: &str = "nephilim you control get +1/+1 for each other nephilim you control";
@@ -212,7 +235,9 @@ const MUCKSLINGERS: &str = "each other creature you control gets +3/+3 as long a
 const MONOCOLORED: &str = "nephilim you control can't be blocked by monocolored creatures";
 
 /// See `later::LATERS`.
-pub const LATERS: &[&str] = &["put that exiled land onto the battlefield tapped", "conjure a chitterspitter"];
+pub const LATERS: &[&str] = &["put that exiled land onto the battlefield tapped", "conjure a chitterspitter", ODOR];
+/// Olinda's creatures say so.
+const ODOR: &str = "you lose 2 life for the odor";
 
 /// See `later::CONDS`.
 pub const CONDS: &[&str] = &[
@@ -225,6 +250,7 @@ pub const CONDS: &[&str] = &[
 
 /// See `restate::STEPS`.
 pub const STEPS: &[(&str, &str)] = &[
+    ("you may copy it. if you do, choose an opponent to also copy it.", "you may copy it. if you do, choose an opponent to also copy it."),
     ("take an extra turn after this one.", "take one extra turn after this one."),
     // (Whole, as `special` plays them.)
     (
@@ -239,6 +265,8 @@ pub const STEPS: &[(&str, &str)] = &[
 
 /// Triggers for `Game::fire_text`: how their lines start.
 const BLOCKED: &str = "whenever a creature you control becomes blocked";
+const DEMONSTRATE: &str = "whenever you cast your first nonlegendary creature spell each turn";
+const EVERFORGER: &str = "whenever you cast an artifact creature or equipment spell";
 const ARTIFACT_GONE: &str = "whenever an artifact is put into a graveyard from the battlefield";
 
 /// Triggers the reader takes for something else: how the line starts, and what it is.
@@ -249,6 +277,9 @@ pub fn trigger_of(t: &str) -> Option<Trig> {
     }
     if t.starts_with("when ~ becomes the target of a spell, shuffle") {
         return Some(Trig::Event(Ev::Targeted, any));
+    }
+    if t.starts_with(DEMONSTRATE) || t.starts_with(EVERFORGER) {
+        return Some(Trig::Event(Ev::Cast, Filter { yours: Some(true), ..any }));
     }
     if t.starts_with("whenever a player loses life during your turn, ") {
         return Some(Trig::Event(Ev::LoseLife, any));
@@ -280,6 +311,25 @@ pub fn split(line: &str) -> Option<Vec<String>> {
     if line.starts_with("rulebreaker — ") || line == "~ can be your commander." {
         return Some(Vec::new());
     }
+    // (The trigger is the Equipment's; here Ekthi's own.)
+    if line == "each equipment you control has living weapon." {
+        return Some(vec!["whenever an equipment you control enters, create a 0/0 black phyrexian germ creature token, then attach that equipment to it.".into()]);
+    }
+    if line == "the first nonlegendary creature spell you cast each turn has demonstrate." {
+        return Some(vec![format!("{DEMONSTRATE}, you may copy it. if you do, choose an opponent to also copy it.")]);
+    }
+    if line.contains("this ability costs {3} less to activate if you had 200 or more cards") {
+        return Some(vec!["{3}, {t}: you draw a card and gain 1 life. this ability costs {1} less to activate for each of the three mana of a starting deck of 200 or more cards.".into()]);
+    }
+    if let Some(what) = line.strip_prefix("whenever ~ deals combat damage to a player who doesn't have a contract counter, ") {
+        return Some(vec![format!("whenever ~ deals combat damage to a player, {what}")]);
+    }
+    if line == "whenever you tap a land creature for mana, add an additional {g}." {
+        return Some(vec![format!("{DRYADS}.")]);
+    }
+    if line.starts_with("whenever you tap an island for mana, if there are three or more tide counters on ~") {
+        return Some(vec![format!("{TIDES}.")]);
+    }
     if line == "shadow" {
         return Some(vec!["~ has shadow.".into()]);
     }
@@ -298,7 +348,7 @@ pub fn split(line: &str) -> Option<Vec<String>> {
 
 /// Cards without a special effect whose words are still read here (`Later::on`).
 pub fn needs(text: &str) -> bool {
-    ["tapped cats and/or zombies", "whenever you tap a land creature for mana"].iter().any(|w| text.contains(w))
+    ["tapped cats and/or zombies", "200 or more cards in your starting deck"].iter().any(|w| text.contains(w))
 }
 
 /// "You may ... If you do, ...", asked and paid by `special_mbc` itself.
@@ -360,6 +410,16 @@ pub struct Mbc {
     pub removed: Vec<u32>,
     /// Creatures that died this turn: which card each was.
     pub died: Vec<(u32, CardRef)>,
+    /// Nonlegendary creature spells each player cast this turn.
+    pub plain_creatures: [u8; 8],
+    /// What was spent to cast a spell that asks as it resolves.
+    pub spent: Vec<(CardRef, i32)>,
+    /// Players with a contract counter, and who made the contract.
+    pub contracts: Vec<(u8, u8)>,
+    /// Creatures with an odor counter.
+    pub odor: Vec<u32>,
+    /// Auras attached to players.
+    pub curses: Vec<(u32, u8)>,
     /// Cards put into graveyards from libraries this turn.
     pub milled: Vec<CardRef>,
 }
@@ -371,6 +431,7 @@ impl<'a> Game<'a> {
         self.ext.mbc.second_main = false;
         self.ext.mbc.died.clear();
         self.ext.mbc.milled.clear();
+        self.ext.mbc.plain_creatures = [0; 8];
     }
 
     /// The triggers of permanents `ok` allows whose text starts with `starts`, an event the
@@ -392,6 +453,104 @@ impl<'a> Game<'a> {
             }
         }
         self.pending.extend(add);
+    }
+
+    /// `x` was sacrificed: its own "whenever you sacrifice a creature" sees it go (CR 603.10a).
+    pub(crate) fn mbc_sacrificed(&mut self, x: &Perm) {
+        let Some(r) = x.card.filter(|_| x.is_creature()) else { return };
+        for (k, a) in self.abilities_of(x).iter().enumerate() {
+            if a.text.starts_with("whenever you sacrifice a creature, draw a card") {
+                let mut q = self.pending_of(x.ctrl as usize, r, k as u16);
+                q.source = Some(x.id);
+                q.snapshot = Some(x.clone());
+                q.subject = Some(x.id);
+                self.pending.push(q);
+            }
+        }
+    }
+
+    /// Player `p`'s upkeep begins: the odor counters on their creatures.
+    pub(crate) fn mbc_upkeep(&mut self, p: usize) {
+        for k in 0..self.ext.mbc.odor.len() {
+            let Some(i) = self.idx(self.ext.mbc.odor[k]).filter(|&i| self.perms[i].ctrl as usize == p) else { continue };
+            let card = self.perms[i].card.unwrap_or((p as u8, NO_CARD));
+            let mut q = self.pending_of(p, card, super::later::LATER_BASE + super::later::later_index(ODOR));
+            q.source = Some(self.perms[i].id);
+            self.pending.push(q);
+        }
+    }
+
+    /// Player `p` cast `card`.
+    pub(crate) fn mbc_cast(&mut self, p: usize, card: &SimCard) {
+        if card.is(T_CREATURE) && !card.is(T_LEGENDARY) {
+            self.ext.mbc.plain_creatures[p % 8] += 1;
+        }
+    }
+
+    /// "+1/+1 counters it enters with" for creature `i`, entering now (Venser).
+    pub(crate) fn mbc_plus(&self, i: usize) -> i32 {
+        let x = &self.perms[i];
+        if x.is_token() || self.ext.entering_cast && self.ext.entering_from_hand {
+            return 0;
+        }
+        2 * self.statics(x.ctrl as usize, None, VENSER)
+    }
+
+    /// How much life player `p` really gains or loses.
+    pub(crate) fn mbc_life(&self, p: usize, n: i32, gain: bool) -> i32 {
+        let times = if gain {
+            self.statics(p, None, TWICE_LIFE)
+        } else {
+            self.ext.mbc.curses.iter().filter(|c| c.1 as usize == p && self.idx(c.0).is_some()).count() as i32
+        };
+        n.saturating_mul(1 << times.clamp(0, 8))
+    }
+
+    /// Is Aura `id` attached to a player in the game?
+    pub(crate) fn on_a_player(&self, id: u32) -> bool {
+        self.ext.mbc.curses.iter().any(|c| c.0 == id && self.players[c.1 as usize].alive)
+    }
+
+    /// Additional mana permanent `x` makes when player `p` taps it for mana.
+    pub(crate) fn mbc_more_mana(&self, p: usize, x: &Perm) -> u8 {
+        if !self.ext.later.on || !x.is(T_LAND) {
+            return 0;
+        }
+        let mut n = 0;
+        let says = |y: &Perm, t: &str| self.abilities_of(y).iter().any(|a| a.text.starts_with(t));
+        if x.is_creature() {
+            n += self.mine(p, |y| says(y, DRYADS)).len();
+        }
+        if x.subtypes.iter().any(|s| s == "island") {
+            n += self.mine(p, |y| y.other_counters >= 3 && says(y, TIDES)).len();
+        }
+        n.min(20) as u8
+    }
+
+    /// Player `p` has lost the game: what they controlled is still there.
+    pub(crate) fn mbc_lost(&mut self, p: usize) {
+        while let Some(k) = self.ext.mbc.contracts.iter().position(|c| c.0 as usize == p) {
+            let me = self.ext.mbc.contracts.remove(k).1 as usize;
+            if !self.players[me].alive {
+                continue;
+            }
+            for i in self.mine(p, |x| x.is_creature() || x.is(T_ARTIFACT)) {
+                let m = self.perms[i].clone();
+                match m.card {
+                    Some(r) => {
+                        self.token_of(me, r, |_| {});
+                    }
+                    None => {
+                        if let Some(t) = self.new_token(me, me, None, m.tok) {
+                            let x = &mut self.perms[t];
+                            (x.base_p, x.base_t, x.p, x.t) = (m.base_p, m.base_t, m.base_p, m.base_t);
+                            (x.types, x.kw, x.colors, x.subtypes) = (m.types, m.kw, m.colors, m.subtypes);
+                            self.after_enter(t);
+                        }
+                    }
+                }
+            }
+        }
     }
 
     /// Attacker `id` became blocked.
@@ -543,6 +702,10 @@ impl<'a> Game<'a> {
             "tapped cats and/or zombies you control" => {
                 self.mine(me, |x| x.tapped && x.subtypes.iter().any(|s| s == "cat" || s == "zombie")).len() as i32
             }
+            "of the three mana of a starting deck of 200 or more cards" => {
+                let own = self.players[me].cards.iter().filter(|c| !c.made).count();
+                if own >= 200 { 3 } else { 0 }
+            }
             "permanent card in your graveyard" => self.permanent_cards(me) as i32,
             p if p.contains("permanents named food fight") => {
                 1 + self.mine(me, |x| x.card.is_some_and(|r| self.card(r).name == "Food Fight")).len() as i32
@@ -618,6 +781,13 @@ impl<'a> Game<'a> {
             return self.casting.is_some_and(|(r, _)| self.card(r).is(T_AURA))
                 && self.ext.cast_target.is_some_and(|(bits, _)| bits & TGT_OPP_CREATURE != 0);
         }
+        if ev == Ev::Cast && a.text.starts_with(DEMONSTRATE) {
+            return self.ext.mbc.plain_creatures[me % 8] == 1
+                && self.casting.is_some_and(|(r, _)| self.card(r).is(T_CREATURE) && !self.card(r).is(T_LEGENDARY));
+        }
+        if ev == Ev::Cast && a.text.starts_with(EVERFORGER) {
+            return subject.is_some_and(|x| x.is(T_ARTIFACT) && x.is(T_CREATURE) || x.is(T_EQUIPMENT));
+        }
         if ev == Ev::Cast && a.text.starts_with("whenever you cast your first spell during each opponent's turn") {
             return self.active != me && self.players[me].spells_this_turn == 1;
         }
@@ -676,7 +846,7 @@ impl<'a> Game<'a> {
     }
 
     /// Ability `k` of card `r`, player `me`'s, about to go on the stack.
-    fn pending_of(&self, me: usize, r: CardRef, k: u16) -> Pending {
+    pub(crate) fn pending_of(&self, me: usize, r: CardRef, k: u16) -> Pending {
         Pending {
             ctrl: me as u8,
             source: None,
@@ -1276,6 +1446,161 @@ impl<'a> Game<'a> {
                     }
                 }
             }
+            // Ekthi.
+            "special: a germ for that equipment" => {
+                let equipment = ctx.subject.filter(|&id| self.idx(id).is_some());
+                if let Some(g) = self.new_token(me, me, None, Tok::Germ) {
+                    let x = &mut self.perms[g];
+                    x.sick = true;
+                    x.colors = 1 << 2;
+                    x.subtypes = vec!["phyrexian".into(), "germ".into()];
+                    let id = self.perms[g].id;
+                    if let Some(e) = equipment.and_then(|id| self.idx(id)) {
+                        self.attach_to(e, id);
+                    }
+                    if let Some(g) = self.idx(id) {
+                        self.after_enter(g);
+                    }
+                }
+            }
+            // Kuroki. (A bot with few cards in hand takes four.)
+            "special: four cards for a spell of theirs, or two counters" => {
+                let bot = self.opponents(me).into_iter().filter(|&o| !self.player_hexproof(o)).max_by_key(|&o| self.players[o].hand.len());
+                let Some(o) = self.player_target(ctx, |g| if g.is_human(me) { g.h_choose_opponent(me, 0, true) } else { bot }) else { return };
+                let yes = self.players[o].hand.len() <= 3 && self.players[o].library.len() > 8;
+                if !self.h_yes(o, &format!("Draw four cards? (P{me} may then cast a spell from your hand for free.)"), yes) {
+                    if let Some(i) = self.src_idx(ctx) {
+                        self.add_counters(i, 2);
+                    }
+                    return;
+                }
+                self.draw(o, 4);
+                let pl = &self.players[o];
+                let all: Vec<usize> = (0..pl.hand.len())
+                    .filter(|&k| !pl.cards[pl.hand[k] as usize].is(T_LAND))
+                    .filter(|&k| self.free_cast_legal(me, (o as u8, pl.hand[k])))
+                    .collect();
+                let v = |k: usize| pl.cards[pl.hand[k] as usize].value;
+                let best = all
+                    .iter()
+                    .copied()
+                    .filter(|&k| self.free_cast_useful(me, (o as u8, pl.hand[k])))
+                    .max_by(|&a, &b| v(a).total_cmp(&v(b)));
+                if let Some(k) = self.h_card(me, o, super::human::Pile::Hand, &all, "Cast which spell for free? (or none)", best, true) {
+                    let c = self.players[o].hand.remove(k);
+                    self.cast_foreign(me, (o as u8, c), false);
+                }
+            }
+            // Miss Highwater.
+            "special: a contract for seven cards" => {
+                let Some(o) = self.ext.that_player.map(|o| o as usize).filter(|&o| self.players[o].alive) else { return };
+                if self.ext.mbc.contracts.iter().any(|c| c.0 as usize == o) {
+                    return;
+                }
+                let pl = &self.players[o];
+                let bot = pl.hand.len() <= 4 && pl.library.len() > 12;
+                if self.h_yes(o, "Discard your hand, draw seven cards and sign the contract?", bot) {
+                    while let Some(c) = self.players[o].hand.pop() {
+                        self.put_discarded(o, c);
+                    }
+                    self.draw(o, 7);
+                    self.ext.mbc.contracts.push((o as u8, me as u8));
+                }
+            }
+            // Olinda: the creatures are chosen as it resolves.
+            "special: an odor counter for each opponent" => {
+                let black = 1 << 2;
+                for o in self.opponents(me) {
+                    let cands: Vec<usize> = self
+                        .mine(o, |x| x.is_creature() && !x.has(HEXPROOF | SHROUD) && x.protection & (black | PROT_ALL) == 0)
+                        .into_iter()
+                        .filter(|&i| !self.ext.mbc.odor.contains(&self.perms[i].id))
+                        .collect();
+                    let best = self.best_of(&cands);
+                    let Some(i) = self.h_pick(me, &cands, "Put an odor counter on which creature? (or none)", best, true) else { continue };
+                    let id = self.perms[i].id;
+                    if self.pay_ward(me, i) {
+                        if let Some(i) = self.idx(id) {
+                            self.put_other_counters(i, me, 1);
+                            self.ext.mbc.odor.push(id);
+                        }
+                    }
+                }
+            }
+            // Sifa Grent.
+            "special: their top two cards, free this turn" => {
+                let until = self.play_until(me, false, false);
+                for o in self.opponents(me) {
+                    for c in self.take_top(o, 2) {
+                        self.may_play_exiled(me, (o as u8, c), until);
+                        if let Some(p) = self.players[me].playable.last_mut() {
+                            p.free = true;
+                        }
+                    }
+                }
+            }
+            // Tresserhorn's Lord. (A bot pays with creatures worth less than he is.)
+            "special: him or three creatures, 3 life and three cards" => {
+                let bot = self.opponents(me).into_iter().filter(|&o| !self.player_hexproof(o)).min_by_key(|&o| self.players[o].hand.len());
+                let o = self.player_target(ctx, |g| if g.is_human(me) { g.h_choose_opponent(me, 0, true) } else { bot });
+                if self.ext.announcing {
+                    return;
+                }
+                let mut own = self.mine(me, |x| x.is_creature());
+                own.sort_by(|&a, &b| self.worth(a).total_cmp(&self.worth(b)));
+                if let Some(o) = o.filter(|_| own.len() >= 3 && self.players[me].life >= 3) {
+                    let three = own[..3].to_vec();
+                    let cost: f32 = three.iter().map(|&i| self.worth(i)).sum();
+                    let him = src.map_or(0.0, |i| self.worth(i));
+                    let bot = src.is_some_and(|s| !three.contains(&s)) && cost < him && self.players[me].life > 6;
+                    if self.h_yes(me, "Sacrifice three creatures, pay 3 life and have that opponent draw three cards? (Or sacrifice him.)", bot) {
+                        let pick = self.h_pick_n(me, &own, "Sacrifice which three creatures?", &three, 3, 3);
+                        let ids: Vec<u32> = pick.into_iter().map(|i| self.perms[i].id).collect();
+                        self.sacrifice_all(&ids);
+                        self.lose_life(me, 3);
+                        self.draw(o, 3);
+                        return;
+                    }
+                }
+                if let Some(i) = self.src_idx(ctx) {
+                    self.sacrifice(i);
+                }
+            }
+            // Ashaya's Enduring Bond.
+            "special: discover the mana spent" => {
+                let spent = &self.ext.mbc.spent;
+                let n = ctx.card_ref.and_then(|r| spent.iter().rev().find(|e| e.0 == r)).map_or(0, |e| e.1);
+                self.discover(me, n);
+            }
+            // The Everforger.
+            "special: may copy the permanent spell once a turn" => {
+                let Some((r, false)) = self.casting else { return };
+                if !self.mbc_done(ctx, "copy") && self.h_yes(me, "Copy that spell? (Only once this turn.)", true) {
+                    self.mbc_once(ctx, "copy");
+                    self.token_of(me, r, |_| {});
+                }
+            }
+            // Elda. (The opponent with the fewest creatures.)
+            "special: demonstrate" => {
+                let Some((r, false)) = self.casting else { return };
+                if !self.h_yes(me, "Demonstrate: copy that creature spell? (An opponent copies it too.)", true) {
+                    return;
+                }
+                let least = self.opponents(me).into_iter().min_by_key(|&o| (self.mine(o, |x| x.is_creature()).len(), self.players[o].life));
+                let o = self.h_choose_opponent(me, 0, false).filter(|_| self.is_human(me)).or(least);
+                self.token_of(me, r, |_| {});
+                if let Some(o) = o {
+                    self.token_of(o, r, |_| {});
+                }
+            }
+            // Selenia.
+            "special: a curse on an opponent" => {
+                let bot = self.opponents(me).into_iter().filter(|&o| !self.player_hexproof(o)).min_by_key(|&o| self.players[o].life);
+                let Some(o) = self.player_target(ctx, |g| if g.is_human(me) { g.h_choose_opponent(me, 0, true) } else { bot }) else { return };
+                for id in self.tokens_named(me, "Selenia's Curse", 1, false) {
+                    self.ext.mbc.curses.push((id, o as u8));
+                }
+            }
             // Feroz, Ulgrotha's Warden.
             "special: a card, and a permanent from the hand" => {
                 self.draw(me, 1);
@@ -1356,6 +1681,7 @@ impl<'a> Game<'a> {
                     }
                 }
             }
+            ODOR => self.lose_life(me, 2),
             "conjure a chitterspitter" => {
                 if let Some((list, c)) = self.made_ref(me, "Chitterspitter") {
                     self.enter_card(list as usize, c, me, false);
