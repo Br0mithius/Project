@@ -13476,6 +13476,91 @@ fn recalc_runs_when_what_a_card_reads_changes() {
     }
 }
 
+/// The same for what whole games can't show, since something nearly always touches the board
+/// at the same moment: an enduring story, "this turn" facts, emblems and the lists of effects
+/// `Game::lists_read` watches.
+#[test]
+fn recalc_runs_for_stories_emblems_and_lasting_effects() {
+    let d = prep_db(
+        &db(),
+        &["Thorin Oakenshield", "Whiplash Wordsmith", "Forest", "Fíli the Pathfinder"],
+    );
+    // Changes something (`change`) on a settled board and says how many recalcs were skipped
+    // in the one call after it.
+    fn skipped(g: &mut Game, change: impl Fn(&mut Game)) -> u64 {
+        for _ in 0..3 {
+            g.recalc();
+        }
+        let n = recalc_skips();
+        change(g);
+        g.recalc();
+        recalc_skips() - n
+    }
+    // The condition alone (Fíli: +1/+1 with an enduring story), then Thorin's wards.
+    let mut g = game(&[&d, &d]);
+    let fili = put(&mut g, 0, 3);
+    let p = perm(&g, fili).p;
+    assert_eq!(skipped(&mut g, |g| g.players[0].enduring_story = true), 0);
+    assert_eq!(perm(&g, fili).p, p + 1);
+
+    let mut g = game(&[&d, &d]);
+    let thorin = put(&mut g, 0, 0);
+    let vampire = put(&mut g, 0, 1);
+    assert_eq!(perm(&g, vampire).ward, 0);
+    assert_eq!(skipped(&mut g, |g| g.players[0].enduring_story = true), 0);
+    assert_eq!((perm(&g, thorin).ward, perm(&g, vampire).ward), (1, 1), "ward {{1}}");
+
+    assert!(!perm(&g, vampire).has(FLYING));
+    let hurt = |g: &mut Game| g.players[1].px.noncombat_damaged_turn = true;
+    assert_eq!(skipped(&mut g, hurt), 0);
+    assert!(perm(&g, vampire).has(FLYING), "an opponent was dealt noncombat damage");
+
+    // On a board whose cards read nothing: each list is seen as it fills, as what it reads
+    // changes, and as it empties.
+    let mut g = game(&[&d, &d]);
+    let land = put(&mut g, 0, 2);
+    let bear = token(&mut g, 0, 1);
+    assert_eq!(skipped(&mut g, |g| g.players[0].hand.push(2)), 1, "nothing reads a hand");
+    assert_eq!(skipped(&mut g, |g| g.ext.hand_power.push(bear)), 0);
+    assert_eq!(perm(&g, bear).p, 1);
+    assert_eq!(skipped(&mut g, |g| g.players[0].hand.extend([2, 2])), 0);
+    assert_eq!(perm(&g, bear).p, 3);
+    assert_eq!(skipped(&mut g, |g| g.ext.hand_power.clear()), 0);
+    assert_eq!(skipped(&mut g, |g| g.ext.land_pt.push(bear)), 0);
+    assert_eq!((perm(&g, bear).p, perm(&g, bear).t), (1, 1), "one land");
+    assert_eq!(skipped(&mut g, |g| g.ext.land_pt.clear()), 0);
+    let asleep = |g: &mut Game| {
+        g.ext.while_on.push(WhileOn { src: land, target: bear, what: WhileWhat::NoAbilities, ts: 1 })
+    };
+    assert_eq!(skipped(&mut g, asleep), 0);
+    assert!(perm(&g, bear).blank);
+    assert_eq!(skipped(&mut g, |g| g.ext.while_on.clear()), 0);
+    assert!(!perm(&g, bear).blank);
+}
+
+/// An emblem ("creatures you control get +2/+2", Ajani Resolute): the board is worked out again
+/// when a player gets it, and when it is gone.
+#[test]
+fn recalc_runs_when_a_player_gets_an_emblem() {
+    let d = prep_db(&db(), &["Ajani Resolute"]);
+    assert_eq!(d.cards[0].emblems.len(), 1);
+    let mut g = game(&[&d, &d]);
+    let bear = token(&mut g, 0, 1);
+    let p = perm(&g, bear).p;
+    for _ in 0..3 {
+        g.recalc();
+    }
+    let n = recalc_skips();
+    g.players[0].emblems.push(((0, 0), 0));
+    g.recalc();
+    assert_eq!((recalc_skips(), perm(&g, bear).p), (n, p + 2));
+    g.recalc();
+    let n = recalc_skips();
+    g.players[0].emblems.clear();
+    g.recalc();
+    assert_eq!((recalc_skips(), perm(&g, bear).p), (n, p));
+}
+
 /// Whole league games with every skipped `recalc` checked against doing the work.
 #[test]
 fn recalc_skips_change_no_whole_game() {
