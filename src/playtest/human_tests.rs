@@ -629,7 +629,7 @@ fn fire(g: &mut Game, id: u32, what: &str) {
         ctrl: g.perms[i].ctrl,
         source: Some(id),
         card: g.perms[i].card.unwrap(),
-        back: false,
+        back: g.perms[i].transformed,
         ability: k as u16,
         snapshot: None,
         subject: None,
@@ -678,6 +678,55 @@ fn duress_takes_the_card_the_player_chooses() {
         picked(&log, &name_of(&g, 1, gy[0])),
         "the one not suggested"
     );
+}
+
+/// The question says what makes you discard: the spell it is a cost of, the card whose ability
+/// resolves, or the hand limit.
+#[test]
+fn a_discard_says_what_makes_you() {
+    let d = prep(&[
+        Card::basic_land("Mountain", 'R'),
+        card(
+            "Thrill",
+            "{1}{R}",
+            "Instant",
+            "As an additional cost to cast this spell, discard a card.\nDraw two cards.",
+            None,
+        ),
+        card("Looter", "{1}{R}", "Creature — Rogue", "When Looter enters, draw a card, then discard a card.", Some(("1", "1"))),
+    ]);
+    let prompts = |hand: Vec<u16>, what: &'static str| {
+        let mut g = game(&[&d, &d]);
+        put(&mut g, 0, 0);
+        put(&mut g, 0, 0);
+        g.active = 0;
+        g.players[0].lands_played = 1;
+        g.players[0].hand = hand;
+        let done = Cell::new(false);
+        let asks = human(&mut g, move |ask, _| match ask {
+            Ask::Act { actions, .. } => match find(actions, what) {
+                Some(k) if !what.is_empty() && !done.replace(true) => Answer::AutoTap(k),
+                _ => Answer::Pass,
+            },
+            _ => Answer::Auto,
+        });
+        if what.is_empty() {
+            g.cleanup(0);
+        } else {
+            g.human_main(0, false);
+        }
+        let asks = asks.borrow();
+        asks.iter()
+            .filter_map(|a| match a {
+                Ask::Pick { prompt, .. } if prompt.to_lowercase().contains("discard") => Some(prompt.clone()),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(prompts(vec![1, 0, 0, 0, 0, 0, 0], "Cast Thrill"), ["Thrill: discard a card"]);
+    assert_eq!(prompts(vec![2, 0, 0], "Cast Looter"), ["Looter: discard a card"]);
+    let limit = "Discard a card (your turn is over: down to 7 cards)";
+    assert_eq!(prompts(vec![0; 9], ""), [limit, limit]);
 }
 
 #[test]

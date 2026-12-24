@@ -37,6 +37,8 @@ mod cr_cast_tests;
 #[cfg(test)]
 mod cr_combat_tests;
 #[cfg(test)]
+mod cr_player_tests;
+#[cfg(test)]
 mod cr_trigger_tests;
 #[cfg(test)]
 mod burst_tests;
@@ -547,23 +549,25 @@ impl<'a> Game<'a> {
                 if !x.prepared || x.ctrl as usize != p {
                     return None;
                 }
-                let r = x.card?;
-                if r.0 as usize != p {
-                    return None;
-                }
-                (r.1, true)
+                // (A stolen creature's card, or one it copies, can be in another player's
+                // list: `spell_list`.)
+                (x.card?.1, true)
             }
         })
     }
 
     /// Whose card list the spell cast from `src` is in: the caster's own, or an opponent's
-    /// for a stolen card in exile (Tinybones' stash).
+    /// for a stolen card in exile (Tinybones' stash) or a stolen creature's prepare spell.
     pub fn spell_list(&self, p: usize, src: Src) -> usize {
         match src {
             Src::Exile(k) => self.players[p]
                 .playable
                 .get(k)
                 .map_or(p, |x| x.card.0 as usize),
+            Src::Prepared(id) => self
+                .idx(id)
+                .and_then(|i| self.perms[i].card)
+                .map_or(p, |r| r.0 as usize),
             _ => p,
         }
     }
@@ -3870,7 +3874,7 @@ impl<'a> Game<'a> {
             ctrl: p as u8,
             source: Some(id),
             card,
-            back: false,
+            back: lent.is_none() && x.transformed,
             ability: k as u16,
             snapshot,
             subject: stationed.map(|s| s.0),
@@ -4438,7 +4442,7 @@ impl<'a> Game<'a> {
                             ctrl: x.ctrl,
                             source: Some(x.id),
                             card: x.card.unwrap_or((x.ctrl, NO_CARD)),
-                            back: false,
+                            back: x.transformed,
                             ability: k as u16,
                             snapshot: (x.card.is_none() || x.tok != Tok::None).then(|| x.clone()),
                             subject: None,

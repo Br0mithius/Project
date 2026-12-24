@@ -65,6 +65,16 @@ pub struct Ctx<'a> {
     pub about: Option<usize>,
 }
 
+/// "... that player loses 1 life", "whenever an opponent ..., ~ deals 2 damage to that
+/// player": the player the trigger is about, not one its controller chooses. (With a target
+/// player, "that player" is the target.)
+fn hurts_that_player(text: &str) -> bool {
+    text.contains("that player loses")
+        || text.starts_with("whenever ")
+            && text.contains(" damage to that player")
+            && !text.contains("target ")
+}
+
 /// "Exile ... until ~ leaves the battlefield": the source holds the card (CR 610.3).
 const UNTIL_SOURCE_LEAVES: &str = "until ~ leaves the battlefield";
 
@@ -3726,47 +3736,7 @@ impl<'a> Game<'a> {
         if !self.players.get(me).is_some_and(|p| p.alive) {
             return;
         }
-        let abilities: &'a [SimAbility] = if pend.card.1 == NO_CARD {
-            match &pend.snapshot {
-                Some(s) => self.abilities_of(s),
-                None => match pend.source.and_then(|id| self.idx(id)) {
-                    Some(i) => self.abilities_of(&self.perms[i].clone()),
-                    None => return,
-                },
-            }
-        } else if pend.ability >= EMBLEM_BASE {
-            let c = self.card(pend.card);
-            match c.emblems.get((pend.ability - EMBLEM_BASE) as usize) {
-                Some((_, a)) => std::slice::from_ref(a),
-                None => return,
-            }
-        } else {
-            let c = self.card(pend.card);
-            // A transformed permanent's abilities are its back face's.
-            let transformed = pend
-                .source
-                .and_then(|id| self.idx(id))
-                .map(|i| &self.perms[i])
-                .or(pend.snapshot.as_ref())
-                .is_some_and(|x| x.transformed && x.card == Some(pend.card));
-            if pend.back || transformed {
-                match &c.back {
-                    Some(b) => &b.abilities,
-                    None => return,
-                }
-            } else {
-                match (pend.source.and_then(|id| self.idx(id)), &pend.snapshot) {
-                    // Tokens copying a card use the card's abilities; item tokens their own.
-                    (Some(i), _) if self.perms[i].card.is_none() => {
-                        self.abilities_of(&self.perms[i].clone())
-                    }
-                    // A card made a Food (Supper for Spiders): its abilities and a Food's.
-                    (Some(i), _) if self.perms[i].food => self.abilities_of(&self.perms[i].clone()),
-                    (None, Some(s)) if s.food => self.abilities_of(s),
-                    _ => &c.abilities,
-                }
-            }
-        };
+        let Some(abilities) = self.pending_abilities(&pend) else { return };
         let Some(ab) = abilities.get(if pend.ability >= EMBLEM_BASE {
             0
         } else {
@@ -3829,7 +3799,8 @@ impl<'a> Game<'a> {
             0
         };
         // Who a cast trigger's "that player" is (the spell's stand-in carries its caster).
-        let about = pend.subject.and_then(|id| {
+        let about = pend.that_player.map(usize::from).or_else(|| {
+            let id = pend.subject?;
             if id == u32::MAX {
                 self.ext.cast_probe.as_ref().map(|x| x.ctrl as usize)
             } else if let Some(o) = subject_player(id) {
@@ -4771,7 +4742,8 @@ impl<'a> Game<'a> {
         'a: 'c,
     {
         // The creature the event was about, as it is or as it last was.
-        let about = pend.subject.and_then(|id| {
+        let about = pend.that_player.map(usize::from).or_else(|| {
+            let id = pend.subject?;
             if id == u32::MAX {
                 self.ext.cast_probe.as_ref().map(|x| x.ctrl as usize)
             } else if let Some(o) = subject_player(id) {
@@ -5018,36 +4990,38 @@ impl<'a> Game<'a> {
 
     /// The ability a pending trigger or activation would resolve.
     pub(crate) fn pending_ability(&self, pend: &Pending) -> Option<&'a SimAbility> {
+        let k = if pend.ability >= EMBLEM_BASE { 0 } else { pend.ability as usize };
+        self.pending_abilities(pend)?.get(k)
+    }
+
+    /// The abilities of the object `pend` comes from, its own among them (at `Pending::ability`;
+    /// an emblem's is alone). As it was put on the stack, whatever its source has become since:
+    /// an ability on the stack exists independently of its source (CR 113.7a), which may have
+    /// stopped being a copy, transformed or lost its abilities.
+    fn pending_abilities(&self, pend: &Pending) -> Option<&'a [SimAbility]> {
         if pend.card.1 == NO_CARD {
+            // A token without a card, as it was then (`Pending::snapshot`).
             let perm = pend.snapshot.as_ref().or_else(|| {
-                pend.source
-                    .and_then(|id| self.idx(id))
-                    .map(|i| &self.perms[i])
+                let i = self.idx(pend.source?)?;
+                Some(&self.perms[i])
             })?;
-            return self.abilities_of(perm).get(pend.ability as usize);
+            return Some(self.token_own_abilities(perm));
         }
         let c = self.card(pend.card);
         if pend.ability >= EMBLEM_BASE {
-            return c
-                .emblems
-                .get((pend.ability - EMBLEM_BASE) as usize)
-                .map(|e| &e.1);
+            let (_, a) = c.emblems.get((pend.ability - EMBLEM_BASE) as usize)?;
+            return Some(std::slice::from_ref(a));
         }
-        let transformed = pend
-            .source
-            .and_then(|id| self.idx(id))
-            .map(|i| &self.perms[i])
-            .or(pend.snapshot.as_ref())
-            .is_some_and(|x| x.transformed && x.card == Some(pend.card));
-        match (&c.back, pend.back || transformed) {
-            (Some(b), true) => b.abilities.get(pend.ability as usize),
-            // A Food's ability on a card made a Food (Supper for Spiders), after its own.
-            _ => c.abilities.get(pend.ability as usize).or_else(|| {
-                c.food_abilities
-                    .get()
-                    .and_then(|v| v.get(pend.ability as usize))
-            }),
+        if pend.back {
+            return c.back.as_ref().map(|b| &b.abilities[..]);
         }
+        // A Food's ability on a card made a Food (Supper for Spiders) comes after its own.
+        if pend.ability as usize >= c.abilities.len() {
+            if let Some(v) = c.food_abilities.get() {
+                return Some(v);
+            }
+        }
+        Some(&c.abilities)
     }
 
     /// "As long as you have an enduring story, if an ability of a Dwarf you control triggers,
@@ -5088,12 +5062,7 @@ impl<'a> Game<'a> {
         if !staff && (src.ctrl as usize != p || !src.subtypes.iter().any(|s| s == "dwarf")) {
             return false;
         }
-        let c = self.card(pend.card);
-        let abilities = match (&c.back, pend.back || src.transformed) {
-            (Some(b), true) => &b.abilities,
-            _ => &c.abilities,
-        };
-        abilities.get(pend.ability as usize).is_some_and(|ab| {
+        self.pending_ability(pend).is_some_and(|ab| {
             matches!(
                 ab.trig,
                 Trig::Enters
@@ -7938,7 +7907,7 @@ impl<'a> Game<'a> {
                 match self.h_hand_card(
                     me,
                     &cands,
-                    "Put which card onto the battlefield? (or none: draw a card)",
+                    "Put which card from your hand onto the battlefield? (or none: draw a card)",
                     best,
                 ) {
                     Some(h) => {
@@ -9121,9 +9090,10 @@ impl<'a> Game<'a> {
                     o.filter(|&o| Some(self.players[o].life) == at).into_iter().collect()
                 } else if let Some(o) = ctx
                     .about
-                    .filter(|&o| o != me && text.contains("that player loses"))
+                    .filter(|&o| o != me && hurts_that_player(&text))
                 {
-                    // "Whenever an opponent casts a spell, that player loses 5 life".
+                    // "Whenever an opponent casts a spell, that player loses 5 life",
+                    // "... enters, ~ deals 1 damage to that player".
                     vec![o]
                 } else if targets_one_player(ctx.text, e)
                     || super::compile::hurts_then_picks_a_card(ctx.text)
@@ -10924,7 +10894,9 @@ impl<'a> Game<'a> {
                     let owner = x.owner as usize;
                     let back_ctrl = if text.contains("under your control") {
                         me
-                    } else if text.contains("under its owner's control") {
+                    } else if text.contains("under its owner's control")
+                        || text.contains("under their owner's control")
+                    {
                         owner
                     } else {
                         x.ctrl as usize
@@ -11192,7 +11164,7 @@ impl<'a> Game<'a> {
                         self.h_hand_card(
                             me,
                             &cands,
-                            "Cast which card without paying its mana cost? (or none)",
+                            "Cast which card from your hand without paying its mana cost? (or none)",
                             bot,
                         )
                     } else {
@@ -11429,7 +11401,7 @@ impl<'a> Game<'a> {
                 let Some(h) = self.h_hand_card(
                     me,
                     &cands,
-                    "Put which artifact onto the battlefield? (or none)",
+                    "Put which artifact from your hand onto the battlefield? (or none)",
                     best,
                 ) else {
                     return;

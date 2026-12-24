@@ -521,6 +521,13 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    (`exp::ADOPTED`).
 //    vs the same build with both switched off: 8,949 of 9k league and peer logs change
 //    (110151-110153; the logs also show the changed worths).
+// 84: "That player" is the one the trigger is about at a table of three or more: Scrawling
+//    Crawler, Gideon the Oathless and Mindsparker could hurt another opponent. Elrond and Gone
+//    Fishing give a stolen permanent back to its owner; whoever controls a prepared creature
+//    can cast its prepare spell (the Play tab crashed on a stolen one).
+//    vs SIM 82 (daa7b13b): 1,328 of 10k league and 584 of 10k peer logs change (7001 / 7002),
+//    mostly Andrew's Crawler: Spencer 11.86 -> 11.30 in the league, Andrew 6.91 -> 6.08
+//    against peers, no other deck by more than 0.62.
 // 86: A token copy enters as the card would (CR 707.5, 714.3a): with its counters and loyalty,
 //    tapped, a Saga with chapter I; copies made together don't count one another (CR 614.12a).
 //    Bots don't destroy, exile or phase out what alone keeps them from losing (Fumigate at 0

@@ -1599,6 +1599,7 @@ pub struct Pending {
     pub ctrl: u8,
     pub source: Option<u32>,
     pub card: CardRef,
+    /// An ability of the card's back face (a transformed permanent's).
     pub back: bool,
     pub ability: u16,
     /// Snapshot of the source for leaves-the-battlefield triggers ("its power").
@@ -2917,12 +2918,19 @@ impl<'a> Game<'a> {
                     _ => &c.abilities,
                 }
             }
-            // A token with abilities in quotes ("Landfall — ..." on Zabu).
-            (Tok::Creature, None) => match perm.tok_src.and_then(|r| self.card(r).token.as_ref()) {
+            _ => self.token_own_abilities(perm),
+        }
+    }
+
+    /// The abilities a token without a card was made with (also while it's a copy of a card).
+    pub(super) fn token_own_abilities(&self, perm: &Perm) -> &'a [SimAbility] {
+        match perm.tok {
+            // In quotes ("Landfall — ..." on Zabu).
+            Tok::Creature => match perm.tok_src.and_then(|r| self.card(r).token.as_ref()) {
                 Some(t) => &t.abilities,
                 None => &[],
             },
-            (t, _) => token_abilities(t),
+            t => token_abilities(t),
         }
     }
 
@@ -7309,7 +7317,7 @@ impl<'a> Game<'a> {
                     ctrl: src.ctrl,
                     source: Some(src.id),
                     card: r,
-                    back: false,
+                    back: src.transformed,
                     ability: ai as u16,
                     snapshot: if src.tok != Tok::None {
                         Some(src.clone())
@@ -7324,7 +7332,13 @@ impl<'a> Game<'a> {
                     overloaded: false,
                     x: self.cast_number(ev, &a.text, subject),
                     cast: false,
-                    that_player: None,
+                    // The player who drew, cast, activated or lost the creature, fixed as
+                    // it triggers (CR 603.7c).
+                    that_player: (matches!(
+                        ev,
+                        Ev::Draw | Ev::Cast | Ev::LoyaltyActivated | Ev::Death | Ev::OtherEnters
+                    ) && a.text.contains("that player"))
+                    .then_some(p as u8),
                     reflexive: false,
                 });
             }
