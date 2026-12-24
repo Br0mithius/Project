@@ -47,10 +47,12 @@ campaign's rows: the older ones measured a card in another deck.
 `--table-only PREFIX,...` (24 Dec): these decks' values are their table part alone. For decks that
 win almost no game against the peer field: there every card's gain and its error shrink to about
 0, a very precise "worth nothing" that would outweigh the other decks in the pooled values.
+Each such deck is then moved so that its cards average what they do in the other decks.
 `--rescale PREFIX,...` (24 Dec): multiplies these decks' values and errors by one factor, so their
 cards' real worth (spread of the values less their errors) varies as much as in the other decks:
 a deck that wins less often also gains less from any card. The factor is kept within 1 and 4;
-the decks are left out when no real spread shows in them.
+the decks are left out when no real spread shows in them. Factor and zero points don't depend on
+`--table-for`.
 
 Reads the results table (`results.load`: research/data/results.tsv and the campaign parts in
 research/data/results_index.txt): every card_value row of the campaign (`--commit`), plus the
@@ -228,22 +230,29 @@ def main():
         ts = sorted(target.values())
         print(f"centred on {len(groups)} baseline groups: deck shifts {ts[0]:+.2f} .. {ts[-1]:+.2f}")
     # One final value per card and deck: campaigns pooled, then the table part blended in.
-    final = {}
-    for (deck, card), vs in pooled.items():
-        w = [1 / x[1] ** 2 for x in vs]
-        v = sum(wi * x[0] for wi, x in zip(w, vs)) / sum(w)
-        se = math.sqrt(1 / sum(w))
-        games = sum(x[2] for x in vs)
-        if table_w is not None:
-            tv, tse = table[(deck, card)][:2]
-            tw = 1.0 if deck.startswith(table_only or ("\0",)) else table_for.get(vs[0][3], table_w)
-            v = tw * tv + (1 - tw) * v
-            se = math.sqrt((tw * tse) ** 2 + ((1 - tw) * se) ** 2)
-        final[(deck, card)] = (v, se, games, vs[0][3], max(x[4] for x in vs))
+    def blend(weights):
+        res = {}
+        for (deck, card), vs in pooled.items():
+            w = [1 / x[1] ** 2 for x in vs]
+            v = sum(wi * x[0] for wi, x in zip(w, vs)) / sum(w)
+            se = math.sqrt(1 / sum(w))
+            games = sum(x[2] for x in vs)
+            if table_w is not None:
+                tv, tse = table[(deck, card)][:2]
+                tw = 1.0 if deck.startswith(table_only or ("\0",)) else weights.get(vs[0][3], table_w)
+                v = tw * tv + (1 - tw) * v
+                se = math.sqrt((tw * tse) ** 2 + ((1 - tw) * se) ** 2)
+            res[(deck, card)] = (v, se, games, vs[0][3], max(x[4] for x in vs))
+        return res
+
+    final = blend(table_for)
+    # The factor and the zero points below come from the values without --table-for, so exports
+    # that differ only in it have the same rows for these decks.
+    common = blend({})
     factor = None
     if rescale:
         by_deck = defaultdict(list)
-        for (deck, _), x in final.items():
+        for (deck, _), x in common.items():
             by_deck[deck].append(x[:2])
         real = {}
         for deck, xs in by_deck.items():
@@ -264,6 +273,26 @@ def main():
             final = {k: (x[0] * factor, x[1] * factor) + x[2:] if k[0].startswith(rescale) else x
                      for k, x in final.items()}
             print(f"{len(small)} decks rescaled by {factor:.2f} (measured {math.sqrt(b / a):.2f})")
+    if table_only:
+        # Their zero point is one typical draw's at the table, which --center (peer part) doesn't
+        # reach: move each deck so that its cards average what they do in the other decks. After
+        # the rescale, which would otherwise stretch the others' mean level too.
+        other = defaultdict(list)
+        for (deck, card), x in common.items():
+            if not deck.startswith(table_only):
+                other[card].append(x[:3])
+        for d in sorted({d for d, _ in final if d.startswith(table_only)}):
+            num = den = 0.0
+            for (deck, card), x in final.items():
+                if deck == d and card in other:
+                    ov, ose, _ = _pool(other[card])
+                    w = 1 / (x[1] ** 2 + ose ** 2)
+                    num, den = num + w * (x[0] - ov), den + w
+            if not den:
+                sys.exit(f"--table-only: {d} shares no card with the other decks")
+            off = num / den
+            final = {k: (x[0] - off,) + x[1:] if k[0] == d else x for k, x in final.items()}
+            print(f"  zero point of {d} moved by {-off:+.2f} to the other decks'")
     # Land rows: those of the file being replaced, with any newer ones from the campaign's
     # `lands/` folder (measure_lands output, one file per deck) in place of the same card
     # and deck.
@@ -307,7 +336,7 @@ def main():
             for cmd, tw in table_for.items():
                 f.write(f"# Table part {tw:.0%} in the decks led by {cmd}.\n")
         if table_only:
-            f.write(f"# Decks that hardly win against the peer field ({', '.join(x + '*' for x in table_only)}) count at the table only.\n")
+            f.write(f"# Decks that hardly win against the peer field ({', '.join(x + '*' for x in table_only)}) count at the table only, centred on the other decks.\n")
         if factor is not None:
             f.write(f"# Those with a small spread of card values ({', '.join(x + '*' for x in rescale)}) are scaled up by {factor:.2f}.\n")
         if redo_pool is not None:

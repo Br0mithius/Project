@@ -23,6 +23,9 @@ found the same on its own games. So, for the eight `league_` decks:
   one factor, so that cards' real worth spreads as much there as in the other decks
   (`--rescale league_`, between 1 and 4, printed; no real spread at all: the decks are left out). This is
   added to the export command for N30 and N50.
+  Each deck is then moved so that its cards average what they do in the other decks (review: centring
+  reaches only the peer part, and at SIM 32 Will's cards all looked 1.7 points too good). Factor and
+  zero points come from the 30/70 values, so N30 and N50 have the same league rows.
 - **Stage 2:** they get no games and don't count in the picks (`stage2_pick.py --skip league_`).
 - Stage 1 goes on as it is: table and peer results are stored apart, so its table games are all usable.
 - Stages 3, 4 and lands play only Brom's deck and don't change. Nor do the bench, the gate and their bars.
