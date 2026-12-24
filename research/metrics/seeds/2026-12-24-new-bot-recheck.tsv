@@ -1,0 +1,4 @@
+purpose	first	last	used_by	date	note
+policy_ab	110160	110167	PICKY_FREE (bit 98, author) on SIM 82: one seat, panel of six, 6,000 games a deck and seed	2026-12-24	pre-stated 05:57 UTC: primary = panel mean; adopt if the mean is above 0, its one-sided 95% lower bound is at least -0.25, and Thanos 75 is not lower; result +0.041 +- 0.048 (95%), T75 +0.26 +- 0.22: passes, not adopted (too small)
+policy_ab	110168	110171	PICKY_FREE (bit 98, author) at every seat, a seat that stops, 6,000 games a deck and seed	2026-12-24	pre-stated: negative = the rule holds; only run if the one-seat test passes; result -0.037 +- 0.123
+policy_ab	110172	110175	LOOKAHEAD gain on SIM 82 (author): one seat, panel of six, 1,000 games a deck and seed	2026-12-24	pre-stated: an estimate, no decision; compare with +5.44 on SIM 72; result +5.51 +- 0.50 (95%), T75 +14.0 +- 3.0

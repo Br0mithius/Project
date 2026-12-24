@@ -2337,6 +2337,22 @@ scored on held-out hands (10-fold). Points of win rate per hand.
 - A lead, not a rule: the features were chosen after seeing these hands. A bot rule needs
   `policy_ab` on fresh seeds (pilot thread).
 
+## 24 Dec: new card values (SIM 72 campaign): fail the bench, main keeps its values
+
+Plan `card_values_campaign_plan.md`, everything else in `data/campaign_582c316/README.md`. 15,200 measurements in 21 decks,
+half of the games at the rebuilt table. Judged on SIM 82 with rules fixed before.
+
+- **Bench +0.12 ± 0.14 over 8 seeds (t 0.83, bar 2.84): not shipped.** Thanos gate, paired: +0.32 ± 0.19, passes.
+- Smaug's builds lose 8.1 ± 0.6 points (about 7 of them from his own rows, the reviewer found): his own rows came from one round at the table only and still led his deck. A commander's own
+  rows need as much care as Thanos's, or none at all.
+- Main's Thanos draft is 10.85 ± 0.19 points behind the new values' draft at Brom's own table mix, yet level on the referee (30%
+  table, 70% peer field). The referee hardly sees what wins at his table.
+- **Tool flaw:** the table opponents' trade picks are slotted in by card score, so two values files met slightly different opponents
+  (`builder_bench`, `builder_gate`). One seed read +0.89 instead of +0.51. Set `REF_VALUES` to one data folder for both. Earlier
+  values benches had it too; they weren't played again.
+- The league decks win 0.05-2.5% against the peer field, so card values measured there shrink to a precise zero.
+- A switch to creatures first (SIM 78) hardly moved card values: creatures -0.15 ± 0.07 against other cards, on 120 cards.
+
 ## 24 Dec: does the bot waste removal, counterspells and wipes? (SIM 82)
 
 Asked because the whole-deck search kept swapping removal for creatures. Everything here is one seat
@@ -2363,18 +2379,20 @@ league decks at league tables. Seeds and plan: `metrics/seeds/2026-12-24-removal
   what threatens us, commanders counted less, wipes at 0.5 or 1.5 times, counters more or less often.
 - These are fixed habits. A smarter choice in single cases could still gain something.
 
-## 24 Dec: new card values (SIM 72 campaign): fail the bench, main keeps its values
+## 24 Dec: a pickier first hand, tried and not kept (SIM 82)
 
-Plan `card_values_campaign_plan.md`, everything else in `data/campaign_582c316/README.md`. 15,200 measurements in 21 decks,
-half of the games at the rebuilt table. Judged on SIM 82 with rules fixed before.
+The first mulligan is free, so the bot might send slow first hands back: with 3-5 lands and no mana
+rock, keep only up to four lands with two castable plays of mana value 3 or less. The rule came from
+the opening-hands work (seeds 75001, 75004-75006). Below, ± is the 95% interval over the seeds, six
+decks, 6,000 games a deck and seed.
 
-- **Bench +0.12 ± 0.14 over 8 seeds (t 0.83, bar 2.84): not shipped.** Thanos gate, paired: +0.32 ± 0.19, passes.
-- Smaug's builds lose 8.1 ± 0.6 points (about 7 of them from his own rows, the reviewer found): his own rows came from one round at the table only and still led his deck. A commander's own
-  rows need as much care as Thanos's, or none at all.
-- Main's Thanos draft is 10.85 ± 0.19 points behind the new values' draft at Brom's own table mix, yet level on the referee (30%
-  table, 70% peer field). The referee hardly sees what wins at his table.
-- **Tool flaw:** the table opponents' trade picks are slotted in by card score, so two values files met slightly different opponents
-  (`builder_bench`, `builder_gate`). One seed read +0.89 instead of +0.51. Set `REF_VALUES` to one data folder for both. Earlier
-  values benches had it too; they weren't played again.
-- The league decks win 0.05-2.5% against the peer field, so card values measured there shrink to a precise zero.
-- A switch to creatures first (SIM 78) hardly moved card values: creatures -0.15 ± 0.07 against other cards, on 120 cards.
+| | Six decks | Thanos 75 | Thanos 75 at the table |
+|---|---|---|---|
+| SIM 72, one seat (8 seeds) | +0.085 ± 0.034 | +0.32 ± 0.17 | |
+| SIM 82, one seat (8 seeds) | +0.041 ± 0.048 | +0.26 ± 0.22 | +0.57 ± 0.28 |
+| SIM 82, every seat, one goes back to the old rule (4 seeds) | -0.037 ± 0.123 | +0.02 ± 0.91 | -0.09 ± 0.91 |
+
+It passed the pre-stated one-seat test (mean above 0, one-sided lower bound at least -0.25, Thanos not
+lower), but it stays out, a choice made after seeing the numbers: on the new bot the average gain is no
+longer clear of zero, and with every seat using it nothing shows. That is too little for a new
+simulator version. For a person playing Thanos the advice on the Opening hands page still stands.
