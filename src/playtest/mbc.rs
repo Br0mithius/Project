@@ -13,6 +13,12 @@ use super::state::*;
 pub const SPECIALS: &[Special] = &[
     // ---- Nauctis
     sp(
+        "you may search your library for up to two creature cards with power 2 or less, reveal them, put them into your hand, then shuffle",
+        "special: two small creature cards",
+        Aim::None,
+        3.0,
+    ),
+    sp(
         "copy it, except the copy is a 1/1 fish creature in addition to its other types",
         "special: a fish copy of the spell",
         Aim::None,
@@ -59,7 +65,10 @@ pub const SPECIALS: &[Special] = &[
 ];
 
 /// See `special::STATICS`.
-pub const STATICS: &[&str] = &[];
+pub const STATICS: &[&str] = &[
+    "~ costs {x} less to cast, where x is your devotion to blue",
+    "~ costs {1} less to cast for each permanent card in your graveyard",
+];
 
 /// See `later::LATERS`.
 pub const LATERS: &[&str] = &["put that exiled land onto the battlefield tapped"];
@@ -84,12 +93,26 @@ pub fn trigger_of(t: &str) -> Option<Trig> {
 
 /// A line said in words the reader knows.
 pub fn reworded(line: String) -> String {
+    if let Some(rest) = line.strip_suffix(" tap her.") {
+        return format!("{rest} tap ~.");
+    }
     line
 }
 
 /// Modes that cost pawprints are one ability: on one line.
 pub fn joined(text: String) -> String {
     if text.contains("{p} worth of modes") { text.replace("\n{p}", " {p}") } else { text }
+}
+
+/// "{T}, Sacrifice ~: Add three mana of any one color": the ability that does.
+pub fn lotus_of(abilities: &[SimAbility]) -> Option<u8> {
+    abilities
+        .iter()
+        .position(|a| {
+            matches!(&a.trig, Trig::Activated { mana: 0, tap: true, sac_self, extra, .. } if *sac_self || extra.exile_self)
+                && a.text.contains("~: add three mana of any one color")
+        })
+        .map(|k| k as u8)
 }
 
 /// "Do this only once each turn": declining it doesn't use it up, so the effect itself counts
@@ -133,6 +156,42 @@ impl<'a> Game<'a> {
             "eight or more permanent cards in your graveyard" => self.permanent_cards(p) >= 8,
             "you've sacrificed two or more permanents this turn" => self.ext.mbc.sacrificed[p % 8] >= 2,
             _ => false,
+        }
+    }
+
+    /// Counts asked for by `Game::count_of`.
+    pub(crate) fn mbc_count(&self, me: usize, _src: Option<u32>, p: &str) -> Option<i32> {
+        Some(match p {
+            "devotion to blue" => self.devotion(me, 1 << 1) as i32,
+            "permanent card in your graveyard" => self.permanent_cards(me) as i32,
+            _ => return None,
+        })
+    }
+
+    /// Mana symbols of these colours among the mana costs of what player `p` controls.
+    pub(crate) fn devotion(&self, p: usize, colors: u8) -> u32 {
+        self.perms
+            .iter()
+            .filter(|x| x.ctrl as usize == p)
+            .filter_map(|x| x.card)
+            .map(|r| {
+                let m = &self.card(r).cost;
+                let own: u32 = (0..5).filter(|k| colors >> k & 1 == 1).map(|k| m.pips[k] as u32).sum();
+                own + m.hybrid.iter().filter(|h| **h & colors != 0).count() as u32
+            })
+            .sum()
+    }
+
+    /// Does making its mana use permanent `i` up, and where does it go?
+    pub(crate) fn spent_for_mana(&self, i: usize) -> Option<Zone> {
+        let x = &self.perms[i];
+        if matches!(x.tok, Tok::Treasure | Tok::Lotus) {
+            return Some(Zone::Graveyard);
+        }
+        let c = self.card(x.card?);
+        match &c.abilities[c.lotus? as usize].trig {
+            Trig::Activated { extra, .. } if extra.exile_self => Some(Zone::Exile),
+            _ => Some(Zone::Graveyard),
         }
     }
 
@@ -226,6 +285,21 @@ impl<'a> Game<'a> {
         }
     }
 
+    /// Player `me` searches their library for up to `n` cards `ok` allows, puts them into
+    /// their hand and shuffles.
+    fn search_for(&mut self, me: usize, n: usize, prompt: &str, ok: &dyn Fn(&SimCard) -> bool) {
+        for _ in 0..n {
+            let pl = &self.players[me];
+            let cands: Vec<usize> = (0..pl.library.len()).filter(|&k| ok(&pl.cards[pl.library[k] as usize])).collect();
+            let v = |k: usize| ai::card_worth(self, me, &pl.cards[pl.library[k] as usize]);
+            let best = cands.iter().copied().max_by(|&a, &b| v(a).total_cmp(&v(b)));
+            let Some(k) = self.pick_library(me, cands, prompt, best) else { break };
+            let c = self.players[me].library.remove(k);
+            self.players[me].hand.push(c);
+        }
+        self.shuffle_library(me);
+    }
+
     /// What player `p` controls that `ok` allows.
     fn mine(&self, p: usize, ok: impl Fn(&Perm) -> bool) -> Vec<usize> {
         (0..self.perms.len()).filter(|&i| self.perms[i].ctrl as usize == p && ok(&self.perms[i])).collect()
@@ -245,6 +319,10 @@ impl<'a> Game<'a> {
         let me = ctx.ctrl;
         let src = self.src_idx(ctx);
         match label {
+            // Calmwater Mentor.
+            "special: two small creature cards" => {
+                self.search_for(me, 2, "Search for a creature card with power 2 or less", &|c| c.is(T_CREATURE) && c.power <= 2);
+            }
             // Salinae, the Ocean Mother: the copy resolves first, as a token (CR 707.10f).
             "special: a fish copy of the spell" => {
                 let Some((r, false)) = self.casting else { return };

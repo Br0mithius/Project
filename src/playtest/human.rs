@@ -1116,9 +1116,9 @@ impl<'a> Game<'a> {
 
     /// A source made its mana: tapped, sacrificed (Treasure) or its counters used (Ramos).
     fn mana_source_used(&mut self, i: usize) {
-        if matches!(self.perms[i].tok, Tok::Treasure | Tok::Lotus) {
+        if let Some(to) = self.spent_for_mana(i) {
             self.leave_why = super::audit::LeaveWhy::ManaCost;
-            self.leave(i, Zone::Graveyard, true);
+            self.leave(i, to, to == Zone::Graveyard);
         } else if let Some((need, ..)) = self.perms[i]
             .card
             .and_then(|r| self.card(r).counter_mana)
@@ -3655,14 +3655,14 @@ impl<'a> Game<'a> {
     }
 
     /// A card from `p`'s library (library index), among `cands`.
-    fn pick_library(
+    pub(crate) fn pick_library(
         &self,
         p: usize,
         cands: Vec<usize>,
         prompt: &str,
         ai_pick: Option<usize>,
     ) -> Option<usize> {
-        if cands.is_empty() {
+        if cands.is_empty() || !self.is_human(p) {
             return ai_pick;
         }
         let pl = &self.players[p];

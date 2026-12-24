@@ -1155,6 +1155,11 @@ impl<'a> Game<'a> {
                 holds
             }};
         }
+        if self.ext.later.on {
+            if let Some(n) = self.mbc_count(me, src, p) {
+                return Some(n);
+            }
+        }
         let pl = &self.players[me];
         let alive = |o: usize| self.players[o].alive;
         let cards_matching = |cards: &[u16], list: &[SimCard], types: u16| -> i32 {

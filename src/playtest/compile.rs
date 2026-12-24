@@ -4412,6 +4412,8 @@ pub struct SimCard {
     pub extra_cost: Option<ExtraCost>,
     /// A mana ability: {T}: Add ... (rocks, dorks, Treasures-like permanents).
     pub mana_ability: bool,
+    /// Used up for three mana of any one colour (Black Lotus, Abyssal Lotus): its ability.
+    pub lotus: Option<u8>,
     /// What its mana ability counts ("Elf you control", "~'s power"), if it does.
     pub mana_count: Option<String>,
     /// "Remove N +1/+1 counters from ~: Add {W}{W}{U}{U}..." once each turn (Ramos):
@@ -7032,7 +7034,7 @@ fn self_reduce_of(own_text: &str, kw_words: &[String]) -> Vec<SelfReduce> {
     let mut out = Vec::new();
     for line in own_text.lines() {
         let l = line.trim();
-        let l = l.strip_prefix("strange new worlds — ").unwrap_or(l);
+        let l = ["strange new worlds — ", "fathomless descent — "].iter().find_map(|w| l.strip_prefix(w)).unwrap_or(l);
         let Some(rest) = l
             .strip_prefix("this spell costs {")
             .or_else(|| l.strip_prefix("~ costs {"))
@@ -7043,6 +7045,10 @@ fn self_reduce_of(own_text: &str, kw_words: &[String]) -> Vec<SelfReduce> {
             continue;
         };
         let rest = rest.trim().trim_end_matches('.');
+        // (Salinae, the Ocean Mother.)
+        if (n, rest) == ("x", ", where x is your devotion to blue") {
+            out.push(SelfReduce::Each(1, "devotion to blue".into()));
+        }
         // "{X} less to cast, where X is the number of differently named lands you control".
         if let ("x", Some(phrase)) = (n, rest.strip_prefix(", where x is the number of ")) {
             out.push(SelfReduce::Each(1, phrase.to_string()));
@@ -7410,6 +7416,7 @@ pub fn compile(card: &Card) -> SimCard {
                 mana: 0,
                 sac_self: false,
                 sac_other: false,
+                extra: ActCost { exile_self: false, .. },
                 ..
             }
         ) && a.effects.iter().any(|e| matches!(e, Effect::AddMana(_)))
@@ -7857,6 +7864,7 @@ pub fn compile(card: &Card) -> SimCard {
         power_up_less,
         extra_cost: extra_cost_of(&abilities),
         mana_ability,
+        lotus: super::mbc::lotus_of(&abilities),
         mana_count,
         counter_mana: counter_mana_of(&abilities),
         abilities,

@@ -4479,6 +4479,12 @@ impl<'a> Game<'a> {
                 add(Some((i, 0b11111, 1, false)), None);
                 continue;
             }
+            if let Some(a) = c.lotus.filter(|_| !x.no_abilities).map(|k| &c.abilities[k as usize]) {
+                if self.cond_holds(&a.cond, p, Some(i)) {
+                    add(Some((i, 0b11111, 3, true)), None);
+                }
+                continue;
+            }
             if land || c.mana_ability {
                 let amount = match &c.mana_count {
                     // ("Each different power among creatures you control" is a count: Loot,
@@ -4998,7 +5004,7 @@ impl<'a> Game<'a> {
         self.players[p].pool = self.players[p].pool.saturating_add(surplus.min(255) as u8);
         let mut sac = Vec::new();
         for i in idxs {
-            if matches!(self.perms[i].tok, Tok::Treasure | Tok::Lotus) {
+            if self.spent_for_mana(i).is_some() {
                 sac.push(self.perms[i].id);
             } else if let Some((need, ..)) = self.perms[i]
                 .card
@@ -5021,8 +5027,9 @@ impl<'a> Game<'a> {
         }
         for id in sac {
             if let Some(i) = self.idx(id) {
+                let to = self.spent_for_mana(i).unwrap_or(Zone::Graveyard);
                 self.leave_why = super::audit::LeaveWhy::ManaCost;
-                self.leave(i, Zone::Graveyard, true);
+                self.leave(i, to, to == Zone::Graveyard);
             }
         }
         true

@@ -77,6 +77,17 @@ fn library(g: &mut Game, p: usize, cards: &[u16]) {
     g.players[p].library = cards.to_vec().into();
 }
 
+/// Creature `id` is attacking player `at`.
+fn attacks(g: &mut Game, id: u32, at: usize) {
+    let i = g.idx(id).unwrap();
+    g.perms[i].attacking = true;
+    g.ext.attack_def.push((id, at as u8));
+}
+
+fn toks<'g>(g: &'g Game, p: usize) -> Vec<&'g Perm> {
+    g.perms.iter().filter(|x| x.ctrl as usize == p && x.is_token()).collect()
+}
+
 fn named<'g>(g: &'g Game, p: usize, idx: u16) -> Vec<&'g Perm> {
     g.perms.iter().filter(|x| x.ctrl as usize == p && x.card.is_some_and(|c| c.1 == idx)).collect()
 }
@@ -147,6 +158,7 @@ fn salinae_counts_blue_mana_symbols_and_copies_as_fish() {
     cast(&mut g, RITE, plain());
     assert_eq!(g.perms.len(), n);
     // A legend and its copy: one is kept.
+    untap(&mut g);
     cast(&mut g, 11, plain());
     assert_eq!(named(&g, 0, 11).len(), 1);
 }
@@ -220,9 +232,9 @@ fn abyssal_lotus_needs_eight_permanent_cards() {
     assert_eq!(g.mana_available(0), 0);
     g.players[0].graveyard.push(0);
     assert_eq!(g.mana_available(0), 3, "a source of three mana for the bots");
-    act(&mut g, lotus, "add three mana");
+    assert!(g.pay(0, &Mana::parse("{1}{G}{G}")), "all of one colour");
     assert!(g.idx(lotus).is_none());
-    assert_eq!((g.players[0].exile.clone(), g.players[0].pool), (vec![7], 3));
+    assert_eq!((g.players[0].exile.clone(), g.players[0].pool), (vec![7], 0));
 }
 
 #[test]
@@ -249,6 +261,170 @@ fn shimmering_citadel_draws_two_once() {
     let i = g.idx(g.perms[0].id).unwrap();
     g.perms[i].tapped = false;
     for (cost, ok) in [("{W}", true), ("{U}", true), ("{B}", false)] {
+        assert_eq!(g.can_pay(0, &Mana::parse(cost)), ok, "{cost}");
+    }
+}
+
+// -------------------------------------------------------- Darkhold Destiny
+
+#[test]
+fn penance_stare_kills_a_small_attacker() {
+    let big = card("Ox", "{3}{G}", "Creature — Ox", "", Some(("4", "4")));
+    let d = deck_and(&["Penance Stare"], vec![big]);
+    let mut g = table(&d, 1);
+    let [home, small, ox] = [CUB, CUB, 8].map(|c| put(&mut g, 1, c));
+    g.active = 1;
+    g.players[0].hand = vec![7];
+    assert!(!g.cast(0, Src::Hand(0), plain()), "nothing attacks");
+    attacks(&mut g, ox, 0);
+    assert!(!g.cast(0, Src::Hand(0), plain()), "mana value 4");
+    attacks(&mut g, small, 0);
+    assert!(g.cast(0, Src::Hand(0), plain()));
+    g.run_pending();
+    g.sba();
+    assert!(g.idx(small).is_none() && g.idx(home).is_some() && g.idx(ox).is_some());
+}
+
+#[test]
+fn the_darkhold_counts_sins_and_levels_life() {
+    let d = deck(&["The Darkhold"]);
+    let mut g = table(&d, 2);
+    let book = put(&mut g, 0, 7);
+    let start = g.players[0].life;
+    act(&mut g, book, "sin counter");
+    assert_eq!((drawn(&g, 0), g.players[0].life), (1, start - 1));
+    untap(&mut g);
+    act(&mut g, book, "sin counter");
+    assert_eq!((drawn(&g, 0), g.players[0].life), (3, start - 4), "two sins: two cards, then three in hand");
+    untap(&mut g);
+    g.players[1].life = 9;
+    act(&mut g, book, "lowest life total");
+    assert_eq!((g.players[0].life, g.players[1].life), (9, 9));
+    assert!(perm(&g, book).tapped);
+    // Only as a sorcery.
+    untap(&mut g);
+    g.active = 1;
+    let k = ability_of(&g, book, |a| a.text.contains("lowest life total"));
+    let i = g.idx(book).unwrap();
+    assert!(!g.activate(0, book, k), "{i}");
+    let k = ability_of(&g, book, |a| a.text.contains("sin counter"));
+    assert!(g.activate(0, book, k), "the first at any time");
+}
+
+#[test]
+fn hela_makes_zombies_once_a_turn() {
+    let d = deck(&["Hela, Mistress of Darkness"]);
+    let mut g = table(&d, 2);
+    let hela = put(&mut g, 0, 7);
+    g.lose_life(1, 3);
+    g.run_pending();
+    let z = toks(&g, 0);
+    assert_eq!(z.len(), 3);
+    assert!(z.iter().all(|x| x.tapped && (x.p, x.t) == (2, 2) && x.colors == 1 << 2 && x.subtypes == ["zombie"]));
+    g.lose_life(1, 2);
+    g.run_pending();
+    assert_eq!(toks(&g, 0).len(), 3, "once each turn");
+    g.mbc_cleanup();
+    g.lose_life(0, 2);
+    g.run_pending();
+    assert_eq!(toks(&g, 0).len(), 5, "any player's life");
+    g.mbc_cleanup();
+    g.active = 1;
+    g.lose_life(1, 2);
+    g.run_pending();
+    assert_eq!(toks(&g, 0).len(), 5, "only during your turn");
+    // Dark Tutor, from the graveyard only.
+    let mut g = table(&d, 2);
+    let back = CastOpts { back: true, ..plain() };
+    g.players[0].hand = vec![7];
+    assert!(!g.cast(0, Src::Hand(0), back));
+    g.players[0].hand.clear();
+    g.players[0].graveyard = vec![7];
+    library(&mut g, 0, &[0, CUB]);
+    let start = g.players[0].life;
+    assert!(g.cast(0, Src::Graveyard(0), back), "{:?}", g.log);
+    g.run_pending();
+    g.sba();
+    let found = g.players[0].hand.len() + g.players[0].graveyard.len();
+    assert_eq!((found, g.players[0].life, g.players[0].exile.clone()), (1, start - 3, vec![7]));
+    let _ = hela;
+}
+
+#[test]
+fn helas_arcanum_kills_the_small_and_saves_one() {
+    let big = card("Ox", "{3}{G}", "Creature — Ox", "", Some(("4", "4")));
+    let zombie = card("Dead", "{1}{B}", "Creature — Zombie", "", Some(("2", "2")));
+    let d = deck_and(&["Hela's Arcanum"], vec![big, zombie]);
+    let mut g = table(&d, 2);
+    let mine = put(&mut g, 0, CUB);
+    let theirs: Vec<u32> = [CUB, CUB, CUB, 8, 9].iter().map(|&c| put(&mut g, 1, c)).collect();
+    cast(&mut g, 7, plain());
+    let left: Vec<bool> = theirs.iter().map(|&id| g.idx(id).is_some()).collect();
+    assert_eq!(left, [false, false, false, true, true], "not power 4, not a Zombie");
+    assert!(g.idx(mine).is_none());
+    let back = named(&g, 0, CUB);
+    assert!(back.len() == 1 && back[0].tapped, "two pawprints brought mine back tapped");
+}
+
+#[test]
+fn rise_from_the_nether_counts_spells_in_the_graveyard() {
+    let d = deck(&["Rise from the Nether"]);
+    let mut g = table(&d, 2);
+    g.players[0].graveyard = vec![RITE, RITE, CUB, 0];
+    g.players[1].graveyard = vec![RITE];
+    cast(&mut g, 7, plain());
+    let t = toks(&g, 0);
+    assert_eq!(t.len(), 2);
+    assert!(t.iter().all(|x| (x.p, x.t) == (3, 1) && x.colors == 1 << 2));
+}
+
+#[test]
+fn magik_transforms_after_two_sacrifices() {
+    use super::compile::Phase;
+    let d = deck(&["Magik, Illyana Rasputin"]);
+    let mut g = table(&d, 2);
+    let m = put(&mut g, 0, 7);
+    library(&mut g, 0, &[0, CUB]);
+    phase(&mut g, 0, Phase::Upkeep);
+    assert_eq!(g.players[0].playable.len(), 1);
+    assert_eq!(g.players[0].exile, [CUB]);
+    let one = |g: &mut Game| {
+        let c = put(g, 0, CUB);
+        let i = g.idx(c).unwrap();
+        g.sacrifice(i);
+        g.run_pending();
+    };
+    one(&mut g);
+    phase(&mut g, 0, Phase::End);
+    assert_eq!(pt(&g, m), (3, 3), "one sacrifice");
+    one(&mut g);
+    phase(&mut g, 0, Phase::End);
+    assert_eq!(pt(&g, m), (4, 4));
+    // Darkchild: every card down to a nonland one.
+    g.players[0].playable.clear();
+    g.players[0].exile.clear();
+    library(&mut g, 0, &[CUB, CUB, 1, 0]);
+    phase(&mut g, 0, Phase::Upkeep);
+    assert_eq!(g.players[0].exile, [0, 1, CUB]);
+    assert_eq!(g.players[0].playable.len(), 3);
+    let life = g.players[0].life;
+    act(&mut g, m, "gains indestructible");
+    assert_eq!(g.players[0].life, life - 4);
+    assert!(perm(&g, m).has(INDESTRUCTIBLE) && perm(&g, m).tapped);
+}
+
+#[test]
+fn temple_of_khonshu_wants_a_dimension() {
+    let dim = card("Nether", "", "Land — Dimension", "{T}: Add {B}.", None);
+    let d = deck_and(&["Temple of Khonshu"], vec![dim]);
+    let mut g = table(&d, 0);
+    let i = g.enter_card(0, 7, 0, false).unwrap();
+    assert!(g.perms[i].tapped);
+    put(&mut g, 0, 8);
+    let i = g.enter_card(0, 7, 0, false).unwrap();
+    assert!(!g.perms[i].tapped);
+    g.perms.retain(|x| !x.tapped && x.card.is_some_and(|c| c.1 == 7));
+    for (cost, ok) in [("{W}", true), ("{B}", true), ("{G}", false)] {
         assert_eq!(g.can_pay(0, &Mana::parse(cost)), ok, "{cost}");
     }
 }
