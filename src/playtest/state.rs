@@ -30,6 +30,8 @@ pub enum Tok {
     Heartwood,
     /// A Lotus: "{T}, Sacrifice this token: Add three mana of any one color".
     Lotus,
+    /// "A Planet land token named New Planet with "{T}: Add one mana of any color.""
+    NewPlanet,
     /// An Equipment token ("Axe" - "Equipped creature gets +1/+0", equip {2}).
     Equip(i8, i8),
 }
@@ -41,8 +43,10 @@ pub enum CounterKind {
     Plus,
     /// -1/-1 counters.
     Minus,
-    /// Any other kind (loyalty, shield, charge...).
+    /// Any other kind (loyalty, shield...).
     Other,
+    /// Charge counters on an artifact (Lt. Cmdr. Geordi La Forge).
+    Charge,
 }
 
 /// A part of the game state that notes when it may have been changed: any mutable access
@@ -369,6 +373,8 @@ struct RecalcPlayerValues {
     noncombat_damaged_turn: bool,
     noncombat_damaged_last_turn: bool,
     milled_turn: u16,
+    dilemmas_turn: u16,
+    no_attack_turn: u32,
     mountain_bonus: u32,
     jace_instant: u32,
     next_uncounterable: u32,
@@ -609,6 +615,8 @@ impl RecalcInputs {
             prev_targets: _,
             blocked_only_by_haste: _,
             exile_at_end: _,
+            later: _,
+            end_step_mark: _,
             last_tokens: _,
             must_be_blocked: _,
             split_second: _,
@@ -655,7 +663,7 @@ impl RecalcInputs {
             delayed: _,
             dmg_hits: _,
             not_targets: _,
-            fetch_gates: _,
+            fetch_also: _,
             fetch_type: _,
             resolving_kicked: _,
             that_player: _,
@@ -724,6 +732,8 @@ impl RecalcInputs {
             fight_bonus: _,
             ability_targets: _,
             ability_stored: _,
+            step_targets: _,
+            step_now: _,
             legal_check: _,
             for_later: _,
             wanted_side: _,
@@ -841,6 +851,8 @@ impl RecalcInputs {
                 noncombat_damaged_turn,
                 noncombat_damaged_last_turn,
                 milled_turn,
+                dilemmas_turn,
+                no_attack_turn,
                 commander_types,
                 chosen_type,
                 gy_start,
@@ -1002,6 +1014,14 @@ impl RecalcInputs {
             piece!(
                 to.values.milled_turn != *milled_turn,
                 to.values.milled_turn = *milled_turn
+            );
+            piece!(
+                to.values.dilemmas_turn != *dilemmas_turn,
+                to.values.dilemmas_turn = *dilemmas_turn
+            );
+            piece!(
+                to.values.no_attack_turn != *no_attack_turn,
+                to.values.no_attack_turn = *no_attack_turn
             );
             piece!(
                 to.values.mountain_bonus != *mountain_bonus,
@@ -1332,6 +1352,17 @@ impl Perm {
     /// a copy.
     pub fn own_card(&self) -> Option<CardRef> {
         self.copy_back.as_ref().map_or(self.card, |b| b.card)
+    }
+
+    /// Does it have a counter of any kind on it?
+    pub fn has_counters(&self) -> bool {
+        self.counters != 0
+            || self.other_counters > 0
+            || self.shield > 0
+            || self.stun > 0
+            || self.kw_counters != 0
+            || self.finality
+            || self.loyalty > 0 && self.is(T_PLANESWALKER)
     }
 
     /// The power and toughness its "until your next turn" effects add, all players' together.
@@ -2086,6 +2117,10 @@ pub struct GameExtra {
     pub ability_targets: Vec<(u32, Announced)>,
     /// The announced targets of the triggered ability `run_pending` is about to resolve.
     pub ability_stored: Option<Announced>,
+    /// The targets of an ability's further steps (`Trig::Then`), by stack object id and
+    /// the step's place among the card's abilities; `step_now`: of the one resolving.
+    pub step_targets: Vec<(u32, u16, Announced)>,
+    pub step_now: Vec<(u16, Announced)>,
     /// `candidates` is asked what is a legal target now (for an announced target as its
     /// ability resolves), not what the caster would choose: ward it could not pay again
     /// and a cost reduction's "must target" don't count.
@@ -2148,6 +2183,11 @@ pub struct GameExtra {
     pub blocked_only_by_haste: Vec<u32>,
     /// Permanents exiled at the beginning of the next end step (Vindictive Triumph).
     pub exile_at_end: Vec<u32>,
+    /// Delayed triggers and counts of the cards `special` plays.
+    pub later: super::later::Later,
+    /// While an ability resolves whose tokens go at the next end step: the first id it could
+    /// give one, and whether they are exiled rather than sacrificed.
+    pub end_step_mark: Option<(u32, bool)>,
     /// The creature tokens the last "create ..." effect made ("put a +1/+1 counter on each
     /// of them": Recursive Recruitment).
     pub last_tokens: Vec<u32>,
@@ -2237,7 +2277,7 @@ pub struct GameExtra {
     pub dmg_hits: Vec<super::ai::Hit>,
     pub not_targets: Vec<u32>,
     /// A search for "basic land cards and/or Gate cards" (Circuitous Route): Gates count.
-    pub fetch_gates: bool,
+    pub fetch_also: Option<&'static str>,
     /// The land type a search is for ("a Forest card": Wood Elves).
     pub fetch_type: Option<&'static str>,
     /// The resolving spell was kicked ("if this spell was kicked, instead choose any number
@@ -2482,6 +2522,10 @@ pub struct PlayerExtra {
     pub noncombat_damaged_last_turn: bool,
     /// Cards milled from this player's library this turn.
     pub milled_turn: u16,
+    /// Dilemmas this player has faced this turn (CR 700.17).
+    pub dilemmas_turn: u16,
+    /// This player can't attack: the turn it lasts plus one, 0 for none.
+    pub no_attack_turn: u32,
     /// The creature types of this player's commanders (Path of Ancestry).
     pub commander_types: Vec<String>,
     /// The creature type chosen "as ~ enters" (the deck's most common one). Read it with
@@ -2510,7 +2554,8 @@ pub struct PlayerExtra {
 pub const CHANGELING_TYPES: &[&str] = &[
     "hero", "villain", "robot", "human", "dwarf", "elf", "goblin", "hobbit", "halfling", "wizard",
     "warrior", "soldier", "zombie", "dragon", "vampire", "beast", "spider", "mutant", "avenger",
-    "inhuman", "army", "orc", "wolf", "cat", "bird", "knight", "rogue", "spy",
+    "inhuman", "army", "orc", "wolf", "cat", "bird", "knight", "rogue", "spy", "borg", "officer",
+    "klingon",
 ];
 
 /// Pays each mana symbol (`units`: the colours, or `COLORLESS`, that may pay it) from a
@@ -3302,6 +3347,7 @@ impl<'a> Game<'a> {
         }
         let (hand_power, players) = (&self.ext.hand_power, &self.players);
         let land_pt = &self.ext.land_pt;
+        let later = self.ext.later.on;
         for x in self.perms.iter_mut() {
             let (mut bp, mut bt) = x.temp_base.unwrap_or((x.base_p, x.base_t));
             // Characteristic-defining P/T (layer 7a) is overridden by an effect that sets
@@ -3327,6 +3373,14 @@ impl<'a> Game<'a> {
                 x.ward = c.ward;
                 x.protection = c.protection;
                 x.hexproof_from = c.hexproof_from;
+                // A Spacecraft with enough charge counters is a creature (CR 722.2b), also
+                // when it has lost its abilities (that's a later layer: CR 613.6).
+                if later {
+                    x.animated = c.station_at > 0
+                        && x.other_counters >= c.station_at
+                        && !x.transformed
+                        && !x.is(T_CREATURE);
+                }
                 work |= c.static_work;
                 // (A card that is a token of another kind has that token's abilities: no kind of
                 // token has a static one, `no_token_kind_has_a_static_ability`.)
@@ -3383,6 +3437,13 @@ impl<'a> Game<'a> {
                         if let Some((colors, sub)) = found {
                             retypes.push((a, colors, sub));
                         }
+                    }
+                }
+                // "Enchanted creature ... is a Salamander" (De-evolve): its colours stay.
+                if self.card(r).special && !x.no_abilities {
+                    let salamander = self.card(r).abilities.iter().any(|ab| ab.text.starts_with(super::later::SALAMANDER));
+                    if let Some(i) = self.idx(a).filter(|_| salamander) {
+                        retypes.push((a, self.perms[i].colors, "salamander".into()));
                     }
                 }
                 // "Enchanted creature loses all abilities" (Enchanted River's Grasp).
@@ -3652,6 +3713,12 @@ impl<'a> Game<'a> {
                 continue;
             }
             for a in self.abilities_of(src) {
+                if self.ext.later.on && a.text.starts_with(super::later::SALAMANDER) {
+                    if let Some(t) = src.attached.and_then(|id| self.idx(id)) {
+                        push_parts(&mut fx, t, -4, 0, CANT_BLOCK, false, false, src.timestamp);
+                    }
+                    continue;
+                }
                 let effects = a.static_effects();
                 if effects.is_empty() || !self.cond_holds(&a.cond, src.ctrl as usize, Some(si)) {
                     continue;
@@ -3735,7 +3802,11 @@ impl<'a> Game<'a> {
                             {
                                 continue;
                             }
-                        } else if !t.is_creature() && filt.types & !T_CREATURE == 0 {
+                        } else if !t.is_creature()
+                            && filt.types & !T_CREATURE == 0
+                            // ("Spacecraft you control have hexproof", stationed or not.)
+                            && !(to.kind == crate::abilities::Kind::Permanent && r.subtypes[0] != 0)
+                        {
                             continue;
                         }
                         if countered && !t.countered_turn {
@@ -3869,7 +3940,8 @@ impl<'a> Game<'a> {
                 .is_some_and(|r| self.card(r).rules != 0 || self.card(r).back.is_some())
             {
                 Self::found_work(work, WORK_RULES);
-                rules[x.ctrl as usize % 8] |= self.perm_rules(x);
+                let not_yet = if self.ext.later.on { self.rules_to_come(x) } else { 0 };
+                rules[x.ctrl as usize % 8] |= self.perm_rules(x) & !not_yet;
             }
         }
         self.rules = rules;
@@ -4023,6 +4095,8 @@ impl<'a> Game<'a> {
             Cond::Not(inner) => !self.cond_holds(inner, p, src),
             Cond::Storied => pl.enduring_story,
             Cond::AttackedThisTurn => pl.attacked_this_turn,
+            Cond::SourceAttacked => src.is_some_and(|s| self.perms[s].attacked_turn),
+            Cond::Later(k) => self.later_cond(super::later::CONDS[*k as usize], p, src),
             Cond::CreatureDiedThisTurn => self.died_this_turn > 0,
             Cond::Graveyard(n, creatures) => {
                 let k = if *creatures {
@@ -4104,6 +4178,9 @@ impl<'a> Game<'a> {
                     })
                     .count()
                     >= *n as usize
+            }
+            Cond::CountAtLeast(n, what) => {
+                self.count_of(p, src.map(|s| self.perms[s].id), what).unwrap_or(0) >= *n as i32
             }
             Cond::TotalPower(n) => {
                 mine()
@@ -4356,6 +4433,10 @@ impl<'a> Game<'a> {
                 (n > 0).then_some((y.attached?, n))
             })
             .collect();
+        // Rok-Tahk's 'Creatures you control have "{T}: Add {G}{G}"'; Quark: "you can't
+        // sacrifice Treasure tokens".
+        let gives_green = self.statics(p, None, "creatures you control have \"{t}: add {g}{g}.\"") > 0;
+        let keeps_treasures = self.statics(p, None, "you can't sacrifice treasure tokens") > 0;
         for (i, x) in self.perms.iter().enumerate() {
             if x.ctrl as usize != p {
                 continue;
@@ -4375,8 +4456,16 @@ impl<'a> Game<'a> {
             if x.is_creature() && x.sick && !x.has(HASTE) {
                 continue;
             }
+            if gives_green && x.is_creature() && !x.no_abilities {
+                // (Its own mana ability is worth keeping only if it makes more.)
+                add(Some((i, 0b10000, 2, false)), None);
+                continue;
+            }
             match x.tok {
                 Tok::Treasure | Tok::Creature if x.is_treasure() => {
+                    if keeps_treasures {
+                        continue;
+                    }
                     add(Some((i, 0b11111, 1, true)), None);
                     continue;
                 }
@@ -4386,6 +4475,10 @@ impl<'a> Game<'a> {
                 }
                 Tok::Lotus => {
                     add(Some((i, 0b11111, 3, true)), None);
+                    continue;
+                }
+                Tok::NewPlanet if !x.no_abilities => {
+                    add(Some((i, 0b11111, 1, false)), None);
                     continue;
                 }
                 _ => {}
@@ -4509,7 +4602,7 @@ impl<'a> Game<'a> {
     /// May the land search under way find this card (`fetch_land`)?
     pub(crate) fn fetchable(&self, c: &SimCard, basic_only: bool) -> bool {
         c.is(T_LAND)
-            && (!basic_only || c.is(T_BASIC) || self.ext.fetch_gates && c.has_subtype("gate"))
+            && (!basic_only || c.is(T_BASIC) || self.ext.fetch_also.is_some_and(|w| c.has_subtype(w)))
             && self.ext.fetch_type.is_none_or(|w| c.has_subtype(w))
     }
 
@@ -4999,13 +5092,16 @@ impl<'a> Game<'a> {
 
     pub fn draw(&mut self, p: usize, n: u32) {
         let twice = self.draw_doublers(p);
+        // "If you would draw a card, draw two cards instead" (Mr. Spock): the first of the
+        // draw step too.
+        let always = self.statics(p, None, "if you would draw a card, draw two cards instead").min(6);
         let mut total = 0;
         for _ in 0..n {
             total += if std::mem::take(&mut self.ext.draw_step_first) {
                 1
             } else {
                 1 << twice
-            };
+            } << always;
         }
         for _ in 0..total {
             match self.players[p].library.pop() {
@@ -5105,6 +5201,7 @@ impl<'a> Game<'a> {
             self.audit_life(p, before, false);
         }
         self.players[p].lost_life_turn = true;
+        self.ext.later.life_lost[p % 8] += n;
         // The triggers know who lost how much ("that player mills that many cards").
         let from = self.pending.len();
         self.emit(Ev::LoseLife, p, None);
@@ -5292,6 +5389,7 @@ impl<'a> Game<'a> {
             // (A wide board of tokens can lose more than 255.)
             self.died_this_turn = self.died_this_turn.saturating_add(1);
             self.dead.push(perm.clone());
+            self.later_died(&perm);
         }
         // Dies / leaves triggers of the permanent itself - a token copy of a card too: it
         // has the card's abilities (CR 707.2).
@@ -5332,6 +5430,8 @@ impl<'a> Game<'a> {
             self.emit_about(Ev::Death, perm.ctrl as usize, &perm);
         }
         if matches!(to, Zone::Hand) {
+            // (A token too: it goes to its owner's hand before it ceases to exist, CR 111.7.)
+            self.ext.later.returned |= 1 << (perm.owner % 8);
             self.emit_about(Ev::Bounced, perm.ctrl as usize, &perm);
         }
         // The card goes to its zone.
@@ -5527,6 +5627,7 @@ impl<'a> Game<'a> {
                     || *discard
                     || *life > 0
                     || extra.remove > 0
+                    || extra.remove_among > 0
                     || extra.tap_others > 0
                     || extra.sac_or_discard
                     || *tap && x.tapped
@@ -5566,9 +5667,10 @@ impl<'a> Game<'a> {
     /// Destroys a permanent (indestructible and shield counters stop it). True if it left.
     pub fn destroy(&mut self, i: usize) -> bool {
         let x = &mut self.perms[i];
-        if x.has(INDESTRUCTIBLE) {
+        if x.has(INDESTRUCTIBLE) || self.heals_instead(i) {
             return false;
         }
+        let x = &mut self.perms[i];
         if x.shield > 0 {
             // (Damage already dealt stays: CR 122.1c.)
             x.shield -= 1;
@@ -5633,9 +5735,10 @@ impl<'a> Game<'a> {
                 continue;
             }
             let x = &mut self.perms[i];
-            if x.has(INDESTRUCTIBLE) {
+            if x.has(INDESTRUCTIBLE) || self.heals_instead(i) {
                 continue;
             }
+            let x = &mut self.perms[i];
             if x.shield > 0 {
                 x.shield -= 1;
                 continue;
@@ -5946,6 +6049,10 @@ impl<'a> Game<'a> {
             Tok::Creature if card.is_none() => perm.types = T_CREATURE | T_TOKEN,
             Tok::Creature | Tok::Other => perm.types |= T_TOKEN,
             Tok::None => {}
+            Tok::NewPlanet => {
+                perm.types = T_LAND | T_TOKEN;
+                perm.subtypes = vec!["planet".into()];
+            }
             Tok::Equip(..) => perm.types = T_ARTIFACT | T_EQUIPMENT | T_TOKEN,
             _ => {
                 perm.types = T_ARTIFACT | T_TOKEN;
@@ -6042,6 +6149,9 @@ impl<'a> Game<'a> {
             self.perms[i].commander = px.commander_away.remove(k).1;
         }
         let id = self.perms[i].id;
+        if std::mem::take(&mut self.ext.later.assimilating) {
+            self.becomes_borg(i);
+        }
         if std::mem::take(&mut self.ext.enter_as_food) {
             let x = &mut self.perms[i];
             x.types = (x.types & T_LEGENDARY) | T_ARTIFACT;
@@ -6052,7 +6162,7 @@ impl<'a> Game<'a> {
         // "As this land enters, you may behold a Jace. If you don't, it enters tapped."
         let beheld = c.behold_untapped && self.cond_holds(&Cond::CanBeholdJace, ctrl, None);
         // ("Whiplash enters tapped": any permanent, not only lands.)
-        if c.enters_tapped && !beheld {
+        if c.enters_tapped && !beheld && !self.pays_to_enter_untapped(ctrl, c) {
             self.perms[i].tapped = true;
         }
         if let Some(cond) = &c.enters_tapped_unless {
@@ -6075,6 +6185,10 @@ impl<'a> Game<'a> {
             if !untapped {
                 self.perms[i].tapped = true;
             }
+        }
+        // "Lands you control enter untapped" (Warp Speed).
+        if self.perms[i].tapped && self.lands_enter_untapped(i) {
+            self.perms[i].tapped = false;
         }
         // "Creatures your opponents control enter tapped" (Authority of the Consuls).
         if c.is(T_CREATURE)
@@ -6295,6 +6409,11 @@ impl<'a> Game<'a> {
             self.audit_enter(i);
         }
         let id = self.perms[i].id;
+        self.later_entering(id);
+        if let Some(all) = self.ext.later.together.as_mut() {
+            all.push(id);
+            return;
+        }
         // As it is on the battlefield - anthems, lords' keywords (CR 603.6a, 613): what
         // "whenever a creature with power 4 or greater enters" looks at.
         self.recalc();
@@ -6423,7 +6542,11 @@ impl<'a> Game<'a> {
         if snap.is(T_LAND) && !hushed {
             self.emit(Ev::Landfall, ctrl, Some(id));
         }
+        if self.ext.later.on {
+            self.later_arrived(&snap);
+        }
         if !hushed {
+            self.later_entered(&snap);
             self.emit_about(Ev::OtherEnters, ctrl, &snap);
             if snap.is_token() {
                 self.emit(Ev::Tokens, ctrl, Some(id));
@@ -6478,6 +6601,7 @@ impl<'a> Game<'a> {
     pub fn became_tapped(&mut self, id: u32) {
         let Some(i) = self.idx(id) else { return };
         self.perms[i].taps = self.perms[i].taps.saturating_add(1);
+        self.ext.later.twice.retain(|t| t.0 != id);
         let p = self.perms[i].ctrl as usize;
         self.emit(Ev::Tapped, p, Some(id));
     }
@@ -6766,6 +6890,16 @@ impl<'a> Game<'a> {
                 {
                     continue;
                 }
+                // "A spell with mana value equal to the chosen number" (Nyota Uhura), "with the
+                // chosen name" (Kai Winn).
+                if ev == Ev::Cast
+                    && self.ext.later.on
+                    && (a.text.contains("casts a spell with mana value equal to the chosen number")
+                        || a.text.contains("casts a spell with the chosen name"))
+                    && !self.cast_is_chosen(src.id, &a.text)
+                {
+                    continue;
+                }
                 // "Whenever an opponent casts a spell with mana value of the chosen quality"
                 // (Gollum, Riddle Master): odd or even, as chosen when this entered.
                 if ev == Ev::Cast && has!(a.text, "mana value of the chosen quality") {
@@ -6814,6 +6948,9 @@ impl<'a> Game<'a> {
                 if ev == Ev::Counters {
                     // "+1/+1 counters are put on ..." (Wildwood Scourge): not other kinds.
                     if trig_has!(a.text, "+1/+1 counter") && !self.ext.counters_plus {
+                        continue;
+                    }
+                    if self.ext.later.on && self.ext.counters_plus && a.text.contains("charge counters are put on") {
                         continue;
                     }
                     // A permanent entering with counters isn't yet there for its own
@@ -6894,6 +7031,22 @@ impl<'a> Game<'a> {
                     if (attached_text
                         || has!(a.text, "equipped creature") && ev != Ev::EachAttacker)
                         && src.attached != Some(s.id)
+                    {
+                        continue;
+                    }
+                    // "Whenever a creature you control becomes the target" (MACO Strike Team).
+                    if ev == Ev::Targeted
+                        && self.ext.later.on
+                        && has!(a.text, "whenever a creature you control becomes the target")
+                        && !(s.ctrl == src.ctrl && s.is_creature())
+                    {
+                        continue;
+                    }
+                    // "Whenever a creature you control with a counter on it" (Phlox).
+                    if ev == Ev::CombatDamageAny
+                        && self.ext.later.on
+                        && has!(a.text, "a creature you control with a counter on it")
+                        && !s.has_counters()
                     {
                         continue;
                     }
@@ -6996,12 +7149,21 @@ impl<'a> Game<'a> {
                 {
                     continue;
                 }
+                // "Whenever you attack while creatures you control have total power 8 or
+                // greater" (Tactical Officer): true as you attack, or it doesn't trigger.
+                if self.ext.later.on
+                    && has!(a.text, "whenever you attack while ")
+                    && !self.cond_holds(&a.cond, src.ctrl as usize, Some(si))
+                {
+                    continue;
+                }
                 // "Whenever one or more creatures you control become tapped" (Rewrite
                 // History): creatures tapped together (an attack, a cost) are one event -
                 // not again while this trigger is still waiting.
                 // (Likewise "one or more opponents are dealt noncombat damage": Master of
                 // Barbs.)
-                if matches!(ev, Ev::Tapped | Ev::NoncombatDamage)
+                // ("One or more cards leave your graveyard": Sela.)
+                if matches!(ev, Ev::Tapped | Ev::NoncombatDamage | Ev::LeavesGraveyard)
                     && trig_has!(a.text, "one or more")
                     && self
                         .pending
@@ -7359,6 +7521,7 @@ impl<'a> Game<'a> {
 
     /// Fires the spell-cast triggers: "whenever you cast", prowess, extort.
     pub fn on_cast(&mut self, p: usize, card: &SimCard) {
+        self.ext.later.spells[p % 8] += 1;
         self.players[p].spells_this_turn = self.players[p].spells_this_turn.saturating_add(1);
         if card.is(T_CREATURE) {
             self.players[p].creature_spells_turn = self.players[p].creature_spells_turn.saturating_add(1);
@@ -7941,6 +8104,7 @@ impl<'a> Game<'a> {
     /// would find nothing again, and it is skipped (design 4.1, R1). Debug builds run it anyway
     /// and assert that it finds nothing.
     pub fn sba(&mut self) -> bool {
+        self.exiled_castables();
         let mut recalced = false;
         if self.sba_quiet() {
             self.recalc();
@@ -7993,6 +8157,7 @@ impl<'a> Game<'a> {
                 if pl.alive
                     && (decked
                         || pl.life <= 0
+                            && self.statics(p, None, "you don't lose the game for having 0 or less life") == 0
                         || pl.poison >= 10
                         || pl.cmd_damage.iter().any(|d| d.iter().any(|&x| x >= 21)))
                     && !self.cant_lose(p)
@@ -8094,7 +8259,7 @@ impl<'a> Game<'a> {
                 // replace it (CR 701.19, 704.5g-h). A shield counter can't: it only stops
                 // damage and destruction by an effect (CR 122.1c).
                 let destroyed = x.is_creature() && x.t > 0;
-                if !(destroyed && self.regenerates(i)) {
+                if !(destroyed && (self.regenerates(i) || self.heals_instead(i))) {
                     going.push(id);
                 }
                 changed = true;
@@ -8198,7 +8363,7 @@ impl<'a> Game<'a> {
     /// hexproof" (Captain America, Super-Soldier, while he has a shield counter): opponents
     /// can't target this player.
     pub fn player_hexproof(&self, p: usize) -> bool {
-        self.controls_static(p, None, |t| {
+        self.ext.later.shielded & 1 << (p % 8) != 0 || self.controls_static(p, None, |t| {
             has!(t, "you have hexproof") || has!(t, "you and ") && has!(t, "have hexproof")
         })
     }
@@ -8215,6 +8380,15 @@ impl<'a> Game<'a> {
         })
     }
 
+    /// "Lands you control enter untapped" (Warp Speed): is permanent `i`, just entering, such
+    /// a land? Also one that an effect puts onto the battlefield tapped: its controller
+    /// applies the replacement effects in the order they like (CR 616.1).
+    pub(crate) fn lands_enter_untapped(&self, i: usize) -> bool {
+        let x = &self.perms[i];
+        x.is(T_LAND)
+            && self.controls_static(x.ctrl as usize, None, |t| has!(t, "lands you control enter untapped"))
+    }
+
     /// Player `p`'s maximum hand size (CR 402.2): seven, changed by "you have no maximum hand
     /// size" (Ms. Marvel, Thought Vessel, Finale of Revelation), "your maximum hand size is
     /// ten" (The Ten Rings) and "... is five" (Necrodominance), applied in timestamp order
@@ -8226,6 +8400,9 @@ impl<'a> Game<'a> {
                 best = Some((ts, size));
             }
         };
+        if self.ext.later.any_hand & 1 << (p % 8) != 0 {
+            take(u32::MAX, usize::MAX);
+        }
         if self.players[p].px.no_max_hand != 0 {
             take(self.players[p].px.no_max_hand, usize::MAX);
         }
@@ -8258,6 +8435,10 @@ impl<'a> Game<'a> {
         self.ext.effect_serial = self.ext.effect_serial.wrapping_add(1);
         self.ext.discard_seen.clear();
         self.ext.unresolved.clear();
+        self.ext.later.life_lost = [0; 8];
+        self.ext.later.returned = 0;
+        self.ext.later.ship_entered = 0;
+        self.ext.later.any_hand &= !(1 << (self.active % 8));
         // Echo copies an ability on the stack: at most one that resolved this turn, never
         // one from an earlier turn.
         for pl in self.players.iter_mut() {
@@ -8269,6 +8450,7 @@ impl<'a> Game<'a> {
             pl.px.noncombat_damaged_last_turn = pl.px.noncombat_damaged_turn;
             pl.px.noncombat_damaged_turn = false;
             pl.px.milled_turn = 0;
+            pl.px.dilemmas_turn = 0;
             pl.px.entered_types = 0;
             pl.px.hero_turn = false;
             pl.px.gy_start = pl.graveyard.clone();

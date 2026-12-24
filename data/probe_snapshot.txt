@@ -12864,7 +12864,7 @@ On entering:
       itself: 1/5 flying, vigilance, prowess
       -> (nothing changes)
 ABILITIES:
-  Static [only if Chance(0.5)]: "~ costs {2} less to cast if you've cast a noncreature spell this turn."
+  Static [only if CastNoncreatureThisTurn]: "~ costs {2} less to cast if you've cast a noncreature spell this turn."
       (no effects read)
 
 Traxos, Scourge Eternal | {4} | Legendary Artifact Creature — Dragon Construct | 5/4

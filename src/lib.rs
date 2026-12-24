@@ -28,6 +28,7 @@ pub mod picks;
 pub mod playtest;
 pub mod ranking;
 pub mod ratings;
+pub mod restate;
 pub mod restrict;
 pub mod season;
 pub mod setdata;

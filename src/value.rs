@@ -136,6 +136,7 @@ pub fn effect_value(e: &Effect) -> f32 {
                     .and_then(|n| n.parse::<f32>().ok())
                     .unwrap_or(1.0)
         }
+        Effect::Rule(r) if crate::playtest::special::is(r) => crate::playtest::special::value(r),
         _ => 0.2,
     }
 }
@@ -165,6 +166,8 @@ fn times(a: &Ability) -> f32 {
         Some(When::Loyalty(_)) => 1.2,
         Some(When::Chapter(_)) => 1.0,
         Some(When::Reflexive) => 0.5,
+        // (As often as the ability it is a step of: a trigger, mostly.)
+        Some(When::Then) => 1.5,
         Some(When::Static) | None => 1.5,
     };
     let cond = if !a.conditional {
