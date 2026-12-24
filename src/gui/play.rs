@@ -101,6 +101,8 @@ pub(super) struct PlayState {
     /// The table as it was when you last decided something: what "new" is measured from
     /// (questions answered for you in between don't count).
     seen: Option<GameView>,
+    /// How long the log was then: later lines are what led to the question you see.
+    asked_from: usize,
     /// What the others did since your turn, by turn, and the log line it starts from. It
     /// stays through your turn; `recap_next` (log line, round) is where the next one starts:
     /// your last answer on your own turn.
@@ -281,16 +283,21 @@ impl PlayState {
         }
     }
 
-    /// Your second main phase opens with nothing you could play: the turn ends by itself. Not
-    /// after something you (or the bot) just did, so you see how that went.
+    /// Your second main phase opens with nothing you could play, or just as you left the
+    /// first one with nobody to attack with ("End turn" there meant it): the turn ends by
+    /// itself. Not after something you (or the bot) just did, so you see how that went.
     fn empty_main_2(&self, ask: &Ask, v: &GameView) -> bool {
         let Ask::Act { phase, actions, .. } = ask else { return false };
         v.active == v.seat
             && phase == "Main phase 2"
             && v.stack.is_empty()
             && self.bot_from.is_none_or(|b| b.0 != v.round)
-            && !actions.iter().any(|a| a.payable || a.auto_ok)
-            && self.seen.as_ref().is_some_and(|s| s.round == v.round && s.phase != v.phase)
+            && self.seen.as_ref().is_some_and(|s| {
+                s.round == v.round
+                    && s.phase != v.phase
+                    && (!actions.iter().any(|a| a.payable || a.auto_ok)
+                        || s.phase == "Main phase 1" && !can_attack(s) && same_table(s, v))
+            })
     }
 
     /// The bot plays the phase only when asked in a main phase: not one of your choices, nor
@@ -395,6 +402,20 @@ fn pool_label(ui: &mut Ui, pool: &[u8; 6]) {
             }
         }
     });
+}
+
+/// You control a creature that could attack this turn.
+fn can_attack(v: &GameView) -> bool {
+    v.perms.iter().any(|x| x.ctrl == v.seat && x.creature && !x.tapped && !x.sick)
+}
+
+/// Nothing you'd decide on has changed between two views: the permanents (and which are
+/// tapped), your hand, and everyone's life.
+fn same_table(a: &GameView, b: &GameView) -> bool {
+    let perms = |v: &GameView| v.perms.iter().map(|x| (x.id, x.tapped)).collect::<Vec<_>>();
+    let life = |v: &GameView| v.players.iter().map(|p| p.life).collect::<Vec<_>>();
+    let hand = |v: &GameView| v.players.get(v.seat).map(|p| p.hand.clone());
+    perms(a) == perms(b) && life(a) == life(b) && hand(a) == hand(b)
 }
 
 /// A step where stopping seldom matters, although you hold something you could cast. Not
@@ -660,6 +681,7 @@ impl GuiApp {
         self.play.pick_list = false;
         self.play.recap_open = false;
         self.play.seen = self.play.view.clone();
+        self.play.asked_from = self.play.log.len();
         if let Some(v) = self.play.view.as_ref().filter(|v| v.active == v.seat) {
             self.play.recap_next = (self.play.log.len(), v.round);
         }
@@ -2181,7 +2203,7 @@ impl GuiApp {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::playtest::human::{PermView, StackView};
+    use crate::playtest::human::{PermView, PlayerView, StackView};
 
     fn view(active: usize, phase: &str) -> GameView {
         GameView { round: 3, active, seat: 0, phase: phase.into(), ..Default::default() }
@@ -2254,8 +2276,21 @@ mod tests {
         let v = view(0, "Main phase 2");
         let mut s = PlayState { seen: Some(view(0, "Main phase 1")), ..Default::default() };
         assert_eq!(s.auto_answer(&ask(false), &v, false), Some(Answer::Pass));
-        assert_eq!(s.auto_answer(&ask(true), &v, false), None, "something to play");
         assert_eq!(s.auto_answer(&ask(false), &v, true), None, "stop at every step");
+        // With nobody to attack with, "End turn" in the first main phase meant this one too.
+        let me = |hand: &[&str]| PlayerView { hand: hand.iter().map(|h| h.to_string()).collect(), ..Default::default() };
+        let bear = PermView { creature: true, ..Default::default() };
+        let table = |phase, hand: &[&str], perms: Vec<PermView>| GameView { players: vec![me(hand)], perms, ..view(0, phase) };
+        let two = table("Main phase 2", &["Opt"], vec![]);
+        s.seen = Some(table("Main phase 1", &["Opt"], vec![]));
+        assert_eq!(s.auto_answer(&ask(true), &two, false), Some(Answer::Pass));
+        assert_eq!(s.auto_answer(&ask(true), &two, true), None, "stop at every step");
+        let drew = table("Main phase 2", &["Opt", "Forest"], vec![]);
+        assert_eq!(s.auto_answer(&ask(true), &drew, false), None, "a card drawn in between");
+        s.seen = Some(table("Main phase 1", &["Opt"], vec![bear.clone()]));
+        let kept = table("Main phase 2", &["Opt"], vec![bear]);
+        assert_eq!(s.auto_answer(&ask(true), &kept, false), None, "the button said To combat");
+        s.seen = Some(view(0, "Main phase 1"));
         s.bot_from = Some((v.round, 0));
         assert_eq!(s.auto_answer(&ask(false), &v, false), None, "see what the bot did");
         s.bot_from = None;
