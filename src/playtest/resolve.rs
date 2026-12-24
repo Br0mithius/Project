@@ -2862,13 +2862,15 @@ impl<'a> Game<'a> {
                     let x = &self.perms[i];
                     x.ctrl as usize == me && if walker { x.is(T_PLANESWALKER) } else { x.is_creature() }
                 });
+                let now = now
+                    .filter(|&i| self.legal_now(ctx, super::compile::biter(ctx.text), self.perms[i].id));
                 if now.is_none() && !ids.is_empty() {
                     self.note(|| "    (its creature is gone or no longer legal)".into());
                 }
                 return now;
             }
         }
-        let (mine, best, ask) = self.biters(me, ctx.text);
+        let (mine, best, ask) = self.biters(ctx, ctx.text);
         let pick = self.h_pick(me, &mine, ask, best, false);
         if self.ext.announcing {
             if let Some(i) = pick {
@@ -2888,21 +2890,28 @@ impl<'a> Game<'a> {
         pick
     }
 
+    /// The creatures of the ability's controller, without the permanent `not`, that it can
+    /// target (not a Progenitus: protection from everything).
+    fn own_targets(&self, ctx: &Ctx, not: Option<u32>) -> Vec<usize> {
+        let mut mine = self.own_creatures(ctx.ctrl, not);
+        mine.retain(|&i| self.legal_now(ctx, &super::compile::OWN_CREATURE, self.perms[i].id));
+        mine
+    }
+
     /// Who could deal a bite's damage (`compile::bites`), the best of them and the question:
     /// creatures, or planeswalkers where the text says so (Compel Brutality).
-    fn biters(&self, me: usize, text: &str) -> (Vec<usize>, Option<usize>, &'static str) {
+    fn biters(&self, ctx: &Ctx, text: &str) -> (Vec<usize>, Option<usize>, &'static str) {
         if super::compile::walker_bites(text) {
             let mine: Vec<usize> = (0..self.perms.len())
-                .filter(|&i| self.perms[i].ctrl as usize == me && self.perms[i].is(T_PLANESWALKER))
+                .filter(|&i| self.perms[i].ctrl as usize == ctx.ctrl && self.perms[i].is(T_PLANESWALKER))
+                .filter(|&i| self.legal_now(ctx, super::compile::biter(text), self.perms[i].id))
                 .collect();
             let best = mine.iter().copied().max_by_key(|&i| self.perms[i].loyalty);
             return (mine, best, "Which of your planeswalkers deals the damage?");
         }
-        (
-            self.own_creatures(me, None),
-            ai::best_fighter(self, me),
-            "Which of your creatures deals the damage?",
-        )
+        let mine = self.own_targets(ctx, None);
+        let best = ai::best_of(self, &mine);
+        (mine, best, "Which of your creatures deals the damage?")
     }
 
     /// The owner of an announced single target has answered, or not: they aren't asked again
@@ -6125,7 +6134,7 @@ impl<'a> Game<'a> {
                         if super::compile::blanks_and_bites(text) {
                             return self.bite_fighter(ctx);
                         }
-                        let (mine, best, ask) = self.biters(me, text);
+                        let (mine, best, ask) = self.biters(ctx, text);
                         self.h_pick(me, &mine, ask, best, false)
                     })
                 };
@@ -6664,24 +6673,24 @@ impl<'a> Game<'a> {
                     }
                     i.and_then(|id| self.idx(id))
                 } else if other_fighter {
-                    let mine = self.own_creatures(me, ctx.src);
+                    let mine = self.own_targets(ctx, ctx.src);
                     self.h_pick(
                         me,
                         &mine,
                         "Which of your creatures fights?",
-                        ai::best_fighter_except(self, me, ctx.src),
+                        ai::best_of(self, &mine),
                         false,
                     )
                 } else {
                     self.src_idx(ctx)
                         .filter(|&i| self.perms[i].is_creature())
                         .or_else(|| {
-                            let mine = self.own_creatures(me, None);
+                            let mine = self.own_targets(ctx, None);
                             self.h_pick(
                                 me,
                                 &mine,
                                 "Which of your creatures fights?",
-                                ai::best_fighter(self, me),
+                                ai::best_of(self, &mine),
                                 false,
                             )
                         })
@@ -10820,8 +10829,8 @@ impl<'a> Game<'a> {
                     let e = self.h_pick(me, &gear, "Attach which Equipment? (or none)", free, true);
                     let c = e.and_then(|e| {
                         let eid = self.perms[e].id;
-                        let mine = self.own_creatures(me, Some(eid));
-                        let best = ai::equip_target(self, me, eid);
+                        let mine = self.own_targets(ctx, Some(eid));
+                        let best = ai::equip_target(self, me, eid).filter(|c| mine.contains(c));
                         self.h_pick(
                             me,
                             &mine,
@@ -10974,8 +10983,8 @@ impl<'a> Game<'a> {
             // "Attach ~ to up to one target creature you control" (Sting).
             Effect::Attach if super::compile::hones_and_attaches(text) => {
                 let c = self.perm_target(ctx, &super::compile::OWN_CREATURE, |g| {
-                    let mine = g.own_creatures(me, None);
-                    let best = ctx.src.and_then(|s| ai::equip_target(g, me, s));
+                    let mine = g.own_targets(ctx, None);
+                    let best = ctx.src.and_then(|s| ai::equip_target(g, me, s)).filter(|c| mine.contains(c));
                     g.h_pick(me, &mine, "Attach it to which creature? (or none)", best, true)
                 });
                 if let (Some(c), Some(e), false) = (c, self.src_idx(ctx), self.ext.announcing) {
@@ -12509,18 +12518,10 @@ impl<'a> Game<'a> {
             // control" (Graft Surgeon): onto your biggest creature.
             "moves its counters" => {
                 let n = ctx.snap.as_ref().map_or(0, |s| s.counters.max(0) as i32);
-                let best = (0..self.perms.len())
-                    .filter(|&i| {
-                        let x = &self.perms[i];
-                        x.ctrl as usize == me && x.is_creature() && Some(x.id) != ctx.src
-                    })
-                    .max_by_key(|&i| self.perms[i].p);
                 // (Asked once, as the trigger goes on the stack: `Game::perm_target`.)
                 let best = self.perm_target(ctx, &super::compile::OWN_CREATURE, |g| {
-                    if !g.is_human(me) {
-                        return best;
-                    }
-                    let mine = g.own_creatures(me, ctx.src);
+                    let mine = g.own_targets(ctx, ctx.src);
+                    let best = mine.iter().copied().max_by_key(|&i| g.perms[i].p);
                     g.h_pick(me, &mine, "Put its counters on which creature?", best, false)
                 });
                 if let (true, Some(i)) = (n > 0, best) {

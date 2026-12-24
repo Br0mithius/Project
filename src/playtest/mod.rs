@@ -35,6 +35,8 @@ mod cr_tests;
 #[cfg(test)]
 mod cr_cast_tests;
 #[cfg(test)]
+mod cr_trigger_tests;
+#[cfg(test)]
 mod burst_tests;
 pub mod coverage;
 pub mod coverage_audit;
