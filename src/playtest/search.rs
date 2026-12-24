@@ -51,7 +51,7 @@ pub fn chance(g: &Game, p: usize) -> f32 {
 
 /// A seed for deal `k` of this decision. (The game's own random numbers stay untouched, so a
 /// search that keeps the bot's move changes nothing.)
-fn deal_seed(g: &Game, p: usize, k: u32) -> u64 {
+pub fn deal_seed(g: &Game, p: usize, k: u32) -> u64 {
     let mut z = (g.tick << 20) ^ ((g.next_id as u64) << 40) ^ ((p as u64) << 16) ^ k as u64;
     z = z.wrapping_add(0x9E37_79B9_7F4A_7C15);
     z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);

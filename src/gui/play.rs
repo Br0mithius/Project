@@ -639,6 +639,7 @@ impl GuiApp {
             opts: self.play.opts.clone(),
             rules: self.rules.clone(),
             decks,
+            looked: Default::default(),
         };
         let handle = start(setup.clone(), self.db.clone());
         if self.settings.play_opts != self.play.opts {
@@ -1088,6 +1089,19 @@ impl GuiApp {
                 }
             }
         }
+        ui.horizontal_wrapped(|ui| {
+            let tougher = &mut self.play.opts.tougher_bots;
+            ui.label("Opponents play:");
+            ui.selectable_value(tougher, false, "Normal");
+            ui.selectable_value(tougher, true, "Tougher");
+            if *tougher {
+                ui.label(
+                    RichText::new("They try moves out before choosing, so their turns take longer.")
+                        .small()
+                        .weak(),
+                );
+            }
+        });
         // Start comes before the options, so on a phone it is on the first screen.
         ui.add_space(8.0);
         let ready =
