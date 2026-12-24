@@ -641,6 +641,7 @@ impl GuiApp {
             CardDb::new(Vec::new())
         });
         db.attach_ratings(&data_dir);
+        token_art::TokenArtDb::use_sets(&data_dir, &db.extra_sets);
         let coll = Collection::load(&data_dir.join("collection.txt")).unwrap_or_else(|e| {
             error = Some(e);
             Collection::new(data_dir.join("collection.txt"), Default::default())
@@ -1415,6 +1416,47 @@ impl GuiApp {
         }
     }
 
+    /// A switch for each new set outside the league (`sets`); off as shipped.
+    fn new_sets_menu(&mut self, ui: &mut Ui) {
+        let known = crate::sets::known(&self.data_dir);
+        if known.is_empty() {
+            return;
+        }
+        ui.separator();
+        ui.label(RichText::new("New sets (not in the league)").strong());
+        for s in known {
+            let mut on = self.db.extra_sets.contains(&s.code);
+            let label = if s.is_preview() {
+                format!("{} (previews, out {})", s.name, s.released)
+            } else {
+                s.name.clone()
+            };
+            let changed = ui
+                .add_enabled(self.data_job.is_none(), egui::Checkbox::new(&mut on, label))
+                .on_hover_text(
+                    "On: its cards join the card list, so decks, opponents and tests made from every card can use them. \
+                     Turn it off for league decks.",
+                )
+                .changed();
+            if changed {
+                self.status = match self.switch_set(&s.code, on) {
+                    Ok(()) => format!("{} is {}.", s.name, if on { "on" } else { "off" }),
+                    Err(e) => e,
+                };
+            }
+        }
+    }
+
+    fn switch_set(&mut self, code: &str, on: bool) -> Result<(), String> {
+        crate::sets::set_enabled(&self.data_dir, code, on)?;
+        let mut db = CardDb::load(&self.data_dir.join("cards.json"))?;
+        db.attach_ratings(&self.data_dir);
+        token_art::TokenArtDb::use_sets(&self.data_dir, &db.extra_sets);
+        self.db = db;
+        self.rev += 1;
+        Ok(())
+    }
+
     /// The Settings menu: card images, ratings data, zoom, readability.
     #[allow(unused_variables)]
     fn settings_menu(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
@@ -1519,6 +1561,7 @@ impl GuiApp {
             self.start_data_download();
             ui.close();
         }
+        self.new_sets_menu(ui);
         ui.separator();
         if ui
             .checkbox(&mut self.settings.hover_zoom, "Zoom in on a card when the mouse rests on it")
@@ -3219,6 +3262,7 @@ impl GuiApp {
                     // The card list may have grown; reload it with the new ratings.
                     if let Ok(mut db) = CardDb::load(&self.data_dir.join("cards.json")) {
                         db.attach_ratings(&self.data_dir);
+                        token_art::TokenArtDb::use_sets(&self.data_dir, &db.extra_sets);
                         self.db = db;
                     } else {
                         self.db.attach_ratings(&self.data_dir);
