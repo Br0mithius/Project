@@ -174,3 +174,49 @@ fn a_creature_on_top_of_the_library_is_offered() {
         assert_eq!(g.perms.iter().any(|x| g.perm_name(x) == "Ape"), there);
     }
 }
+
+/// Hints replay a play by its place in the menu after reshuffling the libraries: a top card
+/// the player may look at stays, so the menu does too. Without the Vizier it is shuffled in.
+#[test]
+fn a_reshuffle_keeps_the_top_card_its_owner_can_see() {
+    let d = prep(&[
+        db().get("Vizier of the Menagerie").unwrap().clone(),
+        card("Ape", "{G}", "Creature — Ape", "", Some(("2", "2"))),
+        card("Rally", "{G}", "Sorcery", "You gain 1 life.", None),
+        Card::basic_land("Forest", 'G'),
+        db().get("Ka-Zar of the Savage Land").unwrap().clone(),
+    ]);
+    for holder in [None, Some(0), Some(4)] {
+        for top in [1, 2, 3] {
+            // (Everything else in the library is of the other kinds.)
+            let rest: Vec<u16> = [1, 2, 3].into_iter().filter(|&c| c != top).collect();
+            let mut library = rest.repeat(10);
+            library.push(top);
+            let mut kept = 0;
+            for seed in 0..20 {
+                let mut g = game(&[&d, &d]);
+                g.active = 0;
+                lands(&mut g, 0, 1, 'G');
+                if let Some(h) = holder {
+                    put(&mut g, 0, h);
+                    put(&mut g, 1, h);
+                }
+                g.players[0].hand = vec![2];
+                for p in 0..2 {
+                    g.players[p].library = library.clone().into();
+                }
+                human(&mut g, |_, _| Answer::Pass);
+                let before = g.menu(0);
+                g.reshuffle(seed, Some(0));
+                assert_eq!(g.players[0].library.len(), library.len());
+                if holder.is_some() {
+                    assert_eq!(g.menu(0), before, "{holder:?} {top}");
+                }
+                // (An opponent's top card is theirs to know: always shuffled.)
+                kept += (g.players[0].library.last() == Some(&top)) as u32;
+                assert_ne!(g.players[1].library.to_vec(), library);
+            }
+            assert_eq!(kept == 20, holder.is_some(), "{holder:?} {top}: {kept}");
+        }
+    }
+}

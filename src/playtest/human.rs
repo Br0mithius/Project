@@ -678,11 +678,18 @@ impl<'a> Game<'a> {
 
     /// The same position with different luck: a new random seed, every library reshuffled
     /// and, with `hide`, every hand but that seat's put back into its library first and
-    /// drawn again.
+    /// drawn again. A top card the deciding seat may look at (Vizier of the Menagerie) stays
+    /// on top: they know it, and its place in the menu has to be the same in every play-out.
     pub(crate) fn reshuffle(&mut self, seed: u64, hide: Option<usize>) {
         self.rng = Rng::new(seed);
+        let knows = hide.or(self.human.as_ref().map(|h| h.seat));
         for p in 0..self.players.len() {
             let mut lib = std::mem::take(&mut self.players[p].library);
+            let top = if knows == Some(p) && self.sees_own_top(p) {
+                lib.pop()
+            } else {
+                None
+            };
             // (Hands are card indices into the player's own list, like the library.) Only
             // hands are re-dealt: other hidden cards (face-down exile, e.g. foretold) stay
             // where they are, so the play-outs still know those.
@@ -702,8 +709,18 @@ impl<'a> Game<'a> {
                     self.players[p].hand.push(c);
                 }
             }
+            lib.extend(top);
             self.players[p].library = lib;
         }
+    }
+
+    /// May player `p` look at, or play, the top card of their library at any time (Vizier of
+    /// the Menagerie, Ka-Zar, Zefram Cochrane)?
+    fn sees_own_top(&self, p: usize) -> bool {
+        self.controls_static(p, None, |t| {
+            t.contains("look at the top card of your library any time")
+                || t.contains("from the top of your library")
+        })
     }
 
     pub(crate) fn link(&self) -> &HumanLink {
@@ -1356,6 +1373,12 @@ impl<'a> Game<'a> {
             card,
             perm: None,
         }
+    }
+
+    /// The main phase menu's labels, in order.
+    #[cfg(test)]
+    pub(super) fn menu(&self, p: usize) -> Vec<String> {
+        self.human_actions(p, true).into_iter().map(|a| a.0.label).collect()
     }
 
     /// Everything the human may do now: in a main phase (`main`) or at instant speed.
