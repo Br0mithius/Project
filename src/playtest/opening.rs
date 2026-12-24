@@ -30,6 +30,9 @@ pub enum Opening {
     Keep { hand: Vec<u16>, taken: u8 },
     /// Put them back and draw seven new ones.
     Mulligan { taken: u8 },
+    /// The shuffled library is in this order (indices into `Prepared::cards`, the top card
+    /// last), and the seat draws its opening hand as in any other game. See `dealt`.
+    Order(Vec<u16>),
     /// The league's opening draw (`dig`): these cards drawn first, the ones at `down`
     /// (positions, lowest first) put on the bottom, the rest drawn anew.
     Dig { first: Vec<u16>, down: Vec<usize> },
@@ -67,6 +70,7 @@ pub(crate) fn deal(g: &mut Game, p: usize, o: &Opening, rules: &Rules) {
             ai::bottom_cards(g, p, *taken);
         }
         Opening::Mulligan { taken } => ai::mulligan_from(g, p, taken + 1),
+        Opening::Order(_) => unreachable!("Game::new_inner orders the library and deals as usual"),
     }
 }
 
