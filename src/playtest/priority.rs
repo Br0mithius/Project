@@ -94,6 +94,7 @@ impl<'a> Game<'a> {
             }
         }
         self.ext.step = step;
+        self.fork_check(false);
     }
 
     /// Players get priority in the current step (CR 117.3a). Waiting triggers go on the

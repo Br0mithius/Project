@@ -473,7 +473,7 @@ pub struct HumanLink {
     /// Every answer the engine used, in order (replays the game with the same seed).
     pub transcript: RefCell<Vec<Answer>>,
     /// Decision review (`review`): once this many answers are in - right before the next
-    /// question, where the seat is about to act - the game takes a new random seed and every
+    /// question, or right after its answer where a new deal can't come sooner - the game takes a new random seed and every
     /// library is reshuffled: the same position played out with different luck
     /// (`Game::fork_check`). Before the decision, so that whatever each choice draws or
     /// rolls comes after the reshuffle in every line (after it, a line that draws this turn
@@ -621,33 +621,39 @@ impl<'a> Game<'a> {
         self.human.as_ref().is_some_and(|h| h.seat == p)
     }
 
-    /// See `HumanLink::fork`. Called where the human seat is about to act and at the start
-    /// of every turn.
-    pub(crate) fn fork_check(&mut self) {
-        let Some(h) = &self.human else { return };
+    /// See `HumanLink::fork`. Called where the human seat is about to be asked for an action
+    /// (`asking`), and as soon as the game can take a new deal after another question (a
+    /// target, a card to discard): at every step, between a bot's actions and before a new
+    /// hand. There the fork waits until its question has been answered: a new deal before it
+    /// would change the bots' turns up to the question, and so the question. True if the
+    /// game forked.
+    pub(crate) fn fork_check(&mut self, asking: bool) -> bool {
+        let Some(h) = &self.human else { return false };
         let due = h
             .probe
             .borrow()
             .as_ref()
-            .is_some_and(|(k, _)| h.transcript.borrow().len() == *k);
+            .is_some_and(|(k, _)| asking && h.transcript.borrow().len() == *k);
         if due {
             let probe = h.probe.borrow_mut().take();
             if let Some((_, mut f)) = probe {
                 f(self);
             }
         }
-        let Some(h) = &self.human else { return };
+        let Some(h) = &self.human else { return false };
         let Some((k, seed)) = h.fork.get() else {
-            return;
+            return false;
         };
-        if h.transcript.borrow().len() < k {
-            return;
+        let answered = h.transcript.borrow().len();
+        if answered < k || answered == k && !asking {
+            return false;
         }
         h.fork.set(None);
         let hide = h.fork_fair.get().then_some(h.seat);
         // (What follows is a play-out: nobody looks ahead in it.)
         self.ext.playout = true;
         self.reshuffle(seed, hide);
+        true
     }
 
     /// The choice a bot made by looking ahead at this position, `find` making it the first
@@ -1260,7 +1266,7 @@ impl<'a> Game<'a> {
             } || attempt == 6;
             // A review's fork at this hand reshuffles here, so a mulligan draws a fresh hand
             // (no-op otherwise: `fork` is unset outside reviews).
-            self.fork_check();
+            self.fork_check(false);
             if !keep {
                 self.note(|| format!("P{} mulligans", p));
                 continue;
@@ -2125,14 +2131,13 @@ impl<'a> Game<'a> {
     pub(crate) fn human_main(&mut self, p: usize, post: bool) {
         // (A copy taken now plays the phase as a bot: from its start.)
         self.ext.at.new_main();
-        self.fork_check();
         let phase = if post { "Main phase 2" } else { "Main phase 1" };
         self.set_phase(phase);
         for _ in 0..500 {
             if !self.players[p].alive || self.alive_count() <= 1 {
                 break;
             }
-            self.fork_check();
+            self.fork_check(true);
             let acts = self.human_actions(p, true);
             let a = self.ask(
                 Ask::Act {
@@ -2177,18 +2182,21 @@ impl<'a> Game<'a> {
     /// An instant-speed window for the human (`what`: "end of P2's turn"). `bot` is what the
     /// AI would do in this window, for "let the bot decide".
     pub(crate) fn human_window(&mut self, p: usize, what: &str, bot: impl FnOnce(&mut Game<'a>)) {
-        self.fork_check();
+        self.fork_check(false);
         self.set_phase(what);
         let mut bot = Some(bot);
         for _ in 0..200 {
             if !self.players[p].alive || self.alive_count() <= 1 {
                 break;
             }
-            self.fork_check();
-            let acts = self.human_actions(p, false);
+            let mut acts = self.human_actions(p, false);
             let pool_empty = self.pool_get().iter().all(|&n| n == 0);
             if acts.is_empty() && pool_empty && !self.link().opts.stop_every_window {
                 break;
+            }
+            // (A new deal can change what the top of the library allows.)
+            if self.fork_check(true) {
+                acts = self.human_actions(p, false);
             }
             let a = self.ask(
                 Ask::Act {
@@ -2238,7 +2246,6 @@ impl<'a> Game<'a> {
     // ------------------------------------------------------------ combat
 
     pub(crate) fn human_attacks(&mut self, a: usize) -> Vec<(u32, Def)> {
-        self.fork_check();
         self.set_phase("Declare attackers");
         let cands: Vec<(u32, String)> = (0..self.perms.len())
             .filter(|&i| {
@@ -2261,6 +2268,7 @@ impl<'a> Game<'a> {
         if cands.is_empty() {
             return Vec::new();
         }
+        self.fork_check(true);
         let mut defs: Vec<Def> = Vec::new();
         let mut labels = Vec::new();
         for o in self.opponents(a) {
@@ -2355,7 +2363,6 @@ impl<'a> Game<'a> {
     }
 
     pub(crate) fn human_blocks(&mut self, d: usize, attacks: &[Attack]) -> Vec<(u32, u32)> {
-        self.fork_check();
         self.set_phase("Declare blockers");
         let atts: Vec<(u32, String)> = attacks
             .iter()
@@ -2395,6 +2402,7 @@ impl<'a> Game<'a> {
         if blockers.is_empty() || atts.is_empty() {
             return Vec::new();
         }
+        self.fork_check(true);
         let ai_pick = ai::declare_blocks(self, d, attacks);
         loop {
             match self.ask(

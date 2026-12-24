@@ -4348,7 +4348,7 @@ impl<'a> Game<'a> {
 
     /// One full turn for player `a`.
     pub fn take_turn(&mut self, a: usize, first_turn: bool) {
-        self.fork_check();
+        self.fork_check(false);
         self.active = a;
         self.begin_turn_extra();
         self.died_this_turn = 0;
