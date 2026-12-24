@@ -422,15 +422,39 @@ fn can_attack(v: &GameView) -> bool {
 }
 
 /// The attackers at you that nothing blocks have the power to finish you: "Skip to my turn"
-/// stops for that. (Trample, double strike and commander damage aside.)
+/// stops for that. (Trample aside.)
 fn deadly_attack(v: &GameView, blocked: &std::collections::HashSet<u32>) -> bool {
-    let coming: i32 = v
+    let free: Vec<&PermView> = v
         .perms
         .iter()
         .filter(|x| x.attacking && x.attack_target == Some(v.seat) && x.ctrl != v.seat && !blocked.contains(&x.id))
-        .map(|x| x.p.max(0) as i32)
-        .sum();
-    coming > 0 && v.players.get(v.seat).is_some_and(|p| coming >= p.life)
+        .collect();
+    finishes_you(v, &free)
+}
+
+/// The damage an unblocked attacker deals: its power, twice with double strike.
+fn hits_for(x: &PermView) -> i32 {
+    let twice = x.keywords.contains("double strike");
+    x.p.max(0) as i32 * if twice { 2 } else { 1 }
+}
+
+/// These attackers, unblocked, take the rest of your life, or bring one commander's damage to
+/// 21. (With two commanders in a deck, the higher count so far is taken.)
+fn finishes_you(v: &GameView, free: &[&PermView]) -> bool {
+    let Some(me) = v.players.get(v.seat) else { return false };
+    let so_far = |owner: usize| {
+        me.commander_damage
+            .iter()
+            .filter_map(|d| d.split_once(" from P"))
+            .filter(|(_, from)| from.parse() == Ok(owner))
+            .filter_map(|(n, _)| n.parse::<i32>().ok())
+            .max()
+            .unwrap_or(0)
+    };
+    let coming: i32 = free.iter().map(|x| hits_for(x)).sum();
+    coming > 0
+        && (coming >= me.life
+            || free.iter().any(|x| x.commander && hits_for(x) > 0 && so_far(x.owner) + hits_for(x) >= 21))
 }
 
 /// You hold a land you may still play: too easily forgotten for one tap to end the turn.
@@ -2338,6 +2362,16 @@ mod tests {
         assert!(deadly_attack(&v(5), &Default::default()));
         assert!(!deadly_attack(&v(4), &Default::default()));
         assert!(!deadly_attack(&v(5), &[7].into()), "it is blocked");
+        let mut w = v(3);
+        w.perms[0].keywords = "flying, double strike".into();
+        assert!(deadly_attack(&w, &Default::default()), "three twice");
+        // 14 commander damage from P1 already, and 7 more.
+        w = v(7);
+        w.players[0] = PlayerView { life: 40, commander_damage: vec!["14 from P1".into()], ..Default::default() };
+        w.perms[0].owner = 1;
+        assert!(!deadly_attack(&w, &Default::default()));
+        w.perms[0].commander = true;
+        assert!(deadly_attack(&w, &Default::default()));
     }
 
     #[test]

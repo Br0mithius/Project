@@ -98,7 +98,7 @@ fn unblocked(v: &GameView, blocked: &HashSet<u32>) -> String {
     let free: Vec<i32> = mine
         .iter()
         .filter(|a| !blocked.contains(&a.id))
-        .map(|a| a.p.max(0) as i32)
+        .map(|a| hits_for(a))
         .collect();
     match (mine.len(), free.len()) {
         (0, _) => "Blocks are set".into(),
@@ -116,7 +116,7 @@ fn phase_label(v: &GameView, phase: &str, blocked: &HashSet<u32>) -> String {
         .perms
         .iter()
         .filter(|x| x.attacking && x.attack_target == Some(seat) && x.ctrl != seat)
-        .map(|x| x.p.max(0) as i32)
+        .map(hits_for)
         .collect();
     let coming = |rest: &str| match hits.iter().sum::<i32>() {
         0 => format!("You're attacked - {}", rest),
@@ -1267,7 +1267,8 @@ impl GuiApp {
                                 "Spells and abilities waiting to resolve, top (next) first",
                             );
                         for it in v.stack.iter().rev() {
-                            ui.label(RichText::new(format!("P{}", it.ctrl)).small().strong());
+                            let who = if it.ctrl == v.seat { "You".to_string() } else { format!("P{}", it.ctrl) };
+                            ui.label(RichText::new(&who).small().strong());
                             let card = hand_card(&self.db, &it.name);
                             let r = self.table_card(ui, &card, 26.0, None, false);
                             ui.painter().rect_stroke(
@@ -1278,8 +1279,8 @@ impl GuiApp {
                             );
                             self.note_hover(&r, &it.name);
                             r.on_hover_text(format!(
-                                "P{}: {}{}",
-                                it.ctrl,
+                                "{}: {}{}",
+                                who,
                                 it.name,
                                 if it.ability { " (ability)" } else { "" }
                             ));
@@ -2368,22 +2369,23 @@ impl GuiApp {
                     }
                     let n = self.play.blocks.iter().filter(|b| b.is_some()).count();
                     let phone = Self::narrow(ui);
-                    // What gets through, by power (trample and the like aside).
-                    let through: i32 = attackers
+                    // What gets through (trample aside).
+                    let free: Vec<&PermView> = attackers
                         .iter()
                         .filter(|a| !self.play.blocks.contains(&Some(a.0)))
                         .filter_map(|a| v.perms.iter().find(|x| x.id == a.0))
-                        .map(|x| x.p.max(0) as i32)
-                        .sum();
+                        .collect();
+                    let through: i32 = free.iter().map(|x| hits_for(x)).sum();
+                    let deadly = finishes_you(v, &free);
                     let life = v.players.get(v.seat).map_or(0, |p| p.life);
                     let gets_through = |ui: &mut Ui| {
                         ui.label(
-                            RichText::new(format!("{} unblocked", through))
+                            RichText::new(format!("{} unblocked{}", through, if deadly { ": deadly" } else { "" }))
                                 .small()
-                                .color(if through >= life { BAD } else { Color32::LIGHT_GRAY }),
+                                .color(if deadly { BAD } else { Color32::LIGHT_GRAY }),
                         )
                         .on_hover_text(format!(
-                            "Power of the attackers you don't block; you have {} life. Trample and double strike add to it.",
+                            "Damage from the attackers you don't block (double strike counted); you have {} life. 21 from one commander also ends your game. Trample adds to it.",
                             life
                         ));
                     };
@@ -2420,12 +2422,17 @@ impl GuiApp {
                         pick(ui, self);
                         ui.label(RichText::new("then click the creature that blocks it").small().weak());
                     }
+                    // Not with none chosen ("No blocks" says that): on a phone it sits where
+                    // "Pass" was, and one tap too many let everything through.
                     if ui
-                        .button(
-                            RichText::new(if phone { format!("Block ({})", n) } else { format!("Block with {}", n) })
-                                .size(16.0)
-                                .strong()
-                                .color(BLOCK),
+                        .add_enabled(
+                            n > 0,
+                            egui::Button::new(
+                                RichText::new(if phone { format!("Block ({})", n) } else { format!("Block with {}", n) })
+                                    .size(16.0)
+                                    .strong()
+                                    .color(BLOCK),
+                            ),
                         )
                         .clicked()
                     {
