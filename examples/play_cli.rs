@@ -146,6 +146,7 @@ fn main() {
             },
             rules: rules.clone(),
             decks,
+            looked: Default::default(),
         };
         let t = std::time::Instant::now();
         let asks = std::rc::Rc::new(Cell::new(0usize));

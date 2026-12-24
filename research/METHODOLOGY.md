@@ -177,7 +177,10 @@ can't tell us (§7). So a swap in a real person's list is judged at several tabl
   `game won|lost vs <players> [winner <player>]` after each game, then `games tsv`; drop the
   export in with `python3 research/tools/calibration.py --import <data folder>/real_games.tsv
   --as Brom --deck "<deck file in league_data/decks/>"` (renumbers, skips rows already there,
-  turns opponents without a deck file into "?").
+  turns opponents without a deck file into "?"). On a phone the Game night page logs the game when
+  it is saved (seats in turn order, turn, how it was won, the list played, and the simulator's
+  forecast made at the start); its "Copy the game log" text, saved as a .json file, goes in through
+  the same `--import` without `--deck`. Pods of 3 or 5 are kept but not scored.
 - `python3 research/tools/calibration.py [--record]` (builds `baseline` itself) plays each logged
   pod in the simulator and reports:
   - the hero's record vs expected wins (exact Poisson-binomial p, Wilson interval):

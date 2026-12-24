@@ -303,3 +303,58 @@ fn a_mana_creature_pays_once() {
         assert_eq!(g.perms.iter().filter(|x| x.tapped).count(), if ok { 2 } else { 0 }, "{creatures:?}");
     }
 }
+
+/// The same for mana that only some spells can be paid with: a source for those (it pays once),
+/// a plain helper for the rest.
+#[test]
+fn limited_mana_pays_once() {
+    let d = prep(&[
+        card("Boar", "{1}{G}", "Creature — Boar", "Convoke", Some(("2", "2"))),
+        card("Rally", "{1}{G}", "Sorcery", "Convoke\nYou gain 3 life.", None),
+        card("Druid", "{G}", "Creature — Elf Druid", "{T}: Add {G}. Spend this mana only to cast a creature spell.", Some(("1", "1"))),
+        card("Elf", "{G}", "Creature — Elf", "", Some(("1", "1"))),
+        real("Gideon's Memorial"),
+        real("Ironheart, Clever Champion"),
+        card("Ajani", "{1}{W}", "Legendary Planeswalker — Ajani", "+1: You gain 1 life.", None),
+    ]);
+    for (board, spell, ok) in [
+        (vec![2], 0, false),
+        (vec![2, 2], 0, true),
+        (vec![2, 3], 0, true),
+        (vec![2], 1, false),
+        (vec![2, 3], 1, true),
+        (vec![4, 5], 6, true),
+    ] {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        for &c in &board {
+            put(&mut g, 0, c);
+        }
+        g.recalc();
+        g.players[0].hand = vec![spell];
+        let opts = CastOpts { convoke: true, ..Default::default() };
+        let can = g.can_cast(0, Src::Hand(0), opts);
+        let cast = g.cast(0, Src::Hand(0), opts);
+        assert_eq!((can, cast), (ok, ok), "{board:?} {spell}");
+        assert_eq!(g.perms.iter().filter(|x| x.tapped).count(), if ok { 2 } else { 0 }, "{board:?} {spell}");
+    }
+}
+
+/// CR 702.126a: an artifact tapped for improvise pays {1}, never a colour, even its own.
+#[test]
+fn improvise_pays_no_colours() {
+    let d = prep(&[
+        card("Blast", "{1}{R}", "Sorcery", "Improvise\nYou gain 3 life.", None),
+        card("Idol", "{R}", "Artifact", "", None),
+        Card::basic_land("Mountain", 'R'),
+    ]);
+    for (board, ok) in [(vec![1, 1], false), (vec![1, 2], true)] {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        for &c in &board {
+            put(&mut g, 0, c);
+        }
+        g.players[0].hand = vec![0];
+        assert_eq!(g.cast(0, Src::Hand(0), CastOpts { convoke: true, ..Default::default() }), ok, "{board:?}");
+    }
+}

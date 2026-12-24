@@ -472,6 +472,11 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    A token copy of one is shuffled away too, so it doesn't die; one that has lost its
 //    abilities goes to the graveyard.
 //    vs SIM 72 (07cc412): 0 of 10k league and 23 of 10k peer logs change (7001 / 7002).
+// 75: Created creature tokens have the colours their text gives them, and so has Jace (CR 111.3;
+//    token_color_tests.rs): Heraldic Banner, Linden, Knight of Grace, Terminal Criticism and
+//    protection count them. Mischievous Mystic's text was missing "creature": its Faerie is one.
+//    vs SIM 73 (b231151d): 77 of 4k league and 168 of 4k peer logs change (7001 / 7002) by
+//    colours; the Mystic's text alone makes that 643 and 459. No deck moves by more than 0.3.
 // 77: A creature tapped for convoke pays for one mana of its colour too, not only {1} (CR
 //    702.51a: Winter, Team Player), and one that taps for mana, or such an artifact with
 //    improvise, pays once, not twice. Our own creature that can't be targeted (Progenitus)

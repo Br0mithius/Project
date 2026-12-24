@@ -66,6 +66,7 @@ To update later: `git pull` and the same `cargo run --release`. To build the Win
 | Draft Helper | Type a pack's cards and get them ranked for your deck - or, with no commander yet, for your top-ranked commanders' decks (fit, upgrade over the weakest card, VP value, raw strength); "I took it" adds to your pool |
 | Picks & trades | The best cards to get this round (trade pool, Shop, Skill Tree) and the spares to trade in for them: how many win-rate points each gains, the deck card it replaces, and the best way to spend a number of VP within the league's rules (10 VP minimum, rarity floor, one Shop item). A button plays the leading cards in your deck. Also VP prices and the odds of helpful cards in packs still to come |
 | Stats & Playtest | Mana curve vs. targets, colour sources, roles, weakest cards, 20,000-hand simulation, sample hands |
+| Game night | For a real league game at the table, made for a phone: life for 3 to 5 players, commander damage from each commander, poison, turns, quick notes and an undo; every change is saved, so a locked phone or a reload picks the game up again. Saving the result adds it to the real-games log with the seats, the winner, the turn and the list you played |
 | Season & Rules | The Season 2 schedule; picking a session sets deck size (60 through Session 5, 75 from Session 6) and singleton; the simulated opponents' decks and season logs, with pinning of their real commanders |
 | My Pool | Import from Mana Mixer, add/remove cards you own, copy your pool for Mana Mixer |
 

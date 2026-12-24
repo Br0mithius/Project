@@ -230,8 +230,8 @@ impl GuiApp {
                         ui.label("Buy nothing: no card on offer is worth its trade-ins. You still owe the weekly minimum.");
                     } else {
                         ui.horizontal_wrapped(|ui| {
-                            ui.label(signed(plan.gain, plan.se).size(18.0));
-                            ui.label("win-rate points");
+                            ui.label(signed(plan.expected, plan.se).size(18.0));
+                            ui.label("win-rate points").on_hover_text("Less than the picks added up: cards chosen together overlap, so each one after the best counts for two thirds");
                         });
                         ui.label(RichText::new("Get").strong().color(GOOD));
                     }
@@ -348,6 +348,11 @@ impl GuiApp {
         if let Some(note) = self.db.sim_values.stale_note() {
             ui.label(RichText::new("The estimates use card values measured on an older version of the simulator: test before you spend.").small().color(GOLD))
                 .on_hover_text(note);
+        }
+        if self.deck.commander.as_deref() != Some(crate::picks::CHECKED_WITH)
+            && offers.iter().any(|p| p.basis == Basis::Values)
+        {
+            ui.label(RichText::new("The estimates were checked with a Thanos deck. For a deck that wins less they can be several times too high: go by the tested cards.").small().color(GOLD));
         }
         ui.horizontal_wrapped(|ui| {
             for (o, name) in [(None, "All"), (Some(Origin::Pool), "Pool"), (Some(Origin::Shop), "Shop"), (Some(Origin::Tree), "Skill Tree")] {

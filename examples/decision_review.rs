@@ -27,6 +27,7 @@ fn main() {
             opts: Default::default(),
             rules: msh_deckbuilder::league::app_rules(&dir, None),
             decks,
+            looked: Default::default(),
         };
         let mut mains = 0u32;
         let io = FnIo::new(move |ask, _| match ask {
