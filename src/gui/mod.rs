@@ -495,6 +495,11 @@ pub struct GuiApp {
     /// The control sizes in use: touch-sized on a phone-width screen (true), and how wide a
     /// hint may be.
     touch_style: Option<(bool, u32)>,
+    /// The zoom last set here: any other value is the user's own Ctrl + / Ctrl -.
+    zoom_set: f32,
+    /// egui was told about the touch screen (`raw_input_hook`).
+    #[cfg(target_arch = "wasm32")]
+    touch_told: bool,
     /// The last playtest lab report against my next table.
     lab_table: Option<crate::lab::LabReport>,
     /// Show the table report (when both exist).
@@ -725,6 +730,9 @@ impl GuiApp {
             memo: Memo::default(),
             play: Default::default(),
             touch_style: None,
+            zoom_set: ctx.zoom_factor(),
+            #[cfg(target_arch = "wasm32")]
+            touch_told: false,
             lab_table: None,
             lab_show_table: false,
             lab_view: Default::default(),
@@ -1584,7 +1592,6 @@ impl GuiApp {
             if narrow {
                 ui.end_row();
                 if stepper(ui, &mut self.settings.text_scale, 0.8..=1.8, 0.1, |v| format!("{:.0}%", v * 100.0)) {
-                    ui.ctx().set_zoom_factor(self.settings.text_scale);
                     self.save_settings();
                 }
                 return;
@@ -1601,7 +1608,6 @@ impl GuiApp {
             if r.drag_stopped() || (r.changed() && !r.dragged()) {
                 ui.data_mut(|d| d.remove::<f32>(id));
                 self.settings.text_scale = v;
-                ui.ctx().set_zoom_factor(v);
                 self.save_settings();
             } else if r.dragged() {
                 ui.data_mut(|d| d.insert_temp(id, v));
@@ -1634,6 +1640,14 @@ impl GuiApp {
     fn pages_menu(&mut self, ui: &mut Ui) {
         ui.menu_button("Pages ▾", |ui| {
             for (name, pages) in GROUPS.iter() {
+                if let [(t, _)] = pages {
+                    // A section of one page opens at once.
+                    if ui.button(*name).clicked() {
+                        self.tab = *t;
+                        ui.close();
+                    }
+                    continue;
+                }
                 ui.menu_button(*name, |ui| {
                     for (t, label) in pages.iter() {
                         if ui.selectable_label(self.tab == *t, *label).clicked() {
@@ -5706,7 +5720,28 @@ impl GuiApp {
     }
 }
 
+/// The browser runs on a device with a touch screen.
+#[cfg(target_arch = "wasm32")]
+fn touch_screen() -> bool {
+    web_sys::window().is_some_and(|w| w.navigator().max_touch_points() > 0)
+}
+
 impl eframe::App for GuiApp {
+    /// egui lets a finger scroll only once it has seen a touch, so the first swipe after the
+    /// page loaded did nothing. One touch that never happened (cancelled) tells it at once.
+    #[cfg(target_arch = "wasm32")]
+    fn raw_input_hook(&mut self, _ctx: &egui::Context, raw: &mut egui::RawInput) {
+        if !std::mem::replace(&mut self.touch_told, true) && touch_screen() {
+            raw.events.push(egui::Event::Touch {
+                device_id: egui::TouchDeviceId(0),
+                id: egui::TouchId(0),
+                phase: egui::TouchPhase::Cancel,
+                pos: pos2(0.0, 0.0),
+                force: None,
+            });
+        }
+    }
+
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         let frame_start = web_time::Instant::now();
@@ -5720,6 +5755,8 @@ impl eframe::App for GuiApp {
         if self.touch_style != Some((narrow, hint)) {
             self.touch_style = Some((narrow, hint));
             ctx.global_style_mut(|s| {
+                // On a phone a swipe that starts on text scrolls instead of selecting it.
+                s.interaction.selectable_labels = !narrow;
                 if narrow {
                     s.spacing.button_padding = vec2(12.0, 9.0);
                     s.spacing.interact_size.y = 36.0;
@@ -5757,9 +5794,20 @@ impl eframe::App for GuiApp {
         }
         // Ctrl + / Ctrl - zoom: remember the size the user picked.
         let zoom = ctx.zoom_factor();
-        if (zoom - self.settings.text_scale).abs() > 0.01 && !ctx.input(|i| i.pointer.any_down()) {
+        if (zoom - self.zoom_set).abs() > 0.01 && !ctx.input(|i| i.pointer.any_down()) {
             self.settings.text_scale = zoom;
+            self.zoom_set = zoom;
             self.save_settings();
+        }
+        let on_table = self.tab == Tab::Play && self.play.on_table() && self.play.in_game();
+        let want = if on_table {
+            table_zoom(self.settings.text_scale, ctx.content_rect().width() * zoom)
+        } else {
+            self.settings.text_scale
+        };
+        if (want - self.zoom_set).abs() > 0.001 {
+            self.zoom_set = want;
+            ctx.set_zoom_factor(want);
         }
         if self.memo.rev != self.rev {
             self.memo = Memo {
@@ -5789,9 +5837,8 @@ impl eframe::App for GuiApp {
         });
         // A phone's card table shows new messages over the table instead (`table_toast`).
         // (`night_game` shows its own line too.)
-        let table = narrow
-            && (self.tab == Tab::Play && self.play.on_table() && self.play.in_game()
-                || self.tab == Tab::Night && self.night.game.playing());
+        let table =
+            narrow && (on_table || self.tab == Tab::Night && self.night.game.playing());
         if !table {
         Panel::bottom("status").show(ui, |ui| {
             if narrow {
@@ -6091,6 +6138,13 @@ fn stepper(
     *v != old
 }
 
+/// The zoom for a game's card table on a screen `width` points wide at 100%: the chosen text
+/// size, but never so large that less than 360 is left, where the boards don't fit (a phone at
+/// 150% showed no lands).
+fn table_zoom(text_scale: f32, width: f32) -> f32 {
+    text_scale.min((width / 360.0).max(1.0))
+}
+
 /// The next multiple of `step` in its direction (113 and +10 -> 120), within the range.
 fn stepped(v: f32, step: f32, range: &std::ops::RangeInclusive<f32>) -> f32 {
     let n = v / step.abs();
@@ -6128,6 +6182,14 @@ pub(super) fn text_row<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_card_table_keeps_a_phones_width() {
+        assert_eq!(table_zoom(1.5, 360.0), 1.0, "a phone at large text");
+        assert_eq!(table_zoom(0.8, 390.0), 0.8, "smaller text stays");
+        assert_eq!(table_zoom(1.0, 320.0), 1.0, "never below 100% on its own");
+        assert_eq!(table_zoom(1.5, 1400.0), 1.5, "a computer keeps the chosen size");
+    }
 
     #[test]
     fn a_step_lands_on_the_next_round_value_and_stays_in_range() {
