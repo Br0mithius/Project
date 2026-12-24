@@ -7,12 +7,16 @@
 //! league's: London (seven new cards, one to the bottom per mulligan taken) with the first one
 //! free, as the Comprehensive Rules have it for multiplayer games (CR 103.5c).
 //!
+//! That is under standard rules (`OpeningRule::London`). Under the league's own (`dig`: ten
+//! cards, any number to the bottom, back up to seven) the question is which cards to put down:
+//! `DigAsk` plays several choices for the same ten, each against the same tables.
+//!
 //! What a mulligan is worth doesn't depend on the hand in front of you, so its games are kept
 //! and shared by every hand looked at with the same deck and table.
 
 use super::compile::T_LAND;
 use super::state::*;
-use super::{Game, Prepared, ai, lab, play_observed};
+use super::{Game, Prepared, ai, dig, lab, play_observed};
 use crate::analysis::Rng;
 use crate::db::{CardDb, Rules};
 use crate::deck::Deck;
@@ -22,10 +26,13 @@ use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 /// How our seat starts a game. `taken`: the mulligans already taken before this hand.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum Opening {
-    /// Keep these cards (indices into `Prepared::cards`).
+    /// Keep these cards (indices into `Prepared::cards`). (This and `Mulligan`: London rules.)
     Keep { hand: Vec<u16>, taken: u8 },
     /// Put them back and draw seven new ones.
     Mulligan { taken: u8 },
+    /// The league's opening draw (`dig`): these cards drawn first, the ones at `down`
+    /// (positions, lowest first) put on the bottom, the rest drawn anew.
+    Dig { first: Vec<u16>, down: Vec<usize> },
 }
 
 /// Mulligans the helper looks at: with this many taken, the hand is kept.
@@ -37,16 +44,25 @@ pub fn to_bottom(taken: u8) -> usize {
 }
 
 /// Gives seat `p`, whose library is shuffled, its opening hand.
-pub(crate) fn deal(g: &mut Game, p: usize, o: &Opening) {
-    match o {
-        Opening::Keep { hand, taken } => {
-            for &c in hand {
-                let lib = &mut g.players[p].library;
-                if let Some(i) = lib.iter().position(|&x| x == c) {
-                    lib.remove(i);
-                    g.players[p].hand.push(c);
-                }
+pub(crate) fn deal(g: &mut Game, p: usize, o: &Opening, rules: &Rules) {
+    // (The library keeps its order without them: two openings of a game draw the same.)
+    let give = |g: &mut Game, hand: &[u16]| {
+        for &c in hand {
+            let lib = &mut g.players[p].library;
+            if let Some(i) = lib.iter().position(|&x| x == c) {
+                lib.remove(i);
+                g.players[p].hand.push(c);
             }
+        }
+    };
+    match o {
+        Opening::Dig { first, down } => {
+            give(g, first);
+            dig::put_down(g, p, down, &rules.dig);
+            dig::kept(g, p);
+        }
+        Opening::Keep { hand, taken } => {
+            give(g, hand);
             g.players[p].mulligans = *taken;
             ai::bottom_cards(g, p, *taken);
         }
@@ -290,6 +306,112 @@ impl Ask {
     }
 }
 
+/// A short run of games for one opening draw (`Opening::Dig`): several choices of what to put
+/// on the bottom.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DigAsk {
+    pub deck: Deck,
+    /// The cards drawn first.
+    pub first: Vec<String>,
+    /// Each choice: the positions in `first` to put on the bottom, lowest first.
+    pub downs: Vec<Vec<usize>>,
+    pub seat: Option<usize>,
+    /// Games of each choice already played: the one with the fewest goes first.
+    pub have: Vec<u32>,
+    /// The run's number: runs with different numbers play different games.
+    pub run: u64,
+    pub ms: u32,
+}
+
+impl DigAsk {
+    /// Plays the games against `table`, one tally a choice. None if the cards aren't the deck's,
+    /// a choice isn't allowed or there is nobody to play against.
+    pub fn play(&self, table: &[Prepared], db: &CardDb, rules: &Rules) -> Option<Vec<Tally>> {
+        let deadline = web_time::Instant::now() + std::time::Duration::from_millis(self.ms as u64);
+        let deck = Prepared::new(&self.deck, db);
+        let first = deck.hand_indices(&self.first).ok()?;
+        let least = first.len().saturating_sub(rules.dig.hand as usize);
+        let fine = |d: &Vec<usize>| {
+            d.len() >= least && d.windows(2).all(|w| w[0] < w[1]) && d.last().is_none_or(|&k| k < first.len())
+        };
+        if table.is_empty() || self.downs.is_empty() || self.have.len() != self.downs.len() || !self.downs.iter().all(fine) {
+            return None;
+        }
+        let bench = Bench {
+            deck: &deck,
+            table,
+            rules,
+            seat: self.seat,
+            seed: 0x4D17,
+        };
+        let starts: Vec<Opening> =
+            self.downs.iter().map(|d| Opening::Dig { first: first.clone(), down: d.clone() }).collect();
+        let mut out = vec![Tally::default(); starts.len()];
+        // (At least one game a call, however slow the device.)
+        while let Some(i) = (0..out.len())
+            .filter(|&i| (out[i].games as u64) < SPAN)
+            .min_by_key(|&i| self.have[i] + out[i].games)
+        {
+            let n = self.run * SPAN + out[i].games as u64;
+            out[i].add(&bench.game(n, &starts[i]));
+            if web_time::Instant::now() >= deadline {
+                break;
+            }
+        }
+        Some(out)
+    }
+}
+
+/// The choice with the best win rate so far (the first of equals; those with too few games
+/// don't count).
+pub fn leader(t: &[Tally]) -> Option<usize> {
+    (0..t.len())
+        .filter(|&i| t[i].games >= FEWEST)
+        .reduce(|a, b| if t[b].rate() > t[a].rate() { b } else { a })
+}
+
+/// Which choices more games can still tell something about: all until the first verdicts, then
+/// the leader and what isn't clearly behind it, and `always` (the player's own).
+pub fn open_choices(t: &[Tally], always: Option<usize>) -> Vec<usize> {
+    let Some(best) = leader(t).filter(|_| t.iter().all(|x| x.games >= FEWEST)) else {
+        return (0..t.len()).collect();
+    };
+    (0..t.len())
+        .filter(|&i| i == best || Some(i) == always || verdict(&t[best], &t[i]) != Verdict::Keep)
+        .collect()
+}
+
+/// Land odds of the opening hand and the first turns, with the opening rule in use: under the
+/// league's, the bot chooses what goes to the bottom.
+pub fn land_odds(deck: &Deck, db: &CardDb, rules: &Rules, trials: u32) -> crate::analysis::SimResult {
+    if rules.opening != crate::db::OpeningRule::League {
+        return crate::analysis::simulate(deck, db, trials);
+    }
+    let d = Prepared::new(deck, db);
+    let mut index: std::collections::HashMap<&str, u16> = std::collections::HashMap::new();
+    for &c in &d.library {
+        index.insert(d.cards[c as usize].name.as_str(), c);
+    }
+    let mut g = Game::new(&[&d, &d], rules, Rng::new(1));
+    let draw = rules.dig.draw as usize;
+    crate::analysis::simulate_with(deck, db, trials, |lib| {
+        if lib.len() < draw {
+            return;
+        }
+        let Some(all) = lib.iter().map(|c| index.get(c.name.as_str()).copied()).collect::<Option<Vec<u16>>>()
+        else {
+            return;
+        };
+        g.players[0].hand = all[..draw].to_vec();
+        g.players[0].library = all[draw..].to_vec().into();
+        // What is put down goes behind everything else.
+        for &k in dig::choose(&g, 0, &rules.dig).iter().rev() {
+            let c = lib.remove(k);
+            lib.push(c);
+        }
+    })
+}
+
 /// Who a hand is played against: the next table's decks, or the peer field when nobody is
 /// ticked there (then `false`).
 pub fn opponents(table: &crate::table::Table, db: &CardDb, rules: &Rules) -> (Vec<Prepared>, bool) {
@@ -369,6 +491,21 @@ impl Prepared {
     }
 }
 
+/// The league's opening draw: the `n` most promising choices for the first cards, by the bot's
+/// estimate, the bot's own choice first: the positions to put on the bottom.
+pub fn promising(deck: &Prepared, rules: &Rules, first: &[u16], n: usize) -> Vec<Vec<usize>> {
+    let mut g = Game::new(&[deck, deck], rules, Rng::new(1));
+    let mut lib = deck.library.clone();
+    for c in first {
+        if let Some(i) = lib.iter().position(|x| x == c) {
+            lib.remove(i);
+        }
+    }
+    g.players[0].library = lib.into();
+    g.players[0].hand = first.to_vec();
+    dig::promising(&g, 0, &rules.dig, n)
+}
+
 /// What the bot would do with a hand after `taken` mulligans: keep it?, and the cards it would
 /// put on the bottom if it does.
 pub fn bot_view(deck: &Prepared, rules: &Rules, hand: &[u16], taken: u8) -> (bool, Vec<String>) {
@@ -396,6 +533,10 @@ mod tests {
         let text = include_str!("../../league_data/decks/Brom - Thanos 75-card singleton (Dec 17).txt");
         Deck::from_text("t", text, db)
     }
+    /// The standard mulligan: what "keep" and "mulligan" are asked under.
+    fn london() -> Rules {
+        Rules { opening: crate::db::OpeningRule::London, ..Rules::default() }
+    }
     fn names(g: &Game, p: usize, cards: &[u16]) -> Vec<String> {
         let mut v: Vec<String> = cards
             .iter()
@@ -420,7 +561,7 @@ mod tests {
         let mut orders = std::collections::HashSet::new();
         for (taken, kept) in [(0u8, 7usize), (1, 7), (2, 6), (3, 5)] {
             let o = Opening::Keep { hand: hand.clone(), taken };
-            let g = Game::new_opening(&[&d, &d], &Rules::default(), Rng::new(taken as u64 + 5), 1, &o);
+            let g = Game::new_opening(&[&d, &d], &london(), Rng::new(taken as u64 + 5), 1, &o);
             let pl = &g.players[1];
             assert_eq!(pl.hand.len(), kept);
             assert!(pl.hand.iter().all(|c| hand.contains(c)));
@@ -430,7 +571,7 @@ mod tests {
             assert_eq!(sorted(all), whole, "no card lost or made");
             orders.insert(pl.library.to_vec());
             // The bot's view names the same cards for the bottom.
-            let (_, down) = bot_view(&d, &Rules::default(), &hand, taken);
+            let (_, down) = bot_view(&d, &london(), &hand, taken);
             let mut down = down;
             down.sort();
             assert_eq!(names(&g, 1, bottom), down);
@@ -449,7 +590,7 @@ mod tests {
         for seed in 0..40 {
             for (taken, most) in [(0u8, 7usize), (1, 6), (2, 5)] {
                 let o = Opening::Mulligan { taken };
-                let g = Game::new_opening(&[&d, &d], &Rules::default(), Rng::new(seed), 0, &o);
+                let g = Game::new_opening(&[&d, &d], &london(), Rng::new(seed), 0, &o);
                 let pl = &g.players[0];
                 assert!(pl.mulligans > taken);
                 assert_eq!(pl.hand.len(), 7 - to_bottom(pl.mulligans));
@@ -466,8 +607,8 @@ mod tests {
     fn dealt_hands_play_like_drawn_ones() {
         let db = db();
         let deck = Prepared::new(&thanos(&db), &db);
-        let table = crate::table::peer_field(&db, &Rules::default());
-        let rules = Rules::default();
+        let table = crate::table::peer_field(&db, &london());
+        let rules = london();
         let mut rng = Rng::new(9);
         let (mut dealt, mut drawn) = (Tally::default(), Tally::default());
         for n in 0..300u64 {
@@ -528,7 +669,7 @@ mod tests {
         let db = db();
         let deck = thanos(&db);
         let d = Prepared::new(&deck, &db);
-        let rules = Rules::default();
+        let rules = london();
         let table = crate::table::peer_field(&db, &rules);
         let hand: Vec<u16> = (0..7).map(|i| d.library_card(i * 9)).collect();
         let named: Vec<String> = hand.iter().map(|&c| d.cards[c as usize].name.clone()).collect();
@@ -571,7 +712,7 @@ mod tests {
         let hand: Vec<String> = (0..7).map(|i| d.cards[d.library_card(i * 9) as usize].name.clone()).collect();
         assert!(d.hand_indices(&vec!["Sol Ring".to_string(); 2]).is_err());
         assert!(d.hand_indices(&["Black Lotus".to_string()]).is_err());
-        let rules = Rules::default();
+        let rules = london();
         let table = crate::table::peer_field(&db, &rules);
         // No time at all: exactly one game a call, on the side that is behind, however slow the
         // machine.
@@ -592,5 +733,101 @@ mod tests {
         assert_eq!(games(ask(0, Some(&hand), (1, 0))), (0, 1));
         assert_eq!(games(ask(1, None, (0, 0))), (0, 1));
         assert!(ask(0, None, (0, 0)).play(&[], &db, &rules).is_none());
+    }
+
+    /// Ten named cards, two choices: each is played from exactly those cards, the choice that
+    /// is behind first, on the same tables and shuffles as `Bench` plays it.
+    #[test]
+    fn a_dig_ask_plays_each_choice() {
+        let db = db();
+        let deck = thanos(&db);
+        let d = Prepared::new(&deck, &db);
+        let rules = Rules::default();
+        let table = crate::table::peer_field(&db, &rules);
+        let first: Vec<u16> = (0..10).map(|i| d.library_card(i * 7)).collect();
+        let named: Vec<String> = first.iter().map(|&c| d.cards[c as usize].name.clone()).collect();
+        let downs = vec![vec![0, 1, 2], vec![3, 4, 5, 6, 9]];
+        let ask = |downs: &[Vec<usize>], have: Vec<u32>| DigAsk {
+            deck: deck.clone(),
+            first: named.clone(),
+            downs: downs.to_vec(),
+            seat: Some(2),
+            have,
+            run: 3,
+            ms: 0,
+        };
+        let bench = Bench { deck: &d, table: &table, rules: &rules, seat: Some(2), seed: 0x4D17 };
+        for (have, plays) in [(vec![4, 7], 0usize), (vec![7, 4], 1)] {
+            let t = ask(&downs, have).play(&table, &db, &rules).unwrap();
+            let o = Opening::Dig { first: first.clone(), down: downs[plays].clone() };
+            assert_eq!(t[plays], bench.game(3 * SPAN, &o));
+            assert_eq!(t[1 - plays].games, 0);
+            let (g, _) = bench.start(3 * SPAN, &o);
+            let pl = &g.players[2];
+            assert_eq!(pl.hand.len(), 7);
+            let kept: Vec<u16> = (0..10).filter(|i| !downs[plays].contains(i)).map(|i| first[i]).collect();
+            assert_eq!(pl.hand[..kept.len()], kept[..]);
+            let bottom = sorted(pl.library[..downs[plays].len()].to_vec());
+            assert_eq!(bottom, sorted(downs[plays].iter().map(|&i| first[i]).collect()));
+            let all: Vec<u16> = pl.hand.iter().chain(pl.library.iter()).copied().collect();
+            assert_eq!(sorted(all), sorted(d.library.clone()), "no card lost or made");
+        }
+        // Too few put down, a position twice, one that isn't there.
+        for bad in [vec![0, 1], vec![1, 1, 2], vec![0, 1, 10]] {
+            assert!(ask(&[bad], vec![0]).play(&table, &db, &rules).is_none());
+        }
+    }
+
+    /// The bot's own choice comes first, and every choice is a different set of cards.
+    #[test]
+    fn the_promising_choices_start_with_the_bots() {
+        let db = db();
+        let d = Prepared::new(&thanos(&db), &db);
+        let rules = Rules::default();
+        let mut rng = Rng::new(5);
+        for _ in 0..200 {
+            let mut lib = d.library.clone();
+            rng.shuffle(&mut lib);
+            let first = &lib[..10];
+            let v = promising(&d, &rules, first, 5);
+            assert_eq!(v.len(), 5);
+            let sets: std::collections::HashSet<Vec<u16>> =
+                v.iter().map(|w| sorted(w.iter().map(|&i| first[i]).collect())).collect();
+            assert_eq!(sets.len(), 5);
+            assert!(v.iter().all(|w| w.len() >= 3));
+            let mut g = Game::new(&[&d, &d], &rules, Rng::new(1));
+            g.players[0].hand = first.to_vec();
+            g.players[0].library = lib[10..].to_vec().into();
+            let bot = dig::choose(&g, 0, &rules.dig);
+            assert_eq!(
+                sorted(bot.iter().map(|&i| first[i]).collect()),
+                sorted(v[0].iter().map(|&i| first[i]).collect())
+            );
+        }
+    }
+
+    #[test]
+    fn hopeless_choices_drop_out() {
+        let t = |wins, games| Tally { wins, games, ..Default::default() };
+        assert_eq!(open_choices(&[t(90, 100), t(0, 50), t(1, 100)], None), [0, 1, 2], "too early");
+        let three = [t(100, 400), t(200, 400), t(190, 400)];
+        assert_eq!(leader(&three), Some(1));
+        assert_eq!(open_choices(&three, None), [1, 2]);
+        assert_eq!(open_choices(&three, Some(0)), [0, 1, 2], "the player's own stays");
+        assert_eq!(leader(&[t(5, 10)]), None);
+    }
+
+    /// The land odds follow the rule in use: the league's ten cards make two to five lands
+    /// likelier than plain sevens.
+    #[test]
+    fn land_odds_follow_the_opening_rule() {
+        let db = db();
+        let deck = thanos(&db);
+        let london = land_odds(&deck, &db, &london(), 3000);
+        let plain = crate::analysis::simulate(&deck, &db, 3000);
+        assert_eq!(london.land_hist, plain.land_hist);
+        let league = land_odds(&deck, &db, &Rules::default(), 3000);
+        assert_eq!(league.land_hist.iter().sum::<u32>(), 3000);
+        assert!(league.keepable > plain.keepable + 0.03, "{} vs {}", league.keepable, plain.keepable);
     }
 }

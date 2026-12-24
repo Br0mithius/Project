@@ -2075,6 +2075,11 @@ fn finds_land(find: &str) -> bool {
     find == "land" || ["plains", "island", "swamp", "mountain", "forest"].contains(&find)
 }
 
+/// A cheap mana rock or mana creature.
+pub(crate) fn is_rock(c: &SimCard) -> bool {
+    !c.is(T_LAND) && c.mana_ability && c.mv <= 3
+}
+
 /// A keepable hand: 3-5 lands (tapped or not); 2 lands with a mana rock AND a play by turn
 /// two (until 2026-11-30 a rock, a landcycler or a castable 1-3 drop was enough, as a typical
 /// player keeps - `exp::MULL_OLD` - which measured worse on every deck tried); 6 lands only
@@ -2086,12 +2091,11 @@ pub(crate) fn keepable(g: &Game, p: usize, attempt: u8) -> bool {
     let lands: Vec<&&SimCard> = hand.iter().filter(|c| c.is(T_LAND)).collect();
     let colours = lands.iter().fold(0u8, |m, c| m | c.produces);
     let castable = |c: &SimCard| pip_mask(&c.cost) & !colours == 0;
-    let rock = |c: &SimCard| !c.is(T_LAND) && c.mana_ability && c.mv <= 3;
     match lands.len() {
         3..=5 => true,
         6 => attempt > 0,
         2 if !exp_on(g, p, exp::MULL_OLD) => hand.iter().enumerate().any(|(i, r)| {
-            rock(r)
+            is_rock(r)
                 && hand
                     .iter()
                     .enumerate()

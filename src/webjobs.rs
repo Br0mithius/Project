@@ -148,6 +148,8 @@ enum Job {
     },
     /// The Opening hands page: a short run of games for one hand (`opening::Ask`).
     Opening { ask: crate::playtest::opening::Ask },
+    /// The same page under the league's opening draw (`opening::DigAsk`).
+    Dig { ask: crate::playtest::opening::DigAsk },
 }
 
 /// What a farmed slice answers: the job's finished answer (bincode), or its games of
@@ -387,6 +389,11 @@ fn exec(job: Job, db: &CardDb, rules: &Rules, dir: &std::path::Path, coll: &Coll
             ser(&play_hint::tries(&report, db, &plays, play_hint::ROUNDS, idx, Some(deadline), d, Arc::new(AtomicBool::new(false))))
         }
         Job::Opening { ask } => {
+            let table = crate::table::Table::load(dir);
+            let (table, _) = crate::playtest::opening::opponents(&table, db, &rules);
+            ser(&ask.play(&table, db, &rules))
+        }
+        Job::Dig { ask } => {
             let table = crate::table::Table::load(dir);
             let (table, _) = crate::playtest::opening::opponents(&table, db, &rules);
             ser(&ask.play(&table, db, &rules))
@@ -774,7 +781,7 @@ fn job_name(job: &Job) -> &'static str {
         Job::Tags { .. } => "Scryfall tags",
         Job::Hint { .. } => "deep hint",
         Job::Plays { .. } => "play hint",
-        Job::Opening { .. } => "opening hand check",
+        Job::Opening { .. } | Job::Dig { .. } => "opening hand check",
     }
 }
 
@@ -1405,4 +1412,14 @@ pub fn opening(
         || false,
         move |r: Option<Option<_>>| done(r.flatten()),
     )
+}
+
+/// The same for the league's opening draw: a tally for each choice.
+pub fn dig(
+    coll: &Collection,
+    rules: &Rules,
+    ask: crate::playtest::opening::DigAsk,
+    done: impl FnOnce(Option<Vec<crate::playtest::opening::Tally>>) + 'static,
+) -> bool {
+    run(coll, rules, Job::Dig { ask }, |_| {}, || false, move |r: Option<Option<_>>| done(r.flatten()))
 }

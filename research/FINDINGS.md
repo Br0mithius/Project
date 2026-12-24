@@ -2287,6 +2287,9 @@ this is the replication, with the rule and seeds written down before the runs. O
 
 ## 24 Dec: which opening hands to keep (`examples/mulligan_study.rs`, SIM 72)
 
+**The league doesn't play this rule** (see "The league's opening draw" at the end): everything here is
+under London mulligans, the first one free. The advice doesn't apply to league games.
+
 Random hands of a deck, 192 games each, against what a mulligan is worth (24,000 games; the
 bot's rule decides from the next hand on). Thanos 75 at `brom_top_table.tsv`, focus 1.3; Will, Drake
 and JD each against Thanos and the other two, focus 1. Seeds 75001-75006. "Ceiling": the better answer
@@ -2426,3 +2429,42 @@ It passed the pre-stated one-seat test (mean above 0, one-sided lower bound at l
 lower), but it stays out, a choice made after seeing the numbers: on the new bot the average gain is no
 longer clear of zero, and with every seat using it nothing shows. That is too little for a new
 simulator version. For a person playing Thanos the advice on the Opening hands page still stands.
+
+## The league's opening draw (24 Dec 2026, SIM 89)
+
+Brom: "we have a mulligan rule where you draw 10, can put any number of cards to the bottom of your
+library and then redraw to 7", "only once and yes youre stuck with whatever you draw". Until SIM 88
+every game used London mulligans with the first one free. Now `Rules::opening` is the league's rule
+by default; London is a setting and plays exactly SIM 88's games (seeds 7001 and 7002, 10,000 logs
+each, all the same as at 1385c698).
+
+**What a hand is worth.** `examples/hand_data` dealt every seat seven random cards that nobody could
+change and noted who won: 350,000 games of the nine league decks and 150,000 of the twelve peer
+decks. `research/tools/hand_fit.py` fitted the log-odds of winning by lands with mana rocks, colours
+made and the spells' mana value and types, one set of numbers for every deck. Against three lands and
+no rock, one land costs 0.36, five lands 0.16, and a rock with three lands adds 0.15 (about 4 points
+of win rate in an even two-way game). Decks differ (Spencer's wants five lands, JD's one or two), and
+numbers fitted to one deck would be better for it; the shared ones hold on decks left out of the fit
+(550 of the 605 units of gain), Javi's excepted, which they don't help.
+
+**The choice** (`dig::choose`): keep the cards whose finished hand is worth most on average over what
+could be drawn. It reads the number of lands left in the library, not the cards.
+
+**Check** (`examples/opening_ten ab`, fresh seeds; one seat, the same first ten cards, tables and
+shuffles; the other seats use the bot's choice). "Typical" keeps up to four lands, the rocks and the
+cheapest spells up to seven cards; "first seven" keeps the first seven cards drawn. Win-rate points
+the bot's choice is ahead by:
+
+| Deck, table | Games each | Bot wins | over typical | over first seven | Put down |
+|---|---|---|---|---|---|
+| Thanos 75, realistic, focus 1.3 | 24,000 | 58.7 | +5.7 ± 0.4 | +8.2 ± 0.4 | 4.0 |
+| JD, league | 12,000 | 31.0 | +11.4 ± 0.5 | +6.8 ± 0.5 | 5.5 |
+| Andrew, league | 12,000 | 28.9 | +8.6 ± 0.5 | +4.1 ± 0.5 | 4.9 |
+| Drake, league | 12,000 | 16.3 | +3.2 ± 0.4 | +4.2 ± 0.4 | 5.8 |
+| Will, league | 12,000 | 4.3 | +1.8 ± 0.2 | +1.1 ± 0.2 | 4.7 |
+
+These decks were also in the fit (on other games). After the runs, `best` was changed to try every set
+of rocks (it kept them in hand order, whatever their colours): a few hands choose differently.
+
+The league pool's win rates move little between the rules (seed 7002, 10,000 games): JD +2.7, Thanos
+-2.4, the others within 2. Games are no slower. Opening-hand advice from before SIM 89 is void.

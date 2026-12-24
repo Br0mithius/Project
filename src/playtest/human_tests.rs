@@ -101,7 +101,8 @@ fn mulligans_and_bottoming_are_the_players_choice() {
         Answer::Pick(vec![0]),
     ]));
     let link = HumanLink::new(0, PlayOptions::default(), Box::new(SharedIo(io.clone())));
-    let g = Game::new_human(&[&d, &d], &Rules::default(), Rng::new(3), link);
+    let london = Rules { opening: crate::db::OpeningRule::London, ..Rules::default() };
+    let g = Game::new_human(&[&d, &d], &london, Rng::new(3), link);
     assert_eq!(g.players[0].mulligans, 2);
     assert_eq!(
         g.players[0].hand.len(),

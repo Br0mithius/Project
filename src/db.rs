@@ -395,6 +395,35 @@ fn focus_default() -> f32 {
     FOCUS_US
 }
 
+/// How every player gets an opening hand.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum OpeningRule {
+    /// The league's house rule (Brom, 24 Dec 2026: "draw 10, can put any number of cards to
+    /// the bottom of your library and then redraw to 7"), with the details in `Rules::dig`.
+    #[default]
+    League,
+    /// London mulligans (CR 103.5) with the first one free (CR 103.5c, multiplayer).
+    London,
+}
+
+/// The numbers of the league's opening draw. It happens once, and the redrawn cards are final
+/// (Brom, 24 Dec 2026).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Dig {
+    /// Cards everyone draws first.
+    pub draw: u8,
+    /// Cards in hand at the end: at most that many are kept, and the rest is drawn anew.
+    /// (As many as `draw`: nothing to choose, the first cards are the hand.)
+    pub hand: u8,
+}
+
+pub const LEAGUE_DIG: Dig = Dig { draw: 10, hand: 7 };
+
+fn league_dig() -> Dig {
+    LEAGUE_DIG
+}
+
 /// House rules for the format; editable in-app with `rules <key> <value>`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Rules {
@@ -421,6 +450,12 @@ pub struct Rules {
     /// The Prismatic Piper is available without owning it (league partner rule).
     #[serde(default = "yes")]
     pub piper_free: bool,
+    /// How opening hands are drawn.
+    #[serde(default)]
+    pub opening: OpeningRule,
+    /// `OpeningRule::League`'s details. Not saved: they are the league's, not a setting.
+    #[serde(skip, default = "league_dig")]
+    pub dig: Dig,
     /// Which starter-set packs each player in the league opens (for pack odds and the
     /// simulated opponents in playtests).
     #[serde(default)]
@@ -491,6 +526,8 @@ impl Default for Rules {
             singleton: true,
             session: 6,
             piper_free: true,
+            opening: OpeningRule::League,
+            dig: LEAGUE_DIG,
             roster: crate::packs::Roster::default(),
             data_dir: None,
             focus_us: FOCUS_US,
@@ -652,6 +689,15 @@ impl Rules {
             "players" => self.players = parse_num(value)?,
             "singleton" => self.singleton = parse_bool(value)?,
             "piper_free" => self.piper_free = parse_bool(value)?,
+            // Not part of a session's deck rules: the session stays.
+            "opening" => {
+                self.opening = match value.to_lowercase().as_str() {
+                    "league" => OpeningRule::League,
+                    "london" => OpeningRule::London,
+                    _ => return Err(format!("'{}' is not league/london", value)),
+                };
+                return Ok(());
+            }
             _ => return Err(format!("unknown rule '{}'", key)),
         }
         // Any manual change means the rules no longer match a league session exactly.
@@ -686,9 +732,24 @@ mod tests {
         let r: Rules = serde_json::from_str(saved).expect("an old rules.json parses");
         assert!(r.singleton);
         assert_eq!(r.session, 6);
+        assert_eq!((r.opening, r.dig), (OpeningRule::League, LEAGUE_DIG), "the league's opening draw");
         // And what this version writes reads back.
         let back: Rules = serde_json::from_str(&serde_json::to_string(&r).unwrap()).unwrap();
         assert!(back.singleton && back.session == 6);
+    }
+
+    /// The standard mulligan is a setting away, survives saving, and isn't a change of the
+    /// session's deck rules.
+    #[test]
+    fn the_london_mulligan_is_a_setting() {
+        let mut r = Rules::default();
+        r.set("opening", "London").unwrap();
+        assert_eq!((r.opening, r.session), (OpeningRule::London, 6));
+        let back: Rules = serde_json::from_str(&serde_json::to_string(&r).unwrap()).unwrap();
+        assert_eq!((back.opening, back.dig), (OpeningRule::London, LEAGUE_DIG));
+        assert!(r.set("opening", "vancouver").is_err());
+        r.set("opening", "league").unwrap();
+        assert_eq!(r.opening, OpeningRule::League);
     }
 
     #[test]

@@ -1,8 +1,10 @@
 //! Opening hands: is this hand a keep? Practice with hands dealt from the open deck, or tap in
-//! the seven cards really drawn. Every hand is played out by the simulator against the next
+//! the cards really drawn. Every hand is played out by the simulator against the next
 //! table and compared with what a mulligan is worth (`playtest::opening`). The games come in
 //! runs of about a second on the web workers (threads on the desktop), so the answer shows
 //! early and firms up while it is on screen; what a mulligan is worth is kept between hands.
+//! Under the league's own rule (ten cards, any number to the bottom, back up to seven) the
+//! question is which cards to put down: `hands_dig`.
 
 use super::home::{card as panel, help};
 use super::{Action, CardLook, GuiApp, columns_or_stack, page_title, scroll_row};
@@ -13,12 +15,12 @@ use eframe::egui::{self, Color32, RichText, Ui, vec2};
 use std::collections::{BTreeMap, HashMap};
 use std::sync::mpsc::{Receiver, Sender};
 
-const GOOD: Color32 = Color32::from_rgb(130, 220, 140);
-const WARN: Color32 = Color32::from_rgb(255, 190, 110);
+pub(super) const GOOD: Color32 = Color32::from_rgb(130, 220, 140);
+pub(super) const WARN: Color32 = Color32::from_rgb(255, 190, 110);
 const BAD: Color32 = Color32::from_rgb(255, 120, 100);
 
 /// How long one run of games takes, and the runs a hand gets before its answer stands.
-const RUN_MS: u32 = 800;
+pub(super) const RUN_MS: u32 = 800;
 const HAND_SECS: f32 = 15.0;
 /// Games played ahead to learn a mulligan's worth, while no hand is waiting.
 const AHEAD: u32 = 1500;
@@ -26,18 +28,20 @@ const AHEAD: u32 = 1500;
 type Played = Option<(Tally, Tally)>;
 
 pub(super) struct HandsState {
-    lookup: bool,
+    pub(super) lookup: bool,
     /// The deck and rules everything below was played with, the opponents with every card of
     /// theirs, and a count of the changes (runs from before one are dropped).
     key: String,
     table: crate::table::Table,
     version: u64,
-    /// Seven cards, or fewer while they are being tapped in; the rest of a practice library.
-    hand: Vec<String>,
-    library: Vec<String>,
+    /// The cards to ask about: seven, or ten under the league's rule.
+    pub(super) size: usize,
+    /// Those cards, or fewer while they are being tapped in; the rest of a practice library.
+    pub(super) hand: Vec<String>,
+    pub(super) library: Vec<String>,
     /// Mulligans taken before this hand, and our place in the turn order.
     taken: u8,
-    seat: Option<usize>,
+    pub(super) seat: Option<usize>,
     /// Practice: what the player said (keep?).
     said: Option<bool>,
     /// Practice answers so far: matching the simulator, not matching, close calls.
@@ -56,8 +60,10 @@ pub(super) struct HandsState {
     since: Option<web_time::Instant>,
     runs: u64,
     pending: usize,
+    /// The league's opening draw: what goes to the bottom.
+    pub(super) dig: super::hands_dig::DigState,
     /// Show the page from its top next time (another hand to look at).
-    to_top: bool,
+    pub(super) to_top: bool,
     /// Runs that couldn't be played; after a few the page stops trying.
     failed: u32,
     #[allow(clippy::type_complexity)]
@@ -71,6 +77,7 @@ impl Default for HandsState {
             key: String::new(),
             table: Default::default(),
             version: 0,
+            size: 7,
             hand: Vec::new(),
             library: Vec::new(),
             taken: 0,
@@ -86,6 +93,7 @@ impl Default for HandsState {
             since: None,
             runs: 0,
             pending: 0,
+            dig: Default::default(),
             to_top: false,
             failed: 0,
             chan: std::sync::mpsc::channel(),
@@ -94,18 +102,19 @@ impl Default for HandsState {
 }
 
 impl HandsState {
-    fn full(&self) -> bool {
-        self.hand.len() - self.drawn == 7
+    pub(super) fn full(&self) -> bool {
+        self.hand.len() - self.drawn == self.size
     }
     fn mulligan(&self) -> Tally {
         self.mull.get(&(self.taken, self.seat)).copied().unwrap_or_default()
     }
     /// The question changed (other cards, mulligans taken or seat): its games start over.
-    fn asked_anew(&mut self) {
+    pub(super) fn asked_anew(&mut self) {
         self.keep = Tally::default();
         self.bot = None;
         self.hand_no += 1;
         self.since = None;
+        self.dig.asked_anew();
     }
     /// Another deck, set of rules or opponent's card: everything is measured again.
     fn played_with(&mut self, key: String, table: &crate::table::Table) {
@@ -119,15 +128,17 @@ impl HandsState {
         self.failed = 0;
         self.score = (0, 0, 0);
         self.taken = 0;
+        self.dig = Default::default();
         self.clear();
     }
-    fn clear(&mut self) {
+    pub(super) fn clear(&mut self) {
         // (Not in `asked_anew`: the same hand counts once, whatever seat it is asked for.)
         self.scored = false;
         self.hand.clear();
         self.library.clear();
         self.said = None;
         self.drawn = 0;
+        self.dig.clear();
         self.asked_anew();
     }
     /// This hand has had its games.
@@ -145,7 +156,7 @@ fn sureness(keep: &Tally, mull: &Tally) -> String {
     if p >= 99.0 { "over 99% sure".into() } else { format!("{:.0}% sure", p) }
 }
 
-fn ordinal(n: usize) -> &'static str {
+pub(super) fn ordinal(n: usize) -> &'static str {
     ["first", "second", "third", "fourth"][n.min(3)]
 }
 
@@ -224,8 +235,8 @@ impl GuiApp {
         ctx.request_repaint_after(std::time::Duration::from_millis(100));
     }
 
-    /// Seven new cards; `taken`: mulligans before them.
-    fn deal_hand(&mut self, taken: u8) {
+    /// New cards; `taken`: mulligans before them.
+    pub(super) fn deal_hand(&mut self, taken: u8) {
         let mut lib: Vec<String> = analysis::library(&self.deck, &self.db)
             .iter()
             .map(|c| c.name.clone())
@@ -233,7 +244,7 @@ impl GuiApp {
         analysis::Rng::seeded().shuffle(&mut lib);
         let h = &mut self.hands;
         h.clear();
-        h.hand = lib.drain(..7.min(lib.len())).collect();
+        h.hand = lib.drain(..h.size.min(lib.len())).collect();
         h.library = lib;
         h.taken = taken;
         h.to_top = true;
@@ -250,12 +261,18 @@ impl GuiApp {
             return;
         }
         let names = self.table.next_names(&self.db);
-        let key = format!("{} {}", self.rev, self.deck.to_text());
+        let league = self.rules.opening == crate::db::OpeningRule::League;
+        let key = format!("{} {} {}", self.rev, league, self.deck.to_text());
         self.hands.played_with(key, &self.table);
+        self.hands.size = if league { self.rules.dig.draw as usize } else { 7 };
         if !self.hands.lookup && self.hands.hand.is_empty() {
             self.deal_hand(0);
         }
-        self.hands_poll(ui.ctx());
+        if league {
+            self.dig_poll(ui.ctx());
+        } else {
+            self.hands_poll(ui.ctx());
+        }
         self.hands_mode(ui);
         if self.hands.lookup && !self.hands.full() {
             self.hands_picked(ui);
@@ -268,8 +285,18 @@ impl GuiApp {
         }
         area.show(ui, |ui| {
                 ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
-                self.hands_top(ui);
+                self.hands_top(ui, league);
                 ui.add_space(6.0);
+                if league {
+                    if !self.hands.lookup || self.hands.full() {
+                        self.dig_page(ui, &names);
+                    } else {
+                        self.hands_picker(ui);
+                    }
+                    ui.add_space(12.0);
+                    self.hands_odds(ui, acts);
+                    return;
+                }
                 if !self.hands.lookup || self.hands.full() {
                     self.hands_cards(ui, acts);
                     ui.add_space(6.0);
@@ -304,7 +331,7 @@ impl GuiApp {
     }
 
     /// The turn order and the mulligans taken.
-    fn hands_top(&mut self, ui: &mut Ui) {
+    fn hands_top(&mut self, ui: &mut Ui, league: bool) {
         scroll_row(ui, "hands_seat", |ui| {
             ui.label("You go");
             for (seat, name) in [
@@ -325,7 +352,7 @@ impl GuiApp {
                 }
             }
         });
-        if self.hands.lookup {
+        if self.hands.lookup && !league {
             scroll_row(ui, "hands_taken", |ui| {
                 ui.label("Mulligans taken");
                 for n in 0..opening::MAX_TAKEN {
@@ -395,8 +422,9 @@ impl GuiApp {
     fn hands_picked(&mut self, ui: &mut Ui) {
         ui.label(
             RichText::new(match self.hands.hand.len() {
+                0 if self.hands.size == 10 => "Tap the ten cards you drew.".to_string(),
                 0 => "Tap the seven cards you drew.".to_string(),
-                n => format!("{} to go. Tap one here to take it out:", 7 - n),
+                n => format!("{} to go. Tap one here to take it out:", self.hands.size - n),
             })
             .strong(),
         );
@@ -692,7 +720,7 @@ impl GuiApp {
                             });
                         }
                         ui.label(
-                            RichText::new(format!("Keepable (2-5 lands): {:.0}%", r.keepable * 100.0)).strong(),
+                            RichText::new(format!("Two to five lands: {:.0}%", r.keepable * 100.0)).strong(),
                         );
                         return;
                     }
@@ -711,7 +739,7 @@ impl GuiApp {
 }
 
 /// "1 land", "3 lands".
-fn count(n: usize, what: &str) -> String {
+pub(super) fn count(n: usize, what: &str) -> String {
     format!("{} {}{}", n, what, if n == 1 { "" } else { "s" })
 }
 
@@ -721,7 +749,7 @@ fn capital(s: &str) -> String {
 }
 
 /// A win chance as a bar, with the range it is likely in as a pale band around its end.
-fn win_bar(ui: &mut Ui, name: &str, t: &Tally) {
+pub(super) fn win_bar(ui: &mut Ui, name: &str, t: &Tally) {
     ui.label(format!(
         "{}: wins {:.0}% (± {:.0})",
         name,
