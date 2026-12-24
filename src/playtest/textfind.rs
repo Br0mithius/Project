@@ -25,7 +25,9 @@ impl Txt<'_> {
 /// The same answer as `text.contains(phrase)`.
 #[inline]
 pub fn has_phrase(text: &str, phrase: &str) -> bool {
-    if cfg!(target_arch = "x86_64") {
+    // (Beyond 32 bytes the standard search sets up a slower method first, at the price of
+    // several whole searches of a card's text.)
+    if cfg!(target_arch = "x86_64") && phrase.len() <= 32 {
         text.contains(phrase)
     } else {
         has_bytes(text.as_bytes(), phrase.as_bytes())
@@ -34,7 +36,6 @@ pub fn has_phrase(text: &str, phrase: &str) -> bool {
 
 /// Whether `n` is somewhere in `h`. Looks at eight places of `h` at a time: only where the
 /// first and the last byte of `n` both fit is the whole of `n` compared.
-#[cfg_attr(target_arch = "x86_64", allow(dead_code))]
 fn has_bytes(h: &[u8], n: &[u8]) -> bool {
     const LOW: u64 = 0x0101_0101_0101_0101;
     const HIGH: u64 = 0x8080_8080_8080_8080;
