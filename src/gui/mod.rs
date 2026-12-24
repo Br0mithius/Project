@@ -1443,7 +1443,8 @@ impl GuiApp {
             .max_height(height)
             // (Else a popup's own limit, about 400 px, cuts it short.)
             .min_scrolled_height(height)
-            .show(ui, |ui| self.settings_items(ui, acts));
+            // (A menu's own layout stretches the words to both edges.)
+            .show(ui, |ui| ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| self.settings_items(ui, acts)));
     }
 
     /// What the Settings menu holds: card images, ratings data, zoom, readability.
@@ -1843,11 +1844,12 @@ impl GuiApp {
                     .collect()
             })
             .clone();
-        ui.horizontal_wrapped(|ui| {
+        text_row(ui, |ui| {
             let frac = (total as f32 / size.max(1) as f32).min(1.0);
             ui.add(
                 egui::ProgressBar::new(frac)
                     .desired_width(ui.available_width().min(150.0))
+                    .desired_height(20.0)
                     .text(format!("{}/{} cards", total, size)),
             );
             if errors.is_empty() {
@@ -1863,9 +1865,12 @@ impl GuiApp {
                     .strong();
                 ui.menu_button(text, |ui| {
                     ui.set_max_width(ui.ctx().content_rect().width() - 60.0);
-                    for e in &errors {
-                        ui.label(e.as_str());
-                    }
+                    // (A menu's own layout stretches the words to both edges.)
+                    ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
+                        for e in &errors {
+                            ui.label(e.as_str());
+                        }
+                    });
                 });
             } else {
                 ui.label(
@@ -2437,6 +2442,28 @@ impl GuiApp {
         }
     }
 
+    fn deck_buttons(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
+        let cmd = self.deck.commander.clone();
+        if ui
+            .add_enabled(cmd.is_some(), egui::Button::new("Auto-build"))
+            .on_hover_text("Fill the deck with the best cards from your pool for this commander")
+            .clicked()
+        {
+            let piper = if self.deck.partner.as_deref() == Some(PIPER) {
+                self.deck.piper_color
+            } else {
+                None
+            };
+            acts.push(Action::AutoBuild(cmd.unwrap(), piper));
+        }
+        if ui.button("Fill with basic lands").clicked() {
+            acts.push(Action::Fill);
+        }
+        if ui.button("Clear").clicked() {
+            acts.push(Action::ClearDeck);
+        }
+    }
+
     fn deck_panel(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
         let narrow = Self::narrow(ui);
         // Commander row.
@@ -2498,7 +2525,7 @@ impl GuiApp {
                 // Wrap the buttons inside what is left beside the commander card (on a phone
                 // they ran off the right edge).
                 ui.set_max_width(ui.available_width());
-                ui.horizontal_wrapped(|ui| {
+                text_row(ui, |ui| {
                     page_title(ui, 
                         self.deck
                             .commander
@@ -2510,35 +2537,13 @@ impl GuiApp {
                     }
                 });
                 self.deck_summary(ui);
-                ui.horizontal_wrapped(|ui| {
-                    let cmd = self.deck.commander.clone();
-                    if ui
-                        .add_enabled(cmd.is_some(), egui::Button::new("Auto-build"))
-                        .on_hover_text(
-                            "Fill the deck with the best cards from your pool for this commander",
-                        )
-                        .clicked()
-                    {
-                        let piper = if self.deck.partner.as_deref() == Some(PIPER) {
-                            self.deck.piper_color
-                        } else {
-                            None
-                        };
-                        acts.push(Action::AutoBuild(cmd.unwrap(), piper));
-                    }
-                    if ui.button("Fill with basic lands").clicked() {
-                        acts.push(Action::Fill);
-                    }
-                    if ui.button("Clear").clicked() {
-                        acts.push(Action::ClearDeck);
-                    }
-                    if !narrow {
+                if !narrow {
+                    ui.horizontal_wrapped(|ui| {
+                        self.deck_buttons(ui, acts);
                         ui.separator();
-                    }
-                    if !narrow {
                         self.deck_view_choice(ui);
-                    }
-                });
+                    });
+                }
                 // The Prismatic Piper offer for mono-colour commanders.
                 if let Some(cmd) = self.deck.commander.as_ref().and_then(|c| self.db.get(c)) {
                     if cmd.identity().count() == 1 {
@@ -2573,6 +2578,10 @@ impl GuiApp {
                 }
             });
         });
+        if narrow {
+            // On one row under the card, so the deck itself starts higher.
+            scroll_row(ui, "deck_buttons", |ui| self.deck_buttons(ui, acts));
+        }
         ui.separator();
         // Basic land controls.
         if let Some(id) = self.deck.identity(&self.db) {
@@ -2700,15 +2709,16 @@ impl GuiApp {
                 cols[col].push((c, n));
             }
         }
+        let narrow = Self::narrow(ui);
         // The colour key for the stripe on each card.
-        ui.horizontal_wrapped(|ui| {
+        text_row(ui, |ui| {
             ui.spacing_mut().item_spacing.x = 4.0;
             for k in crate::cohesion::Category::ALL.iter().take(6) {
                 let (r, _) = ui.allocate_exact_size(vec2(10.0, 10.0), Sense::hover());
                 ui.painter()
                     .rect_filled(r, CornerRadius::same(2), category_color(*k));
                 ui.label(RichText::new(k.label()).small());
-                ui.add_space(6.0);
+                ui.add_space(if narrow { 2.0 } else { 6.0 });
             }
         });
         for col in cols.iter_mut() {

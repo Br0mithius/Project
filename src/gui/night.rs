@@ -296,25 +296,33 @@ impl GuiApp {
                         Some(k) => format!("{}. {}", k + 1, if p.me { "You" } else { &p.name }),
                         None => (if p.me { "You" } else { &p.name }).to_string(),
                     };
-                    let mut job = egui::text::LayoutJob::default();
-                    let color = if at.is_some() { GOLD } else { Color32::from_gray(235) };
-                    job.append(&title, 0.0, egui::TextFormat::simple(FontId::proportional(17.0), color));
                     let under = match (p.commanders.is_empty(), p.me) {
                         (false, _) => shorts(&p.commanders),
                         (true, true) => "no deck open".into(),
                         (true, false) => "commander not known".into(),
                     };
-                    job.append(
-                        &format!("\n{}", under),
-                        0.0,
-                        egui::TextFormat::simple(FontId::proportional(12.0), Color32::from_gray(170)),
-                    );
-                    let mut b = egui::Button::new(job).min_size(vec2(w, 52.0));
+                    let mut b = egui::Button::new("").min_size(vec2(w, 52.0));
                     if at.is_some() {
                         b = b.fill(ui.visuals().selection.bg_fill);
                     }
                     let full = self.night.order.len() >= gn::MAX_PLAYERS;
-                    if ui.add_enabled(at.is_some() || !full, b).clicked() {
+                    let open = at.is_some() || !full;
+                    let resp = ui.add_enabled(open, b);
+                    // Painted here, so the name and the commander are each centred.
+                    let c = resp.rect.center();
+                    for (text, y, size, color) in [
+                        (title, -8.0, 17.0, if at.is_some() { GOLD } else { Color32::from_gray(235) }),
+                        (under, 11.0, 12.0, Color32::from_gray(170)),
+                    ] {
+                        ui.painter().with_clip_rect(resp.rect.intersect(ui.clip_rect())).text(
+                            c + vec2(0.0, y),
+                            egui::Align2::CENTER_CENTER,
+                            text,
+                            FontId::proportional(size),
+                            if open { color } else { color.gamma_multiply(0.5) },
+                        );
+                    }
+                    if resp.clicked() {
                         match at {
                             Some(k) => {
                                 self.night.order.remove(k);
