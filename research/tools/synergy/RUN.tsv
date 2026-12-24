@@ -1,0 +1,4 @@
+# Synergy pack runs on GitHub (.github/workflows/synergy.yml): one job a row, at most 6 at once.
+# First "#run=<name>", then rows: label<TAB>pack (a name packs.py --placebo 10 writes)<TAB>games<TAB>seed
+# The jobs' win tallies are committed to research/data/synergy/<name>/. With no rows nothing runs.
+#run=none
