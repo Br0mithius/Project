@@ -39,6 +39,8 @@ mod cr_combat_tests;
 #[cfg(test)]
 mod cr_player_tests;
 #[cfg(test)]
+mod league_untested_tests;
+#[cfg(test)]
 mod cr_trigger_tests;
 #[cfg(test)]
 mod burst_tests;
