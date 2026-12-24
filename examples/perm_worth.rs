@@ -100,6 +100,7 @@ fn main() {
                     opts: Default::default(),
                     rules: rules.clone(),
                     decks,
+                    looked: Default::default(),
                 };
                 let (_, answers, _) = play_with(&setup, &db, Box::new(FnIo::new(|_, _| Answer::Auto)));
                 let report = Report { note: String::new(), setup: setup.clone(), answers: answers.clone() };

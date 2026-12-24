@@ -7258,7 +7258,7 @@ fn look_ahead(
     if moves.len() < 3 {
         return pick;
     }
-    let best = super::search::best(g, p, moves.len(), cfg, |c, m| match moves[m] {
+    let make = |c: &mut Game, m: usize| match moves[m] {
         Some(k) => {
             // (Only the plan's own first action has mana set aside for what follows it.)
             if m > 0 {
@@ -7268,7 +7268,12 @@ fn look_ahead(
             take_act(c, p, opts[k].2);
         }
         None => c.end_main_phase(),
+    };
+    // (In the Play tab a game played again takes what it chose before.)
+    let best = g.looked(super::search::deal_seed(g, p, 0), || {
+        super::search::best(g, p, moves.len(), cfg, make)
     });
+    let best = if best < moves.len() { best } else { 0 };
     if best > 0 {
         g.ext.reserve.set(0);
         g.ext.follow.set(Mana::default());
