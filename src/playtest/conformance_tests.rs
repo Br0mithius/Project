@@ -39,7 +39,7 @@ fn fire(g: &mut Game, id: u32, k: usize) {
         ctrl: p,
         source: Some(id),
         card: g.perms[i].card.unwrap(),
-        back: false,
+        back: g.perms[i].transformed,
         ability: k as u16,
         snapshot: None,
         subject: None,

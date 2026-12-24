@@ -3736,47 +3736,7 @@ impl<'a> Game<'a> {
         if !self.players.get(me).is_some_and(|p| p.alive) {
             return;
         }
-        let abilities: &'a [SimAbility] = if pend.card.1 == NO_CARD {
-            match &pend.snapshot {
-                Some(s) => self.abilities_of(s),
-                None => match pend.source.and_then(|id| self.idx(id)) {
-                    Some(i) => self.abilities_of(&self.perms[i].clone()),
-                    None => return,
-                },
-            }
-        } else if pend.ability >= EMBLEM_BASE {
-            let c = self.card(pend.card);
-            match c.emblems.get((pend.ability - EMBLEM_BASE) as usize) {
-                Some((_, a)) => std::slice::from_ref(a),
-                None => return,
-            }
-        } else {
-            let c = self.card(pend.card);
-            // A transformed permanent's abilities are its back face's.
-            let transformed = pend
-                .source
-                .and_then(|id| self.idx(id))
-                .map(|i| &self.perms[i])
-                .or(pend.snapshot.as_ref())
-                .is_some_and(|x| x.transformed && x.card == Some(pend.card));
-            if pend.back || transformed {
-                match &c.back {
-                    Some(b) => &b.abilities,
-                    None => return,
-                }
-            } else {
-                match (pend.source.and_then(|id| self.idx(id)), &pend.snapshot) {
-                    // Tokens copying a card use the card's abilities; item tokens their own.
-                    (Some(i), _) if self.perms[i].card.is_none() => {
-                        self.abilities_of(&self.perms[i].clone())
-                    }
-                    // A card made a Food (Supper for Spiders): its abilities and a Food's.
-                    (Some(i), _) if self.perms[i].food => self.abilities_of(&self.perms[i].clone()),
-                    (None, Some(s)) if s.food => self.abilities_of(s),
-                    _ => &c.abilities,
-                }
-            }
-        };
+        let Some(abilities) = self.pending_abilities(&pend) else { return };
         let Some(ab) = abilities.get(if pend.ability >= EMBLEM_BASE {
             0
         } else {
@@ -5030,36 +4990,38 @@ impl<'a> Game<'a> {
 
     /// The ability a pending trigger or activation would resolve.
     pub(crate) fn pending_ability(&self, pend: &Pending) -> Option<&'a SimAbility> {
+        let k = if pend.ability >= EMBLEM_BASE { 0 } else { pend.ability as usize };
+        self.pending_abilities(pend)?.get(k)
+    }
+
+    /// The abilities of the object `pend` comes from, its own among them (at `Pending::ability`;
+    /// an emblem's is alone). As it was put on the stack, whatever its source has become since:
+    /// an ability on the stack exists independently of its source (CR 113.7a), which may have
+    /// stopped being a copy, transformed or lost its abilities.
+    fn pending_abilities(&self, pend: &Pending) -> Option<&'a [SimAbility]> {
         if pend.card.1 == NO_CARD {
+            // A token without a card, as it was then (`Pending::snapshot`).
             let perm = pend.snapshot.as_ref().or_else(|| {
-                pend.source
-                    .and_then(|id| self.idx(id))
-                    .map(|i| &self.perms[i])
+                let i = self.idx(pend.source?)?;
+                Some(&self.perms[i])
             })?;
-            return self.abilities_of(perm).get(pend.ability as usize);
+            return Some(self.token_own_abilities(perm));
         }
         let c = self.card(pend.card);
         if pend.ability >= EMBLEM_BASE {
-            return c
-                .emblems
-                .get((pend.ability - EMBLEM_BASE) as usize)
-                .map(|e| &e.1);
+            let (_, a) = c.emblems.get((pend.ability - EMBLEM_BASE) as usize)?;
+            return Some(std::slice::from_ref(a));
         }
-        let transformed = pend
-            .source
-            .and_then(|id| self.idx(id))
-            .map(|i| &self.perms[i])
-            .or(pend.snapshot.as_ref())
-            .is_some_and(|x| x.transformed && x.card == Some(pend.card));
-        match (&c.back, pend.back || transformed) {
-            (Some(b), true) => b.abilities.get(pend.ability as usize),
-            // A Food's ability on a card made a Food (Supper for Spiders), after its own.
-            _ => c.abilities.get(pend.ability as usize).or_else(|| {
-                c.food_abilities
-                    .get()
-                    .and_then(|v| v.get(pend.ability as usize))
-            }),
+        if pend.back {
+            return c.back.as_ref().map(|b| &b.abilities[..]);
         }
+        // A Food's ability on a card made a Food (Supper for Spiders) comes after its own.
+        if pend.ability as usize >= c.abilities.len() {
+            if let Some(v) = c.food_abilities.get() {
+                return Some(v);
+            }
+        }
+        Some(&c.abilities)
     }
 
     /// "As long as you have an enduring story, if an ability of a Dwarf you control triggers,
@@ -5100,12 +5062,7 @@ impl<'a> Game<'a> {
         if !staff && (src.ctrl as usize != p || !src.subtypes.iter().any(|s| s == "dwarf")) {
             return false;
         }
-        let c = self.card(pend.card);
-        let abilities = match (&c.back, pend.back || src.transformed) {
-            (Some(b), true) => &b.abilities,
-            _ => &c.abilities,
-        };
-        abilities.get(pend.ability as usize).is_some_and(|ab| {
+        self.pending_ability(pend).is_some_and(|ab| {
             matches!(
                 ab.trig,
                 Trig::Enters
