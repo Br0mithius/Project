@@ -542,7 +542,9 @@ pub fn optimize(
         }
         let mut result = screen;
         for (&i, &(gain, se)) in order.iter().zip(&again) {
-            let (w0, w1) = (result[i].1.powi(-2), se.max(1e-3).powi(-2));
+            // (A version that played every game like the deck has no error: not infinitely sure.)
+            let weight = |se: f64| se.max(1e-3).powi(-2);
+            let (w0, w1) = (weight(result[i].1), weight(se));
             result[i] = (
                 (result[i].0 * w0 + gain * w1) / (w0 + w1),
                 (w0 + w1).recip().sqrt(),
@@ -756,6 +758,55 @@ mod tests {
         // The plan needs c, and nothing outside does its job.
         let made = best_swaps(&worth, &moves, &entries, vec![(1, 1)], [5, 2]);
         assert_eq!(made, [(1, 4), (5, 6)]);
+    }
+
+    /// The cards on the keep list never leave, and a card the deck holds can't come in twice.
+    #[test]
+    fn kept_cards_never_leave() {
+        let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let db = CardDb::load(&dir.join("data/cards.json")).unwrap();
+        let mut rules = Rules::default();
+        rules.max_copies = 1;
+        let names: Vec<String> = db
+            .cards
+            .iter()
+            .filter(|c| !c.is_land())
+            .take(4)
+            .map(|c| c.name.clone())
+            .collect();
+        let pool = Collection::new(
+            std::path::PathBuf::new(),
+            names.iter().map(|n| (n.clone(), 2)).collect(),
+        );
+        let entries: Vec<Entry> = names
+            .iter()
+            .map(|n| Entry {
+                name: n.clone(),
+                land: false,
+                groups: 0,
+            })
+            .collect();
+        let mut deck = Deck::default();
+        for n in &names[..3] {
+            deck.add(n, 1);
+        }
+        let m = moves(&entries, &deck, &db, &pool, &rules);
+        assert_eq!((m.out, m.add), ([vec![0, 1, 2], vec![]], [vec![3], vec![]]));
+        rules.keep.push(names[1].clone());
+        let m = moves(&entries, &deck, &db, &pool, &rules);
+        assert_eq!(m.out, [vec![0, 2], vec![]]);
+    }
+
+    /// The whole bench may be better or worse than thought: measuring one bench card moves the
+    /// others the same way, and the deck's cards not at all beyond the swapped one.
+    #[test]
+    fn a_bench_card_speaks_for_the_bench() {
+        let mut b = Belief::new(&[0.0; 5], &[false, false, true, true, true]);
+        b.learn(&[(0, 2)], 2.0, 0.1);
+        let m = b.solve().mean;
+        assert!(m[2] > m[3] && m[3] > 0.1, "{m:?}");
+        assert!((m[3] - m[4]).abs() < 1e-9 && m[1].abs() < 1e-9, "{m:?}");
+        assert!(m[0] < -0.1, "{m:?}");
     }
 
     /// A stage's proposal is checked in several sizes, best swaps first, each size once.

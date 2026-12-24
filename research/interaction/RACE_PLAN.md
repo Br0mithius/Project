@@ -48,6 +48,11 @@ points less than the sum of its one-card gains, while its better half gained abo
 stage checks six versions of its proposal (all, half and a quarter of the spells, two of them with
 lands, the lands alone) on the same games and plays the best two again on fresh ones.
 
+The changed search on the same five starts (tuning, 300,000 deck-games; held-out gain over the
+start, today's search / first version / changed): Black Widow +6.6 / +3.1 / +7.6, Storm +1.6 /
++4.0 / +3.7, The Sentry +0.7 / 0.0 / +2.0, Tatyova 0.0 / +6.5 / +4.5, Thor +0.5 / 0.0 / +1.7.
+Mean +1.9 / +2.7 / +3.9.
+
 Two more settings were fixed at 05:25 UTC, before the author run started: the desktop plan plays
 450,000 deck-games (it had spent about a third of today's games; from `weak2`, 600,000 gave
 52.3 / 23.5 / 15.6 against 300,000's 51.7 / 23.8 / 14.7, realistic / stress / peers, seeds
