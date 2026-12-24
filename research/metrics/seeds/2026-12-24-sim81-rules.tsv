@@ -1,0 +1,3 @@
+purpose	first	last	used_by	date	note
+checked	9562	9562	SIM 81 (author): checked build, JD (Propaganda), Drake and Thanos 75 with odd cards vs the peer field, 1.5k	2026-12-24	no mismatch or crash
+fuzz	789	789	SIM 81 (author): checked human_fuzz 120, the same list with JD, Andrew and Spencer	2026-12-24	0 failures

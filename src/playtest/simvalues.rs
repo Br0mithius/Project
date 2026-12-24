@@ -500,7 +500,12 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    improvise, pays once, not twice. Our own creature that can't be targeted (Progenitus)
 //    isn't chosen to fight, to bite, or for Equipment or counters.
 //    vs SIM 73 (b231151): 0 of 10k league and 10k peer logs change (7001 / 7002).
-pub const SIM_VERSION: u32 = 79;
+// 81: Attackers tap before an attack tax is paid (CR 508.1f, 508.1i: Propaganda, Dáin), so an
+//    attacking mana creature doesn't pay for it; one with vigilance that does still attacks.
+//    Play tab: teamwork, convoke and improvise offered only with something to tap for them;
+//    choices and attack targets name their permanents (`Ask::Pick::perms`).
+//    vs SIM 79: 133 of 10k league and 364 of 10k peer logs change (7001 / 7002).
+pub const SIM_VERSION: u32 = 81;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
