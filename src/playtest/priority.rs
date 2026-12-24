@@ -94,6 +94,7 @@ impl<'a> Game<'a> {
             }
         }
         self.ext.step = step;
+        self.fork_check(false);
     }
 
     /// Players get priority in the current step (CR 117.3a). Waiting triggers go on the
@@ -277,6 +278,10 @@ impl<'a> Game<'a> {
             || pl.library.last().is_some_and(|&k| self.top_artifact(p, &pl.cards[k as usize])))
             && pl.library.last().is_some_and(|&k| instant(&pl.cards[k as usize]))
         {
+            return true;
+        }
+        // (Q, Stacking the Deck: exile a card, cast a copy.)
+        if (0..self.ext.later.copied_from_exile.len()).any(|k| self.can_copy_exiled(p, k)) {
             return true;
         }
         // Turning a manifested creature face up (CR 701.40b).

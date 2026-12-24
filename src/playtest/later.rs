@@ -40,6 +40,19 @@ pub struct Watch {
     pub this_turn: bool,
 }
 
+/// A noncreature spell on the stack, as Brazen Bluff finds it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Bluffed {
+    pub id: u32,
+    pub caster: u8,
+    pub card: CardRef,
+    pub back: bool,
+    /// It can't be countered.
+    pub safe: bool,
+    /// What became of it: exiled by its controller (true) or countered.
+    pub gone: Option<bool>,
+}
+
 /// `Pending::ability` of these triggers: this plus the place in `LATERS`.
 pub const LATER_BASE: u16 = 0x7000;
 
@@ -54,6 +67,7 @@ pub const LATERS: &[&str] = &[
     "return a land to its owner's hand",
     "sacrifice those lands",
     "a +1/+1 counter on that creature",
+    "copy the exiled card",
 ];
 
 pub fn later_index(what: &str) -> u16 {
@@ -72,6 +86,13 @@ pub const CONDS: &[&str] = &[
     "you control a whale and haven't begun an extra turn this game",
 ];
 
+/// Sunburst on a permanent that isn't a creature (CR 702.44a).
+pub const SUNBURST: &str =
+    "~ enters with a charge counter on it for each color of mana spent to cast it";
+/// Species 8472.
+pub const NO_ARTIFACTS: &str =
+    "~ can't be the target of abilities from artifact sources your opponents control";
+
 /// The place of the condition `t` asks for among `CONDS` and those of `mbc`.
 pub fn cond_index(t: &str) -> Option<u8> {
     CONDS.iter().chain(super::mbc::CONDS).position(|c| t.contains(c)).map(|k| k as u8)
@@ -84,6 +105,9 @@ pub fn cond_words(k: u8) -> &'static str {
 /// Nyota Uhura and Kai Winn.
 const CHOOSE_NUMBER: &str = "enters, choose a number between 0 and 10";
 const CHOOSE_NAME: &str = "enters, choose a nonland card name";
+/// The City on the Edge of Forever's first chapter, and its token's ability.
+pub const PHASE_OUT: &str = "special: artifacts and creatures phase out";
+pub const NO_PHASING_IN: &str = "permanents can't phase in";
 /// Dominion Saboteur.
 pub(crate) const ENTER_AS_COPY: &str = "you may have ~ enter as a copy of any artifact or creature on the battlefield, except it isn't legendary. if you do, it enters with additional counters on it equal to the same number and kinds of counters the copied permanent has on it";
 /// The Holodeck. (The bots bring nothing from outside the game.)
@@ -130,6 +154,24 @@ pub struct Later {
     pub ship_entered: u8,
     /// Attackers that attack a planeswalker, not its controller (Red Alert!).
     pub at_walker: Vec<u32>,
+    /// Abilities on the stack targeted by one that counters them (by the source of that one),
+    /// and those countered (Subcommander T'Pol).
+    pub ability_target: Vec<(u32, u32)>,
+    pub countered: Vec<u32>,
+    /// Exiled cards with "Exile a card from your hand: Create a copy of this card. You may
+    /// cast the copy" (Q, Stacking the Deck), and the one whose copy is being cast.
+    pub copied_from_exile: Vec<CardRef>,
+    pub cast_copy: Option<CardRef>,
+    /// The spell being answered, which Brazen Bluff can target.
+    pub bluff: Option<Bluffed>,
+    /// This player casts a counterspell from hand for free (Brazen Bluff).
+    pub free_counter: Option<u8>,
+    /// Permanents that are phased out (CR 702.26), and for each who controlled it then and
+    /// the phased-out permanent it was attached to, with which it phases in.
+    pub phased: Vec<Perm>,
+    pub phased_by: Vec<(u32, u8, Option<u32>)>,
+    /// The colours of mana spent on a spell with sunburst, until it enters.
+    pub sunburst: Option<(CardRef, i32)>,
     /// Players dealt no damage this turn, and with hexproof (The Needs of the Many).
     pub shielded: u8,
     /// Cards cast from the graveyard with a finality counter waiting for them.
@@ -157,6 +199,13 @@ pub struct Later {
     pub assimilating: bool,
     /// Who cast an artifact spell from the top of their library this turn (Zefram Cochrane).
     pub cast_top: u8,
+}
+
+fn special_label(a: &SimAbility) -> Option<&str> {
+    match &a.effects[..] {
+        [crate::abilities::Effect::Rule(l)] => Some(l),
+        _ => None,
+    }
 }
 
 impl<'a> Game<'a> {
@@ -297,6 +346,99 @@ impl<'a> Game<'a> {
         }
     }
 
+    /// The abilities on the stack that can be countered: which, whose and what they are.
+    fn abilities_on_stack(&self) -> impl Iterator<Item = (u32, usize, &Pending)> {
+        self.stack.iter().rev().filter_map(|it| match &it.kind {
+            StackKind::Ability(q)
+                if !self
+                    .pending_ability(q)
+                    .is_some_and(|a| a.trig == Trig::Spell) =>
+            {
+                Some((it.id, q.ctrl as usize, q))
+            }
+            _ => None,
+        })
+    }
+
+    /// Is there an activated or triggered ability on the stack to counter? (For a bot, one of
+    /// an opponent's.)
+    pub(crate) fn ability_to_counter(&self, me: usize) -> bool {
+        self.abilities_on_stack()
+            .any(|(_, p, _)| p != me || self.is_human(me))
+    }
+
+    /// Targets the ability `src`'s counters. (A bot: an opponent's, the next to resolve.)
+    pub(crate) fn target_ability(&mut self, me: usize, src: u32) {
+        let all: Vec<(u32, usize, String)> = self
+            .abilities_on_stack()
+            .map(|(id, p, q)| {
+                let what = self
+                    .pending_ability(q)
+                    .map_or(String::new(), |a| a.text.to_string());
+                let name = if q.card.1 == NO_CARD {
+                    "a token".into()
+                } else {
+                    self.card(q.card).name.clone()
+                };
+                (id, p, format!("P{p}'s {name}: {what}"))
+            })
+            .collect();
+        let bot = all.iter().position(|a| a.1 != me);
+        let names = || all.iter().map(|a| a.2.clone()).collect();
+        if let Some(k) = self.h_choose(me, "Counter which ability?", names, bot, false) {
+            self.note(|| format!("    it targets {}", all[k].2));
+            self.ext.later.ability_target.push((src, all[k].0));
+        }
+    }
+
+    /// A spell with sunburst is being paid: `cost` with as many of its generic symbols as
+    /// its caster wants turned into different colours, noted for when it enters. (A bot wants
+    /// as many as destroy the most, of what it can pay.)
+    pub(crate) fn sunburst_cost(&mut self, p: usize, r: CardRef, cost: Mana, why: Purpose) -> Mana {
+        let own = cost.pips.iter().filter(|&&n| n > 0).count();
+        let mut ways: Vec<Mana> = Vec::new();
+        for mask in 0u8..32 {
+            let new = mask.count_ones() as u8;
+            let fresh = (0..5).all(|c| mask & (1 << c) == 0 || cost.pips[c] == 0);
+            let n = own + new as usize;
+            if !fresh || new > cost.generic || ways.len() > n {
+                continue;
+            }
+            let mut m = cost;
+            m.generic -= new;
+            (0..5)
+                .filter(|c| mask & (1 << c) != 0)
+                .for_each(|c| m.pips[c] += 1);
+            if self.can_pay_for(p, &m, why) && ways.len() + own == n {
+                ways.push(m);
+            }
+        }
+        // (`ways[k]` spends `own + k` colours: with k new ones payable, so are fewer.)
+        let gain = |n: usize| -> f32 {
+            let hit = |x: &&Perm| !x.is(T_LAND) && super::ai::perm_mv(self, x) as usize == n;
+            let worth = |x: &Perm| x.mv as f32 + 1.0;
+            self.perms
+                .iter()
+                .filter(hit)
+                .map(|x| {
+                    if x.ctrl as usize == p {
+                        -worth(x)
+                    } else {
+                        worth(x)
+                    }
+                })
+                .sum()
+        };
+        let best = (0..ways.len()).max_by(|&a, &b| gain(own + a).total_cmp(&gain(own + b)));
+        let names = || (0..ways.len()).map(|k| (own + k).to_string()).collect();
+        let k = self
+            .h_choose(p, "Spend mana of how many colors?", names, best, false)
+            .or(best)
+            .unwrap_or(0);
+        self.ext.later.sunburst = Some((r, (own + k) as i32));
+        ways.get(k).copied().unwrap_or(cost)
+    }
+
     /// Permanent `id` is entering (its counters are part of that: CR 614.1c).
     pub(crate) fn later_entering(&mut self, id: u32) {
         if !self.ext.later.on {
@@ -317,6 +459,13 @@ impl<'a> Game<'a> {
         // Cochrane).
         let given = std::mem::take(&mut self.ext.later.entering_charge) as i32;
         let charge = given + 2 * self.statics(me, None, "spacecraft you control enter with two additional charge counters");
+        let burst = self.ext.later.sunburst.take().filter(|b| {
+            self.casting.is_some_and(|c| c.0 == b.0) && self.perms[i].card == Some(b.0)
+        });
+        if let Some((_, n)) = burst {
+            let k = self.counters_put_by(me, me, creature, CounterKind::Charge, n);
+            self.perms[i].other_counters = stat_add(self.perms[i].other_counters, k);
+        }
         if charge > 0 && self.perms[i].subtypes.iter().any(|s| s == "spacecraft") {
             let k = self.counters_put_by(me, me, creature, CounterKind::Charge, charge);
             self.perms[i].other_counters = stat_add(self.perms[i].other_counters, k);
@@ -396,14 +545,29 @@ impl<'a> Game<'a> {
         }
         if name {
             // (An opponent's commander in the command zone will be cast; else the best
-            // card seen, which may be cast again. Only names seen can be chosen.)
+            // card seen, which may be cast again.)
             let mut seen = self.seen_nonlands(p);
-            seen.dedup_by_key(|&mut r| self.card(r).name.clone());
+            let mut names_in = std::collections::HashSet::new();
+            seen.retain(|&r| names_in.insert(self.card(r).name.clone()));
+            let known = seen.len();
+            // (A person may choose any name: of the cards in their opponents' decks, the only
+            // ones it can matter for.)
+            if self.is_human(p) {
+                for o in self.opponents(p) {
+                    for c in 0..self.players[o].cards.len() as u16 {
+                        let r = (o as u8, c);
+                        if !self.card(r).is(T_LAND) && names_in.insert(self.card(r).name.clone()) {
+                            seen.push(r);
+                        }
+                    }
+                }
+                seen[known..].sort_by(|&a, &b| self.card(a).name.cmp(&self.card(b).name));
+            }
             let worth = |r: CardRef| {
                 let c = self.card(r);
                 (self.players[r.0 as usize].command.iter().any(|x| x.0 == r.1), c.value)
             };
-            let bot = (0..seen.len()).max_by(|&a, &b| {
+            let bot = (0..known).max_by(|&a, &b| {
                 let (a, b) = (worth(seen[a]), worth(seen[b]));
                 a.0.cmp(&b.0).then(a.1.total_cmp(&b.1))
             });
@@ -424,9 +588,8 @@ impl<'a> Game<'a> {
         if !self.perms[i].card.is_some_and(|r| self.card(r).abilities.iter().any(says)) {
             return;
         }
-        // (A token that is no card's copy isn't offered.)
         let cands: Vec<usize> = (0..self.perms.len())
-            .filter(|&k| k != i && self.perms[k].card.is_some())
+            .filter(|&k| k != i)
             .filter(|&k| self.perms[k].is(T_ARTIFACT) || self.perms[k].is_creature())
             .collect();
         let bot = cands
@@ -438,8 +601,16 @@ impl<'a> Game<'a> {
             return;
         };
         let of = self.perms[k].clone();
-        let Some(model) = of.card else { return };
-        self.become_copy(i, model, of.transformed, CopyEnds::Never, false);
+        match of.card {
+            Some(model) => self.become_copy(i, model, of.transformed, CopyEnds::Never, false),
+            None => self.become_item_copy(i, &of, CopyEnds::Never),
+        }
+        // (A planeswalker, a creature for the turn: its own loyalty, and what that one has.)
+        if self.perms[i].is(T_PLANESWALKER) {
+            let own = of.card.map_or(0, |r| self.card(r).loyalty as i32);
+            let n = own + of.loyalty.max(0) as i32;
+            self.perms[i].loyalty = stat(self.counters_put_by(p, p, false, CounterKind::Other, n));
+        }
         let creature = self.perms[i].is_creature();
         let plus = self.counters_put_by(p, p, creature, CounterKind::Plus, of.counters.max(0) as i32);
         let other = self.counters_put_by(p, p, creature, CounterKind::Other, of.other_counters.max(0) as i32);
@@ -448,6 +619,11 @@ impl<'a> Game<'a> {
         x.counters = stat_add(x.counters, plus + of.counters.min(0) as i32);
         x.other_counters = stat_add(x.other_counters, other);
         x.shield = x.shield.saturating_add(of.shield);
+        x.stun = x.stun.saturating_add(of.stun);
+        x.finality |= of.finality;
+        x.hone = stat_add(x.hone, of.hone as i32);
+        x.kw |= of.kw_counters;
+        x.kw_counters |= of.kw_counters;
         self.recalc();
     }
 
@@ -463,6 +639,330 @@ impl<'a> Game<'a> {
             cost = super::add_mana(cost, &Mana::generic(2));
         }
         cost
+    }
+
+    /// Can player `p` activate the ability of the exiled card in place `k` of
+    /// `Later::copied_from_exile`?
+    pub(crate) fn can_copy_exiled(&self, p: usize, k: usize) -> bool {
+        let Some(&(o, c)) = self.ext.later.copied_from_exile.get(k) else { return false };
+        o as usize == p
+            && self.active == p
+            && !self.players[p].hand.is_empty()
+            && self.players[p].exile.contains(&c)
+            && !self.name_shut(&self.players[p].cards[c as usize].name)
+            && !self.combat_lock()
+    }
+
+    /// "Exile a card from your hand: Create a copy of this card. You may cast the copy."
+    pub(crate) fn copy_exiled(&mut self, p: usize, k: usize) -> bool {
+        if !self.can_copy_exiled(p, k) {
+            return false;
+        }
+        let r = self.ext.later.copied_from_exile[k];
+        let hand: Vec<usize> = (0..self.players[p].hand.len()).collect();
+        let worst = super::ai::exile_fodder(self, p);
+        let pick = self.h_card(p, p, super::human::Pile::Hand, &hand, "Exile which card from your hand?", worst.or(Some(0)), false);
+        let Some(h) = pick else { return false };
+        let c = self.players[p].hand.remove(h);
+        self.players[p].exile.push(c);
+        if self.log.is_some() {
+            let pl = &self.players[p];
+            let (name, cost) = (pl.cards[r.1 as usize].name.clone(), pl.cards[c as usize].name.clone());
+            self.note(|| format!("P{p} exiles {cost}: a copy of {name}"));
+        }
+        self.named_source(p, Some(r), false);
+        self.pending.push(Pending {
+            ctrl: p as u8,
+            source: None,
+            card: r,
+            back: false,
+            ability: LATER_BASE + later_index("copy the exiled card"),
+            snapshot: None,
+            subject: None,
+            teamwork: false,
+            gift: false,
+            from_graveyard: false,
+            kicked: false,
+            overloaded: false,
+            x: None,
+            cast: false,
+            that_player: None,
+            reflexive: false,
+        });
+        self.run_pending();
+        self.sba();
+        true
+    }
+
+    /// Player `p` may cast a copy of card `r`, for its cost, whatever the time (CR 707.12).
+    fn cast_copy_of(&mut self, p: usize, r: CardRef) {
+        self.players[p].playable.push(Playable {
+            card: r,
+            until: (self.round, p as u8),
+            own_turn: false,
+            pay_life: false,
+            needs_type: None,
+            free: false,
+            needs_src: None,
+        });
+        let k = self.players[p].playable.len() - 1;
+        self.ext.later.cast_copy = Some(r);
+        // (Cast as the ability resolves, not with priority.)
+        self.ext.resolving_depth += 1;
+        if self.is_human(p) {
+            self.human_cast_copy(p, k);
+        } else {
+            super::ai::cast_the_copy(self, p, k);
+        }
+        self.ext.resolving_depth -= 1;
+        // (Not cast: the copy is gone, and so is the leave to cast it.)
+        if self.ext.later.cast_copy.take().is_some() && self.players[p].playable.get(k).is_some_and(|x| x.card == r) {
+            self.players[p].playable.remove(k);
+        }
+    }
+
+    /// Its opponents may answer the spell `s` with Brazen Bluff. True if it is gone.
+    pub(crate) fn bluff(&mut self, s: Bluffed, types: u16) -> bool {
+        if types & T_CREATURE != 0 || self.ext.split_second {
+            return false;
+        }
+        let is_bluff = |c: &SimCard| c.abilities.iter().any(|a| special_label(a) == Some(super::special::BLUFF));
+        for o in self.opponents(s.caster as usize) {
+            let outer = self.ext.later.bluff.replace(s);
+            let pl = &self.players[o];
+            let found = (0..pl.hand.len()).find(|&h| {
+                is_bluff(&pl.cards[pl.hand[h] as usize]) && self.can_cast(o, super::Src::Hand(h), Default::default())
+            });
+            let cast = found.is_some_and(|h| {
+                let bot = super::ai::would_bluff(self, o, &s);
+                let prompt = format!("P{} casts {}. Cast Brazen Bluff?", s.caster, self.face_name(s.card, s.back));
+                self.h_yes(o, &prompt, bot) && self.cast(o, super::Src::Hand(h), Default::default())
+            });
+            let gone = std::mem::replace(&mut self.ext.later.bluff, outer).and_then(|b| b.gone);
+            if let (true, Some(exiled)) = (cast, gone) {
+                self.bluffed_away(s.id, exiled);
+                return true;
+            }
+        }
+        false
+    }
+
+    fn face_name(&self, r: CardRef, back: bool) -> &'a str {
+        let c = self.card(r);
+        c.back.as_ref().filter(|_| back).map_or(&c.name, |b| &b.name)
+    }
+
+    /// Brazen Bluff resolves for `me`.
+    pub(crate) fn resolve_bluff(&mut self, me: usize) {
+        let Some(s) = self.ext.later.bluff.filter(|b| self.stack.iter().any(|x| x.id == b.id)) else {
+            return;
+        };
+        let q = s.caster as usize;
+        let prompt = format!(
+            "Exile {}? If you don't, P{me} may cast a noncreature spell from their hand for free",
+            self.face_name(s.card, s.back)
+        );
+        let bot = super::ai::yields_to_bluff(self, me, &s);
+        if self.h_yes(q, &prompt, bot) {
+            self.ext.later.bluff = Some(Bluffed { gone: Some(true), ..s });
+            return;
+        }
+        // (A counterspell is one of the spells they may cast, at the same spell say.)
+        if !s.safe {
+            let outer = self.ext.later.free_counter.replace(me as u8);
+            let countered = super::ai::respond_to_spell(self, q, s.card, s.back);
+            self.ext.later.free_counter = outer;
+            if countered {
+                self.ext.later.bluff = Some(Bluffed { gone: Some(false), ..s });
+                return;
+            }
+        }
+        let bot = super::ai::free_noncreature(self, me);
+        let pl = &self.players[me];
+        let free = super::CastOpts { free: true, ..Default::default() };
+        let cands: Vec<usize> = (0..pl.hand.len())
+            .filter(|&h| {
+                let c = &pl.cards[pl.hand[h] as usize];
+                !c.is(T_LAND | T_CREATURE)
+                    && !super::ai::is_counter(c)
+                    && self.can_cast(me, super::Src::Hand(h), free)
+                    && self.free_cast_legal(me, (me as u8, pl.hand[h]))
+            })
+            .collect();
+        let pick = if self.is_human(me) {
+            self.h_hand_card(me, &cands, "Cast which card without paying its mana cost? (or none)", bot)
+        } else {
+            bot
+        };
+        if let Some(h) = pick {
+            self.cast(me, super::Src::Hand(h), free);
+        }
+    }
+
+    /// Permanents `ids` phase out, and what is attached to them with them (CR 702.26): they
+    /// are as if they didn't exist, but haven't left the battlefield.
+    pub(crate) fn phase_out(&mut self, mut ids: Vec<u32>) {
+        loop {
+            let more: Vec<u32> = self
+                .perms
+                .iter()
+                .filter(|x| !ids.contains(&x.id) && x.attached.is_some_and(|h| ids.contains(&h)))
+                .map(|x| x.id)
+                .collect();
+            if more.is_empty() {
+                break;
+            }
+            ids.extend(more);
+        }
+        if ids.is_empty() {
+            return;
+        }
+        for x in self.perms.iter().filter(|x| ids.contains(&x.id)) {
+            let host = x.attached.filter(|h| ids.contains(h));
+            self.ext.later.phased_by.push((x.id, x.ctrl, host));
+        }
+        // What lasted "for as long as" one of them was there ends (CR 702.26f), but not what
+        // an Aura does to what it went with.
+        let alone: Vec<u32> =
+            self.ext.later.phased_by.iter().filter(|e| ids.contains(&e.0) && e.2.is_none()).map(|e| e.0).collect();
+        for id in alone {
+            self.end_copies(|e| e == CopyEnds::WhileOn(id));
+            self.end_while_src(id);
+            self.end_control(|f| f.ends == ControlEnds::WhileOn(id));
+        }
+        let mut out: Vec<Perm> = Vec::new();
+        for id in &ids {
+            if let Some(i) = self.idx(*id) {
+                let mut x = self.perms.remove(i);
+                // (Out of combat: CR 506.4.)
+                (x.attacking, x.blocking) = (false, false);
+                out.push(x);
+            }
+        }
+        self.ext.attack_def.retain(|e| !ids.contains(&e.0));
+        if self.log.is_some() {
+            let names: Vec<String> = out.iter().map(|x| self.perm_desc(x)).collect();
+            self.note(|| format!("  phased out: {}", names.join(", ")));
+        }
+        self.ext.later.phased.extend(out);
+        self.recalc_state.forget();
+        self.recalc();
+    }
+
+    /// Player `a`'s untap step begins: what phased out under their control phases in, unless
+    /// something says it can't.
+    pub(crate) fn phase_in(&mut self, a: usize) {
+        let stop = |x: &Perm| self.abilities_of(x).iter().any(|b| matches!(b.trig, Trig::Static) && b.text.contains(NO_PHASING_IN));
+        if self.perms.iter().any(stop) {
+            return;
+        }
+        let list = std::mem::take(&mut self.ext.later.phased_by);
+        // (Attached to something phased out: when that phases in.)
+        let whose = |mut id: u32| {
+            for _ in 0..list.len() {
+                match list.iter().find(|e| e.0 == id) {
+                    Some(&(_, _, Some(host))) => id = host,
+                    Some(&(_, by, None)) => return by as usize == a,
+                    None => return false,
+                }
+            }
+            false
+        };
+        let (now, rest): (Vec<Perm>, Vec<Perm>) =
+            std::mem::take(&mut self.ext.later.phased).into_iter().partition(|x| whose(x.id));
+        self.ext.later.phased = rest;
+        self.ext.later.phased_by = list.iter().copied().filter(|e| !whose(e.0)).collect();
+        for x in now {
+            if self.log.is_some() {
+                let d = self.perm_desc(&x);
+                self.note(|| format!("  phases in: {d}"));
+            }
+            self.perms.push(x);
+        }
+        self.recalc_state.forget();
+        self.recalc();
+    }
+
+    /// The phased-out permanents are on the battlefield for a moment, for what ends with the
+    /// turn to end for them too; `phased_part` takes them off again. How many they are.
+    pub(crate) fn phased_join(&mut self) -> usize {
+        if self.ext.later.phased.is_empty() {
+            return 0;
+        }
+        let out = std::mem::take(&mut self.ext.later.phased);
+        let n = out.len();
+        self.perms.extend(out);
+        n
+    }
+
+    pub(crate) fn phased_part(&mut self, n: usize) {
+        if n > 0 {
+            let k = self.perms.len() - n;
+            self.ext.later.phased = self.perms.split_off(k);
+            self.recalc_state.forget();
+            self.recalc();
+        }
+    }
+
+    /// Player `p` has left the game: so have the phased-out permanents they own. Those of
+    /// others phase in when that player's turn would have come (CR 702.26n): with the next
+    /// player's.
+    pub(crate) fn phased_player_left(&mut self, p: usize) {
+        self.ext.later.phased.retain(|x| x.owner as usize != p);
+        let n = self.phased_join();
+        self.end_control(|f| f.ctrl as usize == p);
+        self.phased_part(n);
+        let left: Vec<u32> = self.ext.later.phased.iter().map(|x| x.id).collect();
+        let next = self.opponents(p).first().copied();
+        self.ext.later.phased_by.retain_mut(|e| {
+            if let (true, Some(o)) = (e.1 as usize == p, next) {
+                e.1 = o as u8;
+            }
+            if e.2.is_some_and(|h| !left.contains(&h)) {
+                e.2 = None;
+            }
+            left.contains(&e.0)
+        });
+    }
+
+    /// Player `p` activates an ability of the source `card` (its back face if `back`): its
+    /// opponents' "or activates an ability of a source with the chosen name" (Kai Winn).
+    pub(crate) fn named_source(&mut self, p: usize, card: Option<CardRef>, back: bool) {
+        if self.ext.later.name.is_empty() {
+            return;
+        }
+        let Some(r) = card else { return };
+        let c = self.card(r);
+        let name = c.back.as_ref().filter(|_| back).map_or(&c.name, |b| &b.name);
+        let mut add = Vec::new();
+        for &(id, chosen) in &self.ext.later.name {
+            let Some(x) = self.perms.iter().find(|x| x.id == id && x.ctrl as usize != p) else { continue };
+            if self.card(chosen).name != *name {
+                continue;
+            }
+            let says = |a: &SimAbility| a.text.contains("activates an ability of a source with the chosen name");
+            if let (Some(k), Some(own)) = (self.abilities_of(x).iter().position(says), x.card) {
+                add.push(Pending {
+                    ctrl: x.ctrl,
+                    source: Some(id),
+                    card: own,
+                    back: false,
+                    ability: k as u16,
+                    snapshot: None,
+                    subject: Some(player_subject(p)),
+                    teamwork: false,
+                    gift: false,
+                    from_graveyard: false,
+                    kicked: false,
+                    overloaded: false,
+                    x: None,
+                    cast: false,
+                    that_player: None,
+                    reflexive: false,
+                });
+            }
+        }
+        self.pending.extend(add);
     }
 
     /// Is the spell being cast one permanent `src`'s trigger `text` asks for by its chosen
@@ -626,6 +1126,10 @@ impl<'a> Game<'a> {
             }
         }
         self.ext.later.untapped.clear();
+        if !self.ext.later.copied_from_exile.is_empty() {
+            let players = &self.players;
+            self.ext.later.copied_from_exile.retain(|r| players[r.0 as usize].exile.contains(&r.1));
+        }
         self.mbc_cleanup();
     }
 
@@ -882,6 +1386,7 @@ impl<'a> Game<'a> {
                     self.add_counters(i, 1);
                 }
             }
+            "copy the exiled card" => self.cast_copy_of(me, pend.card),
             "a +1/+1 counter on that creature" => {
                 if let Some(i) = on_field {
                     self.add_counters(i, 1);

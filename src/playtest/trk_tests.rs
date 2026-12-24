@@ -532,6 +532,7 @@ fn every_card_has_a_verdict_and_every_exact_one_a_test() {
         ("trk_simple_tests", include_str!("trk_simple_tests.rs")),
         ("trk_mech_tests", include_str!("trk_mech_tests.rs")),
         ("trk_limit_tests", include_str!("trk_limit_tests.rs")),
+        ("trk_rest_tests", include_str!("trk_rest_tests.rs")),
     ];
     let cards: Vec<Vec<&str>> = list.lines().skip(1).map(|l| l.split('\t').collect()).collect();
     assert_eq!(cards.len(), 306);
