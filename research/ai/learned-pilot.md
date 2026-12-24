@@ -57,8 +57,13 @@ from another generator and other seeds.
 | Mean of the 20 practice decks | 3.34 ± 0.30 | 4 of 4 |
 
 - By league deck, one seat: Andrew +5.5, Drake +3.7, Thomas +3.2, Spencer +1.5, JD +0.8, John +0.5,
-  Javi 0.0, **Will -1.7 ± 0.6**. With every seat learning Will's loss is not seen (+0.4 ± 1.1 for stopping
-  him), so it is a lead, not a finding.
+  Javi 0.0, Will -1.7 ± 0.6. Will was the worst of eight, and his loss **didn't hold up** on fresh
+  seeds: -0.09 ± 0.27 (150231-150236, 5,000 each). With every seat learning, a Will who stops gains
+  0.3 ± 0.3 (150241-150246).
+- Thanos's gain doesn't come from a weaker Will. With every seat learning, putting only Will back on
+  the old rules makes Thanos win more: see `OPPONENT_FLAGS` in `examples/flag_ab.rs` and seeds
+  150251-150254 (54.7 to 55.5% at the realistic
+  table, 26.1 to 28.9% at the stress table; the network then gains Thanos 2.4 and 2.8).
 - Speed, same build with the network on and off in turn, one thread: desktop +3.0% ± 3.5 (6,840 and
   6,656 games a minute), web build under Node 4,814 and 4,708. The network costs about what the
   shorter games save.
