@@ -520,3 +520,33 @@ fn land_makers_and_finders() {
     act(&mut g, core, "charge counters on target spacecraft");
     assert_eq!(perm(&g, ship).other_counters, 2);
 }
+
+/// research/sets/TRK_verdicts.tsv has every card of the set, and each one called exact names
+/// a test that is here.
+#[test]
+fn every_card_has_a_verdict_and_every_exact_one_a_test() {
+    let list = include_str!("../../research/sets/TRK_verdicts.tsv");
+    let files = [
+        ("trk_tests", include_str!("trk_tests.rs")),
+        ("trk_card_tests", include_str!("trk_card_tests.rs")),
+        ("trk_simple_tests", include_str!("trk_simple_tests.rs")),
+        ("trk_mech_tests", include_str!("trk_mech_tests.rs")),
+    ];
+    let cards: Vec<Vec<&str>> = list.lines().skip(1).map(|l| l.split('\t').collect()).collect();
+    assert_eq!(cards.len(), 306);
+    for row in cards {
+        let [name, verdict, test, left] = row[..] else { panic!("{row:?}") };
+        match verdict {
+            "exact" => {
+                let (file, test) = test.split_once("::").unwrap();
+                let text = files.iter().find(|f| f.0 == file).unwrap().1;
+                let body = text.split(&format!("fn {test}(")).nth(1).unwrap_or_else(|| panic!("{name}: {test}"));
+                let body = body.split("\n}\n").next().unwrap();
+                let front = name.split(" // ").next().unwrap().replace('"', "\\\"");
+                assert!(body.contains(&front), "{name}: not in {test}");
+            }
+            "partial" | "missing" => assert!(!left.is_empty(), "{name}"),
+            _ => panic!("{name}: {verdict}"),
+        }
+    }
+}

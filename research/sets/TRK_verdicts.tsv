@@ -1,0 +1,307 @@
+card	verdict	test	what is left
+70,000 Light-Years from Home	exact	trk_card_tests::removal_and_tricks	
+A Good Day to Die	exact	trk_card_tests::removal_and_tricks	
+Academy Instructor	exact	trk_simple_tests::creatures_that_watch	
+Adversary by Algorithm	exact	trk_mech_tests::beam_me_up_casts_from_the_graveyard_for_a_creature_returned	
+All Good Things...	exact	trk_card_tests::sagas_draw_exile_and_give_back	
+Amok Time	exact	trk_simple_tests::spells_and_sagas	
+Andoria	exact	trk_tests::planets_and_anomalies	
+Andromedan Automatons	exact	trk_card_tests::enters_effects	
+Antagonist Incorporator	exact	trk_simple_tests::creatures_that_grow_and_fight	
+Anthropological Mission	exact	trk_mech_tests::missions_count_quests_before_what_depends_on_them	
+Armus, Skin of Evil	exact	trk_simple_tests::creatures_that_watch	
+Artificial Anomaly	exact	trk_tests::planets_and_anomalies	
+Assault Drone	exact	trk_simple_tests::borg_that_help_artifact_creatures	
+Assembly Specialist	exact	trk_simple_tests::borg_that_help_artifact_creatures	
+Astute Terraformer	exact	trk_tests::abilities_cost_less_for_each_land_name	
+Automated Warfare System	exact	trk_simple_tests::creatures_that_watch	
+Bajor	exact	trk_tests::planets_and_anomalies	
+Bat'leth	exact	trk_simple_tests::equipment_and_the_graveyard	
+Battle-Scarred Survivalist	exact	trk_simple_tests::creatures_that_watch	
+Beckett Mariner, Impetuous Ensign	exact	trk_mech_tests::missions_count_quests_before_what_depends_on_them	
+Blastoneuron	exact	trk_mech_tests::cards_leaving_the_graveyard_set_off_their_watchers	
+Blood Crypt	exact	trk_simple_tests::lands_mana_and_treasures	
+Boarding Action	exact	trk_mech_tests::beam_me_up_casts_from_the_graveyard_for_a_creature_returned	
+Borg Cube	exact	trk_simple_tests::ships_that_charge_and_attack	
+Brad Boimler, Eager Ensign	exact	trk_card_tests::rules_that_stay_on	
+Branching Timeline	exact	trk_card_tests::spells_that_draw_and_find	
+Brazen Bluff	missing	-	bots don't cast it
+Breeding Pool	exact	trk_simple_tests::lands_mana_and_treasures	
+Cantankerous Captain	exact	trk_card_tests::attacking_with_total_power_eight	
+Captain Benjamin Sisko	exact	trk_card_tests::creatures_that_work_each_turn	
+Captain James T. Kirk	exact	trk_simple_tests::creatures_and_lands_with_modes	
+Captain Jean-Luc Picard	exact	trk_simple_tests::creatures_that_watch	
+Captain Jonathan Archer	exact	trk_tests::land_names_and_creature_types_are_counted	
+Captain Kathryn Janeway	exact	trk_card_tests::enters_effects	
+Captain Michael Burnham	exact	trk_simple_tests::creatures_that_watch	
+Captain Pike, Fullness of Time	exact	trk_tests::land_names_and_creature_types_are_counted	
+Captain's Tutelage	exact	trk_simple_tests::equipment_and_the_graveyard	
+Cardassia Prime	exact	trk_tests::planets_and_anomalies	
+Cetacean Ops	exact	trk_simple_tests::creatures_that_watch	
+Cha'DIch Investigator	exact	trk_simple_tests::creatures_with_one_thing_to_do	
+Class-F Shuttlecraft	exact	trk_tests::ships_do_their_work_as_they_enter	
+Cleveland Booker, Empath	exact	trk_simple_tests::creatures_that_watch	
+Cloak and Phaser	exact	trk_tests::abilities_cost_less_for_each_land_name	
+Cloistered Telepath	exact	trk_simple_tests::creatures_with_one_thing_to_do	
+Cold-Blooded Crew	exact	trk_simple_tests::creatures_with_one_thing_to_do	
+Collation Trimatrix	exact	trk_simple_tests::borg_that_help_artifact_creatures	
+Collective Drone	exact	trk_simple_tests::borg_that_help_artifact_creatures	
+Combadge	exact	trk_simple_tests::equipment_and_the_graveyard	
+Command Decision	exact	trk_simple_tests::spells_with_modes	
+Command Subadjunct	exact	trk_simple_tests::borg_that_help_artifact_creatures	
+Commander Raffi Musiker	exact	trk_simple_tests::creatures_and_lands_with_modes	
+Common Goal	partial	trk_simple_tests::spells_and_sagas	the creatures of yours that deal the damage are chosen as it resolves, not as it is cast
+Conquest Mission	exact	trk_mech_tests::missions_count_quests_before_what_depends_on_them	
+Consider the Prime Directive	exact	trk_simple_tests::spells_with_modes	
+Constable Odo	exact	trk_card_tests::enters_effects	
+Crystalline Entity	exact	trk_simple_tests::creatures_with_one_thing_to_do	
+Culber and Stamets, Star-Crossed	exact	trk_simple_tests::creatures_and_lands_with_modes	
+Cybernetic Specialist	exact	trk_simple_tests::creatures_with_one_thing_to_do	
+D'Ghor Bloodletter	exact	trk_simple_tests::creatures_and_lands_with_modes	
+D'Vana Tendi, Optimistic Ensign	exact	trk_simple_tests::creatures_that_watch	
+D-7 Battle Cruiser	exact	trk_tests::d7_battle_cruiser_makes_a_warrior_each_combat_from_three_counters	
+DOT-7 Repair Squad	exact	trk_simple_tests::creatures_that_watch	
+Dahar Master	exact	trk_simple_tests::creatures_that_watch	
+Dal R'El, Augment Orphan	exact	trk_simple_tests::creatures_that_watch	
+Daniels, Temporal Agent	exact	trk_simple_tests::creatures_with_one_thing_to_do	
+Data, New Life	exact	trk_simple_tests::creatures_that_watch	
+Dathon and Picard at El-Adrel	exact	trk_card_tests::spells_that_draw_and_find	
+Dathon, His Heart Open	exact	trk_card_tests::creatures_that_work_each_turn	
+David and Carol Marcus, Creators	exact	trk_tests::land_makers_and_finders	
+De-evolve	exact	trk_simple_tests::cards_cast_from_elsewhere_and_odd_costs	
+Deanna Troi, Psychic Counsel	exact	trk_card_tests::enters_effects	
+Death Is Irrelevant	exact	trk_simple_tests::spells_and_sagas	
+Deep Space 9	exact	trk_simple_tests::choices_kept_and_counterspells	
+Deep Space Scan	exact	trk_card_tests::spells_that_draw_and_find	
+Dominion Assault Force	exact	trk_simple_tests::creatures_and_lands_with_modes	
+Dominion Infiltration	partial	trk_simple_tests::cards_cast_from_elsewhere_and_odd_costs	the creatures it copies are chosen as it resolves, not as it is cast
+Dominion Saboteur	partial	trk_simple_tests::cards_played_from_exile_and_copies	a token that copies no card is not offered; the copied permanent's loyalty counters are not added
+Dominion Supervisor	exact	trk_card_tests::rules_that_stay_on	
+Dr. Beverly Crusher	exact	trk_card_tests::rules_that_stay_on	
+Dr. Joseph M'Benga	exact	trk_card_tests::rules_that_stay_on	
+Dr. Leonard "Bones" McCoy	exact	trk_card_tests::enters_effects	
+Dr. McCoy, Surly Surgeon	exact	trk_card_tests::rules_that_stay_on	
+Earth, Sector 001	exact	trk_tests::planets_and_anomalies	
+Eject the Warp Core	exact	trk_simple_tests::cards_cast_from_elsewhere_and_odd_costs	
+Elim Garak, Simple Tailor	exact	trk_mech_tests::choosing_modes_is_facing_a_dilemma	
+Emergency Holographic Crew	exact	trk_simple_tests::creatures_and_lands_with_modes	
+Emergency Medical Hologram	exact	trk_simple_tests::creatures_with_one_thing_to_do	
+Encounter the Unknown	exact	trk_simple_tests::spells_with_modes	
+Energize	exact	trk_mech_tests::beam_me_up_casts_from_the_graveyard_for_a_creature_returned	
+Engineered Explosives	missing	-	sunburst (the colours of mana spent) is not in the engine, so it enters with no counters
+Ensign Pavel Chekov	exact	trk_card_tests::enters_effects	
+Enterprise NX-01	exact	trk_tests::ships_do_their_work_as_they_enter	
+Erica Ortegas, Plucky Pilot	exact	trk_card_tests::creatures_that_work_each_turn	
+Excalbian Gamemaster	exact	trk_tests::land_names_and_creature_types_are_counted	
+Exploratory Mission	exact	trk_mech_tests::missions_count_quests_before_what_depends_on_them	
+Federation Field Medic	exact	trk_simple_tests::creatures_and_lands_with_modes	
+Federation Outpost	exact	trk_simple_tests::creatures_and_lands_with_modes	
+Federation Probe	exact	trk_simple_tests::creatures_and_lands_with_modes	
+Federation Resupply	exact	trk_mech_tests::beam_me_up_casts_from_the_graveyard_for_a_creature_returned	
+Ferenginar	exact	trk_tests::planets_and_anomalies	
+Final Frontier	exact	trk_mech_tests::beam_me_up_casts_from_the_graveyard_for_a_creature_returned	
+First Contact	exact	trk_card_tests::spells_that_draw_and_find	
+Free Borg Revolutionaries	exact	trk_simple_tests::creatures_with_one_thing_to_do	
+Fugitive Listener	exact	trk_simple_tests::creatures_with_one_thing_to_do	
+Gabriel Lorca, Mirror Menace	exact	trk_mech_tests::choosing_modes_is_facing_a_dilemma	
+Gaseous Anomaly	exact	trk_tests::planets_and_anomalies	
+General Chang, Cold Warrior	exact	trk_simple_tests::creatures_that_watch	
+Genesis Device	exact	trk_card_tests::spells_that_draw_and_find	
+Genesis Effect	exact	trk_tests::land_makers_and_finders	
+Georgiou, Terran Emperor	exact	trk_card_tests::rules_that_stay_on	
+Ghost of Illyria	exact	trk_simple_tests::creatures_with_one_thing_to_do	
+Godless Shrine	exact	trk_simple_tests::lands_mana_and_treasures	
+Gowron, Eager for Battle	exact	trk_simple_tests::creatures_that_watch	
+Grand Nagus Zek	exact	trk_simple_tests::creatures_that_watch	
+Gray and Adira, Forever Joined	exact	trk_simple_tests::cards_cast_from_elsewhere_and_odd_costs	
+Guidance Failure	exact	trk_simple_tests::spells_and_sagas	
+Gul Dukat, Colonial Prefect	exact	trk_card_tests::creatures_that_work_each_turn	
+Gwyndala, the Progeny	partial	-	no test; Equipment tokens do not become copies
+H.M.S. Bounty, Unlikely Timeship	exact	trk_simple_tests::ships_that_charge_and_attack	
+Hallowed Fountain	exact	trk_simple_tests::lands_mana_and_treasures	
+He's Dead, Jim	exact	trk_simple_tests::spells_and_sagas	
+Hemmer, Fixing What Is Broken	exact	trk_simple_tests::creatures_that_watch	
+Highly Illogical	exact	trk_simple_tests::choices_kept_and_counterspells	
+Hit It!	exact	trk_simple_tests::lands_mana_and_treasures	
+Hive Mind Coprocessor	exact	trk_simple_tests::creatures_that_grow_and_fight	
+Holo-Engineer	exact	trk_simple_tests::creatures_that_grow_and_fight	
+Hologram Janeway	exact	trk_card_tests::attacking_with_total_power_eight	
+Hologram Stalker	exact	trk_mech_tests::cards_leaving_the_graveyard_set_off_their_watchers	
+Horta	exact	trk_simple_tests::equipment_and_the_graveyard	
+Hoshi Sato, Exolinguist	exact	trk_simple_tests::equipment_and_the_graveyard	
+Humpback Whales	exact	trk_simple_tests::equipment_and_the_graveyard	
+I'm a Doctor, Not a . . .	exact	trk_simple_tests::spells_and_sagas	
+Impossible Choice	exact	trk_simple_tests::spells_with_modes	
+In the Pale Moonlight	exact	trk_simple_tests::spells_and_sagas	
+Infinite Diversity	exact	trk_card_tests::spells_that_draw_and_find	
+Interstellar Effigy	exact	trk_simple_tests::creatures_with_one_thing_to_do	
+Isolinear Processor	exact	trk_simple_tests::lands_mana_and_treasures	
+Jadzia Dax, Living Legacy	exact	trk_card_tests::creatures_that_work_each_turn	
+Jake Sisko, War Correspondent	exact	trk_card_tests::creatures_that_work_each_turn	
+Jett Reno, Problem Solver	exact	trk_mech_tests::choosing_modes_is_facing_a_dilemma	
+Kai Winn, Faithless Leader	partial	trk_simple_tests::choices_kept_and_counterspells	abilities of a source with the chosen name cost no life; only a name already seen can be chosen
+Khaaaaaaaaaaaannn!	exact	trk_card_tests::removal_and_tricks	
+Khan, Despot by Design	exact	trk_simple_tests::creatures_with_one_thing_to_do	
+Khan, Vengeful Heart	exact	trk_simple_tests::cards_cast_from_elsewhere_and_odd_costs	
+Kira Nerys, Firebrand	exact	trk_card_tests::rules_that_stay_on	
+Kirk, Commanding Officer	exact	trk_card_tests::attacking_with_total_power_eight	
+Kobayashi Maru Scenario	exact	trk_simple_tests::spells_with_modes	
+L'Rell, Fierce Visionary	exact	trk_simple_tests::creatures_that_watch	
+La'An Noonien-Singh, Security	exact	trk_card_tests::attacking_with_total_power_eight	
+Lieutenant Commander Data	exact	trk_simple_tests::creatures_that_watch	
+Live Long and Prosper	exact	trk_card_tests::spells_that_draw_and_find	
+Locutus, the One Who Speaks	exact	trk_simple_tests::borg_that_help_artifact_creatures	
+Lore, Positronic Provocateur	exact	trk_simple_tests::creatures_and_lands_with_modes	
+Lt. Cmdr. Geordi La Forge	exact	trk_card_tests::rules_that_stay_on	
+Lwaxana Troi, Charming Guest	exact	trk_card_tests::rules_that_stay_on	
+MACO Strike Team	exact	trk_simple_tests::creatures_that_grow_and_fight	
+Make It So	exact	trk_simple_tests::spells_with_modes	
+Malfunctioning Holodeck	exact	trk_simple_tests::creatures_with_one_thing_to_do	
+Marooned	exact	trk_mech_tests::beam_me_up_casts_from_the_graveyard_for_a_creature_returned	
+Melkotian Adjudicator	exact	trk_mech_tests::choosing_modes_is_facing_a_dilemma	
+Miles O'Brien, Transporter Ops	exact	trk_simple_tests::creatures_with_one_thing_to_do	
+Mirror Universe Intrusion	partial	trk_simple_tests::cards_cast_from_elsewhere_and_odd_costs	kicked, the opponent is chosen as it resolves, not as it is cast
+Moopsy	exact	trk_simple_tests::creatures_that_grow_and_fight	
+Mr. Spock, Science Officer	exact	trk_card_tests::rules_that_stay_on	
+Mugato	exact	trk_simple_tests::creatures_that_grow_and_fight	
+Munitions Enthusiast	exact	trk_simple_tests::creatures_that_watch	
+Neelix, Moral Support	exact	trk_simple_tests::creatures_that_grow_and_fight	
+Ni'Var Science Academy	exact	trk_simple_tests::creatures_and_lands_with_modes	
+Nog, Ambitious Cadet	exact	trk_simple_tests::choices_kept_and_counterspells	
+Nyota Uhura, Communications	exact	trk_simple_tests::choices_kept_and_counterspells	
+Oberth-Class Starship	exact	trk_tests::ships_do_their_work_as_they_enter	
+Obsidian Order Operative	exact	trk_mech_tests::choosing_modes_is_facing_a_dilemma	
+Open Communications	exact	trk_mech_tests::beam_me_up_casts_from_the_graveyard_for_a_creature_returned	
+Organic Avulsion Unit	exact	trk_simple_tests::borg_that_help_artifact_creatures	
+Orion	exact	trk_tests::planets_and_anomalies	
+Overflow Submatrix	exact	trk_simple_tests::cards_cast_from_elsewhere_and_odd_costs	
+Overgrown Tomb	exact	trk_simple_tests::lands_mana_and_treasures	
+Pah-Wraith	exact	trk_tests::land_names_and_creature_types_are_counted	
+Pattern Buffer Preservation	exact	trk_mech_tests::beam_me_up_casts_from_the_graveyard_for_a_creature_returned	
+Peace in Our Time	exact	trk_mech_tests::missions_count_quests_before_what_depends_on_them	
+Perils of the Past	exact	trk_simple_tests::spells_with_modes	
+Pet Sehlat	exact	trk_simple_tests::creatures_that_grow_and_fight	
+Phlox, Unorthodox Doctor	exact	trk_simple_tests::creatures_that_grow_and_fight	
+Photosynthetic Physician	exact	trk_simple_tests::equipment_and_the_graveyard	
+Picard, Leading by Example	exact	trk_simple_tests::equipment_and_the_graveyard	
+Planetary Bombardment	exact	trk_card_tests::removal_and_tricks	
+Planetary Patrol	exact	trk_simple_tests::creatures_that_grow_and_fight	
+Plasma Cascade	exact	trk_simple_tests::spells_and_sagas	
+Primary Unimatrix Adjunct	exact	trk_simple_tests::borg_that_help_artifact_creatures	
+Pure Energy	exact	trk_mech_tests::beam_me_up_casts_from_the_graveyard_for_a_creature_returned	
+Q Continuum	exact	trk_simple_tests::creatures_and_lands_with_modes	
+Q, Stacking the Deck	missing	-	the ability it gives the exiled card is not played
+Qo'noS	exact	trk_tests::planets_and_anomalies	
+Quark's Bar	exact	trk_simple_tests::creatures_and_lands_with_modes	
+Quark, Humble Proprietor	exact	trk_simple_tests::lands_mana_and_treasures	
+Ravenous Cosmozoan	exact	trk_simple_tests::equipment_and_the_graveyard	
+Reckless Impulse	exact	trk_simple_tests::spells_and_sagas	
+Red Alert!	exact	trk_simple_tests::spells_and_sagas	
+Relentless Drednok	exact	trk_simple_tests::equipment_and_the_graveyard	
+Replicator	exact	trk_simple_tests::lands_mana_and_treasures	
+Resistance Is Futile	exact	trk_simple_tests::spells_with_modes	
+Risa	exact	trk_tests::planets_and_anomalies	
+Rogue Artificial Intelligence	exact	trk_simple_tests::creatures_and_lands_with_modes	
+Rok-Tahk, Budding Scientist	exact	trk_simple_tests::lands_mana_and_treasures	
+Romulan Bird-of-Prey	exact	trk_tests::romulan_bird_of_prey_hides_and_charges_until_it_is_a_creature	
+Romulus	exact	trk_tests::planets_and_anomalies	
+Rules of Acquisition	exact	trk_card_tests::spells_that_draw_and_find	
+Rutherford, Upgraded Ensign	exact	trk_simple_tests::equipment_and_the_graveyard	
+Saavik, Stoic Student	exact	trk_simple_tests::creatures_with_one_thing_to_do	
+Sacred Foundry	exact	trk_simple_tests::lands_mana_and_treasures	
+Salt Vampire	exact	trk_card_tests::enters_effects	
+Sarcophagus, Ship of the Dead	exact	trk_tests::sarcophagus_charges_as_creatures_die	
+Sarek, Federation Ambassador	exact	trk_card_tests::creatures_that_work_each_turn	
+Saru, Unthreatened	exact	trk_simple_tests::creatures_with_one_thing_to_do	
+Saurian Explorer	exact	trk_tests::land_makers_and_finders	
+Savvy Profiteer	exact	trk_simple_tests::lands_mana_and_treasures	
+Scotty, Miracle Worker	exact	trk_mech_tests::beam_me_up_casts_from_the_graveyard_for_a_creature_returned	
+Sela, Tal Shiar Paradox	exact	trk_mech_tests::cards_leaving_the_graveyard_set_off_their_watchers	
+Set Phasers to . . .	exact	trk_simple_tests::spells_with_modes	
+Seven of Nine	exact	trk_mech_tests::choosing_modes_is_facing_a_dilemma	
+Seven of Nine, Unassimilated	exact	trk_mech_tests::missions_count_quests_before_what_depends_on_them	
+Shields Up!	exact	trk_simple_tests::spells_and_sagas	
+Shuttle Ace	exact	trk_simple_tests::creatures_that_grow_and_fight	
+Sickbay	exact	trk_simple_tests::creatures_that_grow_and_fight	
+Silicate Surveyor	exact	trk_simple_tests::creatures_with_one_thing_to_do	
+Spatial Anomaly	exact	trk_tests::planets_and_anomalies	
+Species 8472	partial	trk_tests::land_names_and_creature_types_are_counted	abilities of opponents' artifacts can still target it
+Spock, Always Your Friend	exact	trk_simple_tests::equipment_and_the_graveyard	
+Stable Wormhole	exact	trk_tests::land_makers_and_finders	
+Starfleet Academy	partial	-	the Federation mana ability is not played; it taps for {C}
+Starfleet Security	exact	trk_simple_tests::creatures_that_grow_and_fight	
+Starfleet Spanner Jockey	exact	trk_simple_tests::creatures_that_grow_and_fight	
+Steam Vents	exact	trk_simple_tests::lands_mana_and_treasures	
+Stomping Ground	exact	trk_simple_tests::lands_mana_and_treasures	
+Storied Veteran	exact	trk_simple_tests::cards_cast_from_elsewhere_and_odd_costs	
+Stray from History	exact	trk_simple_tests::spells_with_modes	
+Subcommander T'Pol	partial	trk_simple_tests::creatures_and_lands_with_modes	the mode that counters an ability is not played
+Subspace Anomaly	exact	trk_tests::planets_and_anomalies	
+Sulu, Space Swashbuckler	exact	trk_simple_tests::creatures_that_grow_and_fight	
+Support Mission	exact	trk_mech_tests::missions_count_quests_before_what_depends_on_them	
+Suurok-Class Science Vessel	exact	trk_card_tests::removal_and_tricks	
+Suus Mahna Practitioner	exact	trk_tests::abilities_cost_less_for_each_land_name	
+Sylvia Tilly, Joy of Discovery	exact	trk_card_tests::enters_effects	
+Syndicate Liquidators	exact	trk_simple_tests::creatures_that_grow_and_fight	
+Tactical Officer	exact	trk_card_tests::attacking_with_total_power_eight	
+Tal Shiar Analyst	exact	trk_simple_tests::creatures_that_grow_and_fight	
+Tal Shiar Operative	exact	trk_simple_tests::creatures_and_lands_with_modes	
+Targ Wrangler	exact	trk_card_tests::creatures_that_work_each_turn	
+Tasha Yar, Out of Time	exact	trk_simple_tests::equipment_and_the_graveyard	
+Tea, Earl Grey, Hot	exact	trk_card_tests::enters_effects	
+Tell Me What You See	exact	trk_mech_tests::choosing_modes_is_facing_a_dilemma	
+Temple Garden	exact	trk_simple_tests::lands_mana_and_treasures	
+Temporal Anomaly	exact	trk_tests::planets_and_anomalies	
+Temporal Conqueror	exact	trk_card_tests::enters_effects	
+Tenacious Drone	exact	trk_simple_tests::borg_that_help_artifact_creatures	
+Test of Conviction	exact	trk_simple_tests::spells_with_modes	
+Test of Courage	exact	trk_simple_tests::spells_with_modes	
+Test of Identity	exact	trk_simple_tests::spells_with_modes	
+Test of Loyalty	exact	trk_simple_tests::spells_and_sagas	
+Test of Priorities	exact	trk_simple_tests::spells_and_sagas	
+The Caretaker	exact	trk_mech_tests::choosing_modes_is_facing_a_dilemma	
+The City on the Edge of Forever	missing	-	phasing out is not in the engine; chapters II and III are read but not tested
+The Destruction of Praxis	exact	trk_tests::land_names_and_creature_types_are_counted	
+The Doctor, EMH	exact	trk_simple_tests::creatures_that_grow_and_fight	
+The Duras Sisters	exact	trk_simple_tests::creatures_that_grow_and_fight	
+The Holodeck	missing	-	playing cards from the graveyard with it is not in the engine
+The Inner Light	exact	trk_card_tests::sagas_draw_exile_and_give_back	
+The Measure of a Man	exact	trk_card_tests::sagas_draw_exile_and_give_back	
+The Naked Time	exact	trk_card_tests::sagas_draw_exile_and_give_back	
+The Needs of the Many	exact	trk_simple_tests::spells_and_sagas	
+The Traveler	exact	trk_tests::land_names_and_creature_types_are_counted	
+The Unicomplex	exact	trk_simple_tests::creatures_and_lands_with_modes	
+The Wrath of Khan	exact	trk_card_tests::sagas_draw_exile_and_give_back	
+There's Coffee in that Nebula	exact	trk_mech_tests::beam_me_up_casts_from_the_graveyard_for_a_creature_returned	
+Those Old Scientists	exact	trk_card_tests::sagas_draw_exile_and_give_back	
+Transporter Malfunction	exact	trk_mech_tests::beam_me_up_casts_from_the_graveyard_for_a_creature_returned	
+Tricorder	exact	trk_simple_tests::spells_with_modes	
+Troubling Tribbles	exact	trk_simple_tests::creatures_that_grow_and_fight	
+Type-2 Phaser	exact	trk_simple_tests::equipment_and_the_graveyard	
+U.S.S. Cerritos, Following Up	exact	trk_tests::ships_do_their_work_as_they_enter	
+U.S.S. Discovery, at Black Alert	exact	trk_simple_tests::ships_that_charge_and_attack	
+U.S.S. Enterprise-A, Free Spirit	exact	trk_tests::ships_do_their_work_as_they_enter	
+U.S.S. Enterprise-D, Galaxy-Class	exact	trk_simple_tests::ships_that_charge_and_attack	
+U.S.S. Excelsior, Cutting Edge	exact	trk_tests::ships_do_their_work_as_they_enter	
+U.S.S. Reliant, From Hell's Heart	exact	trk_simple_tests::creatures_that_grow_and_fight	
+U.S.S. Voyager, Lone Wanderer	exact	trk_tests::ships_do_their_work_as_they_enter	
+Una Chin-Riley, Number One	exact	trk_card_tests::attacking_with_total_power_eight	
+Unexplored Territory	exact	trk_simple_tests::lands_mana_and_treasures	
+V'Ger, the Intruder	exact	trk_card_tests::enters_effects	
+Vash, Freelance Archaeologist	exact	trk_mech_tests::cards_leaving_the_graveyard_set_off_their_watchers	
+Vengeance Mission	exact	trk_mech_tests::missions_count_quests_before_what_depends_on_them	
+Vexing Drone	exact	trk_simple_tests::creatures_with_one_thing_to_do	
+Vulcan	exact	trk_simple_tests::cards_played_from_exile_and_copies	
+Vulcan Mind-Meld	exact	trk_simple_tests::cards_played_from_exile_and_copies	
+Warp Core	exact	trk_simple_tests::creatures_and_lands_with_modes	
+Warp Speed	exact	trk_tests::land_makers_and_finders	
+Watery Grave	exact	trk_simple_tests::lands_mana_and_treasures	
+Wesley Crusher, Starfleet Cadet	partial	trk_simple_tests::choices_kept_and_counterspells	the counterspell mode is not tested in play
+Will Riker, First in the Field	exact	trk_card_tests::creatures_that_work_each_turn	
+Worf, Honor-Bound Warrior	exact	trk_card_tests::attacking_with_total_power_eight	
+Worf, Intelligence Contractor	partial	trk_simple_tests::equipment_and_the_graveyard	the creatures it borrows are chosen as it resolves, not as the trigger goes on the stack
+Xenobotanist	exact	trk_simple_tests::lands_mana_and_treasures	
+Xindi Surveyors	exact	trk_simple_tests::creatures_that_grow_and_fight	
+Year of Hell	exact	trk_simple_tests::spells_and_sagas	
+Zefram Cochrane, Warp Pioneer	exact	trk_card_tests::rules_that_stay_on	
+Zero, Incorporeal Sensate	exact	trk_simple_tests::cards_played_from_exile_and_copies	
