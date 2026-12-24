@@ -42,6 +42,8 @@ pub(super) struct PlayState {
     over: Option<usize>,
     /// The text view's Concede was tapped once and waits for "Yes, concede".
     concede_armed: bool,
+    /// The question whose cost is being paid ("P1's Mana Leak counters ... Pay?").
+    pay_for: Option<String>,
     transcript: Vec<Answer>,
     failed: Option<String>,
     // Setting up a game.
@@ -629,6 +631,16 @@ impl GuiApp {
         // never opens on "Yes, concede".
         self.play.concede_armed = false;
         self.play.set_bot_phase(&a);
+        // A cost asked for right after a question you said yes to is that question's cost.
+        match &self.play.ask {
+            Some(Ask::YesNo { prompt, .. }) if matches!(a, Answer::Yes(true) | Answer::Auto) => {
+                self.play.pay_for = Some(prompt.clone())
+            }
+            Some(Ask::Pay { .. }) => {}
+            _ => self.play.pay_for = None,
+        }
+        // "Opt can't be played right now" was about the question just answered.
+        self.status.clear();
         self.play.bot_from = self.play.bot_phase.as_ref().map(|b| (b.0, self.play.log.len()));
         self.play.tapped = None;
         self.play.pick_list = false;

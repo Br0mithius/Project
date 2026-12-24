@@ -245,6 +245,19 @@ fn hand_order(db: &crate::db::CardDb, hand: &[String]) -> Vec<usize> {
     order
 }
 
+/// A cost that your mana pool doesn't cover, with no untapped source left (a tax on a spell
+/// you tapped out for): `Cancel` is the only answer.
+fn cant_pay(ask: &Ask, v: &GameView) -> bool {
+    matches!(ask, Ask::Pay { prompt, auto_ok: false, .. } if prompt == "Pay a cost")
+        && v.sources.is_empty()
+}
+
+/// Why you are paying: the question you just said yes to, without its "Pay?".
+fn pay_reason(question: &str, seat: usize) -> String {
+    let q = recap::tidy_prompt(question, seat);
+    q.trim_end_matches("Pay?").trim_end().to_string()
+}
+
 /// Which option of a choice is the card in this slot of your hand: the k-th copy in hand is
 /// the k-th matching option.
 fn hand_option(options: &[String], hand: &[String], slot: usize) -> Option<usize> {
@@ -574,6 +587,7 @@ impl GuiApp {
                     Some(Ask::YesNo { .. }) | Some(Ask::Number { .. }) => Some(Answer::Auto),
                     Some(Ask::Mulligan { .. }) => Some(Answer::Yes(true)),
                     Some(Ask::Pay { auto_ok: true, .. }) => Some(Answer::Auto),
+                    Some(a) if cant_pay(a, &v) => Some(Answer::Cancel),
                     _ => None,
                 };
                 if let Some(a) = main {
@@ -2401,8 +2415,18 @@ impl GuiApp {
                     ));
                 }
                 // Paying stays in the prompt, so the lands to tap are never covered.
+                // Nothing left to pay with: say so, with one button to go on.
+                Ask::Pay { prompt, missing, .. } if cant_pay(ask, v) => {
+                    let what = self.play.pay_for.as_deref().map(|q| pay_reason(q, v.seat));
+                    ui.label(RichText::new(what.unwrap_or_else(|| recap::tidy_prompt(prompt, v.seat))).strong());
+                    ui.label(format!("You have no mana left for {}.", missing));
+                    if ui.button(RichText::new("Go on (Space)").size(16.0).strong()).clicked() {
+                        clicks.push(Click::Send(Answer::Cancel));
+                    }
+                }
                 Ask::Pay { prompt, cost, missing, auto_ok } => {
-                    ui.label(RichText::new(recap::tidy_prompt(prompt, v.seat)).strong());
+                    let what = self.play.pay_for.as_deref().map(|q| pay_reason(q, v.seat));
+                    ui.label(RichText::new(what.unwrap_or_else(|| recap::tidy_prompt(prompt, v.seat))).strong());
                     let phone = Self::narrow(ui);
                     ui.label(if cost == missing {
                         cost.clone()
@@ -2708,7 +2732,11 @@ impl GuiApp {
         // click your own lands); everything else over your hand, growing up from the
         // bottom, so the boards with the targets stay in view. On a phone: a sheet along
         // the bottom, as wide as the screen. Each kind keeps where you last dragged it.
+        // A yes or no about your hand opens above it: you need to see the cards to answer.
+        let about_hand = matches!(&ask, Ask::YesNo { prompt, .. }
+            if ["hand", "discard"].iter().any(|w| prompt.to_lowercase().contains(w)));
         let (key, pivot, pos) = match &ask {
+            _ if about_hand => ("table_overlay_above", Align2::CENTER_BOTTOM, table.center_bottom()),
             Ask::Pay { .. } => (
                 "table_overlay_pay",
                 Align2::CENTER_TOP,
@@ -2723,7 +2751,10 @@ impl GuiApp {
         let mut win = egui::Window::new(title).collapsible(false).resizable(false);
         win = if phone {
             win.id(egui::Id::unique("table_overlay_phone"))
-                .anchor(Align2::CENTER_BOTTOM, vec2(0.0, -6.0))
+                .anchor(
+                    Align2::CENTER_BOTTOM,
+                    vec2(0.0, if about_hand { table.bottom() - screen.bottom() } else { -6.0 }),
+                )
                 .max_width(screen.width() - 24.0)
                 .max_height(screen.height() * 0.6)
         } else {
@@ -3377,6 +3408,25 @@ impl GuiApp {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_tax_you_cannot_pay_only_asks_to_go_on() {
+        let pay = |auto_ok| Ask::Pay {
+            prompt: "Pay a cost".into(),
+            cost: "{2}".into(),
+            missing: "{2}".into(),
+            auto_ok,
+        };
+        let mut v = GameView::default();
+        assert!(cant_pay(&pay(false), &v), "no source left");
+        assert!(!cant_pay(&pay(true), &v));
+        v.sources.push(crate::playtest::human::SourceView::default());
+        assert!(!cant_pay(&pay(false), &v), "a source left to tap by hand");
+        assert_eq!(
+            pay_reason("P1's Mana Leak counters Opt unless you pay {3}. Pay?", 0),
+            "P1's Mana Leak counters Opt unless you pay {3}."
+        );
+    }
 
     #[test]
     fn abilities_go_to_the_permanent_by_id_cast_options_by_name() {
