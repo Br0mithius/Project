@@ -86,6 +86,19 @@ Reviewer's half: pool seeds 1421, 1423, 1425 and 1427 (judged on 11421-11427), r
 on 1a614b6a (SIM 82), fixed before any result. The author's half is on SIM 78. Every run compares
 its arms under one bot, so the seed means are pooled as planned and the halves also shown apart.
 
+### The reviewer's half (28 of 28 cells) and the verdict: it ships
+
+`race_reviewer_2026-12-24`, seeds 1421, 1423, 1425, 1427. **Headline (the reviewer's seeds alone):
+race full minus today's search +1.07 ± 0.17, one-sided 95% bound +0.67**; per seed +1.21, +0.58,
++1.14, +1.36. Ahead in 24 of 28 cells, the worst cell -0.6. Over the start: race full +4.16 ± 0.50,
+today's search +3.08 ± 0.60, race small +1.64 ± 0.42. Time 26.6 minutes a cell against 33.7, longer
+in 2 of 28.
+
+Both halves, 8 seeds: **+1.28 ± 0.16**, bound +0.97, ahead in 48 of 56 cells. Per commander: Tatyova
++2.1, Storm +2.0, The Sentry +1.4, Black Widow +1.2, Thor +1.1, King T'Challa +0.7, Captain Marvel
++0.5. The rule is met: mean above 0, bound above -0.25, less time. Labels, rounded down: the full
+plan about +4 over a refined auto-build (+4.29), the phone plan about +1 (+1.76).
+
 ## Check on SIM 87 (written 24 Dec about 13:05 UTC, before any result of either half was read)
 
 A learned bot landed on main (PR 298) while the two halves were playing on SIM 78 and SIM 82.
@@ -138,7 +151,8 @@ the full plan's verdict doesn't depend on it. 14 cells only catch a clear differ
 the held-out opponents (+0.45 and +1.59 per seed), +1.67 against +0.65 over the start, in 6.5
 minutes a cell on the runners against 10.6. Per commander: Black Widow +2.7, Storm +2.7, Captain
 Marvel +0.8, Tatyova +0.5, Thor +0.4, King T'Challa 0.0, The Sentry 0.0. The old plan found
-nothing that held in 11 of 14 cells, the new one in 5. Phones get the new plan.
+nothing that held in 11 of 14 cells, the new one in 5. Phones get
+the new plan; with two seeds that means no worse and probably better.
 
 ## Thanos from two more poor starts (the first version of the race, before the change)
 

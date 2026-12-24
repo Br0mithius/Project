@@ -1,0 +1,180 @@
+refine stage: 302 s, no change
+== King T'Challa round 1 (884 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 7.38 with pairs (gamma 0.1, lambda 0.33044048629188866), 7.38 cards only, 22.52 predicting 0, noise floor 5.59
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 8.54, cards-only model 8.58, builder's scores 15.61 (rescaled 15.65), predicting 0 34.58. Pairs - cards -0.04 [95% -0.26, +0.20]; cards - builder -7.07 [95% -11.71, -3.07]
+Proposal (predicted +13.61 ± 2.26): out Cloudblazer, Finale of Revelation, Futurist Forge, Lunar Insight, Plunder the Trollshaws, The Ten Rings, Plains | in Ravenhill Flock, Surgical Precision, Ancestor Dragon, Traxos, Academy Guardian, Arcane Signet, Geist of Saint Thalia, Island
+Confirmed on fresh games: +8.90 ± 0.57 -> kept
+  best bench cards (model): Ravenhill Flock +0.80; Ancestor Dragon +0.77; Geist of Saint Thalia +0.69; Traxos, Academy Guardian +0.64; Arcane Signet +0.57; Thalia, the Survivor +0.40
+  weakest deck cards (model): Cloudblazer -2.12; The Ten Rings -1.80; Finale of Revelation -1.35; Lunar Insight -1.25; Plunder the Trollshaws -1.08; Protege's Awakening -0.96
+  pair +0.11: in Precise Redaction + out Island
+  pair +0.11: in Precise Redaction + in Plains
+  pair +0.10: out Cloudblazer + in Memory Trap
+  pair +0.10: in Geist of Saint Thalia + in Precise Redaction
+  pair +0.09: out Multiversal Incursion + in Ancestor Dragon
+  pair +0.09: in Thalia, the Survivor + in Geist of Saint Thalia
+  pair +0.08: in Geist of Saint Thalia + out Island
+  pair +0.08: in Geist of Saint Thalia + in Plains
+== King T'Challa round 2 (793 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.93 with pairs (gamma 0.3, lambda 0.15854607316534483), 6.02 cards only, 16.01 predicting 0, noise floor 5.54
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.74, cards-only model 4.90, builder's scores 8.59 (rescaled 7.15), predicting 0 37.53. Pairs - cards -0.17 [95% -0.71, +0.33]; cards - builder -2.25 [95% -4.45, -0.21]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Swords to Plowshares +0.48; Stone by Sunlight +0.38; Plunder the Trollshaws +0.24; Spectral Sailor +0.14; Island +0.13; Way of the Mentor -0.06
+  weakest deck cards (model): Hero in Training -0.98; Master's Councillors -0.92; H.E.R.B.I.E. Scout Unit -0.72; Self-Reflection -0.69; Bilbo Baggins, Burglar -0.50; Inspiring Overseer -0.37
+  pair -0.28: out Sire of Seven Deaths + in The Ten Rings
+  pair +0.25: out Geist of Saint Thalia + out Thought Vessel
+  pair -0.24: out Hedron Archive + out Rite of Replication
+  pair +0.24: out Thought Vessel + in Dazzling Angel
+  pair +0.24: in Precise Redaction + out Plains
+  pair +0.24: in Precise Redaction + in Island
+  pair +0.23: out Thought Vessel + in Secret Invasion
+  pair -0.23: out River's Rebuke + in Sphinx's Approach
+optimiser took 1979 s
+race full took 1699 s
+Deck optimiser - King T'Challa (1699 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +4.7 ± 0.7 pts  out Plunder the Trollshaws, The Ten Rings, Hero in Training, Lunar Insight, Fatehold Annex, Villainous Hideout, Exotic Orchard | in Ravenhill Flock, Eaten by Piranhas, Surveillance Phantasm, Soul-Guide Lantern, Island, Plains, Hobbit Hole
+  +4.1 ± 0.7 pts  out Futurist Forge, Cloudblazer, Azorius Guildgate, Avengers Tower, Hobbit Hole | in Arcane Signet, Jace's Machinations, Island, Plains, Exotic Orchard
+  +1.2 ± 0.7 pts  out Self-Reflection, Inspiring Overseer, Soul-Guide Lantern, Master's Councillors, Bilbo Baggins, Burglar | in Ancestor Dragon, Murmuring Volume, Charming Prince, Heraldic Banner, Night Nurse, Healer of Heroes
+  +1.1 ± 0.6 pts  out Heraldic Banner, Protege's Awakening, Lake-town, Surveillance Room | in Murdock's Crusade, Surgical Precision, Island, Plains
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +10.4 ± 0.6 pts  (your table +10.6 ± 0.8 pts, peer field +10.2 ± 0.8 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Ancestor Dragon
+  + 1 Arcane Signet
+  + 1 Charming Prince
+  + 1 Eaten by Piranhas
+  + 3 Island
+  + 1 Jace's Machinations
+  + 1 Murdock's Crusade
+  + 1 Murmuring Volume
+  + 1 Night Nurse, Healer of Heroes
+  + 3 Plains
+  + 1 Ravenhill Flock
+  + 1 Surgical Precision
+  + 1 Surveillance Phantasm
+  - 1 Avengers Tower
+  - 1 Azorius Guildgate
+  - 1 Bilbo Baggins, Burglar
+  - 1 Cloudblazer
+  - 1 Fatehold Annex
+  - 1 Futurist Forge
+  - 1 Hero in Training
+  - 1 Inspiring Overseer
+  - 1 Lake-town
+  - 1 Lunar Insight
+  - 1 Master's Councillors
+  - 1 Plunder the Trollshaws
+  - 1 Protege's Awakening
+  - 1 Self-Reflection
+  - 1 Surveillance Room
+  - 1 The Ten Rings
+  - 1 Villainous Hideout
+
+Note: Stage 1: out Plunder the Trollshaws, The Ten Rings, Hero in Training, Lunar Insight, Fatehold Annex, Villainous Hideout, Exotic Orchard | in Ravenhill Flock, Eaten by Piranhas, Surveillance Phantasm, Soul-Guide Lantern, Island, Plains, Hobbit Hole: expected +3.48, measured +5.29 ± 0.60, kept
+Note: Stage 2: out Futurist Forge, Cloudblazer, Azorius Guildgate, Avengers Tower, Hobbit Hole | in Arcane Signet, Jace's Machinations, Island, Plains, Exotic Orchard: expected +0.81, measured +3.41 ± 0.55, kept
+Note: Stage 3: out Protege's Awakening, Secluded Courtyard | in Heraldic Banner, Island: expected +0.78, measured +0.21 ± 0.47, not kept
+Note: Stage 4: out Self-Reflection, Inspiring Overseer, Soul-Guide Lantern, Master's Councillors, Bilbo Baggins, Burglar | in Ancestor Dragon, Murmuring Volume, Charming Prince, Heraldic Banner, Night Nurse, Healer of Heroes: expected +2.36, measured +1.40 ± 0.58, kept
+Note: Stage 5: out Heraldic Banner, Protege's Awakening, Lake-town, Surveillance Room | in Murdock's Crusade, Surgical Precision, Island, Plains: expected +1.22, measured +1.27 ± 0.52, kept
+Note: Weakest cards left in: Charming Prince +0.10; Murmuring Volume +0.12; Finale of Revelation +0.22; Surgical Precision +0.23; Jace's Machinations +0.24; Murdock's Crusade +0.30
+Note: Best cards left out: Bilbo Baggins, Burglar +0.13; Cloudblazer +0.06; Arcane Epiphany +0.03; Spectral Sailor -0.01; Master's Councillors -0.02; Opt -0.02
+race small took 495 s
+Deck optimiser - King T'Challa (495 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +2.5 ± 1.0 pts  out Hero in Training, Plunder the Trollshaws, The Ten Rings, Kindred Judgment, Captain America, Super-Soldier, Lunar Insight | in Jace's Machinations, Traxos, Academy Guardian, Soul-Guide Lantern, Ravenhill Flock, Stone by Sunlight, Surveillance Phantasm
+  +3.6 ± 0.9 pts  out Stone by Sunlight, Finale of Revelation, Cloudblazer | in Captain America, Super-Soldier, Lunar Insight, Kindred Judgment
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +6.5 ± 0.7 pts  (your table +5.5 ± 0.8 pts, peer field +6.9 ± 0.9 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Jace's Machinations
+  + 1 Ravenhill Flock
+  + 1 Soul-Guide Lantern
+  + 1 Surveillance Phantasm
+  + 1 Traxos, Academy Guardian
+  - 1 Cloudblazer
+  - 1 Finale of Revelation
+  - 1 Hero in Training
+  - 1 Plunder the Trollshaws
+  - 1 The Ten Rings
+
+Note: Stage 1: out Hero in Training, Plunder the Trollshaws, The Ten Rings, Kindred Judgment, Captain America, Super-Soldier, Lunar Insight | in Jace's Machinations, Traxos, Academy Guardian, Soul-Guide Lantern, Ravenhill Flock, Stone by Sunlight, Surveillance Phantasm: expected +1.64, measured +2.85 ± 0.83, kept
+Note: Stage 2: out Stone by Sunlight, Finale of Revelation, Cloudblazer | in Captain America, Super-Soldier, Lunar Insight, Kindred Judgment: expected +0.91, measured +4.92 ± 0.73, kept
+Note: Stage 3: out Protege's Awakening | in Mischievous Mystic: expected +0.08, measured +0.51 ± 0.57, not kept
+Note: Weakest cards left in: Protege's Awakening -0.09; Surveillance Phantasm +0.15; Valkyrie's Call +0.22; Ravenhill Flock +0.22; Master's Councillors +0.23; Fellwar Stone +0.24
+Note: Best cards left out: Mischievous Mystic +0.10; Swords to Plowshares +0.00; Day of Judgment -0.02; Faebloom Trick -0.04; Kree Commandos -0.07; Chart a Course -0.07
+judged [search opponents] optimised vs start: +9.25 ± 0.50 (table +10.39 ± 0.59, league +8.76 ± 0.67; 8000 games per set)
+judged [search opponents] race full vs start: +9.92 ± 0.53 (table +9.90 ± 0.66, league +9.93 ± 0.70; 8000 games per set)
+judged [search opponents] race small vs start: +6.73 ± 0.47 (table +6.76 ± 0.56, league +6.71 ± 0.63; 8000 games per set)
+judged [held-out peer half] optimised vs start: +7.18 ± 0.66 (table -, league +7.18 ± 0.66; 8000 games per set)
+judged [held-out peer half] race full vs start: +9.07 ± 0.69 (table -, league +9.07 ± 0.69; 8000 games per set)
+judged [held-out peer half] race small vs start: +5.09 ± 0.64 (table -, league +5.09 ± 0.64; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +5.99 ± 0.63 (table -, league +5.99 ± 0.63; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +6.99 ± 0.70 (table -, league +6.99 ± 0.70; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +3.39 ± 0.58 (table -, league +3.39 ± 0.58; 8000 games per set)
+final deck (King T'Challa):
+1 Ancestor Dragon
+1 Arcane Signet
+1 Archive Arbiter
+1 Austere Command
+1 Avengers Hangar
+1 Avengers Tower
+1 Azorius Guildgate
+1 Baxter Building
+1 Bilbo Baggins, Burglar
+1 Captain America, Super-Soldier
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Confiscate
+1 Dáin, Lord of the Iron Hills
+1 Exotic Orchard
+1 Fatehold Annex
+1 Fblthp, Impossibly Lost
+1 Fellwar Stone
+1 Geist of Saint Thalia
+1 Ghalta the Immovable
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Hero in Training
+1 Inspiring Overseer
+10 Island
+1 Kang the Conqueror
+1 Kindred Judgment
+1 Kykar, Zephyr Awakener
+1 Lake-town
+1 Master's Councillors
+1 Mind Stone
+1 Multiversal Incursion
+1 Origin of the Avengers
+1 Path of Ancestry
+8 Plains
+1 Political Triumph
+1 Propaganda
+1 Protege's Awakening
+1 Pym Particles
+1 Ravenhill Flock
+1 Rite of Replication
+1 River's Rebuke
+1 Secluded Courtyard
+1 Self-Reflection
+1 Sire of Seven Deaths
+1 Sol Ring
+1 Super-Adaptoid
+1 Surgical Precision
+1 Surveillance Room
+1 The Arkenstone
+1 The Theorist, Jace Beleren
+1 Theorist's Sanctum
+1 Thought Vessel
+1 Tranquil Cove
+1 Traxos, Academy Guardian
+1 Valkyrie's Call
+1 Villainous Hideout
+1 Zetalpa, Primal Dawn
+
