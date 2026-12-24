@@ -345,10 +345,21 @@ fn named<'a>(g: &Game<'a>, p: usize, src: Src, o: CastOpts) -> Option<&'a SimCar
     Some(&cards[idx as usize])
 }
 
+/// Units of the two hidden layers.
+const H1: usize = 32;
+const H2: usize = 16;
+
 /// The network: board, candidate and the bot's own pick in, one number out; the highest wins.
 /// Little-endian `f32`s: layer count, sizes, then each layer's weights (by input) and biases.
+/// Small on purpose: at twice the width it learned no more and cost the simulator speed.
 pub struct Net {
-    layers: Vec<(usize, Vec<f32>, Vec<f32>)>,
+    /// A row for each input.
+    first: Vec<[f32; H1]>,
+    first_bias: [f32; H1],
+    second: [[f32; H2]; H1],
+    second_bias: [f32; H2],
+    last: [f32; H2],
+    last_bias: f32,
 }
 
 impl Net {
@@ -356,26 +367,29 @@ impl Net {
         let mut v = b
             .chunks_exact(4)
             .map(|x| f32::from_le_bytes([x[0], x[1], x[2], x[3]]));
-        let n = v.next().unwrap() as usize;
-        let sizes: Vec<usize> = (0..n).map(|_| v.next().unwrap() as usize).collect();
-        assert_eq!(sizes[0], STATE + 2 * CAND);
-        let layers = sizes
-            .windows(2)
-            .map(|w| {
-                let weights = v.by_ref().take(w[0] * w[1]).collect();
-                (w[1], weights, v.by_ref().take(w[1]).collect())
-            })
-            .collect();
-        Net { layers }
+        let sizes = [4, STATE + 2 * CAND, H1, H2, 1];
+        for n in sizes {
+            assert_eq!(v.next(), Some(n as f32), "the network's sizes");
+        }
+        let mut next = || v.next().expect("the whole network");
+        let net = Net {
+            first: (0..sizes[1]).map(|_| std::array::from_fn(|_| next())).collect(),
+            first_bias: std::array::from_fn(|_| next()),
+            second: std::array::from_fn(|_| std::array::from_fn(|_| next())),
+            second_bias: std::array::from_fn(|_| next()),
+            last: std::array::from_fn(|_| next()),
+            last_bias: next(),
+        };
+        assert!(v.next().is_none(), "nothing after the network");
+        net
     }
 
     /// Adds inputs `x`, the first of them number `at`, to the first layer's sums.
-    fn feed(&self, sums: &mut [f32], x: &[f32], at: usize) {
-        let (n, w, _) = &self.layers[0];
-        for (i, &v) in x.iter().enumerate() {
-            if v != 0.0 {
+    fn feed(&self, sums: &mut [f32; H1], x: &[f32], at: usize) {
+        for (v, row) in x.iter().zip(&self.first[at..]) {
+            if *v != 0.0 {
                 let v = v.clamp(-LIMIT, LIMIT);
-                for (s, w) in sums.iter_mut().zip(&w[(at + i) * n..][..*n]) {
+                for (s, w) in sums.iter_mut().zip(row) {
                     *s += v * w;
                 }
             }
@@ -383,28 +397,31 @@ impl Net {
     }
 
     /// What every candidate of this choice shares.
-    pub fn start(&self, state: &[f32; STATE], own: &[f32; CAND]) -> Vec<f32> {
-        let mut sums = self.layers[0].2.clone();
+    pub fn start(&self, state: &[f32; STATE], own: &[f32; CAND]) -> [f32; H1] {
+        let mut sums = self.first_bias;
         self.feed(&mut sums, state, 0);
         self.feed(&mut sums, own, STATE + CAND);
         sums
     }
 
-    pub fn score(&self, start: &[f32], cand: &[f32; CAND]) -> f32 {
-        let mut x = start.to_vec();
+    pub fn score(&self, start: &[f32; H1], cand: &[f32; CAND]) -> f32 {
+        let mut x = *start;
         self.feed(&mut x, cand, STATE);
-        for (n, w, b) in &self.layers[1..] {
-            let mut y = b.clone();
-            for (i, v) in x.iter().enumerate() {
-                if *v > 0.0 {
-                    for (s, w) in y.iter_mut().zip(&w[i * n..][..*n]) {
-                        *s += v * w;
-                    }
+        let mut y = self.second_bias;
+        for (v, row) in x.iter().zip(&self.second) {
+            if *v > 0.0 {
+                for (s, w) in y.iter_mut().zip(row) {
+                    *s += v * w;
                 }
             }
-            x = y;
         }
-        x[0]
+        let mut out = self.last_bias;
+        for (v, w) in y.iter().zip(&self.last) {
+            if *v > 0.0 {
+                out += v * w;
+            }
+        }
+        out
     }
 }
 

@@ -11,26 +11,33 @@ fn bytes(v: &[f32]) -> Vec<u8> {
     v.iter().flat_map(|x| x.to_le_bytes()).collect()
 }
 
-/// A network small enough to work out by hand: one hidden unit that adds up the board's first
-/// number, twice the candidate's and three times the bot's own candidate's, less 1.
+/// A network small enough to work out by hand: one unit of the first hidden layer adds up the
+/// board's first number, twice the candidate's and three times the bot's own candidate's, less
+/// 1; the second doubles that, the output takes five times the second, plus a half.
 #[test]
 fn the_network_adds_up_as_trained() {
-    let inputs = STATE + 2 * CAND;
-    let mut w = vec![0.0; inputs];
-    w[0] = 1.0;
-    w[STATE] = 2.0;
-    w[STATE + CAND] = 3.0;
-    let mut file = vec![3.0, inputs as f32, 1.0, 1.0];
-    file.extend(&w);
+    let (inputs, h1, h2) = (STATE + 2 * CAND, 32, 16);
+    let mut file = vec![4.0, inputs as f32, h1 as f32, h2 as f32, 1.0];
+    let mut first = vec![0.0; inputs * h1];
+    first[0] = 1.0;
+    first[STATE * h1] = 2.0;
+    first[(STATE + CAND) * h1] = 3.0;
+    file.extend(&first);
     file.push(-1.0);
-    // The output: ten times the hidden unit, plus a half.
-    file.extend([10.0, 0.5]);
+    file.extend(vec![0.0; h1 - 1]);
+    let mut second = vec![0.0; h1 * h2];
+    second[0] = 2.0;
+    file.extend(&second);
+    file.extend(vec![0.0; h2]);
+    file.push(5.0);
+    file.extend(vec![0.0; h2 - 1]);
+    file.push(0.5);
     let net = Net::read(&bytes(&file));
     let (mut s, mut own, mut c) = ([0.0; STATE], [0.0; CAND], [0.0; CAND]);
     (s[0], own[0], c[0]) = (0.5, 0.25, 1.0);
     let start = net.start(&s, &own);
     assert_eq!(net.score(&start, &c), 10.0 * (0.5 + 2.0 + 0.75 - 1.0) + 0.5);
-    // Below 0 the hidden unit is off.
+    // Below 0 a hidden unit is off.
     c[0] = -3.0;
     assert_eq!(net.score(&start, &c), 0.5);
     // Inputs are cut off at 4, as in training.

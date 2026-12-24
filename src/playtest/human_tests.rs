@@ -4051,22 +4051,11 @@ fn a_fair_fork_replays_to_the_fork_and_hint_playouts_count() {
     let log = io.log.borrow().clone();
     let at = io.log_at.borrow().clone();
     assert!(answers.len() > 12);
-    let k = answers.len() / 3;
-    let fork = |fair: bool| {
-        let io = Rc::new(ScriptIo::new(answers[..k].to_vec()));
-        play_forked_with(&setup, &db, Box::new(SharedIo(io.clone())), Some((k, 77)), fair);
-        let l = io.log.borrow().clone();
-        l
-    };
-    let (a, b, plain) = (fork(true), fork(true), fork(false));
-    assert_eq!(a, b, "a fair fork is repeatable from its seed");
-    assert_eq!(a[..at[k]], log[..at[k]], "the game is unchanged up to the fork");
-    assert_ne!(a, plain, "the fair fork re-deals the opponents' hands");
     // At the fork itself: the seat keeps its own hand, the opponents' hands are re-dealt.
     let hands = |dump: &str| -> Vec<String> {
         dump.lines().filter(|l| l.trim_start().starts_with("hand:")).map(String::from).collect()
     };
-    let at_fork = |fair: bool| {
+    let at_fork = |k: usize, fair: bool| {
         let io = Rc::new(ScriptIo {
             answers: RefCell::new(answers[..k].to_vec().into()),
             stop_when_done: true,
@@ -4079,13 +4068,28 @@ fn a_fair_fork_replays_to_the_fork_and_hint_playouts_count() {
         let d = io.dump.borrow().clone().expect("a dump at the fork");
         hands(&d)
     };
+    // (A question in the middle of another action is asked before the fork is made: the first
+    // one from a third of the game on that isn't.)
+    let k = (answers.len() / 3..answers.len() / 2)
+        .find(|&k| at_fork(k, true) != at_fork(k, false))
+        .expect("a fork at a question");
+    let fork = |fair: bool| {
+        let io = Rc::new(ScriptIo::new(answers[..k].to_vec()));
+        play_forked_with(&setup, &db, Box::new(SharedIo(io.clone())), Some((k, 77)), fair);
+        let l = io.log.borrow().clone();
+        l
+    };
+    let (a, b, plain) = (fork(true), fork(true), fork(false));
+    assert_eq!(a, b, "a fair fork is repeatable from its seed");
+    assert_eq!(a[..at[k]], log[..at[k]], "the game is unchanged up to the fork");
+    assert_ne!(a, plain, "the fair fork re-deals the opponents' hands");
     let short = Report {
         note: String::new(),
         setup: setup.clone(),
         answers: answers[..k].to_vec(),
     };
     let before = hands(&replay(&short, &db).dump.expect("a dump at k"));
-    let (fair_h, plain_h) = (at_fork(true), at_fork(false));
+    let (fair_h, plain_h) = (at_fork(k, true), at_fork(k, false));
     assert_eq!(before.len(), 4);
     assert_eq!(fair_h[setup.seat], before[setup.seat], "the seat keeps its own hand");
     assert_eq!(plain_h, before, "a plain fork re-deals no hand");

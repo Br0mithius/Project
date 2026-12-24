@@ -4,7 +4,7 @@
   train.py cv <file or glob>...                       its gain on decks left out of the training
 
 Gain: the look-ahead's score (win chance two rounds on, in points) of the network's play over the
-ordinary bot's, a decision. Needs numpy and jax (CPU). SIZES="(64,32)" and EPOCHS=6 are the app's."""
+ordinary bot's, a decision. Needs numpy and jax (CPU). SIZES="(32,16)" (learned.rs: H1, H2) and EPOCHS=6 are the app's."""
 import glob, os, sys
 import numpy as np, jax, jax.numpy as jnp
 
@@ -12,7 +12,7 @@ STATE, PLAIN, KINDS, GROUPS = 40, 72, 27, 3  # learned.rs
 CAND = PLAIN + KINDS * GROUPS
 WIDTH = 8
 LIMIT = 4.0  # learned.rs: LIMIT
-SIZES = eval(os.environ.get("SIZES", "(64, 32)"))
+SIZES = eval(os.environ.get("SIZES", "(32, 16)"))
 EPOCHS = int(os.environ.get("EPOCHS", "6"))
 
 
