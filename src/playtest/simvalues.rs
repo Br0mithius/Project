@@ -535,7 +535,11 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    life or less), unless they gain enough life by it.
 //    vs SIM 84 (1cd3a32b): 13 of 4k league and 121 of 4k peer logs change (7001 / 7002), 68 of
 //    them only in Rite's logged worth. No league win rate moves; one peer deck by 0.15.
-pub const SIM_VERSION: u32 = 86;
+// 87: A small network trained on the look-ahead's choices picks every bot's play before combat
+//    (`exp::LEARNED`, learned.rs, research/ai/learned-pilot.md). One seat: Thanos 75 +2.3 at the
+//    realistic and +2.4 at the stress table, the league decks +1.7 on average (`exp::ADOPTED`).
+//    vs the same build with it switched off: nearly every game changes.
+pub const SIM_VERSION: u32 = 87;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

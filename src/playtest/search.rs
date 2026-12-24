@@ -110,6 +110,28 @@ pub fn best(g: &Game, p: usize, n: usize, cfg: Config, make: impl Fn(&mut Game, 
     best.0
 }
 
+/// Every candidate's score on every deal, `[deal][candidate]`, for training (`learned::teach`).
+/// The deals aren't the ones `best` tries.
+pub fn table(
+    g: &Game,
+    p: usize,
+    n: usize,
+    deals: u32,
+    rounds: u32,
+    make: impl Fn(&mut Game, usize),
+) -> Vec<Vec<f64>> {
+    let until = Until::Turns(rounds * g.alive_count() as u32 - 1);
+    let mut c = g.copy();
+    (0..deals)
+        .map(|k| {
+            let seed = deal_seed(g, p, k + 1000);
+            (0..n)
+                .map(|m| score(g, &mut c, p, m, seed, until, &make))
+                .collect()
+        })
+        .collect()
+}
+
 /// How candidate `m` turns out for `p` on one deal, 0 to 1 (`c`: a copy to play it on).
 fn score<'a>(
     g: &Game<'a>,
