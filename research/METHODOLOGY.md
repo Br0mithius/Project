@@ -139,16 +139,17 @@ can't tell us (§7). So a swap in a real person's list is judged at several tabl
 
 ## 4b. Who judges Thanos when card values or the builder change (since 24 Dec 2026)
 
-Auto-build drafts Thanos from Brom's pool with the old and the new version. The two drafts play each other's games
+Auto-build drafts Thanos from Brom's pool with the old and the new version. The two drafts play the same games
 (`pod_compare`, both in one command) at `brom_top_table.tsv` (realistic) and `stress_table.tsv` (stress), each with three focus settings:
 on us (`--focus 1.3`), on nobody (`--focus 1`), on Will (`--focus 1.3 --focus-opp 0`; Will is first on every line of both files).
 
 - **Unit**: the seed. Its value at a table is the plain mean of the three focus settings, new draft minus old.
-- **Pass**: at **each** table on its own, the one-sided 95% lower bound over at least 8 seeds is at least **-0.25**, the margin §3
-  already uses. The tables are never averaged: the realistic opponents are soft, so a gain there can't pay for a loss at the
-  stress table. The same draft from both versions passes.
-- **Games**: plan for a standard error of about 0.07 a table (25,000 games per deck, seed and focus), or a draft that is truly level
-  often fails by luck.
+- **Pass**: at **each** table on its own, over at least 8 seeds, mean >= 0 and one-sided 95% lower bound >= **-0.25**: §3's rule,
+  and the stress rule that Brom's list already had to meet (`TRADE_TARGETS.md`). The tables are never averaged: the realistic
+  opponents are soft, so a gain there can't pay for a loss at the stress table. The same draft from both versions passes.
+- **Known cost**: a draft that is exactly level fails about half the time on the mean alone. That is accepted. A softer rule
+  (the lower bound only) was considered after the result below read -0.05 at the stress table, which is why it wasn't taken.
+- **Games**: plan for a standard error of about 0.1 a table (10,000 games or more per deck, seed and focus).
 - `builder_gate` (30% table, 70% peer field) is still run and reported beside it, as information.
 
 **This rule was changed after seeing a result.** Until PR 320 the paired `builder_gate` decided. There it failed a values file
