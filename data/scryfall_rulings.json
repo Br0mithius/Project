@@ -14,7 +14,20 @@
 "mana_cost": "{3}{U}",
 "power": "3",
 "toughness": "3",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Once an ability that causes a creature to connive begins to resolve, no player may take any other actions until it's done. Notably, opponents can't try to remove the conniving creature after you discard a nonland card but before it receives a +1/+1 counter."
+},
+{
+"date": "2026-06-26",
+"text": "If no card is discarded, most likely because that player's hand is empty and an effect says they can't draw cards, the conniving creature does not receive a +1/+1 counter."
+},
+{
+"date": "2026-06-26",
+"text": "If a resolving spell or ability instructs a specific creature to connive but that creature has left the battlefield, the creature still connives. If you discard a nonland card this way, you won't put a +1/+1 counter on anything. Abilities that trigger \"whenever a creature you control connives\" will trigger."
+}
+],
 "text_differs": false
 },
 "A.I.M. Synthoids": {
@@ -50,7 +63,28 @@
 "mana_cost": "{1}{G}{U}",
 "power": "4",
 "toughness": "4",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Except for the listed exceptions, Absorbing Man copies exactly what was printed on the target permanent and nothing else (unless that permanent is copying something else or is a token; see below). He doesn't copy whether that permanent is tapped or untapped, whether it has any counters on it or Auras and Equipment attached to it, or any non-copy effects that have changed its power, toughness, types, color, and so on."
+},
+{
+"date": "2026-06-26",
+"text": "If the copied permanent is a token, Absorbing Man copies the original characteristics of that token as stated by the effect that created that token, with the listed exceptions."
+},
+{
+"date": "2026-06-26",
+"text": "If the copied permanent is copying something else, then Absorbing Man becomes a copy of whatever that permanent copied, with the listed exceptions."
+},
+{
+"date": "2026-06-26",
+"text": "When Absorbing Man becomes a copy of the target permanent, he's neither entering nor leaving the battlefield. Any enters or leaves-the-battlefield abilities won't trigger."
+},
+{
+"date": "2026-06-26",
+"text": "If the target permanent is an illegal target as Absorbing Man's last ability tries to resolve, it won't resolve and none of its effects will happen."
+}
+],
 "text_differs": false
 },
 "Abyssal Harvester": {
@@ -181,7 +215,20 @@
 "mana_cost": "{U}",
 "power": "1",
 "toughness": "1",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "A power-up ability is a special kind of activated ability. \"Power-up — [Cost]: [Effect]\" means \"[Cost]: [Effect]. If this permanent entered this turn, this ability's cost is reduced by this permanent's mana cost. Activate only once.\""
+},
+{
+"date": "2026-06-26",
+"text": "If you activate a permanent's power-up ability on the same turn that permanent entered, the cost of the power-up ability is reduced by that permanent's mana cost. For example, say you want to activate the power-up ability of Aerial Doombot on the turn it enters. Aerial Doombot's power-up ability costs {5}{U}. Since Aerial Doombot's mana cost is {U}, it would cost only {5} to activate that power-up ability that turn."
+},
+{
+"date": "2026-06-26",
+"text": "Some power-up abilities require targets or have optional targets. If one or more targets are chosen for a power-up ability and all of those targets are illegal as the ability resolves (usually because they left the battlefield in response), the ability won't resolve and none of its effects will happen. However, since the power-up ability was already activated, it can't be activated again."
+}
+],
 "text_differs": false
 },
 "Aerid Konstrari": {
@@ -254,7 +301,36 @@
 "mana_cost": "{W}",
 "power": "2",
 "toughness": "1",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "If a spell's teamwork cost was paid, the spell is \"cast using teamwork.\""
+},
+{
+"date": "2026-06-26",
+"text": "The teamwork ability doesn't let you pay a teamwork cost more than once."
+},
+{
+"date": "2026-06-26",
+"text": "If you put a permanent with a teamwork ability onto the battlefield without casting it, you can't pay its teamwork cost."
+},
+{
+"date": "2026-06-26",
+"text": "If you copy a spell on the stack that was cast using teamwork, the copy was also cast using teamwork."
+},
+{
+"date": "2026-06-26",
+"text": "You can tap any untapped creature you control to pay a teamwork cost, including one you haven't controlled continuously since the beginning of your most recent turn."
+},
+{
+"date": "2026-06-26",
+"text": "Tapping an untapped creature that's attacking or blocking to pay a teamwork cost won't cause that creature to stop attacking or blocking."
+},
+{
+"date": "2026-06-26",
+"text": "If an effect allows you to cast a spell \"without paying its mana cost,\" you can choose to pay optional additional costs, such as teamwork."
+}
+],
 "text_differs": false
 },
 "Agent Phil Coulson": {
@@ -667,7 +743,12 @@
 "mana_cost": "{1}{G}{U}",
 "power": "2",
 "toughness": "2",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Ant-Man's second ability triggers whenever you put a +1/+1 counter on a creature for any reason, not just because of his first ability."
+}
+],
 "text_differs": false
 },
 "Anthem of Champions": {
@@ -726,7 +807,40 @@
 "mana_cost": "{5}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Improvise doesn't change a spell's mana cost or mana value."
+},
+{
+"date": "2026-06-26",
+"text": "When calculating a spell's total cost, include any alternative costs, additional costs, or anything else that increases or reduces the cost to cast the spell. Improvise applies after the total cost is calculated."
+},
+{
+"date": "2026-06-26",
+"text": "Because improvise isn't an alternative cost, it can be used in conjunction with alternative costs."
+},
+{
+"date": "2026-06-26",
+"text": "Improvise can't pay for {W}, {U}, {B}, {R}, {G}, or {C} mana symbols in a spell's total cost."
+},
+{
+"date": "2026-06-26",
+"text": "Improvise can't be used to pay for anything other than the cost of casting the spell. For example, it can't be used during the resolution of an ability that says \"Counter target spell unless its controller pays {3}.\""
+},
+{
+"date": "2026-06-26",
+"text": "If an artifact you control has a mana ability with {T} in the cost, activating that ability while casting a spell with improvise will result in the artifact being tapped when you pay the spell's costs. You won't be able to tap it again for improvise. Similarly, if you sacrifice an artifact to activate a mana ability while casting a spell with improvise, that artifact won't be on the battlefield when you pay the spell's costs, so you won't be able to tap it for improvise."
+},
+{
+"date": "2026-06-26",
+"text": "Tapping an artifact won't cause its abilities to stop applying unless those abilities say so."
+},
+{
+"date": "2026-06-26",
+"text": "Equipment attached to a creature doesn't become tapped when that creature becomes tapped, and tapping that Equipment doesn't cause the creature to become tapped."
+}
+],
 "text_differs": false
 },
 "Arcane Amphisbaena": {
@@ -851,7 +965,16 @@
 "mana_cost": "{1}{B}{R}",
 "power": "4",
 "toughness": "3",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "If Ares can't attack for any reason (such as being tapped or having come under your control that turn), then he doesn't attack. If there's a cost associated with having him attack, you're not forced to pay that cost, so he doesn't have to attack in that case either."
+},
+{
+"date": "2026-06-26",
+"text": "Ares's second ability can apply to Ares himself if he dies while he's attacking."
+}
+],
 "text_differs": false
 },
 "Armasaur Guide": {
@@ -901,7 +1024,12 @@
 "mana_cost": "{2}{B}",
 "power": "2",
 "toughness": "3",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Once you've activated Arnim Zola's ability, removing creature cards from your graveyard won't stop the ability from resolving."
+}
+],
 "text_differs": false
 },
 "Artifist Acumen": {
@@ -946,7 +1074,12 @@
 "mana_cost": "{2}{U}",
 "power": "3",
 "toughness": "2",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Atlantean Cavalry doesn't need to have been under your control when the first card is drawn for its ability to trigger. As long as you control it when you draw your second card in a turn, that ability will trigger."
+}
+],
 "text_differs": false
 },
 "Atlantis Attacks": {
@@ -986,7 +1119,16 @@
 "mana_cost": "{2}{U}{U}",
 "power": "3",
 "toughness": "4",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Attuma's last ability will trigger once for each player you attack with one or more Merfolk."
+},
+{
+"date": "2026-06-26",
+"text": "Creatures that enter attacking are never declared as attackers, and as such, they won't cause Attuma's last ability to trigger."
+}
+],
 "text_differs": false
 },
 "Aurelia, the Warleader": {
@@ -1070,7 +1212,16 @@
 "mana_cost": "{4}{W}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "The last ability will check as each end step starts to see if you attacked with a Hero this turn or a Hero entered the battlefield under your control this turn. If neither one of those conditions was met, the ability won't trigger at all. You won't be able to put a Hero onto the battlefield under your control during that end step in time to have the ability trigger."
+},
+{
+"date": "2026-06-26",
+"text": "The Hero that attacked or entered the battlefield earlier in the turn doesn't need to still be on the battlefield or under your control as the end step starts. For example, if you attack with a Hero and it dies in combat (heroically, presumably), the triggered ability of Avengers Assemble! will still trigger."
+}
+],
 "text_differs": false
 },
 "Avengers Disassembled": {
@@ -1079,7 +1230,12 @@
 "mana_cost": "{1}{R}{R}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "If the second mode was chosen and the target land is an illegal target by the time Avengers Disassembled tries to resolve, the spell won't resolve and none of its effects will happen. No damage will be dealt even if the first mode was chosen, and the land's controller won't search for a basic land card. If the target is legal but not destroyed (most likely because it has indestructible), its controller does search for a basic land card."
+}
+],
 "text_differs": false
 },
 "Avengers Hangar": {
@@ -1097,7 +1253,12 @@
 "mana_cost": "",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "A \"Hero source\" is any object with the Hero creature type. This means you could spend the mana to activate an ability of a permanent with changeling (a keyword ability that gives it all creature types) or a Hero card in your hand or graveyard, for example."
+}
+],
 "text_differs": false
 },
 "Avengers: Under Siege": {
@@ -1450,7 +1611,48 @@
 "mana_cost": "{B}{B}{B}",
 "power": "3",
 "toughness": "3",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "A boast ability can be activated at any point after the creature with that ability has been declared as an attacker. This can be before blockers are declared, after blockers are declared but before combat damage is dealt, during combat after combat damage is dealt, during the postcombat main phase, during the end step, or, in some unusual cases, during the cleanup step."
+},
+{
+"date": "2026-06-26",
+"text": "If it's not your turn and you gain control of a creature with a boast ability after that creature attacked, you can activate that creature's boast ability if it hasn't been activated yet that turn."
+},
+{
+"date": "2026-06-26",
+"text": "If a creature with a boast ability is put onto the battlefield attacking, it was never declared as an attacker. Its boast ability can't be activated that turn."
+},
+{
+"date": "2026-06-26",
+"text": "If an effect adds additional combat phases to a turn and a creature with a boast ability attacks more than once during that turn, its boast ability can still be activated only once."
+},
+{
+"date": "2026-06-26",
+"text": "Hybrid mana symbols that include black count for the cost of Baron Helmut Zemo's boast ability. For example, a card with mana cost {1}{U/B}{U/B} has two black mana symbols in its mana cost."
+},
+{
+"date": "2026-06-26",
+"text": "You cast the copies while Baron Helmut Zemo's boast ability is resolving and still on the stack. You can't wait to cast them later in the turn."
+},
+{
+"date": "2026-06-26",
+"text": "If one of the exiled cards has {X} in its mana cost, you must choose 0 as the value of X when casting the copy without paying its mana cost."
+},
+{
+"date": "2026-06-26",
+"text": "If you cast a spell \"without paying its mana cost,\" you can't choose to cast it for any alternative costs. You can, however, pay additional costs, such as teamwork costs. If the spell has any mandatory additional costs, such as that of Titania, Rugged Rumbler, those must be paid to cast the spell."
+},
+{
+"date": "2026-06-26",
+"text": "Any copies you don't cast cease to exist the next time state-based actions are performed."
+},
+{
+"date": "2026-06-26",
+"text": "If you activate Baron Helmut Zemo's boast ability again, you copy only the cards exiled to activate the ability that time. You don't copy any cards you exiled to activate the boast ability the first time."
+}
+],
 "text_differs": false
 },
 "Baron Strucker, HYDRA Overlord": {
@@ -1459,7 +1661,16 @@
 "mana_cost": "{2}{B}",
 "power": "2",
 "toughness": "2",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "To determine the total cost of a spell, start with the mana cost or alternative cost you're paying, add any cost increases, then apply any cost reductions. The mana value of the spell remains unchanged, no matter what the total cost to cast it was."
+},
+{
+"date": "2026-06-26",
+"text": "\"Do this only once each turn\" lets you choose whether or not to have the Villain connive as the triggered ability resolves. If you don't, the ability will trigger again the next time the condition is met. Once you choose to do so, the ability will no longer trigger for the rest of the turn and any other instances of the ability that have already triggered and are on the stack won't have any effect."
+}
+],
 "text_differs": false
 },
 "Basilisk Collar": {
@@ -1504,7 +1715,16 @@
 "mana_cost": "",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Once you announce that you're activating the last ability of Baxter Building, no player may take actions until you've finished activating it. Notably, opponents can't try to change whether you control a creature with toughness 4 or greater."
+},
+{
+"date": "2026-06-26",
+"text": "Once you've activated the last ability of Baxter Building, it doesn't check again at any point whether you control a creature with toughness 4 or greater."
+}
+],
 "text_differs": false
 },
 "Bear Cub": {
@@ -1536,7 +1756,12 @@
 "mana_cost": "{3}{G/U}",
 "power": "3",
 "toughness": "3",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Once Beast has been blocked, putting a +1/+1 counter on him so that he has flying won't cause him to become unblocked."
+}
+],
 "text_differs": false
 },
 "Beast-Kin Ranger": {
@@ -2039,7 +2264,12 @@
 "mana_cost": "{1}{W}{B}",
 "power": "3",
 "toughness": "2",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "A creature attacks alone if it's the only creature declared as an attacker during the declare attackers step (including creatures controlled by your teammates, if applicable). For example, Black Widow's ability won't trigger if you attack with multiple creatures and all but one of them are removed from combat. Similarly, creatures that enter the battlefield attacking later in combat won't be considered when determining whether or not a creature attacked alone."
+}
+],
 "text_differs": false
 },
 "Black Widow, Super Spy": {
@@ -2048,7 +2278,12 @@
 "mana_cost": "{1}{B}",
 "power": "2",
 "toughness": "1",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "You pay all costs and follow all normal timing rules for spells cast with the permission granted by Black Widow's last ability. For example, if the exiled nonland card is a sorcery card, you may cast it only during your main phase while the stack is empty."
+}
+],
 "text_differs": false
 },
 "Blanchwood Armor": {
@@ -2411,7 +2646,12 @@
 "mana_cost": "{1}{U}",
 "power": "1",
 "toughness": "3",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Bold Biochemist's power-up ability doesn't target itself. If it's no longer on the battlefield as that ability resolves, you'll still draw two cards."
+}
+],
 "text_differs": false
 },
 "Bolg of the North": {
@@ -2741,7 +2981,16 @@
 "mana_cost": "{U} // {2}{R}{R}{G}{G}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "If multiple sources deal damage to The Incredible Hulk at the same time, most likely because multiple creatures blocked him, his enrage ability will trigger only once."
+},
+{
+"date": "2026-06-26",
+"text": "If lethal damage is dealt to The Incredible Hulk, his enrage ability triggers. The Incredible Hulk leaves the battlefield before that ability resolves, and you won't put three +1/+1 counters on him. In this or any other case where The Incredible Hulk is no longer on the battlefield when his enrage ability resolves, there will still be an additional combat phase after this phase if he was attacking."
+}
+],
 "text_differs": true
 },
 "Budding Insurgent": {
@@ -2797,7 +3046,12 @@
 "mana_cost": "{2}{B/R}",
 "power": "2",
 "toughness": "3",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "You don't choose a target for Bullseye's first ability at the time it triggers. Rather, a second \"reflexive\" ability triggers when you sacrifice an artifact or discard a nonland card this way. You choose a target for that ability as it goes on the stack. Each player may respond to this triggered ability as normal."
+}
+],
 "text_differs": false
 },
 "Burglar Rat": {
@@ -2979,7 +3233,16 @@
 "mana_cost": "{1}{W}{U}",
 "power": "3",
 "toughness": "4",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "If an effect tries to tap a creature that's already tapped, nothing happens. That creature doesn't \"become tapped,\" and Captain America's last ability won't trigger."
+},
+{
+"date": "2026-06-26",
+"text": "Captain America's last ability considers any time a creature you control became tapped earlier in the turn, regardless of who controlled it at that time or whether Captain America was on the battlefield at that time."
+}
+],
 "text_differs": false
 },
 "Captain America, Super-Soldier": {
@@ -2988,7 +3251,32 @@
 "mana_cost": "{1}{W}{W}",
 "power": "3",
 "toughness": "2",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Shield counters don't prevent players from sacrificing creatures."
+},
+{
+"date": "2026-06-26",
+"text": "Removing a shield counter when a permanent would be dealt damage or destroyed isn't the same as regenerating that permanent."
+},
+{
+"date": "2026-06-26",
+"text": "If a permanent that would be dealt damage has more than one shield counter on it, that damage is prevented and only one shield counter is removed."
+},
+{
+"date": "2026-06-26",
+"text": "If a permanent with a shield counter is dealt unpreventable damage, that damage will be dealt and a shield counter will still be removed."
+},
+{
+"date": "2026-06-26",
+"text": "A creature with a shield counter on it may still be destroyed by state-based actions if it has damage marked on it equal to its toughness or has been dealt unpreventable damage by a source with deathtouch."
+},
+{
+"date": "2026-06-26",
+"text": "\"Shield\" is not an ability that creatures have and shield counters are not keyword counters. If a creature with a shield counter loses its abilities, the shield counter will still protect it as normal."
+}
+],
 "text_differs": false
 },
 "Captain America, Wings of Freedom": {
@@ -2997,7 +3285,16 @@
 "mana_cost": "{2}{W}",
 "power": "3",
 "toughness": "1",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "The value of X is determined only once, as Captain America's last ability resolves."
+},
+{
+"date": "2026-06-26",
+"text": "If Captain America is no longer on the battlefield at the time his last ability resolves, use his toughness as he last existed on the battlefield to determine the value of X."
+}
+],
 "text_differs": false
 },
 "Captain Mar-Vell, Space-Born": {
@@ -3006,7 +3303,12 @@
 "mana_cost": "{4}{W}",
 "power": "4",
 "toughness": "4",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Captain Mar-Vell doesn't have to have been on the battlefield at the point in the turn where an opponent cast a spell. If an opponent casts a spell and then Captain Mar-Vell enters the battlefield under your control later in the turn, you may cast spells as though they had flash that turn as long as you control Captain Mar-Vell."
+}
+],
 "text_differs": false
 },
 "Captain Marvel, Earth's Protector": {
@@ -3450,7 +3752,28 @@
 "mana_cost": "{1}{G}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "A landfall ability triggers whenever a land you control enters for any reason. It triggers whenever you play a land, as well as whenever a spell or ability puts a land onto the battlefield under your control."
+},
+{
+"date": "2026-06-26",
+"text": "A landfall ability doesn't trigger if a permanent already on the battlefield becomes a land."
+},
+{
+"date": "2026-06-26",
+"text": "Whenever a land you control enters, each landfall ability of permanents you control will trigger. You can put them on the stack in any order. The last ability you put on the stack will be the first one to resolve (as a result, you can have those abilities resolve in the order of your choosing)."
+},
+{
+"date": "2026-06-26",
+"text": "If the target of the landfall ability is illegal as the ability tries to resolve, it won't resolve and none of its effects will happen. You won't put counters on anything."
+},
+{
+"date": "2026-06-26",
+"text": "You don't choose a target for Claim the Kingdom's last ability at the time it triggers. Rather, a second \"reflexive\" ability triggers when you sacrifice Claim the Kingdom this way. You choose a target for that ability as it goes on the stack. Each player may respond to this triggered ability as normal."
+}
+],
 "text_differs": false
 },
 "Clash of Elements": {
@@ -3491,7 +3814,32 @@
 "mana_cost": "{1}{W}{B}",
 "power": "2",
 "toughness": "2",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "If you exile a card from an opponent's hand, it returns to their hand just after Cloak and Dagger leave the battlefield. If you exile a creature, it returns to the battlefield under its owner's control just after Cloak and Dagger leave the battlefield."
+},
+{
+"date": "2026-06-26",
+"text": "If Cloak and Dagger leave the battlefield before their last ability resolves, the target opponent will still reveal their hand, but no cards or creatures will be exiled."
+},
+{
+"date": "2026-06-26",
+"text": "Auras attached to the exiled creature will be put into their owners' graveyards. Any Equipment will become unattached and remain on the battlefield. Any counters on the exiled creature will cease to exist. When the card returns to the battlefield, it will be a new object with no connection to the card that was exiled."
+},
+{
+"date": "2026-06-26",
+"text": "If a token is exiled this way, it will cease to exist and won't return to the battlefield."
+},
+{
+"date": "2026-06-26",
+"text": "If the creature is controlled by someone other than the target opponent at the time Cloak and Dagger's last ability tries to resolve, the creature is an illegal target. However, the ability may still resolve if the opponent remains a legal target (see below)."
+},
+{
+"date": "2026-06-26",
+"text": "If two targets are chosen for Cloak and Dagger's last ability and one of those targets is illegal when the ability resolves, it will still do as much as it can. If the creature is still a legal target but the opponent isn't, the opponent won't reveal their hand and you may exile the chosen creature. If the opponent is a legal target but the creature isn't, the opponent will reveal their hand and you may exile a nonland card from it. If all targets are illegal, the ability won't do anything."
+}
+],
 "text_differs": false
 },
 "Cloudblazer": {
@@ -3579,7 +3927,16 @@
 "mana_cost": "{1}{W}",
 "power": "2",
 "toughness": "2",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Colleen Wing's last ability resolves before the spell that caused it to trigger. It resolves even if that spell is countered or otherwise leaves the stack without resolving."
+},
+{
+"date": "2026-06-26",
+"text": "Colleen Wing's last ability triggers when you cast a spell that has multiple targets, as long as at least one of those targets is a creature you control. It doesn't trigger multiple times if you cast a spell that targets a creature you control multiple times or that targets multiple creatures you control."
+}
+],
 "text_differs": false
 },
 "Command Beacon": {
@@ -3724,7 +4081,12 @@
 "mana_cost": "{2}{B}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Plan is an enchantment type with no rules meaning. It doesn't grant the enchantment any intrinsic abilities. However, the effects of other cards may refer to Plans or Plan cards."
+}
+],
 "text_differs": false
 },
 "Consuming Aberration": {
@@ -3769,7 +4131,20 @@
 "mana_cost": "{5}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "You choose whether to cast a spell from among the top six cards of your library as Cosmic Cube's last ability resolves. You can't wait to cast one later in the turn. Timing restrictions based on the card's types are ignored."
+},
+{
+"date": "2026-06-26",
+"text": "If you cast a spell \"without paying its mana cost,\" you can't choose to cast it for any alternative costs. You can, however, pay additional costs, such as kicker costs. If the card has any mandatory additional costs, those must be paid to cast the spell."
+},
+{
+"date": "2026-06-26",
+"text": "If a spell you cast has {X} in its mana cost, you must choose 0 as the value of X when casting it without paying its mana cost."
+}
+],
 "text_differs": false
 },
 "Countersculpt": {
@@ -3916,7 +4291,12 @@
 "mana_cost": "{3}{R}",
 "power": "3",
 "toughness": "2",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "You pay all costs and follow all normal timing rules for a card played this way. For example, if the exiled card is a land card, you may play it only during your main phase while the stack is empty."
+}
+],
 "text_differs": false
 },
 "Crossbones, Malicious Mercenary": {
@@ -3925,7 +4305,16 @@
 "mana_cost": "{3}{B}",
 "power": "3",
 "toughness": "3",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "If one or more Villains you control enter simultaneously, Crossbones's last ability will still trigger only once."
+},
+{
+"date": "2026-06-26",
+"text": "If Crossbones enters at the same time as other Villains you control, his ability will trigger."
+}
+],
 "text_differs": false
 },
 "Crossway Troublemakers": {
@@ -3962,7 +4351,20 @@
 "mana_cost": "{W}",
 "power": "1",
 "toughness": "2",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "A creature you control is attacking alone if it's the only creature that's currently attacking (including creatures controlled by your teammates, if applicable) and you control it. For example, if you attack with multiple creatures and all but one of them are removed from combat, you can activate Crowd of True Believers's ability targeting the remaining attacking creature."
+},
+{
+"date": "2026-06-26",
+"text": "If there are multiple creatures attacking, it doesn't matter who or what any of them are attacking. If you control a creature attacking one opponent and another creature attacking a second opponent (or even a planeswalker a battle controlled by the first opponent), neither attacking creature is attacking alone."
+},
+{
+"date": "2026-06-26",
+"text": "If the target creature is an illegal target as Crowd of True Believers's ability tries to resolve, it won't resolve and none of its effects will happen. You won't gain life."
+}
+],
 "text_differs": false
 },
 "Crude Bent Blade": {
@@ -3980,7 +4382,12 @@
 "mana_cost": "{2}{B}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "If the target creature is an illegal target as Cruel Alliance tries to resolve, it won't resolve and none of its effects will happen. You won't gain life."
+}
+],
 "text_differs": false
 },
 "Cruel Calculations": {
@@ -4253,7 +4660,24 @@
 "mana_cost": "{2}{R}{W}",
 "power": "3",
 "toughness": "4",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Daredevil lets you look at the top card of your library whenever you want (with one restriction—see below), even if you don't have priority. This action doesn't use the stack. Knowing what that card is becomes part of the information you have access to, just like you can look at the cards in your hand."
+},
+{
+"date": "2026-06-26",
+"text": "If the top card of your library changes while you're casting a spell, playing a land, activating an ability, or taking a special action, you can't look at the new top card until you finish doing so. This means that if you cast the top card of your library, you can't look at the next one until you're done paying for that spell."
+},
+{
+"date": "2026-06-26",
+"text": "Whether the exiled card is a Hero card only determines if Daredevil gets +2/+1 until end of turn. You may play the exiled card that turn regardless."
+},
+{
+"date": "2026-06-26",
+"text": "You pay all costs and follow all normal timing rules for a card played this way. For example, if the exiled card is a land card, you may play it only during your main phase while the stack is empty."
+}
+],
 "text_differs": false
 },
 "Dark Deed": {
@@ -4424,7 +4848,20 @@
 "mana_cost": "{2}{R}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "You don't choose targets for Death to Our Enemies's last ability at the time it triggers. Rather, a second \"reflexive\" ability triggers when you sacrifice Death to Our Enemies this way. You choose targets for that ability as it goes on the stack. Each player may respond to this triggered ability as normal."
+},
+{
+"date": "2026-06-26",
+"text": "You choose how many targets the reflexive triggered ability has and how the damage will be divided among the targets as you put the ability on the stack. Each target must receive at least 1 damage."
+},
+{
+"date": "2026-06-26",
+"text": "If two targets are chosen for the reflexive triggered ability and one of the targets is illegal as the ability tries to resolve, the original division of damage still applies but no damage is dealt to the illegal target. If all targets are illegal, the ability doesn't resolve."
+}
+],
 "text_differs": false
 },
 "Deathmark": {
@@ -4535,7 +4972,12 @@
 "mana_cost": "{2}{U}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "If the target creature is an illegal target as Depower tries to resolve, it won't resolve and none of its effects will happen. You won't draw a card."
+}
+],
 "text_differs": false
 },
 "Desecration Demon": {
@@ -4830,7 +5272,20 @@
 "mana_cost": "{4}{G}",
 "power": "3",
 "toughness": "6",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "If a permanent you control would enter the battlefield with a number of counters on it, it enters with that many plus one instead."
+},
+{
+"date": "2026-06-26",
+"text": "In the unusual case where you control two Doc Samsons, the number of counters you put on a permanent you control is the original number plus two. If you control three Doc Samsons, it's the original number plus three, and so on."
+},
+{
+"date": "2026-06-26",
+"text": "If two or more effects attempt to modify how many counters would be put onto a permanent you control, you choose the order to apply those effects, no matter who controls the sources of those effects."
+}
+],
 "text_differs": false
 },
 "Doctor Doom": {
@@ -4839,7 +5294,16 @@
 "mana_cost": "{4}{B}{B}",
 "power": "3",
 "toughness": "3",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Damage dealt to Doctor Doom is tracked even if he has indestructible. For example, if Doctor Doom is dealt what would be lethal damage and then he loses indestructible (probably because you lose control of all your artifact creatures and Plans), he'll be destroyed the next time state-based actions are performed."
+},
+{
+"date": "2026-06-26",
+"text": "The check for whether a creature dealt damage by a source with deathtouch is destroyed happens only the first time that state-based actions are performed after that damage-dealing event. For example, if Doctor Doom is dealt 1 damage by a creature with deathtouch while he has indestructible, he won't die if he loses indestructible later in the turn."
+}
+],
 "text_differs": false
 },
 "Doom Reigns Supreme": {
@@ -4848,7 +5312,24 @@
 "mana_cost": "{1}{B}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "You don't choose a target for Doom Reigns Supreme's last ability at the time it triggers. Rather, a second \"reflexive\" ability triggers when you sacrifice Doom Reigns Supreme this way. You choose a target for that ability as it goes on the stack. Each player may respond to this triggered ability as normal."
+},
+{
+"date": "2026-06-26",
+"text": "You choose whether to cast up to two spells from among the exiled cards as Doom Reigns Supreme's reflexive triggered ability resolves. You can't wait to cast them later in the turn. Timing restrictions based on the cards' types are ignored."
+},
+{
+"date": "2026-06-26",
+"text": "If you cast a spell \"without paying its mana cost,\" you can't choose to cast it for any alternative costs. You can, however, pay additional costs, such as kicker costs. If the card has any mandatory additional costs, those must be paid to cast the spell."
+},
+{
+"date": "2026-06-26",
+"text": "If a spell you cast has {X} in its mana cost, you must choose 0 as the value of X when casting it without paying its mana cost."
+}
+],
 "text_differs": false
 },
 "Dori, Bearer of Friends": {
@@ -5457,7 +5938,72 @@
 "mana_cost": "{2}{U}",
 "power": "1",
 "toughness": "4",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "The source of the copy from Echo's ability is the same as the source of the original ability."
+},
+{
+"date": "2026-06-26",
+"text": "Activated abilities contain a colon. They're generally written \"[Cost]: [Effect].\" Some keyword abilities (such as equip) are activated abilities and will have a colon in their reminder text."
+},
+{
+"date": "2026-06-26",
+"text": "Triggered abilities use the word \"when,\" \"whenever,\" or \"at.\" They're often written as \"[Trigger condition], [effect].\" Some keywords (such as prowess) are triggered abilities and will use \"when,\" \"whenever,\" or \"at\" in their reminder text."
+},
+{
+"date": "2026-06-26",
+"text": "Echo's ability targets an activated or triggered ability that is on the stack and creates one or more additional instances of that ability on the stack. It doesn't cause any object to gain any abilities."
+},
+{
+"date": "2026-06-26",
+"text": "A \"creature source\" is a permanent, spell, or card in any zone with the card type \"creature.\" For example, Echo's ability can target a cycling ability you've activated if the discarded card is a creature card."
+},
+{
+"date": "2026-06-26",
+"text": "If an ability is linked to a second ability, copies of that first ability are also linked to that second ability. If the second ability refers to \"the exiled card,\" it refers to all cards exiled by the first ability and the copy. For example, if the second ability of Hoarding Dragon from the Foundations release (\"When this creature enters, you may search your library for an artifact card, exile it, then shuffle.\") is copied and two cards are exiled, then when Hoarding Dragon's third ability (\"When this creature dies, you may put the exiled card into its owner's hand.\") later resolves, if you choose to put \"the exiled card\" into its owner's hand, both exiled cards will be put into their owners' hands."
+},
+{
+"date": "2026-06-26",
+"text": "Echo's ability can copy any activated or triggered ability on the stack, not just one with targets."
+},
+{
+"date": "2026-06-26",
+"text": "Creating a copy of an activated ability won't cause abilities that trigger when a player activates an ability to trigger."
+},
+{
+"date": "2026-06-26",
+"text": "Abilities that say that a triggered ability triggers additional times won't apply to copying a triggered ability."
+},
+{
+"date": "2026-06-26",
+"text": "The copy will resolve before the original ability does."
+},
+{
+"date": "2026-06-26",
+"text": "The copy will have the same targets as the ability it's copying unless you choose new ones. You may change any number of the targets, including all of them or none of them. If, for one of the targets, you can't choose a new legal target, then it remains unchanged (even if the current target is illegal)."
+},
+{
+"date": "2026-06-26",
+"text": "If the ability that's copied is modal (that is, it says \"Choose one —\" or the like), the copy will have the same mode. A different mode can't be chosen."
+},
+{
+"date": "2026-06-26",
+"text": "If the ability that's copied has an X whose value was determined as it was activated, the copy will have the same value of X."
+},
+{
+"date": "2026-06-26",
+"text": "If the ability has damage divided as it was put onto the stack, the division can't be changed, although the targets receiving that damage still can. The same is true of abilities that distribute counters."
+},
+{
+"date": "2026-06-26",
+"text": "You can't choose to pay any activation costs for the copy. However, effects based on those costs that were paid for the original ability are copied as though those same costs were paid for the copy."
+},
+{
+"date": "2026-06-26",
+"text": "Any choices made when the ability resolves won't have been made yet when it's copied. Any such choices will be made separately when the copy resolves. Most notably, if a triggered ability asks its controller to pay a cost, you pay that cost for the copy if you wish to have it paid."
+}
+],
 "text_differs": false
 },
 "Edgar, Ancient Bloodlord": {
@@ -5534,7 +6080,20 @@
 "mana_cost": "{2}{B}{B}",
 "power": "3",
 "toughness": "3",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Spells can be cast for their sneak costs only any time you could play an instant during the declare blockers step on your turn (after your opponent has decided whether to block)."
+},
+{
+"date": "2026-06-26",
+"text": "If a creature spell's sneak cost was paid, the creature it becomes enters tapped and attacking the same player, planeswalker, or battle as the creature that was returned to its owner's hand to pay its sneak cost. This is a rule specific to sneak; in other cases, when a creature is put onto the battlefield attacking, that creature's controller chooses which player, planeswalker, or battle it's attacking."
+},
+{
+"date": "2026-06-26",
+"text": "Although a creature put onto the battlefield this way is attacking, it was never declared as an attacking creature. Abilities that trigger whenever a creature attacks won't trigger when that creature enters attacking."
+}
+],
 "text_differs": false
 },
 "Elementalist Adept": {
@@ -5865,7 +6424,12 @@
 "mana_cost": "{2}{G}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "To double a creature's power and toughness, that creature gets +X/+Y, where X is that creature's power and Y is that creature's toughness when Epic Fight resolves."
+}
+],
 "text_differs": false
 },
 "Erudite Wizard": {
@@ -5967,7 +6531,12 @@
 "mana_cost": "{2}{R}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "If a permanent on the battlefield has {X} in its mana cost, X is 0 for the purpose of determining its mana value."
+}
+],
 "text_differs": false
 },
 "Evolving Wilds": {
@@ -6688,7 +7257,36 @@
 "mana_cost": "{2}{R}{R}",
 "power": "3",
 "toughness": "5",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Fin Fang Foom's last ability triggers when you cast an instant or sorcery spell that has multiple targets, as long as at least one of those targets is an artifact or land. It doesn't trigger multiple times if you cast a spell that targets an artifact or land multiple times or that targets multiple artifacts and/or lands."
+},
+{
+"date": "2026-06-26",
+"text": "The copy will have the same targets unless you choose new ones. You may change any number of the targets, including all of them or none of them. The new targets must be legal."
+},
+{
+"date": "2026-06-26",
+"text": "If the spell that's copied is modal (that is, it says \"Choose one —\" or the like), the copy will have the same mode or modes. You can't choose different ones."
+},
+{
+"date": "2026-06-26",
+"text": "If the copied spell divides damage or distributes counters among a number of targets, the division and number of targets can't be changed. If you choose new targets, you must choose the same number of targets."
+},
+{
+"date": "2026-06-26",
+"text": "If the spell that's copied has an X whose value was determined as it was cast, the copy will have the same value of X."
+},
+{
+"date": "2026-06-26",
+"text": "You can't choose to pay any additional costs for the copy. However, effects based on any additional costs that were paid for the original spell (such as teamwork) are copied as though those same costs were paid for the copy too."
+},
+{
+"date": "2026-06-26",
+"text": "The copy is created on the stack, so it's not \"cast.\" Abilities that trigger when a player casts a spell won't trigger."
+}
+],
 "text_differs": false
 },
 "Finale of Revelation": {
@@ -6911,7 +7509,16 @@
 "mana_cost": "{2}{U}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "If the cost of an ability or an additional cost of a spell requires untapping a creature enchanted with Frozen in Ice, that cost can't be paid. If a resolving spell or ability says that a player may untap that creature, that player can't choose to do so."
+},
+{
+"date": "2026-06-26",
+"text": "If a replacement effect allows a player to modify or replace an event by untapping a creature enchanted with Frozen in Ice, that player may apply that replacement effect, but the creature won't untap. If the original event is entirely replaced, the original event won't happen."
+}
+],
 "text_differs": false
 },
 "Fulminous Forte": {
@@ -8213,7 +8820,36 @@
 "mana_cost": "{3}{B}",
 "power": "3",
 "toughness": "4",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "You don't choose a target for Grim Reaper's ability at the time it triggers. Rather, a second \"reflexive\" ability triggers when you pay {3}{B} this way. You choose a target for that ability as it goes on the stack. Each player may respond to this triggered ability as normal."
+},
+{
+"date": "2026-06-26",
+"text": "Finality counters work on any permanent, not only creatures. If a permanent with a finality counter on it would be put into a graveyard from the battlefield, exile it instead."
+},
+{
+"date": "2026-06-26",
+"text": "Finality counters don't stop permanents from going to zones other than the graveyard from the battlefield. For example, if a permanent with a finality counter on it would be put into its owner's hand from the battlefield, it does so normally."
+},
+{
+"date": "2026-06-26",
+"text": "Finality counters aren't keyword counters, and a finality counter doesn't give any abilities to the permanent it's on. If that permanent loses its abilities and then would go to a graveyard, it will still be exiled instead."
+},
+{
+"date": "2026-06-26",
+"text": "Multiple finality counters on a single permanent are redundant."
+},
+{
+"date": "2026-06-26",
+"text": "You choose the player, planeswalker, or battle the creature you put onto the battlefield is attacking. It doesn't have to be the same player, planeswalker, or battle that Grim Reaper or any other attacking creatures are attacking."
+},
+{
+"date": "2026-06-26",
+"text": "Although the creature you put onto the battlefield is attacking, it was never declared as an attacking creature. Abilities that trigger whenever a creature attacks won't trigger when that creature enters attacking."
+}
+],
 "text_differs": false
 },
 "Grim Repriser": {
@@ -8373,7 +9009,12 @@
 "mana_cost": "{4}",
 "power": "2",
 "toughness": "1",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Putting a land card onto the battlefield with H.E.R.B.I.E. Scout Unit's last ability doesn't count as playing a land. You can put a land card onto the battlefield this way even if you've already played a land for the turn."
+}
+],
 "text_differs": false
 },
 "HULK SMASH!": {
@@ -8382,7 +9023,12 @@
 "mana_cost": "{1}{R}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "If the last mode is chosen and either target is illegal as HULK SMASH! resolves, no damage will be dealt."
+}
+],
 "text_differs": false
 },
 "HYDRA Assault Robot": {
@@ -8391,7 +9037,12 @@
 "mana_cost": "{1}{R}",
 "power": "1",
 "toughness": "3",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "If a Villain that's also an artifact you control enters, HYDRA Assault Robot's ability will trigger only once."
+}
+],
 "text_differs": false
 },
 "HYDRA Infiltration": {
@@ -8400,7 +9051,12 @@
 "mana_cost": "{3}{B}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "A creature attacks alone if it's the only creature declared as an attacker during the declare attackers step (including creatures controlled by your teammates, if applicable). For example, HYDRA Infiltration's last ability won't trigger if you attack with multiple creatures and all but one of them are removed from combat. Similarly, creatures that enter the battlefield attacking later in combat won't be considered when determining whether or not a creature attacked alone."
+}
+],
 "text_differs": false
 },
 "HYDRA Troopers": {
@@ -8608,7 +9264,12 @@
 "mana_cost": "{R}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "For Hawkeye's Bow's second ability to trigger, the equipped creature has to actually change from untapped to tapped. If an effect attempts to tap that creature but it was already tapped at the time, the ability won't trigger."
+}
+],
 "text_differs": false
 },
 "Hawkeye, Master Marksman": {
@@ -8617,7 +9278,12 @@
 "mana_cost": "{1}{R}",
 "power": "2",
 "toughness": "2",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Hawkeye's triggered ability goes on the stack with no targets and no modes chosen. As it resolves, you may pay {1} up to three times. That is, you may pay {1}, {2}, {3}, or choose not to pay. If you chose to pay, the second \"reflexive\" triggered ability will trigger. You'll choose the modes and targets, if any, for that second ability at that time, and players can respond to that ability as normal. If all targets for that reflexive ability are illegal as it tries to resolve, it won't resolve and none of its effects will happen."
+}
+],
 "text_differs": true
 },
 "Hawkeye, Young Avenger": {
@@ -8626,7 +9292,20 @@
 "mana_cost": "{3}{R}",
 "power": "2",
 "toughness": "4",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "The additional X damage is dealt by the same source as the original source of damage. The damage isn't dealt by Hawkeye unless he is somehow the original source of that damage."
+},
+{
+"date": "2026-06-26",
+"text": "If another effect modifies how much damage a source would deal, including preventing some of it, the player being dealt damage or the controller of the permanent being dealt damage chooses an order in which to apply those effects. If all of the damage is prevented, the effect of Hawkeye's last ability no longer applies."
+},
+{
+"date": "2026-06-26",
+"text": "The value of X is calculated at the time the noncombat damage would be dealt."
+}
+],
 "text_differs": false
 },
 "Head of the Hunt": {
@@ -8910,7 +9589,24 @@
 "mana_cost": "{2}{G}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Heroic Feast's last ability triggers just once for each life-gaining event, no matter how much life is gained."
+},
+{
+"date": "2026-06-26",
+"text": "Each creature with lifelink dealing combat damage causes a separate life-gaining event. For example, if two creatures you control with lifelink deal combat damage at the same time, the ability will trigger twice. However, if a single creature you control with lifelink deals combat damage to multiple creatures, players, and/or planeswalkers at the same time (perhaps because it has trample or was blocked by more than one creature), the ability will trigger only once."
+},
+{
+"date": "2026-06-26",
+"text": "If you gain an amount of life \"for each\" of something, that life is gained as one event and the ability triggers only once."
+},
+{
+"date": "2026-06-26",
+"text": "In a Two-Headed Giant game, life gained by your teammate won't cause the ability to trigger, even though it caused your team's life total to increase."
+}
+],
 "text_differs": false
 },
 "Heroic Reinforcements": {
@@ -8933,7 +9629,12 @@
 "mana_cost": "{2}{R}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "You pay all costs and follow all normal timing rules for cards played this way. For example, if an exiled card is a land card, you may play it only during your main phase while the stack is empty."
+}
+],
 "text_differs": false
 },
 "Hexhaven Battalion": {
@@ -9191,7 +9892,12 @@
 "mana_cost": "{3}{B}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "If the target creature is an illegal target as Hour of Defeat tries to resolve, it won't resolve and none of its effects will happen. You won't surveil."
+}
+],
 "text_differs": false
 },
 "Hulk, Gamma Goliath": {
@@ -9200,7 +9906,12 @@
 "mana_cost": "{3}{R}{G}",
 "power": "6",
 "toughness": "5",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Hulk's cost-reduction ability reduces only the amount of generic mana in power-up abilities. For example, it will reduce a power-up cost of {6} to {3}, but it will have no effect on a power-up cost with no generic mana in it (such as a power-up cost of {W}{U}{B}{R}{G})."
+}
+],
 "text_differs": false
 },
 "Hulkling, Burgeoning Bruiser": {
@@ -9209,7 +9920,32 @@
 "mana_cost": "{2}{G}",
 "power": "2",
 "toughness": "3",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "When comparing the stats of the creature that entered to Hulkling's stats, you always compare power to power and toughness to toughness."
+},
+{
+"date": "2026-06-26",
+"text": "Whenever a creature you control enters, check its power and toughness against Hulkling's power and toughness. If neither stat of the new creature is greater, Hulkling's last ability won't trigger at all."
+},
+{
+"date": "2026-06-26",
+"text": "If Hulkling's last ability triggers, the stat comparison will happen again when the ability tries to resolve. If neither stat of the new creature is greater, the ability will do nothing. If the creature that entered the battlefield leaves the battlefield before the ability tries to resolve, use its power and toughness as it last existed on the battlefield to compare the stats."
+},
+{
+"date": "2026-06-26",
+"text": "If a creature enters with +1/+1 counters on it, consider those counters when determining if Hulkling's last ability will trigger. For example, if Hulkling is a 2/3 and a 1/1 creature enters with two +1/+1 counters on it, Hulkling's last ability will trigger."
+},
+{
+"date": "2026-06-26",
+"text": "If multiple creatures enter at the same time, Hulkling's last ability may trigger multiple times, although the stat comparison will take place each time one of those abilities tries to resolve. For example, if you control a 2/3 Hulkling and two 3/3 creatures you control enter, the ability will trigger twice. The first ability will resolve and put a +1/+1 counter on Hulkling. When the second ability tries to resolve, neither the power nor the toughness of the new creature is greater than that of Hulkling, so that ability does nothing."
+},
+{
+"date": "2026-06-26",
+"text": "When comparing the stats as Hulkling's last ability resolves, it's possible that the stat that's greater changes from power to toughness or vice versa. If this happens, the ability will still resolve and you'll put a +1/+1 counter on Hulkling. For example, if you control a 2/3 Hulkling and a 1/4 creature you control enters, its toughness is greater, so Hulkling's last ability will trigger. In response, the 1/4 creature gets +2/-2, making it a 3/2. When Hulkling's ability resolves, it will see that the creature that entered has greater power than Hulkling, and you'll put a +1/+1 counter on Hulkling."
+}
+],
 "text_differs": false
 },
 "Human Torch, Johnny Storm": {
@@ -9218,7 +9954,12 @@
 "mana_cost": "{2}{R}",
 "power": "2",
 "toughness": "2",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "If you don't control another Hero when you draw a card, Human Torch's ability won't trigger. If you don't control one as the ability resolves, the ability will have no effect. It doesn't matter if the Hero you control as the ability resolves is the same as the one you controlled when it triggered."
+}
+],
 "text_differs": false
 },
 "Hungering Puppetbeast": {
@@ -9259,7 +10000,12 @@
 "mana_cost": "{1}{U}",
 "power": "2",
 "toughness": "3",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "You can spend the mana added by the last ability on anything that isn't a nonartifact spell. This includes casting artifact spells, paying costs to activate abilities of both artifact and nonartifact permanents, paying ward costs, and so on."
+}
+],
 "text_differs": false
 },
 "I Am Iron Man": {
@@ -9268,7 +10014,20 @@
 "mana_cost": "{2}{U}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "I Am Iron Man will overwrite any previous effects that set a permanent's power and toughness to specific numbers. Effects that otherwise modify its power and toughness will still apply no matter when they took effect. The same is true for +1/+1 counters."
+},
+{
+"date": "2026-06-26",
+"text": "If I Am Iron Man causes a Vehicle to become an artifact creature, it doesn't count as \"crewing\" that Vehicle for any ability that would trigger from a Vehicle becoming crewed."
+},
+{
+"date": "2026-06-26",
+"text": "An effect that states that a permanent becomes an \"artifact creature\" allows the object to retain all of its prior card types and subtypes."
+}
+],
 "text_differs": false
 },
 "Icewind Elemental": {
@@ -9648,7 +10407,16 @@
 "mana_cost": "{2}{R}",
 "power": "2",
 "toughness": "3",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Iron Fist's ability resolves before the spell that caused it to trigger. It resolves even if that spell is countered or otherwise leaves the stack without resolving."
+},
+{
+"date": "2026-06-26",
+"text": "Casting multiple spells that target a creature you control in the same turn will result in Iron Fist having multiple instances of the activated ability. You can activate only one of them at a time, and as this will require tapping Iron Fist, having that ability multiple times doesn't accomplish much."
+}
+],
 "text_differs": false
 },
 "Iron Hills": {
@@ -9684,7 +10452,16 @@
 "mana_cost": "{2}{U}",
 "power": "2",
 "toughness": "2",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Iron Lad lets you look at the top card of your library whenever you want (with one restriction—see below), even if you don't have priority. This action doesn't use the stack. Knowing what that card is becomes part of the information you have access to, just like you can look at the cards in your hand."
+},
+{
+"date": "2026-06-26",
+"text": "If the top card of your library changes while you're casting a spell, playing a land, activating an ability, or taking a special action, you can't look at the new top card until you finish doing so. This means that if you cast the top card of your library, you can't look at the next one until you're done paying for that spell."
+}
+],
 "text_differs": false
 },
 "Iron Man Armor": {
@@ -9693,7 +10470,16 @@
 "mana_cost": "{3}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "An effect that states that a permanent becomes a \"[creature type or types] artifact creature\" allows the object to retain all of its prior card types and subtypes other than creature types, but it replaces any existing creature types."
+},
+{
+"date": "2026-06-26",
+"text": "Iron Man Armor does remain an Equipment after its third ability resolves. However, if it's attached to a creature as that ability resolves, it will become unattached from that creature. While Iron Man Armor is a creature, it can't become attached to another creature."
+}
+],
 "text_differs": false
 },
 "Iron Man, Master of Machines": {
@@ -9702,7 +10488,16 @@
 "mana_cost": "{2}{U}{R}",
 "power": "1",
 "toughness": "4",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "When Iron Man attacks, if no artifacts have entered the battlefield under your control this turn, his last ability won't trigger at all. It's not possible to put an artifact onto the battlefield under your control after he attacks in time to have the ability trigger."
+},
+{
+"date": "2026-06-26",
+"text": "Iron Man's last ability checks only if an artifact entered the battlefield under your control at some point during the turn. It doesn't matter if that artifact is still on the battlefield, still under your control, or even still an artifact."
+}
+],
 "text_differs": false
 },
 "Ironheart, Clever Champion": {
@@ -9711,7 +10506,52 @@
 "mana_cost": "{4}{U}",
 "power": "3",
 "toughness": "4",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Multiple instances of improvise are redundant."
+},
+{
+"date": "2026-06-26",
+"text": "If you cast a noncreature spell that requires you to sacrifice a permanent as an additional cost, you may tap that permanent (if it's an artifact) for the spell's improvise ability before you sacrifice it to pay that cost."
+},
+{
+"date": "2026-06-26",
+"text": "Improvise doesn't change a spell's mana cost or mana value."
+},
+{
+"date": "2026-06-26",
+"text": "When calculating a spell's total cost, include any alternative costs, additional costs, or anything else that increases or reduces the cost to cast the spell. Improvise applies after the total cost is calculated."
+},
+{
+"date": "2026-06-26",
+"text": "Because improvise isn't an alternative cost, it can be used in conjunction with alternative costs."
+},
+{
+"date": "2026-06-26",
+"text": "Improvise can't pay for {W}, {U}, {B}, {R}, {G}, or {C} mana symbols in a spell's total cost."
+},
+{
+"date": "2026-06-26",
+"text": "Improvise can't be used to pay for anything other than the cost of casting the spell. For example, it can't be used during the resolution of an ability that says \"Counter target spell unless its controller pays {3}.\""
+},
+{
+"date": "2026-06-26",
+"text": "If an artifact you control has a mana ability with {T} in the cost, activating that ability while casting a spell with improvise will result in the artifact being tapped when you pay the spell's costs. You won't be able to tap it again for improvise. Similarly, if you sacrifice an artifact to activate a mana ability while casting a spell with improvise, that artifact won't be on the battlefield when you pay the spell's costs, so you won't be able to tap it for improvise."
+},
+{
+"date": "2026-06-26",
+"text": "Tapping an artifact won't cause its abilities to stop applying unless those abilities say so."
+},
+{
+"date": "2026-06-26",
+"text": "Equipment attached to a creature doesn't become tapped when that creature becomes tapped, and tapping that Equipment doesn't cause the creature to become tapped."
+},
+{
+"date": "2026-06-26",
+"text": "When using improvise to cast a spell with {X} in its mana cost, first choose the value for X. That choice, plus any cost increases or decreases, will determine the spell's total cost. Then you can tap artifacts you control to help pay that cost. For example, if you cast Whir of Invention (a spell with improvise and mana cost {X}{U}{U}{U}) and choose X to be 3, the total cost is {3}{U}{U}{U}. If you tap two artifacts, you'll have to pay {1}{U}{U}{U}."
+}
+],
 "text_differs": false
 },
 "Izzet Guildgate": {
@@ -9803,7 +10643,20 @@
 "mana_cost": "{1}{W} // {3}{G}{W}{W}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "As The Sensational She-Hulk's last ability is resolving, you choose whether or not you want her to deal damage to the target. If you do, that ability won't trigger again that turn and any other instances of the ability that have already triggered and are on the stack won't have any effect."
+},
+{
+"date": "2026-06-26",
+"text": "If The Sensational She-Hulk isn't on the battlefield as her last ability is resolving (perhaps because she was the creature that was dealt damage), you may still have her deal damage."
+},
+{
+"date": "2026-06-26",
+"text": "If a creature you control is dealt damage by multiple sources at the same time (usually because it was blocked by multiple creatures), The Sensational She-Hulk will deal damage equal to the total amount of damage dealt to that creature."
+}
+],
 "text_differs": true
 },
 "Jessica Jones, Private Eye": {
@@ -9812,7 +10665,20 @@
 "mana_cost": "{2}{R}",
 "power": "2",
 "toughness": "3",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "The value of X is calculated only once, as Jessica Jones's ability resolves."
+},
+{
+"date": "2026-06-26",
+"text": "If Jessica Jones is no longer on the battlefield when her ability resolves, use her power as she last existed on the battlefield to determine the value of X."
+},
+{
+"date": "2026-06-26",
+"text": "You pay all costs and follow all normal timing rules for cards played this way. For example, if an exiled card is a land card, you may play it only during your main phase while the stack is empty."
+}
+],
 "text_differs": false
 },
 "Jiang Yanggu, Alone": {
@@ -9917,7 +10783,28 @@
 "mana_cost": "{4}{G}",
 "power": "3",
 "toughness": "2",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Ka-Zar lets you look at the top card of your library whenever you want (with one restriction—see below), even if you don't have priority. This action doesn't use the stack. Knowing what that card is becomes part of the information you have access to, just like you can look at the cards in your hand."
+},
+{
+"date": "2026-06-26",
+"text": "If the top card of your library changes while you're casting a spell, playing a land, activating an ability, or taking a special action, you can't look at the new top card until you finish doing so. This means that if you cast the top card of your library, you can't look at the next one until you're done paying for that spell."
+},
+{
+"date": "2026-06-26",
+"text": "A landfall ability triggers whenever a land you control enters for any reason. It triggers whenever you play a land, as well as whenever a spell or ability puts a land onto the battlefield under your control."
+},
+{
+"date": "2026-06-26",
+"text": "A landfall ability doesn't trigger if a permanent already on the battlefield becomes a land."
+},
+{
+"date": "2026-06-26",
+"text": "Whenever a land you control enters, each landfall ability of permanents you control will trigger. You can put them on the stack in any order. The last ability you put on the stack will be the first one to resolve (as a result, you can have those abilities resolve in the order of your choosing)."
+}
+],
 "text_differs": false
 },
 "Kaito, Cunning Infiltrator": {
@@ -9975,7 +10862,12 @@
 "mana_cost": "{2}{U}{B}",
 "power": "3",
 "toughness": "4",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Kang doesn't need to have been under your control when the first card is drawn for his last ability to trigger. As long as you control him when you draw your second card in a turn, that ability will trigger."
+}
+],
 "text_differs": false
 },
 "Kargan Dragonrider": {
@@ -10103,7 +10995,16 @@
 "mana_cost": "{U}",
 "power": "1",
 "toughness": "1",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "As long as you control Kid Loki, creatures you control that you've put one or more +1/+1 counters on this turn will have hexproof regardless of whether Kid Loki was on the battlefield under your control when you put those counters on those creatures."
+},
+{
+"date": "2026-06-26",
+"text": "Kid Loki doesn't need to have been under your control when the first card is drawn for his ability to trigger. As long as you control him when you draw your second card in a turn, that ability will trigger."
+}
+],
 "text_differs": false
 },
 "Killmonger, Scourge of Wakanda": {
@@ -10112,7 +11013,12 @@
 "mana_cost": "{2}{B}{G}",
 "power": "3",
 "toughness": "3",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "You don't choose a target for Killmonger's first ability at the time it triggers. Rather, a second \"reflexive\" ability triggers when you sacrifice another creature this way. You choose a target for that ability as it goes on the stack. Each player may respond to this triggered ability as normal."
+}
+],
 "text_differs": false
 },
 "Kindled Fury": {
@@ -10144,7 +11050,12 @@
 "mana_cost": "{1}{W}{U} // {4}{W}{U}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "King T'Challa doesn't need to have been under your control when the first card is drawn for his second ability to trigger. As long as you control him when you draw your second card in a turn, that ability will trigger."
+}
+],
 "text_differs": true
 },
 "Kingpin's Enforcers": {
@@ -10213,7 +11124,12 @@
 "mana_cost": "{2}{B}",
 "power": "2",
 "toughness": "2",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "If the target player has fewer cards in hand than the number of cards they're instructed to reveal, they reveal all the cards in their hand."
+}
+],
 "text_differs": false
 },
 "Knight of Grace": {
@@ -10830,7 +11746,36 @@
 "mana_cost": "{1}{R}",
 "power": "2",
 "toughness": "1",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Compare the mana value of the instant or sorcery spell to Loki's power at the time you cast the spell. If Loki is no longer on the battlefield at that time, use his power from the last time he was on the battlefield."
+},
+{
+"date": "2026-06-26",
+"text": "If the spell has any targets, the copy will have the same targets unless you choose new ones. You may change any number of the targets, including all of them or none of them. The new targets must be legal."
+},
+{
+"date": "2026-06-26",
+"text": "If the spell that's copied is modal (that is, it says \"Choose one —\" or the like), the copy will have the same mode or modes. You can't choose different ones."
+},
+{
+"date": "2026-06-26",
+"text": "If the copied spell divides damage or distributes counters among a number of targets, the division and number of targets can't be changed. If you choose new targets, you must choose the same number of targets."
+},
+{
+"date": "2026-06-26",
+"text": "If the spell that's copied has an X whose value was determined as it was cast, the copy will have the same value of X."
+},
+{
+"date": "2026-06-26",
+"text": "You can't choose to pay any additional costs for the copy. However, effects based on any additional costs that were paid for the original spell (such as teamwork) are copied as though those same costs were paid for the copy too."
+},
+{
+"date": "2026-06-26",
+"text": "The copy is created on the stack, so it's not \"cast.\" Abilities that trigger when a player casts a spell won't trigger."
+}
+],
 "text_differs": false
 },
 "Loki, God of Mischief": {
@@ -10839,7 +11784,12 @@
 "mana_cost": "{1}{U}",
 "power": "2",
 "toughness": "1",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Loki's ability resolves before the ability that caused it to trigger. It resolves even if that ability is countered or otherwise leaves the stack without resolving."
+}
+],
 "text_differs": false
 },
 "Long Lake Nuisance": {
@@ -10939,7 +11889,12 @@
 "mana_cost": "{3}{W}",
 "power": "2",
 "toughness": "5",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "A creature attacks alone if it's the only creature declared as an attacker during the declare attackers step (including creatures controlled by your teammates, if applicable). For example, Luke Cage's ability won't trigger if you attack with him and one or more other creatures and all of those other creatures are removed from combat. Similarly, creatures that enter the battlefield attacking later in combat won't be considered when determining whether or not a creature attacked alone."
+}
+],
 "text_differs": false
 },
 "Lull": {
@@ -11093,7 +12048,12 @@
 "mana_cost": "{2}{B}{R}",
 "power": "2",
 "toughness": "3",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Madame Hydra's ability resolves before the spell that caused it to trigger. It resolves even if that spell is countered or otherwise leaves the stack without resolving."
+}
+],
 "text_differs": false
 },
 "Madame Masque": {
@@ -11102,7 +12062,12 @@
 "mana_cost": "{4}{B}",
 "power": "3",
 "toughness": "2",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Madame Masque doesn't need to have been under your control when the first card is drawn for her last ability to trigger. As long as you control her when you draw your second card in a turn, that ability will trigger."
+}
+],
 "text_differs": false
 },
 "Maelstrom Pulse": {
@@ -11602,7 +12567,12 @@
 "mana_cost": "{2}{G}",
 "power": "2",
 "toughness": "2",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "If you choose the second mode, you don't choose which creature you're removing a counter from until the ability resolves. As the ability resolves, you must remove a counter from a creature you control if you can."
+}
+],
 "text_differs": false
 },
 "Misty Knight, Hero for Hire": {
@@ -11611,7 +12581,12 @@
 "mana_cost": "{1}{R}",
 "power": "3",
 "toughness": "1",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "You'll draw a card for each card you've discarded that turn, even if those cards are no longer in your graveyard as Misty Knight's ability resolves."
+}
+],
 "text_differs": false
 },
 "Misty Mountains Raider": {
@@ -11654,7 +12629,28 @@
 "mana_cost": "{3}{R}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "In the rare case where a creature is equipped with two Mjölnirs, all damage that creature would deal is multiplied by four. A third Mjölnir would multiply the damage by eight, and so on."
+},
+{
+"date": "2026-06-26",
+"text": "If another effect (or effects) modifies how much damage a source you control would deal—by preventing some of it, for example—the player being dealt damage or the controller of the permanent being dealt damage chooses the order in which any such effects (including Mjölnir's) apply. If all of the damage is prevented, Mjölnir's effect no longer applies."
+},
+{
+"date": "2026-06-26",
+"text": "If damage dealt by a source you control is being divided or assigned among multiple permanents and/or players, that damage is divided or assigned before doubling. For example, if you attack with a 5/5 creature with trample that's equipped with Mjölnir and it's blocked by a 2/2 creature, you can assign 2 damage to the blocker and 3 damage to the defending player. Those amounts are then doubled to 4 and 6, respectively."
+},
+{
+"date": "2026-06-26",
+"text": "Equip worthy is a variant of the equip keyword. \"Equip worthy [cost]\" means \"[Cost]: Attach this Equipment to target legendary non-Villain creature you control that's red and/or white. Activate only as a sorcery.\""
+},
+{
+"date": "2026-06-26",
+"text": "Effects other than Mjölnir's equip worthy ability that cause it to become attached to a creature can attach it to a creature that isn't worthy. For example, suppose you control a Mjölnir that isn't attached to anything as well as Loki, God of Mischief (a blue God Sorcerer Villain creature) with Super-Soldier Serum (an Aura with \"Whenever enchanted creature attacks or blocks, attach any number of target Equipment you control to it.\") attached to him. When Loki attacks, you can target Mjölnir with Super-Soldier Serum's ability, and when that ability resolves, Mjölnir will become attached to Loki. (It doesn't have to be Loki, but it's more fun that way.)"
+}
+],
 "text_differs": false
 },
 "Mocking Sprite": {
@@ -11681,7 +12677,12 @@
 "mana_cost": "{3}{W}",
 "power": "2",
 "toughness": "2",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Mockingbird's last ability resolves before the spell that caused it to trigger. It resolves even if that spell is countered or otherwise leaves the stack."
+}
+],
 "text_differs": false
 },
 "Mold Adder": {
@@ -11708,7 +12709,28 @@
 "mana_cost": "{2}{G}",
 "power": "1",
 "toughness": "1",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Mole Man's first ability doesn't change the times when you can play those land cards. You can still play only one land per turn, and only during your main phase when you have priority and the stack is empty."
+},
+{
+"date": "2026-06-26",
+"text": "Mole Man's first ability doesn't allow you to activate abilities (such as cycling) of land cards in your graveyard."
+},
+{
+"date": "2026-06-26",
+"text": "A landfall ability triggers whenever a land you control enters for any reason. It triggers whenever you play a land, as well as whenever a spell or ability puts a land onto the battlefield under your control."
+},
+{
+"date": "2026-06-26",
+"text": "A landfall ability doesn't trigger if a permanent already on the battlefield becomes a land."
+},
+{
+"date": "2026-06-26",
+"text": "Whenever a land you control enters, each landfall ability of permanents you control will trigger. You can put them on the stack in any order. The last ability you put on the stack will be the first one to resolve (as a result, you can have those abilities resolve in the order of your choosing)."
+}
+],
 "text_differs": false
 },
 "Moment of Craving": {
@@ -11775,7 +12797,12 @@
 "mana_cost": "{2}{W} // {2}{R}{W}{W}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Photon's last ability resolves before the spell that caused it to trigger. It resolves even if that spell is countered or otherwise leaves the stack."
+}
+],
 "text_differs": true
 },
 "Monologue Tax": {
@@ -11806,7 +12833,16 @@
 "mana_cost": "{1}{G}{U}",
 "power": "2",
 "toughness": "2",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Moon Girl and Devil Dinosaur don't need to have been under your control when the first card is drawn for their first ability to trigger. As long as you control them when you draw your second card in a turn, that ability will trigger."
+},
+{
+"date": "2026-06-26",
+"text": "Moon Girl and Devil Dinosaur's first ability will overwrite any previous effects that set Moon Girl and Devil Dinosaur's power and toughness to specific numbers. Effects that otherwise modify their power and toughness will still apply no matter when they took effect. The same is true for +1/+1 counters."
+}
+],
 "text_differs": false
 },
 "Moonstone, Harsh Mistress": {
@@ -11815,7 +12851,12 @@
 "mana_cost": "{3}{B}",
 "power": "2",
 "toughness": "4",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "You pay all costs and follow all timing rules for cards played with the permission granted by Moonstone's last ability. For example, if the exiled card is a land card, you may play it only during your main phase while the stack is empty."
+}
+],
 "text_differs": false
 },
 "Mortify": {
@@ -11926,7 +12967,16 @@
 "mana_cost": "{2}{U}",
 "power": "1",
 "toughness": "4",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Marvel's last ability resolves before the spell that caused it to trigger. It resolves even if that spell is countered or otherwise leaves the stack without resolving."
+},
+{
+"date": "2026-06-26",
+"text": "The ability that Ms. Marvel grants herself will overwrite any previous effects that set her power to a specific number. Her power will change as the number of cards in your hand changes during the turn. Effects that otherwise modify her power will still apply no matter when they took effect. The same is true for +1/+1 counters."
+}
+],
 "text_differs": true
 },
 "Muldrotha, the Gravetide": {
@@ -11991,7 +13041,20 @@
 "mana_cost": "{5}{U}{U}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Each token created by Multiversal Incursion copies exactly what was printed on the original creature and nothing else, with the listed exception (unless that creature is copying something else; see below). It doesn't copy whether that creature is tapped or untapped, whether it has any counters on it or Auras and Equipment attached to it, or any non-copy effects that have changed its power, toughness, types, color, or so on. If it is a Vehicle, it is not crewed."
+},
+{
+"date": "2026-06-26",
+"text": "If a copied creature is copying something else, then the token enters as whatever that creature copied, with the listed exception."
+},
+{
+"date": "2026-06-26",
+"text": "Any enters abilities of each copied creature will trigger when the token enters. Any \"as [this creature] enters\" or \"[this creature] enters with\" abilities of the copied creature will also work."
+}
+],
 "text_differs": false
 },
 "Murdock's Crusade": {
@@ -12000,7 +13063,12 @@
 "mana_cost": "{1}{W}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "If a permanent has {X} in its mana cost, X is 0 for the purpose of determining its mana value."
+}
+],
 "text_differs": false
 },
 "Murmuring Volume": {
@@ -12133,7 +13201,16 @@
 "mana_cost": "{1}{U}{U}",
 "power": "*",
 "toughness": "4",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "The ability that defines Namor's power works in all zones, not just the battlefield."
+},
+{
+"date": "2026-06-26",
+"text": "Namor's last ability resolves before the spell that caused it to trigger. It resolves even if that spell is countered or otherwise leaves the stack."
+}
+],
 "text_differs": false
 },
 "Nasty Little Rabbit": {
@@ -12224,7 +13301,16 @@
 "mana_cost": "{W}",
 "power": "2",
 "toughness": "1",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "If the card you put onto the battlefield with Nick Fury's power-up ability is a double-faced card, it enters with its front face up (with one exception; see below). Any \"enters\" abilities that permanent has on its front face will trigger when it enters. Once you choose whether or not to transform that permanent and put the rest of the cards on the bottom of your library in a random order, those abilities (and any other abilities that triggered during this process) will be put onto the stack."
+},
+{
+"date": "2026-06-26",
+"text": "If the card you put onto the battlefield with Nick Fury's power-up ability is a double-faced card with daybound (an ability from the Innistrad: Midnight Hunt release) on its front face, it will enter with its back face up if it's night. You won't be able to transform it in this case."
+}
+],
 "text_differs": false
 },
 "Night Nurse, Healer of Heroes": {
@@ -12265,7 +13351,12 @@
 "mana_cost": "{2}{B}",
 "power": "2",
 "toughness": "2",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Ninja of the Hand's power-up ability doesn't target itself. If it's no longer on the battlefield as that ability resolves, each opponent will still discard a card."
+}
+],
 "text_differs": false
 },
 "Niv-Mizzet, Visionary": {
@@ -12384,7 +13475,12 @@
 "mana_cost": "{3}{W}",
 "power": "3",
 "toughness": "2",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "If an attacking creature token you control deals first-strike combat damage and then loses first strike before regular combat damage is dealt (perhaps because Okoye leaves the battlefield), that token won't also deal normal combat damage, unless it somehow has double strike."
+}
+],
 "text_differs": false
 },
 "Old Fat Spider": {
@@ -12560,7 +13656,12 @@
 "mana_cost": "{1}{W}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "If a card in your hand has {X} in its mana cost, X is 0 for the purpose of determining its mana value."
+}
+],
 "text_differs": false
 },
 "Orzhov Guildgate": {
@@ -12888,7 +13989,12 @@
 "mana_cost": "{3}{G}",
 "power": "4",
 "toughness": "4",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "The power-up ability of Pet Avengers doesn't target itself. If it's no longer on the battlefield as that ability resolves, you'll still create the Hero creature token."
+}
+],
 "text_differs": false
 },
 "Photon Blast Barrage": {
@@ -12897,7 +14003,20 @@
 "mana_cost": "{X}{R}{R}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "When Photon Blast Barrage's first ability resolves, it creates X copies of Photon Blast Barrage. Those copies are created on the stack, so they're not \"cast.\" Abilities that trigger when a player casts a spell won't trigger. The copies will then resolve like normal spells, after players get a chance to cast spells and activate abilities."
+},
+{
+"date": "2026-06-26",
+"text": "Photon Blast Barrage's first ability resolves before Photon Blast Barrage itself. It resolves and creates copies even if Photon Blast Barrage was countered or has otherwise left the stack."
+},
+{
+"date": "2026-06-26",
+"text": "Each of the copies will have the same target as the original unless you choose new ones. If you can't choose a new legal target, then it remains unchanged (even if the current target is illegal). If there are multiple copies, you may change the targets of each of them to different legal targets."
+}
+],
 "text_differs": false
 },
 "Phyrexian Arena": {
@@ -13025,7 +14144,12 @@
 "mana_cost": "{W}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "If Political Triumph isn't on the battlefield as its last ability resolves, you won't be able to sacrifice it, but the other effects will still happen. You'll draw a card and put a +1/+1 counter on each creature you control."
+}
+],
 "text_differs": false
 },
 "Pompous Battlemage": {
@@ -13520,7 +14644,12 @@
 "mana_cost": "{2}{G}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "If either creature is an illegal target as Punishing Punch tries to resolve, the creature you control won't deal damage."
+}
+],
 "text_differs": false
 },
 "Puppet Crafting": {
@@ -13538,7 +14667,12 @@
 "mana_cost": "",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "If the target creature is an illegal target as Pym Particles tries to resolve, it won't resolve and none of its effects will happen. You won't draw a card."
+}
+],
 "text_differs": true
 },
 "Pym Technologies": {
@@ -13676,7 +14810,12 @@
 "mana_cost": "{2}{W}",
 "power": "3",
 "toughness": "3",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Quake's ability resolves before the spell that causes it to trigger. It resolves even if that spell is countered or otherwise leaves the stack without resolving."
+}
+],
 "text_differs": false
 },
 "Quakestrider Ceratops": {
@@ -13721,7 +14860,12 @@
 "mana_cost": "{R}",
 "power": "1",
 "toughness": "1",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "A player's \"opening hand\" is the hand of cards the player has after all players have taken mulligans. If players have any cards in hand that allow actions to be taken with them from a player's opening hand, the starting player takes all such actions first in any order, followed by each other player in turn order. Then the first turn begins."
+}
+],
 "text_differs": false
 },
 "Quilled Greatwurm": {
@@ -14052,7 +15196,12 @@
 "mana_cost": "{2}{W}",
 "power": "2",
 "toughness": "2",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Red Guardian's last ability can target any creature an opponent controls that dealt damage this turn, even if the permanent it dealt damage to is no longer on the battlefield or the player it dealt damage to is no longer in the game."
+}
+],
 "text_differs": false
 },
 "Red Hulk": {
@@ -14061,7 +15210,16 @@
 "mana_cost": "{4}{R}{R}",
 "power": "6",
 "toughness": "7",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "You don't choose a target for Red Hulk's last ability at the time it triggers. Rather, a second \"reflexive\" ability triggers when you put a +1/+1 counter on him this way. You choose a target for that ability as it goes on the stack. Each player may respond to this triggered ability as normal."
+},
+{
+"date": "2026-06-26",
+"text": "Red Hulk must survive the damage in order to get the +1/+1 counter. If he's not on the battlefield when the last ability resolves, you won't put a +1/+1 counter on him and the reflexive triggered ability won't trigger at all."
+}
+],
 "text_differs": false
 },
 "Red Room Recruit": {
@@ -14147,7 +15305,16 @@
 "mana_cost": "{G}",
 "power": "1",
 "toughness": "2",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Reptil's abilities will overwrite all previous effects that set his creature types, power, and/or toughness to specific values. Other effects that set these characteristics to specific values that start to apply after the ability resolves will overwrite that part of the effect. Effects that otherwise modify his power and toughness, as well as +1/+1 counters, will still apply no matter when they took effect."
+},
+{
+"date": "2026-06-26",
+"text": "If you manage to activate both abilities in the same turn, the last one to resolve will determine Reptil's base power and toughness (we'd recommend going with 6/6), but either way, he'll have vigilance, reach, and trample, and he'll no longer be Human."
+}
+],
 "text_differs": true
 },
 "Repulsor Blast": {
@@ -14156,7 +15323,12 @@
 "mana_cost": "{3}{R}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "If the target creature is an illegal target as Repulsor Blast tries to resolve, it won't resolve and none of its effects will happen. No damage will be dealt."
+}
+],
 "text_differs": false
 },
 "Repurposed Enforcer": {
@@ -14279,7 +15451,12 @@
 "mana_cost": "{2}{U}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "You don't choose targets for Rewrite History's last ability at the time it triggers. Rather, a second \"reflexive\" ability triggers when you sacrifice Rewrite History this way. You choose targets for that ability as it goes on the stack. Each player may respond to this triggered ability as normal."
+}
+],
 "text_differs": false
 },
 "Rewrite Regrets": {
@@ -14496,7 +15673,24 @@
 "mana_cost": "{3}{B}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Robot Domination's first ability triggers when one or more creature cards are put into your graveyard from anywhere. This is different than an ability that triggers when a creature dies. Notably, a noncreature card on the battlefield that becomes a creature and then dies (such as an animated land) won't cause this ability to trigger. Similarly, a creature card on the battlefield that becomes a noncreature permanent will cause this ability to trigger when that card is put into your graveyard."
+},
+{
+"date": "2026-06-26",
+"text": "If Robot Domination is put into your graveyard from the battlefield at the same time as one or more creature cards are put into your graveyard, its first ability won't trigger at all. Similarly, if Robot Domination becomes a creature and then dies, its first ability won't trigger."
+},
+{
+"date": "2026-06-26",
+"text": "Token creatures you control dying won't cause Robot Domination's first ability to trigger."
+},
+{
+"date": "2026-06-26",
+"text": "If Robot Domination isn't on the battlefield as its last ability resolves, you won't be able to sacrifice it, but the other effect will still happen. You'll create the Robot Villain tokens."
+}
+],
 "text_differs": false
 },
 "Rockfall Vale": {
@@ -14591,7 +15785,12 @@
 "mana_cost": "{4}{B}",
 "power": "4",
 "toughness": "4",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Roxxon Brutes doesn't need to have been under your control when the first card is drawn for its second ability to trigger. As long as you control it when you draw your second card in a turn, that ability will trigger."
+}
+],
 "text_differs": false
 },
 "Ruby, Daring Tracker": {
@@ -14702,7 +15901,16 @@
 "mana_cost": "{2}{U}",
 "power": "3",
 "toughness": "3",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Auras attached to the exiled creature will be put into their owners' graveyards. Equipment attached to the exiled creature will become unattached and remain on the battlefield. Any counters on the exiled creature will cease to exist. Once the exiled permanent returns, it's considered a new object with no relation to the object that it was."
+},
+{
+"date": "2026-06-26",
+"text": "If a token is exiled this way, it will cease to exist and won't return to the battlefield."
+}
+],
 "text_differs": false
 },
 "S.H.I.E.L.D. Helicarrier": {
@@ -14720,7 +15928,12 @@
 "mana_cost": "{W}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "A creature attacks alone if it's the only creature declared as an attacker during the declare attackers step (including creatures controlled by your teammates, if applicable). For example, S.H.I.E.L.D. Spy Kit's second ability won't trigger if you attack with multiple creatures and all but one of them are removed from combat. Similarly, creatures that enter the battlefield attacking later in combat won't be considered when determining whether or not a creature attacked alone."
+}
+],
 "text_differs": false
 },
 "Saheeli, Consul of Oversight": {
@@ -14884,7 +16097,72 @@
 "mana_cost": "{U}{B}",
 "power": "2",
 "toughness": "2",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "The source of the copy from Scientist Supreme of A.I.M.'s ability is the same as the source of the original ability."
+},
+{
+"date": "2026-06-26",
+"text": "Activated abilities contain a colon. They're generally written \"[Cost]: [Effect].\" Some keyword abilities (such as equip) are activated abilities and will have a colon in their reminder text."
+},
+{
+"date": "2026-06-26",
+"text": "Triggered abilities use the word \"when,\" \"whenever,\" or \"at.\" They're often written as \"[Trigger condition], [effect].\" Some keywords (such as prowess) are triggered abilities and will use \"when,\" \"whenever,\" or \"at\" in their reminder text."
+},
+{
+"date": "2026-06-26",
+"text": "Scientist Supreme of A.I.M.'s ability targets an activated or triggered ability that is on the stack and creates one or more additional instances of that ability on the stack. It doesn't cause any object to gain any abilities."
+},
+{
+"date": "2026-06-26",
+"text": "An \"artifact source\" is a permanent, spell, or card in any zone with the card type \"artifact.\" For example, Scientist Supreme of A.I.M.'s ability can target a cycling ability you've activated if the discarded card is a artifact card."
+},
+{
+"date": "2026-06-26",
+"text": "If an ability is linked to a second ability, copies of that first ability are also linked to that second ability. If the second ability refers to \"the exiled card,\" it refers to all cards exiled by the first ability and the copy. For example, if the first ability of Extraplanar Lens from the Mirrodin release (\"When this artifact enters, you may exile target land you control.\") is copied and two lands are exiled, Extraplanar Lens's second ability (\"Whenever a land with the same name as the exiled card is tapped for mana, its controller adds one mana of any type that land produced.\") will trigger whenever a land with the same name as either of the exiled cards is tapped for mana."
+},
+{
+"date": "2026-06-26",
+"text": "Scientist Supreme of A.I.M.'s ability can copy any activated or triggered ability on the stack, not just one with targets."
+},
+{
+"date": "2026-06-26",
+"text": "Creating a copy of an activated ability won't cause abilities that trigger when a player activates an ability to trigger."
+},
+{
+"date": "2026-06-26",
+"text": "Abilities that say that a triggered ability triggers additional times won't apply to copying a triggered ability."
+},
+{
+"date": "2026-06-26",
+"text": "The copy will resolve before the original ability does."
+},
+{
+"date": "2026-06-26",
+"text": "The copy will have the same targets as the ability it's copying unless you choose new ones. You may change any number of the targets, including all of them or none of them. If, for one of the targets, you can't choose a new legal target, then it remains unchanged (even if the current target is illegal)."
+},
+{
+"date": "2026-06-26",
+"text": "If the ability that's copied is modal (that is, it says \"Choose one —\" or the like), the copy will have the same mode. A different mode can't be chosen."
+},
+{
+"date": "2026-06-26",
+"text": "If the ability that's copied has an X whose value was determined as it was activated, the copy will have the same value of X."
+},
+{
+"date": "2026-06-26",
+"text": "If the ability has damage divided as it was put onto the stack, the division can't be changed, although the targets receiving that damage still can. The same is true of abilities that distribute counters."
+},
+{
+"date": "2026-06-26",
+"text": "You can't choose to pay any activation costs for the copy. However, effects based on those costs that were paid for the original ability are copied as though those same costs were paid for the copy."
+},
+{
+"date": "2026-06-26",
+"text": "Any choices made when the ability resolves won't have been made yet when it's copied. Any such choices will be made separately when the copy resolves. Most notably, if a triggered ability asks its controller to pay a cost, you pay that cost for the copy if you wish to have it paid."
+}
+],
 "text_differs": false
 },
 "Scorching Dragonfire": {
@@ -14987,7 +16265,36 @@
 "mana_cost": "{1}{U}{U}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "If Secret Invasion leaves the battlefield before its triggered ability resolves, the target creature won't be exiled and the enchanted creature won't become a copy of the target creature."
+},
+{
+"date": "2026-06-26",
+"text": "Auras attached to the exiled creature will be put into their owners' graveyards. Any Equipment will become unattached and remain on the battlefield. Any counters on the exiled creature will cease to exist. When the card returns to the battlefield, it will be a new object with no connection to the card that was exiled."
+},
+{
+"date": "2026-06-26",
+"text": "If a token is exiled this way, it will cease to exist and won't return to the battlefield."
+},
+{
+"date": "2026-06-26",
+"text": "When Secret Invasion's triggered ability resolves, the enchanted creature copies exactly what was printed on the target creature and nothing else (unless that permanent is copying something else or is a token; see below). It doesn't copy whether it's tapped or untapped, whether it has any counters on it or Auras and Equipment attached to it, or any non-copy effects that have changed its power, toughness, types, color, and so on."
+},
+{
+"date": "2026-06-26",
+"text": "If the copied creature is a token, the enchanted creature copies the original characteristics of that token as stated by the effect that created that token."
+},
+{
+"date": "2026-06-26",
+"text": "If the copied creature is copying something else, then the enchanted creature becomes a copy of whatever that creature copied."
+},
+{
+"date": "2026-06-26",
+"text": "When the enchanted creature becomes a copy of the target creature, it's neither entering nor leaving the battlefield. Any enters or leaves-the-battlefield abilities won't trigger."
+}
+],
 "text_differs": false
 },
 "Seeker's Folly": {
@@ -15226,7 +16533,16 @@
 "mana_cost": "{1}{G}",
 "power": "2",
 "toughness": "2",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Shang-Chi's first ability doesn't grant haste to any creatures, nor does it allow you to attack with creatures as though they had haste. However, you will be able to activate abilities with {T} in their activation costs as soon as creatures with such abilities come under your control."
+},
+{
+"date": "2026-06-26",
+"text": "A \"creature source\" is any object with the card type \"creature.\" This means you could spend the mana to activate an ability of a creature card in your hand or graveyard."
+}
+],
 "text_differs": false
 },
 "Shatterwing Pegasus": {
@@ -15285,7 +16601,32 @@
 "mana_cost": "{1}{U}",
 "power": "2",
 "toughness": "1",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "To determine the total cost of a spell, start with the mana cost or alternative cost you're paying, add any cost increases, then apply any cost reductions. The mana value of the spell remains unchanged, no matter what the total cost to cast it was."
+},
+{
+"date": "2026-06-26",
+"text": "Except for the listed exception, the first target artifact copies exactly what was printed on the second target artifact and nothing else (unless that artifact is copying something else or is a token; see below). It doesn't copy whether that permanent is tapped or untapped, whether it has any counters on it or Auras and Equipment attached to it, or any non-copy effects that have changed its power, toughness, types, color, and so on."
+},
+{
+"date": "2026-06-26",
+"text": "If the copied artifact is a token, the first target artifact copies the original characteristics of that token as stated by the effect that created that token."
+},
+{
+"date": "2026-06-26",
+"text": "If the copied artifact is copying something else, then the first target artifact becomes a copy of whatever that permanent copied."
+},
+{
+"date": "2026-06-26",
+"text": "When the first target artifact becomes a copy of the second target artifact, it's neither entering nor leaving the battlefield. Any enters or leaves-the-battlefield abilities won't trigger."
+},
+{
+"date": "2026-06-26",
+"text": "If one of the target artifacts is an illegal target as Shuri's last ability tries to resolve, it won't have any effect. If both targets are illegal, the ability won't resolve."
+}
+],
 "text_differs": false
 },
 "Silence the Echo": {
@@ -15724,7 +17065,20 @@
 "mana_cost": "{1}{R}",
 "power": "2",
 "toughness": "2",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Speed's last ability resolves before the spell that caused it to trigger. It resolves even if that spell is countered or otherwise leaves the stack without resolving."
+},
+{
+"date": "2026-06-26",
+"text": "You don't choose a target for Speed's last ability at the time it triggers. Rather, a second \"reflexive\" ability triggers when you pay {1} this way. You choose a target for that ability as it goes on the stack. Each player may respond to this triggered ability as normal."
+},
+{
+"date": "2026-06-26",
+"text": "Once a creature with haste has been legally blocked by a creature without haste, Speed's last ability won't be able to make that block illegal."
+}
+],
 "text_differs": false
 },
 "Speedball, New Warrior": {
@@ -15733,7 +17087,16 @@
 "mana_cost": "{2}{U/R}",
 "power": "2",
 "toughness": "2",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Speedball's ability resolves before the spell that caused it to trigger. It resolves even if that spell is countered or otherwise leaves the stack without resolving."
+},
+{
+"date": "2026-06-26",
+"text": "You may change any number of the targets, including all of them or none of them. If, for one of the targets, you can't choose a new legal target, then it remains unchanged (even if the current target is illegal)."
+}
+],
 "text_differs": false
 },
 "Sphinx of False Conclusions": {
@@ -15813,7 +17176,16 @@
 "mana_cost": "{2}{G/W}",
 "power": "3",
 "toughness": "2",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "No One Dies! — When Spider-Man enters, you may tap him. When you do, another target nonattacking creature you control gains indestructible until end of turn. (Damage and effects that say \"destroy\" don't destroy it.)"
+},
+{
+"date": "2026-06-26",
+"text": "You don't choose a target for Spider-Man's last ability at the time it triggers. Rather, a second \"reflexive\" ability triggers when you tap Spider-Man this way. You choose a target for that ability as it goes on the stack. Each player may respond to this triggered ability as normal."
+}
+],
 "text_differs": true
 },
 "Spider-Woman, Secret Agent": {
@@ -15822,7 +17194,16 @@
 "mana_cost": "{3}{W/U}",
 "power": "1",
 "toughness": "4",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "If the cost of an ability or an additional cost of a spell requires untapping a creature that can't become untapped due to the effect of Spider-Woman's last ability, that cost can't be paid. If a resolving spell or ability says that a player may untap that creature, that player can't choose to do so."
+},
+{
+"date": "2026-06-26",
+"text": "If a replacement effect allows a player to modify or replace an event by untapping a creature that can't become untapped due to the effect of Spider-Woman's last ability, that player may apply that replacement effect, but the creature won't untap. If the original event is entirely replaced, the original event won't happen."
+}
+],
 "text_differs": false
 },
 "Spinner of Souls": {
@@ -15952,7 +17333,12 @@
 "mana_cost": "{U}",
 "power": "1",
 "toughness": "1",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Once Stature has been blocked, reducing her power to 1 or less won't cause her to become unblocked."
+}
+],
 "text_differs": false
 },
 "Steel Hellkite": {
@@ -16228,7 +17614,12 @@
 "mana_cost": "{1}{G}{W}{W}",
 "power": "4",
 "toughness": "4",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Storm's last ability resolves before the spell that caused it to trigger. It resolves even if that spell is countered or otherwise leaves the stack without resolving."
+}
+],
 "text_differs": false
 },
 "Strix Lookout": {
@@ -16388,7 +17779,20 @@
 "mana_cost": "{1}{W}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "If Super Villain Lockup leaves the battlefield before its triggered ability resolves, the target creature won't be exiled."
+},
+{
+"date": "2026-06-26",
+"text": "Auras attached to the exiled creature will be put into their owners' graveyards. Equipment attached to the exiled creature will become unattached and remain on the battlefield. Any counters on the exiled creature will cease to exist. When the card returns to the battlefield, it will be a new object with no connection to the card that was exiled."
+},
+{
+"date": "2026-06-26",
+"text": "If a creature token is exiled, it ceases to exist. It won't be returned to the battlefield."
+}
+],
 "text_differs": false
 },
 "Super-Adaptoid": {
@@ -16397,7 +17801,12 @@
 "mana_cost": "{2}",
 "power": "*",
 "toughness": "2",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "The ability that sets Super-Adaptoid's power works in all zones, not just the battlefield."
+}
+],
 "text_differs": false
 },
 "Super-Skrull": {
@@ -16415,7 +17824,12 @@
 "mana_cost": "{1}{W}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "If the enchanted creature leaves the battlefield before Super-Soldier Serum's last ability resolves, nothing happens to any of the Equipment it targeted. If they were already attached to other creatures, they remain attached to those creatures."
+}
+],
 "text_differs": false
 },
 "Supper for Spiders": {
@@ -16582,7 +17996,12 @@
 "mana_cost": "{1}{B}",
 "power": "2",
 "toughness": "2",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "If you choose a target Equipment for the first ability, and either target is illegal as that ability tries to resolve, the Equipment won't move. If it's already attached to a creature, it will remain attached to it."
+}
+],
 "text_differs": false
 },
 "Sylvan Scavenging": {
@@ -16733,7 +18152,28 @@
 "mana_cost": "{2}{U}{B}",
 "power": "3",
 "toughness": "5",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Except for the listed exceptions, Taskmaster copies exactly what was printed on the target creature or card and nothing else (unless that permanent is copying something else or is a token; see below). If he copies a creature, he doesn't copy whether it's tapped or untapped, whether it has any counters on it or Auras and Equipment attached to it, or any non-copy effects that have changed its power, toughness, types, color, and so on. If he copies a card in a graveyard, he doesn't copy any information about the object that card was before it was put into a graveyard."
+},
+{
+"date": "2026-06-26",
+"text": "If the copied creature is a token, Taskmaster copies the original characteristics of that token as stated by the effect that created that token."
+},
+{
+"date": "2026-06-26",
+"text": "If the copied creature is copying something else, then Taskmaster becomes a copy of whatever that permanent copied."
+},
+{
+"date": "2026-06-26",
+"text": "When Taskmaster becomes a copy of the target creature or card, he's neither entering nor leaving the battlefield. Any enters or leaves-the-battlefield abilities won't trigger."
+},
+{
+"date": "2026-06-26",
+"text": "If the target is illegal as Taskmaster's ability tries to resolve, it won't resolve and none of its effects will happen."
+}
+],
 "text_differs": false
 },
 "Tatyova, Benthic Druid": {
@@ -17189,7 +18629,12 @@
 "mana_cost": "{R}{W}{B}",
 "power": "4",
 "toughness": "4",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "If a creature has {X} in its mana cost, X is 0 for the purpose of determining its mana value."
+}
+],
 "text_differs": false
 },
 "The Arkenstone": {
@@ -17350,7 +18795,24 @@
 "mana_cost": "{1}{W}{B}",
 "power": "1",
 "toughness": "5",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "You may pay {W/B} a maximum of one time for each extort triggered ability. You decide whether to pay when the ability resolves."
+},
+{
+"date": "2026-06-26",
+"text": "The amount of life you gain from extort is based on the total amount of life lost, not necessarily the number of opponents you have. For example, if your opponent's life total can't change (perhaps because that player controls Platinum Emperion), you won't gain any life."
+},
+{
+"date": "2026-06-26",
+"text": "The extort ability doesn't target any player."
+},
+{
+"date": "2026-06-26",
+"text": "The Kingpin of Crime's last ability doesn't actually change any creature's power. It changes only the amount of combat damage the creature assigns. All other rules and effects that check power or toughness use the real values, even if they cause damage \"equal to a creature's power\" to be dealt."
+}
+],
 "text_differs": false
 },
 "The Lonely Mountain": {
@@ -17421,7 +18883,12 @@
 "mana_cost": "{1}{W}{U}",
 "power": "3",
 "toughness": "3",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Once the exiled permanent returns, it's considered a new object with no relation to the object that it was. Auras attached to the exiled permanent will be put into their owners' graveyards. Equipment attached to the exiled permanent will become unattached and remain on the battlefield. Any counters on the exiled permanent will cease to exist."
+}
+],
 "text_differs": false
 },
 "The Mind Stone": {
@@ -17430,7 +18897,20 @@
 "mana_cost": "{1}{W}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "\"Harnessed\" is a designation that the permanent has once an ability instructs you to harness it. It has no special rules meaning other than being a designation that the ∞ ability (and, theoretically, other effects) can see."
+},
+{
+"date": "2026-06-26",
+"text": "Until it is harnessed, The Mind Stone doesn't have the ability listed after the infinity symbol. It also doesn't have that ability in zones other than the battlefield."
+},
+{
+"date": "2026-06-26",
+"text": "Being harnessed isn't copiable. If something else becomes a copy of The Mind Stone, it must be harnessed separately. Similarly, if The Mind Stone is already harnessed and becomes a copy of something else, it stays harnessed, though it's very likely that won't be relevant until that copy effect ends."
+}
+],
 "text_differs": false
 },
 "The Misty Mountains Cold": {
@@ -17527,7 +19007,16 @@
 "mana_cost": "{X}{B}{R}",
 "power": "2",
 "toughness": "2",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "You can't choose the same mode more than once for The Ruinous Wrecking Crew's last ability, even if X is greater than 4."
+},
+{
+"date": "2026-06-26",
+"text": "Modes always happen in the printed order. If the last two modes are chosen and a creature token is destroyed by the third mode, it won't be on the battlefield to be sacrificed to the fourth mode."
+}
+],
 "text_differs": false
 },
 "The Sackville-Bagginses": {
@@ -17545,7 +19034,16 @@
 "mana_cost": "{2}{R}",
 "power": "2",
 "toughness": "3",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "To determine the total cost of a spell, start with the mana cost or alternative cost you're paying, add any cost increases, then apply any cost reductions. The mana value of the spell is determined only by its mana cost, no matter what the total cost to cast the spell was."
+},
+{
+"date": "2026-06-26",
+"text": "If a spell has {X} in its mana cost, use the value chosen for X to determine whether its mana value is 4 or greater. If it is, The Scarlet Witch's ability will apply. If not, it won't."
+}
+],
 "text_differs": false
 },
 "The Sentry, Golden Guardian": {
@@ -17554,7 +19052,12 @@
 "mana_cost": "{3}{W}",
 "power": "5",
 "toughness": "5",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "If The Void can't attack for any reason (such as being tapped or having come under its controller's control that turn), then it doesn't attack. If there's a cost associated with having it attack, its controller isn't forced to pay that cost, so it doesn't have to attack in that case either."
+}
+],
 "text_differs": false
 },
 "The Serpent Society": {
@@ -17563,7 +19066,12 @@
 "mana_cost": "{1}{B}{G}",
 "power": "3",
 "toughness": "4",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "A player with ten or more poison counters loses the game. This is a state-based action and doesn't use the stack. In other words, players can't respond to it, just like a player losing the game due to having 0 or less life."
+}
+],
 "text_differs": false
 },
 "The Super Hero Civil War": {
@@ -17572,7 +19080,16 @@
 "mana_cost": "{3}{R}{W}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "If a creature has {X} in its mana cost, X is 0 for the purpose of determining its mana value."
+},
+{
+"date": "2026-06-26",
+"text": "If The Super Hero Civil War leaves the battlefield before its first chapter ability resolves, you won't gain control of the target creatures at all."
+}
+],
 "text_differs": false
 },
 "The Ten Rings": {
@@ -17581,7 +19098,20 @@
 "mana_cost": "{8}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Your maximum hand size is checked only during the cleanup step of your turn. At any other time, you may have any number of cards in hand."
+},
+{
+"date": "2026-06-26",
+"text": "If multiple effects modify your hand size, apply them in timestamp order. For example, if you put Spellbook (an artifact that says you have no maximum hand size) onto the battlefield and then put The Ten Rings onto the battlefield, your maximum hand size will be ten. However, if those permanents entered in the opposite order, you would have no maximum hand size."
+},
+{
+"date": "2026-06-26",
+"text": "The number of cards you ultimately draw may be affected by replacement effects. For example, if you have five cards in hand as the last ability of The Ten Rings resolves and control Thought Reflection (an enchantment that says \"If you would draw a card, draw two cards instead\"), you'll end up drawing ten cards."
+}
+],
 "text_differs": false
 },
 "The Theorist, Jace Beleren": {
@@ -17613,7 +19143,12 @@
 "mana_cost": "{1}{G}{G}{G}",
 "power": "4",
 "toughness": "4",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "The value of X is calculated only once, as The Unbeatable Squirrel Girl's last ability resolves."
+}
+],
 "text_differs": false
 },
 "The Vision": {
@@ -17622,7 +19157,12 @@
 "mana_cost": "{4}",
 "power": "2",
 "toughness": "5",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "If you can't legally choose a mode because all three have been chosen that turn, that instance of the ability is removed from the stack with no effect."
+}
+],
 "text_differs": false
 },
 "The Wondrous Wasp": {
@@ -17631,7 +19171,16 @@
 "mana_cost": "{1}{U}",
 "power": "2",
 "toughness": "1",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "If The Wondrous Wasp leaves the battlefield before her last ability resolves, the target creature will still be tapped, but it won't lose its abilities at all."
+},
+{
+"date": "2026-06-26",
+"text": "If the affected creature gains an ability after the effect of The Wondrous Wasp's last ability begins to apply to it, it will keep that ability."
+}
+],
 "text_differs": false
 },
 "Theoretical Necromancer": {
@@ -17855,7 +19404,20 @@
 "mana_cost": "{3}{R}{R}",
 "power": "5",
 "toughness": "5",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "You pay all costs and follow all normal timing rules for a card played this way. For example, if the exiled card is a sorcery card, you may play it only during your main phase while the stack is empty."
+},
+{
+"date": "2026-06-26",
+"text": "If a spell has {X} in its mana cost, use the value chosen for X to determine that spell's mana value."
+},
+{
+"date": "2026-06-26",
+"text": "Thor's last ability resolves before the spell that caused it to trigger. It resolves even if that spell is countered or otherwise leaves the stack without resolving."
+}
+],
 "text_differs": false
 },
 "Thorin Oakenshield": {
@@ -18200,7 +19762,28 @@
 "mana_cost": "{3}{B}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "The creature that returns to the battlefield is a Hero in addition to its other types from the moment it enters. If an ability triggers whenever a Hero you control enters, that ability will trigger."
+},
+{
+"date": "2026-06-26",
+"text": "Finality counters work on any permanent, not only creatures. If a permanent with a finality counter on it would be put into a graveyard from the battlefield, exile it instead."
+},
+{
+"date": "2026-06-26",
+"text": "Finality counters don't stop permanents from going to zones other than the graveyard from the battlefield. For example, if a permanent with a finality counter on it would be put into its owner's hand from the battlefield, it does so normally."
+},
+{
+"date": "2026-06-26",
+"text": "Finality counters aren't keyword counters, and a finality counter doesn't give any abilities to the permanent it's on. If that permanent loses its abilities and then would go to a graveyard, it will still be exiled instead."
+},
+{
+"date": "2026-06-26",
+"text": "Multiple finality counters on a single permanent are redundant."
+}
+],
 "text_differs": true
 },
 "Tidings of War": {
@@ -18259,7 +19842,28 @@
 "mana_cost": "{1}{G}",
 "power": "2",
 "toughness": "1",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Tigra's last ability triggers just once for each life-gaining event, no matter how much life is gained."
+},
+{
+"date": "2026-06-26",
+"text": "If Tigra is dealt lethal damage at the same time that you gain life, she won't receive a counter from her ability in time to save her."
+},
+{
+"date": "2026-06-26",
+"text": "Each creature with lifelink dealing combat damage causes a separate life-gaining event. For example, if two creatures you control with lifelink deal combat damage at the same time, the ability will trigger twice. However, if a single creature you control with lifelink deals combat damage to multiple creatures, players, and/or planeswalkers at the same time (perhaps because it has trample or was blocked by more than one creature), the ability will trigger only once."
+},
+{
+"date": "2026-06-26",
+"text": "If you gain an amount of life \"for each\" of something, that life is gained as one event and the ability triggers only once."
+},
+{
+"date": "2026-06-26",
+"text": "In a Two-Headed Giant game, life gained by your teammate won't cause the ability to trigger, even though it caused your team's life total to increase."
+}
+],
 "text_differs": false
 },
 "Time Stop": {
@@ -18412,7 +20016,12 @@
 "mana_cost": "{2}{B}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "If a card in a graveyard has {X} in its mana cost, X is 0 for the purpose of determining its mana value."
+}
+],
 "text_differs": false
 },
 "Tragic Banshee": {
@@ -18512,7 +20121,12 @@
 "mana_cost": "{3}{U}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "The permanent's owner chooses whether to put it second from the top or on the bottom of their library. If multiple cards are put into the library this way (such as when this spell targets a melded permanent), that permanent's owner puts all the cards second from the top or all the cards on the bottom. They put them in whatever order they wish and do not need to reveal the order."
+}
+],
 "text_differs": false
 },
 "Troll Negotiations": {
@@ -18705,7 +20319,12 @@
 "mana_cost": "{3}",
 "power": "2",
 "toughness": "3",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Ultron Drone's power-up ability doesn't target itself. If it isn't on the battlefield as that ability tries to resolve, the other effect will still happen. You'll create the Robot Villain token."
+}
+],
 "text_differs": false
 },
 "Ultron, Artificial Malevolence": {
@@ -18714,7 +20333,24 @@
 "mana_cost": "{3}",
 "power": "2",
 "toughness": "4",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "The token created by Ultron's last ability copies exactly what was printed on the original artifact and nothing else, with the listed exception (unless that artifact is copying something else; see below). It doesn't copy whether that artifact is tapped or untapped, whether it has any counters on it or Auras attached to it, or any non-copy effects that have changed its types, color, or so on. If it is a Vehicle, it is not crewed. If it is an Equipment, it is not attached to anything."
+},
+{
+"date": "2026-06-26",
+"text": "If the copied artifact is copying something else, then the token enters as whatever that artifact copied, with the listed exception."
+},
+{
+"date": "2026-06-26",
+"text": "Any enters abilities of the copied artifact will trigger when the token enters. Any \"as [this artifact] enters\" or \"[this artifact] enters with\" abilities of the copied artifact will also work."
+},
+{
+"date": "2026-06-26",
+"text": "If the token isn't a creature, it doesn't become a 2/2 Robot Villain until after it has entered the battlefield. In that case, abilities that trigger whenever a creature you control enters won't trigger when that token enters."
+}
+],
 "text_differs": false
 },
 "Uncharted Haven": {
@@ -19285,7 +20921,12 @@
 "mana_cost": "",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "A \"Villain source\" is any object with the Villain creature type. This means you could spend the mana to activate an ability of a permanent with changeling (a keyword ability that gives it all creature types) or a Villain card in your hand or graveyard, for example."
+}
+],
 "text_differs": false
 },
 "Vindictive Triumph": {
@@ -19351,7 +20992,12 @@
 "mana_cost": "{X}{U}{R}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "If a card in a library or graveyard has {X} in its mana cost, X is 0 for the purpose of determining its mana value."
+}
+],
 "text_differs": true
 },
 "Vision of Love": {
@@ -19378,7 +21024,16 @@
 "mana_cost": "{3}",
 "power": "2",
 "toughness": "2",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Viv Vision's second ability triggers no matter what her power is. Players can respond to this ability as normal, perhaps trying to raise or lower her power. The ability checks Viv Vision's power only as it resolves to see if you draw a card."
+},
+{
+"date": "2026-06-26",
+"text": "If Viv Vision is no longer on the battlefield when her second ability resolves, use her power as she last existed on the battlefield to determine whether or not to draw a card."
+}
+],
 "text_differs": false
 },
 "Vivien Reid": {
@@ -19622,7 +21277,16 @@
 "mana_cost": "{2}{R/W}",
 "power": "1",
 "toughness": "3",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "The value of X is calculated only once, as War Machine's last ability resolves."
+},
+{
+"date": "2026-06-26",
+"text": "If War Machine is no longer on the battlefield when his last ability resolves, use his power as he last existed on the battlefield to determine the value of X."
+}
+],
 "text_differs": false
 },
 "Wardens of the Cycle": {
@@ -20019,7 +21683,20 @@
 "mana_cost": "{2}{W}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "If Web Up leaves the battlefield before its triggered ability resolves, the target permanent won't be exiled."
+},
+{
+"date": "2026-06-26",
+"text": "Auras attached to the exiled permanent will be put into their owners' graveyards. Any Equipment will become unattached and remain on the battlefield. Any counters on the exiled permanent will cease to exist. When the card returns to the battlefield, it will be a new object with no connection to the card that was exiled."
+},
+{
+"date": "2026-06-26",
+"text": "If a token is exiled this way, it will cease to exist and won't return to the battlefield."
+}
+],
 "text_differs": false
 },
 "Well-Worn Spatula": {
@@ -20107,7 +21784,16 @@
 "mana_cost": "{B}",
 "power": "2",
 "toughness": "2",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "The value of X is calculated only once, as Whiplash's last ability resolves."
+},
+{
+"date": "2026-06-26",
+"text": "If Whiplash is no longer on the battlefield when his last triggered ability resolves, use the number of Equipment that were attached to him as he last existed on the battlefield to determine the value of X."
+}
+],
 "text_differs": false
 },
 "White Tiger, Ava Ayala": {
@@ -20116,7 +21802,12 @@
 "mana_cost": "{1}{G}",
 "power": "2",
 "toughness": "2",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "White Tiger's power-up ability doesn't target herself. If she's no longer on the battlefield as that ability resolves, you'll still create The Tiger God."
+}
+],
 "text_differs": false
 },
 "White Widow, Free Agent": {
@@ -20134,7 +21825,16 @@
 "mana_cost": "{4}{U}",
 "power": "4",
 "toughness": "4",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Wiccan's last ability resolves before the spell that caused it to trigger. It resolves even if that spell is countered or otherwise leaves the stack without resolving."
+},
+{
+"date": "2026-06-26",
+"text": "Auras attached to the exiled permanent will be put into their owners' graveyards. Any Equipment will become unattached and remain on the battlefield. Any counters on the exiled permanent will cease to exist. When the card returns to the battlefield, it will be a new object with no connection to the card that was exiled."
+}
+],
 "text_differs": false
 },
 "Widow's Bite": {
@@ -20238,7 +21938,24 @@
 "mana_cost": "{W}{B}",
 "power": "2",
 "toughness": "2",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Finality counters work on any permanent, not only creatures. If a permanent with a finality counter on it would be put into a graveyard from the battlefield, exile it instead."
+},
+{
+"date": "2026-06-26",
+"text": "Finality counters don't stop permanents from going to zones other than the graveyard from the battlefield. For example, if a permanent with a finality counter on it would be put into its owner's hand from the battlefield, it does so normally."
+},
+{
+"date": "2026-06-26",
+"text": "Finality counters aren't keyword counters, and a finality counter doesn't give any abilities to the permanent it's on. If that permanent loses its abilities and then would go to a graveyard, it will still be exiled instead."
+},
+{
+"date": "2026-06-26",
+"text": "Multiple finality counters on a single permanent are redundant."
+}
+],
 "text_differs": false
 },
 "Winter, Team Player": {
@@ -20368,7 +22085,16 @@
 "mana_cost": "{2}{R}{G}",
 "power": "3",
 "toughness": "5",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Wolverine's last ability is a replacement effect. It doesn't use the stack and can't be responded to."
+},
+{
+"date": "2026-06-26",
+"text": "To heal damage from a permanent, remove all damage currently marked on it."
+}
+],
 "text_differs": false
 },
 "Wonder Man, Hollywood Hero": {
@@ -20377,7 +22103,20 @@
 "mana_cost": "{3}{R}{R}",
 "power": "4",
 "toughness": "4",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Wonder Man's second ability applies to his own power-up ability in addition to power-up abilities of other permanents you control."
+},
+{
+"date": "2026-06-26",
+"text": "While you control Wonder Man, you'll be able to activate each power-up ability of permanents you control twice rather than once. This doesn't change, even if Wonder Man leaves the battlefield and a new instance of Wonder Man comes under your control. For example, say you activate Stature's power-up ability twice, then Wonder Man dies, then you cast another Wonder Man. You won't be able to activate Stature's power-up ability again."
+},
+{
+"date": "2026-06-26",
+"text": "Wonder Man is legendary, but if you find a way to control two of him, you'll be able to activate power-up abilities of permanents you control two additional times. Controlling three Wonder Men will allow three additional times, and so on."
+}
+],
 "text_differs": false
 },
 "Wood Elves": {
@@ -20488,7 +22227,16 @@
 "mana_cost": "{3}{G}{G}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "World War Hulk's first chapter ability only affects the next red or green creature spell you cast this turn, even if you decide to pay that spell's mana cost for some reason."
+},
+{
+"date": "2026-06-26",
+"text": "To double a creature's power and toughness, that creature gets +X/+Y, where X is that creature's power and Y is that creature's toughness when World War Hulk's third chapter ability resolves."
+}
+],
 "text_differs": false
 },
 "Worlds Within Worlds": {
@@ -20497,7 +22245,12 @@
 "mana_cost": "{5}{G}{U}",
 "power": null,
 "toughness": null,
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "As Worlds Within Worlds resolves, first exile all creatures. Then, starting with the player whose turn it is, each player in turn order chooses any number of creature cards from their hand to put onto the battlefield without revealing them. Then those creatures enter the battlefield simultaneously. Then put all cards exiled this way into their owners' hands, then exile Worlds Within Worlds."
+}
+],
 "text_differs": false
 },
 "Worn Powerstone": {
@@ -20551,7 +22304,12 @@
 "mana_cost": "{1}{B}",
 "power": "1",
 "toughness": "2",
-"rulings": [],
+"rulings": [
+{
+"date": "2026-06-26",
+"text": "Multiple instances of lifelink are redundant."
+}
+],
 "text_differs": false
 },
 "Yoshimaru, Beloved Companion": {
