@@ -9162,9 +9162,12 @@ impl<'a> Game<'a> {
                     // "Whenever an opponent casts a spell, that player loses 5 life",
                     // "... enters, ~ deals 1 damage to that player".
                     vec![o]
-                } else if text.contains("also deals") && text.contains("to that creature's controller") {
+                } else if !self.ext.prev_targets.is_empty()
+                    && text.contains("also deals")
+                    && text.contains("to that creature's controller")
+                {
                     // Repulsor Blast's teamwork: whoever controls the creature it hit, you
-                    // included.
+                    // included. (The card probe fires this part alone: no creature.)
                     self.target_ctrl(&self.ext.prev_targets).into_iter().collect()
                 } else if targets_one_player(ctx.text, e)
                     || super::compile::hurts_then_picks_a_card(ctx.text)
