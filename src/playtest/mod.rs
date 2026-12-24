@@ -56,6 +56,7 @@ mod payment_tests;
 #[cfg(test)]
 mod pool_cards_tests;
 pub mod review;
+pub mod search;
 pub mod simvalues;
 pub mod state;
 pub mod synergy;

@@ -653,6 +653,8 @@ impl<'a> Game<'a> {
             } else {
                 0
             };
+            // (From a fixed order, so that the deal can't depend on the real one.)
+            lib.sort_unstable();
             lib.shuffle(&mut self.rng);
             for _ in 0..hidden {
                 if let Some(c) = lib.pop() {
