@@ -64,9 +64,10 @@ from another generator and other seeds.
   the old rules makes Thanos win more: see `OPPONENT_FLAGS` in `examples/flag_ab.rs` and seeds
   150251-150254 (54.7 to 55.5% at the realistic
   table, 26.1 to 28.9% at the stress table; the network then gains Thanos 2.4 and 2.8).
-- Speed, same build with the network on and off in turn, one thread: desktop +3.0% ± 3.5 (6,840 and
-  6,656 games a minute), web build under Node 4,814 and 4,708. The network costs about what the
-  shorter games save.
+- Speed, timed as CI does (this build against main's, one thread, `speed_gate.sh`): the first version
+  played 5.4% fewer games a minute. An on/off comparison in one build had read +3.0% ± 3.5: too few
+  runs to see it. Reading the board once and skipping empty inputs changed no play and took about half
+  of it back; the network's own work is most of what is left, not the plays it picks.
 - The look-ahead (4 deals, one round) still adds a lot on top: Thanos +18 ± 3, league decks +12 ± 2
   (150205, exploratory, few games). The network catches a small part of what a search sees.
 

@@ -2212,17 +2212,13 @@ impl GuiApp {
                     if let Some(did) = bot.filter(|d| !d.is_empty()) {
                         ui.label(RichText::new(format!("The bot {}.", did)).small().color(GOOD));
                     }
-                    if !*window && actions.iter().any(|a| a.label.starts_with("Play land")) {
+                    if !*window && land_drop_left(actions) {
                         ui.label(RichText::new("Land drop unused").small().color(WARN));
                     }
                     // What passing leads to. A phone has no Space key; the shorter labels fit
                     // the buttons on one row.
-                    // (With nobody to attack with and nothing left to play, one tap does both.)
-                    let attack = v
-                        .perms
-                        .iter()
-                        .any(|x| x.ctrl == v.seat && x.creature && !x.tapped && !x.sick);
-                    let done = playable == 0 && !attack && !self.settings.play_every_step
+                    // (With nobody to attack with, one tap does both: see `empty_main_2`.)
+                    let done = !can_attack(v) && !land_drop_left(actions) && !self.settings.play_every_step
                         && self.play.bot_from.is_none_or(|b| b.0 != v.round);
                     let pass = match (*window, step_index(phase)) {
                         (true, _) => "Pass",
@@ -2337,7 +2333,7 @@ impl GuiApp {
                         .add_enabled(
                             n > 0,
                             egui::Button::new(
-                                RichText::new(format!("Attack with {}", n))
+                                RichText::new(if phone { format!("Attack ({})", n) } else { format!("Attack with {}", n) })
                                     .size(16.0)
                                     .strong()
                                     .color(ATTACK),
@@ -2373,10 +2369,32 @@ impl GuiApp {
                     }
                     let n = self.play.blocks.iter().filter(|b| b.is_some()).count();
                     let phone = Self::narrow(ui);
+                    // What gets through, by power (trample and the like aside).
+                    let through: i32 = attackers
+                        .iter()
+                        .filter(|a| !self.play.blocks.contains(&Some(a.0)))
+                        .filter_map(|a| v.perms.iter().find(|x| x.id == a.0))
+                        .map(|x| x.p.max(0) as i32)
+                        .sum();
+                    let life = v.players.get(v.seat).map_or(0, |p| p.life);
+                    let gets_through = |ui: &mut Ui| {
+                        ui.label(
+                            RichText::new(format!("{} unblocked", through))
+                                .small()
+                                .color(if through >= life { BAD } else { Color32::LIGHT_GRAY }),
+                        )
+                        .on_hover_text(format!(
+                            "Power of the attackers you don't block; you have {} life. Trample and double strike add to it.",
+                            life
+                        ));
+                    };
                     // One button per attacker: the one your next creature blocks. (On the
                     // table they are too small for a finger.)
                     let pick = |ui: &mut Ui, this: &mut Self| {
                         ui.label(RichText::new("Block").strong());
+                        if phone {
+                            gets_through(ui);
+                        }
                         for (id, desc) in attackers {
                             let on = this.play.block_sel == Some(*id);
                             let name = option_card_name(desc);
@@ -2405,7 +2423,7 @@ impl GuiApp {
                     }
                     if ui
                         .button(
-                            RichText::new(format!("Block with {}", n))
+                            RichText::new(if phone { format!("Block ({})", n) } else { format!("Block with {}", n) })
                                 .size(16.0)
                                 .strong()
                                 .color(BLOCK),
@@ -2425,23 +2443,9 @@ impl GuiApp {
                     if ui.button(if phone { "Bot picks" } else { "Bot's blocks" }).clicked() {
                         clicks.push(Click::Send(Answer::Auto));
                     }
-                    // What gets through, by power (trample and the like aside).
-                    let through: i32 = attackers
-                        .iter()
-                        .filter(|a| !self.play.blocks.contains(&Some(a.0)))
-                        .filter_map(|a| v.perms.iter().find(|x| x.id == a.0))
-                        .map(|x| x.p.max(0) as i32)
-                        .sum();
-                    let life = v.players.get(v.seat).map_or(0, |p| p.life);
-                    ui.label(
-                        RichText::new(format!("{} unblocked", through))
-                            .small()
-                            .color(if through >= life { BAD } else { Color32::LIGHT_GRAY }),
-                    )
-                    .on_hover_text(format!(
-                        "Power of the attackers you don't block; you have {} life. Trample and double strike add to it.",
-                        life
-                    ));
+                    if !phone {
+                        gets_through(ui);
+                    }
                 }
                 // Paying stays in the prompt, so the lands to tap are never covered.
                 // Nothing left to pay with: say so, with one button to go on.
@@ -2614,7 +2618,7 @@ impl GuiApp {
         let avail = ui.available_size();
         let card_w = ((avail.y - 22.0) / CARD_RATIO).clamp(60.0, 140.0);
         let card_h = card_w * CARD_RATIO;
-        let (strip, _) = ui.allocate_exact_size(vec2(avail.x, card_h + 18.0), Sense::hover());
+        let (strip, _) = ui.allocate_exact_size(vec2(avail.x, (card_h + 18.0).min(avail.y.max(1.0))), Sense::hover());
         if hand.is_empty() {
             ui.painter().text(
                 strip.center(),
@@ -2692,7 +2696,13 @@ impl GuiApp {
                 Some(k) == hovered,
             );
             if let Some(c) = glows[k] {
-                ui.painter().rect_stroke(
+                // Only around the part that shows, not over the next card, which may not be
+                // playable.
+                let mut seen = r.expand(4.0);
+                if Some(k) != hovered && k + 1 < hand.len() && step < card_w {
+                    seen.max.x = rects[k + 1].min.x;
+                }
+                ui.painter().with_clip_rect(seen.intersect(ui.clip_rect())).rect_stroke(
                     r,
                     CornerRadius::from(card_w * 0.05),
                     Stroke::new(3.0, c),
@@ -3248,6 +3258,17 @@ impl GuiApp {
                 _ => Vec::new(),
             }
         };
+        // Why a card of yours can't be played, as far as the table can tell.
+        let cant = |name: &str, verb: &str| -> String {
+            let now = format!("can't be {} right now", verb);
+            let (Ask::Act { window, .. }, Some(card)) = (ask, self.db.get(name)) else { return now };
+            match (*window, card.is_land(), card.mana_cost.as_str()) {
+                (true, true, _) => "can only be played in your main phase".into(),
+                (false, true, _) => "can't be played: you've had your land for this turn".into(),
+                (_, _, "") => now,
+                (_, _, cost) => format!("{} (it costs {})", now, cost),
+            }
+        };
         match c {
             Click::Hand(slot, name) => {
                 if let Ask::Pick { prompt, options, min, max, .. } = ask {
@@ -3273,17 +3294,17 @@ impl GuiApp {
                 // A phone: the tap opens the card, with "Cast" on it (nothing to point with
                 // to read it first).
                 if ctx.content_rect().width() < super::super::NARROW_WIDTH {
-                    let note = if items.is_empty() { "Can't be played right now" } else { "" };
+                    let note = if items.is_empty() { recap::capital(&cant(&name, "played")) } else { String::new() };
                     self.open_inspect(Inspect {
                         card: hand_card(&self.db, &name),
                         key: format!("hand {} {}", slot, name),
-                        note: note.into(),
+                        note,
                         items,
                     });
                     return;
                 }
                 match items.len() {
-                    0 => self.status = format!("{} can't be played right now.", name),
+                    0 => self.status = format!("{} {}.", name, cant(&name, "played")),
                     1 => self.play_send(items[0].1.clone()),
                     _ => self.open_menu(ctx, name, items),
                 }
@@ -3291,17 +3312,17 @@ impl GuiApp {
             Click::Command(name) => {
                 let items = card_actions(&name, From::Command, None);
                 if ctx.content_rect().width() < super::super::NARROW_WIDTH {
-                    let note = if items.is_empty() { "Can't be cast right now" } else { "Command zone" };
+                    let note = if items.is_empty() { recap::capital(&cant(&name, "cast")) } else { "Command zone".into() };
                     self.open_inspect(Inspect {
                         card: hand_card(&self.db, &name),
                         key: format!("command {}", name),
-                        note: note.into(),
+                        note,
                         items,
                     });
                     return;
                 }
                 match items.len() {
-                    0 => self.status = format!("{} can't be cast right now.", name),
+                    0 => self.status = format!("{} {}.", name, cant(&name, "cast")),
                     1 => self.play_send(items[0].1.clone()),
                     _ => self.open_menu(ctx, name, items),
                 }

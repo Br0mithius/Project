@@ -1,0 +1,227 @@
+//! The edges of the last Star Trek cards: the reviewer's planted faults that no test noticed.
+
+use super::league_cards_tests::*;
+use super::state::{StackItem, WhileOn, WhileWhat};
+use super::tests::*;
+use super::trk_card_tests::{library, plain};
+use super::trk_limit_tests::pending_of;
+use super::trk_simple_tests::set;
+use super::trk_tests::{deck, deck_and};
+use super::*;
+
+/// Two of each land for seats 0 and 1.
+fn both(d: &Prepared) -> Game<'_> {
+    let mut g = table(d, 2);
+    for l in 0..10 {
+        put(&mut g, 1, l % 5);
+    }
+    g
+}
+
+/// A bot doesn't phase out the Georgiou that alone keeps it in the game.
+#[test]
+fn a_bot_keeps_the_georgiou_it_lives_by() {
+    let d = deck(&["The City on the Edge of Forever", "Georgiou, Terran Emperor"]);
+    // (With the better board of its own it doesn't phase that out either.)
+    for (its_life, foes, cast) in [(-5, 9, false), (30, 9, true), (30, 0, false)] {
+        let mut g = table(&d, 2);
+        put(&mut g, 0, 8);
+        for _ in 0..foes {
+            put(&mut g, 1, CUB);
+        }
+        g.players[0].life = its_life;
+        g.players[0].hand = vec![7];
+        library(&mut g, 0, &[0; 9]);
+        untap(&mut g);
+        super::ai::main_phase(&mut g, 0, false);
+        g.sba();
+        assert!(g.players[0].alive, "{:?}", g.log);
+        assert_eq!(g.players[0].hand.is_empty(), cast, "at {its_life}: {:?}", g.log);
+    }
+}
+
+/// Phasing out in combat: out of it for good. Keywords lent while the lender is there end;
+/// goad ends on what is phased out too.
+#[test]
+fn what_phasing_out_ends() {
+    let d = deck(&["The City on the Edge of Forever"]);
+    let mut g = table(&d, 0);
+    let (lender, foe) = (put(&mut g, 0, CUB), put(&mut g, 1, CUB));
+    set(&mut g, foe, |x| x.kw |= FLYING);
+    g.ext.while_on.push(WhileOn { src: lender, target: foe, what: WhileWhat::Kw(FLYING), ts: 1 });
+    set(&mut g, lender, |x| x.attacking = true);
+    g.ext.attack_def.push((lender, 1));
+    g.phase_out(vec![lender]);
+    assert!(g.ext.while_on.is_empty() && !perm(&g, foe).has(FLYING));
+    assert!(g.ext.attack_def.is_empty());
+    g.phase_in(0);
+    assert!(!perm(&g, lender).attacking);
+    // Goaded by seat 0 until its next turn.
+    let mut g = game(&[&d, &d, &d]);
+    let (a, b) = (put(&mut g, 1, CUB), put(&mut g, 2, CUB));
+    for id in [a, b] {
+        set(&mut g, id, |x| x.goad = 1);
+    }
+    g.phase_out(vec![a, b]);
+    for p in 0..3 {
+        library(&mut g, p, &[0; 9]);
+    }
+    g.phase_in(1);
+    assert_eq!(perm(&g, a).goad, 1);
+    g.take_turn(0, false);
+    g.phase_in(2);
+    assert_eq!((perm(&g, a).goad, perm(&g, b).goad), (0, 0));
+}
+
+/// Q's card: not while its name or the combat is shut; a copy of a commander isn't one.
+#[test]
+fn q_copies_under_locks() {
+    let d = deck_and(
+        &["Q, Stacking the Deck"],
+        vec![
+            card("Troll", "{G}", "Legendary Creature — Troll", "", Some(("3", "3"))),
+            card("Glass", "{2}", "Artifact", "As this artifact enters, look at an opponent's hand, then choose any card name.\nActivated abilities of sources with the chosen name can't be activated unless they're mana abilities.", None),
+            card("Truce", "{2}", "Enchantment", "During combat, players can't cast spells or activate abilities that aren't mana abilities.", None),
+        ],
+    );
+    let (troll, glass, truce) = (8, 9, 10);
+    let with = || {
+        let mut g = table(&d, 2);
+        library(&mut g, 0, &[troll]);
+        put(&mut g, 0, 7);
+        g.players[0].hand = vec![0];
+        assert!(g.can_copy_exiled(0, 0));
+        g
+    };
+    let mut g = with();
+    let lens = put(&mut g, 1, glass);
+    for (named, open) in [(troll, false), (7, true)] {
+        set(&mut g, lens, |x| x.named = Some((0, named)));
+        assert_eq!(g.can_copy_exiled(0, 0), open, "{named}");
+    }
+    let mut g = with();
+    put(&mut g, 1, truce);
+    assert!(g.can_copy_exiled(0, 0));
+    g.in_combat = true;
+    assert!(!g.can_copy_exiled(0, 0));
+    let mut g = with();
+    g.players[0].px.commander_away.push((troll, 1, true));
+    assert!(g.copy_exiled(0, 0));
+    let copy = g.perms.iter().find(|x| x.card == Some((0, troll))).unwrap();
+    assert_eq!((copy.is_token(), copy.commander), (true, 0));
+    assert_eq!(g.players[0].px.commander_away.len(), 1, "the commander is still in exile");
+}
+
+/// Brazen Bluff can't answer split second, and a counterspell it casts can't counter a spell
+/// that can't be countered.
+#[test]
+fn brazen_bluff_against_the_uncounterable() {
+    use super::human::{Answer, Ask};
+    let d = deck_and(
+        &["Brazen Bluff"],
+        vec![
+            card("Rush", "{6}{G}{G}", "Sorcery", "You gain 20 life.", None),
+            card("Torrent", "{6}{G}{G}", "Sorcery", "You gain 20 life.", None),
+            card("Surety", "{6}{G}{G}", "Sorcery", "This spell can't be countered.\nYou gain 20 life.", None),
+            card("Negation", "{U}{U}", "Instant", "Counter target spell.", None),
+            card("Hurry", "{2}", "Enchantment", "Instant and sorcery spells you control have split second.", None),
+        ],
+    );
+    let (rush, torrent, surety, negation, hurry) = (8, 9, 10, 11, 12);
+    for (spell, bluffed, gained, left) in [(rush, false, 20, 2), (torrent, true, 0, 0), (surety, true, 20, 1)] {
+        let mut g = both(&d);
+        g.players[0].hand = vec![7, negation];
+        g.players[1].hand = vec![spell];
+        g.active = 1;
+        if spell == rush {
+            put(&mut g, 1, hurry);
+        }
+        let asks = super::human_tests::human(&mut g, |a, _| match a {
+            Ask::YesNo { .. } => Answer::Yes(true),
+            _ => Answer::Auto,
+        });
+        g.cast(1, Src::Hand(0), CastOpts::default());
+        let asks = format!("{:?}", asks.borrow());
+        assert_eq!(asks.contains("Cast Brazen Bluff?"), bluffed, "{asks}");
+        assert_eq!((life(&g, 1), g.players[0].hand.len()), (gained, left), "{asks} {:?}", g.log);
+    }
+}
+
+/// Sunburst counts colours: a coloured symbol's own once, and only for the spell itself.
+#[test]
+fn sunburst_counts_each_color_once() {
+    let d = deck_and(
+        &["Engineered Explosives"],
+        vec![card("Gem", "{1}{G}", "Artifact", "Sunburst", None)],
+    );
+    let gem = 8;
+    let burst = |g: &Game| g.perms.iter().find(|x| x.is(T_ARTIFACT)).map(|x| x.other_counters);
+    for (lands, n) in [([0, 0], 1), ([0, 1], 2)] {
+        let mut g = table(&d, 0);
+        for l in lands {
+            put(&mut g, 0, l);
+        }
+        // (The bot wants two: the Cub's mana value.)
+        put(&mut g, 1, CUB);
+        cast(&mut g, gem, plain());
+        assert_eq!(burst(&g), Some(n), "{:?}", g.log);
+    }
+    // Left over from one that was countered: the next is put onto the battlefield, not cast.
+    let mut g = table(&d, 0);
+    g.ext.later.sunburst = Some(((0, gem), 2));
+    let e = put(&mut g, 0, gem);
+    assert_eq!(perm(&g, e).other_counters, 0, "{:?}", g.log);
+}
+
+/// Subcommander T'Pol counters abilities, not what a spell does.
+#[test]
+fn a_spells_own_effect_is_no_ability() {
+    let d = deck_and(
+        &["Subcommander T'Pol"],
+        vec![card("Healer", "{1}{W}", "Creature — Cleric", "When this creature enters, you gain 5 life.", Some(("1", "1")))],
+    );
+    let mut g = table(&d, 0);
+    let healer = put(&mut g, 1, 8);
+    for (card, found) in [((1, RITE), false), ((1, 8), true)] {
+        let what = Pending { ctrl: 1, ..pending_of(healer, card, 0) };
+        g.stack.push(StackItem { id: 900, ctrl: 1, kind: StackKind::Ability(what) });
+        assert_eq!(g.ability_to_counter(0), found, "{card:?}");
+        g.stack.clear();
+    }
+}
+
+/// Kai Winn watches the name of the face that is up.
+#[test]
+fn kai_winn_and_the_other_face() {
+    let db = crate::db::CardDb::load(&std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data/cards.json")).unwrap();
+    let d = deck_and(&["Kai Winn, Faithless Leader"], vec![db.get("Bruce Banner").unwrap().clone()]);
+    assert!(d.cards[8].back.is_some());
+    let mut g = table(&d, 0);
+    put(&mut g, 1, 8);
+    put(&mut g, 0, 7);
+    let before = life(&g, 1);
+    for (up, lost) in [(true, 0), (false, 3)] {
+        g.named_source(1, Some((1, 8)), up);
+        g.run_pending();
+        assert_eq!(before - life(&g, 1), lost, "back face up: {up}");
+    }
+}
+
+/// Gwyndala changes Equipment tokens, not Equipment cards.
+#[test]
+fn gwyndala_leaves_equipment_cards_alone() {
+    let d = deck_and(
+        &["Gwyndala, the Progeny"],
+        vec![
+            card("Sword", "{3}", "Artifact — Equipment", "Equipped creature gets +3/+2 and has trample.\nEquip {1}", None),
+            card("Stick", "{1}", "Artifact — Equipment", "Equipped creature gets +0/+1.\nEquip {1}", None),
+        ],
+    );
+    let mut g = table(&d, 1);
+    let gwyn = put(&mut g, 0, 7);
+    let heir = g.perms.iter().find(|x| x.is_token()).unwrap().id;
+    let cards = [put(&mut g, 0, 8), put(&mut g, 0, 9)];
+    act(&mut g, gwyn, "becomes a copy");
+    assert_eq!(perm(&g, heir).card, Some((0, 8)), "{:?}", g.log);
+    assert_eq!(cards.map(|c| perm(&g, c).card), [Some((0, 8)), Some((0, 9))]);
+}
