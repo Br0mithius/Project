@@ -12836,7 +12836,7 @@ impl<'a> Game<'a> {
         }
         for m in &token_models {
             let k = if m.is(T_CREATURE) { k_creature } else { k_other };
-            for _ in 0..k.min(10) {
+            for _ in 0..k {
                 let Some(t) = self.make_token(
                     me,
                     m.base_p as i32,
@@ -12864,7 +12864,7 @@ impl<'a> Game<'a> {
         for (r, model) in &models {
             let creature = self.card(*r).is(T_CREATURE);
             let k = if creature { k_creature } else { k_other };
-            for _ in 0..k.min(10) {
+            for _ in 0..k {
                 let Some(t) = self.new_token(me, me, Some(*r), Tok::Other) else {
                     break;
                 };

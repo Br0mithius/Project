@@ -491,3 +491,17 @@ fn created_copies_get_the_boards_counters() {
         }
     }
 }
+
+/// Five copies doubled twice are twenty.
+#[test]
+fn a_kicked_rite_beside_two_doublers_makes_twenty() {
+    let mut cards = vec![card("Season", "{4}{G}", "Enchantment", "If an effect would create one or more tokens under your control, it creates twice that many of those tokens instead.", None)];
+    cards.push(db().get("Rite of Replication").unwrap().clone());
+    let d = deck_and(&[], cards);
+    let mut g = table(&d, 2);
+    put(&mut g, 0, 7);
+    put(&mut g, 0, 7);
+    put(&mut g, 0, CUB);
+    cast(&mut g, 8, CastOpts { free: true, kicker: true, ..plain() });
+    assert_eq!(g.perms.iter().filter(|x| x.is_token()).count(), 20, "{:?}", g.log);
+}
