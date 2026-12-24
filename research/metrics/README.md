@@ -4,7 +4,14 @@
   counts). Columns: metric, date, commit, sim (SIM_VERSION), value, se (SE over k seeds; 0 if
   none), k (seeds), games (per arm or run), evidence (`confirmed` = on fresh seeds after every
   choice was made, `author` = the author's seeds only, `assumption`, `unmeasured`), source, note.
-- `seed_ledger.tsv`: every seed range already used, so confirming runs use fresh ones.
+- `seeds/`: the seed ranges already used, so confirming runs use fresh ones. **Each pull request
+  adds its own file**, named for its date and subject (`seeds/2026-12-24-mulligan-helper.tsv`), with
+  the same first line as the others: `purpose`, `first`, `last`, `used_by`, `date`, `note`,
+  tab-separated. A reviewer's rows go in a file of their own too. Never add to another pull
+  request's file: when everyone added rows to the end of one table, each merge put every other open
+  pull request in conflict, and GitHub runs no tests on a pull request with a conflict.
+- `seed_ledger.tsv`: the seeds used up to 24 Dec 2026. Closed: read it, don't add to it.
+- `python3 research/tools/scoreboard.py --seeds [text]` lists the ranges from all of these files.
 - `python3 research/tools/scoreboard.py [--live [--record]]` prints the board
   (`--live` re-measures rules coverage and speed; build `sim_coverage` and `baseline` first).
 

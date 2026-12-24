@@ -217,6 +217,17 @@ pub fn apply_session(rules: &mut Rules, n: u32) -> Result<&'static Session, Stri
     Ok(s)
 }
 
+/// What the §4 rarity floor counts a card as, picked or traded in: a rare pick needs a rare
+/// traded in that round, a spare mythic covers two rares, and a mythic pick needs a mythic
+/// or two rares.
+pub fn floor_units(card: &Card) -> u32 {
+    match card.rarity.to_lowercase().as_str() {
+        "mythic" => 2,
+        "rare" => 1,
+        _ => 0,
+    }
+}
+
 /// §4: Mythic 8, Rare 4, Uncommon 2, Common 1.
 pub fn vp_value(card: &Card) -> u32 {
     match card.rarity.to_lowercase().as_str() {
@@ -248,6 +259,19 @@ pub const STAPLES: [&str; 9] = [
     "Fellwar Stone",
     "Exotic Orchard",
     "Path of Ancestry",
+];
+
+/// §5 Shop: what any item costs.
+pub const SHOP_COST: u32 = 30;
+
+/// Shop items already bought by someone (one copy of each), from Mana Mixer on 24 Dec 2026.
+/// Later sales go in `upgrades::mark_unavailable`.
+pub const SHOP_SOLD: [&str; 5] = [
+    "Swiftfoot Boots",
+    "Chromatic Lantern",
+    "Propaganda",
+    "Blasphemous Act",
+    "Chaos Warp",
 ];
 
 /// §5 Shop: one copy of each, 30 VP, one purchase per session.
@@ -388,6 +412,7 @@ pub fn rank_pack<'a>(
     out
 }
 
+#[derive(Clone)]
 pub struct TradeIn<'a> {
     pub card: &'a Card,
     pub copies: u32,
@@ -397,16 +422,13 @@ pub struct TradeIn<'a> {
     pub why: String,
 }
 
-/// Picks spare cards (owned copies the deck doesn't use) to trade into the Public Pool,
-/// reaching at least `target` VP while giving up as little as possible. `need_rarity`
-/// adds the §4 rarity floor for a claim you're planning ("rare" or "mythic").
-pub fn plan_trade_in<'a>(
+/// Every spare copy (owned copies the deck doesn't use) with its trade-in value, one entry
+/// per copy, in database order.
+pub fn spares<'a>(
     deck: &Deck,
     db: &'a CardDb,
     coll: &Collection,
     rules: &Rules,
-    target: u32,
-    need_rarity: Option<&str>,
 ) -> Vec<TradeIn<'a>> {
     let identity = deck.identity(db);
     let singleton_soon = !rules.singleton;
@@ -451,6 +473,21 @@ pub fn plan_trade_in<'a>(
             });
         }
     }
+    spares
+}
+
+/// Picks spare cards (owned copies the deck doesn't use) to trade into the Public Pool,
+/// reaching at least `target` VP while giving up as little as possible. `need_rarity`
+/// adds the §4 rarity floor for a claim you're planning ("rare" or "mythic").
+pub fn plan_trade_in<'a>(
+    deck: &Deck,
+    db: &'a CardDb,
+    coll: &Collection,
+    rules: &Rules,
+    target: u32,
+    need_rarity: Option<&str>,
+) -> Vec<TradeIn<'a>> {
+    let mut spares = spares(deck, db, coll, rules);
     // Cheapest loss per VP first.
     spares.sort_by(|a, b| {
         (a.keep_value / a.vp as f32)

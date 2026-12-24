@@ -1075,6 +1075,7 @@ pub const FACTS: &[&str] = &[
     "double",
     "draw cards equal to the difference",
     "draw two cards instead",
+    "each opponent can't gain life",
     "each other angel you control enters with an additional +1/+1 counter",
     "each power-up ability of permanents you control can be activated an additional time",
     "enchanted permanent",
@@ -1129,6 +1130,7 @@ pub const FACTS: &[&str] = &[
     "phrase",
     "play an additional land on each of your turns",
     "player",
+    "players can't gain life",
     "prevent all damage that would be dealt by up to one target creature",
     "regenerate target creature",
     "regenerate ~",
@@ -1170,6 +1172,7 @@ pub const FACTS: &[&str] = &[
     "would connive, instead you draw a card",
     "would deal noncombat damage to an opponent",
     "you and ",
+    "you can't gain life",
     "you control",
     "you control deals damage equal to",
     "you have hexproof",
@@ -1177,6 +1180,7 @@ pub const FACTS: &[&str] = &[
     "you may cast ~ for as long as it remains exiled",
     "you put",
     "your next instant or sorcery",
+    "your opponents can't gain life",
     "~ becomes a ",
     "~ can attack as though it didn't have defender",
     "~ can block an additional",
@@ -1480,6 +1484,8 @@ pub struct AbMemo {
     /// `TargetWords` of the whole text, then of each mode's.
     words: std::sync::OnceLock<Vec<TargetWords>>,
     body_free: std::sync::OnceLock<bool>,
+    split: std::sync::OnceLock<Option<usize>>,
+    statics: std::sync::OnceLock<Vec<(u16, u32)>>,
 }
 
 impl Clone for AbMemo {
@@ -4421,10 +4427,8 @@ pub struct SimCard {
     /// What its static abilities read apart from the battlefield (`READS_*`):
     /// `Game::recalc` compares only what a card in play reads.
     pub static_reads: u8,
-    /// It has a static ability that gives ward to the creature it's attached to, or to
-    /// "artifacts and creatures you control" (`Game::recalc` looks at no other card's).
-    pub gives_ward: bool,
-    pub gives_group_ward: bool,
+    /// The steps of `Game::recalc` that find something to do on this card (`WORK_*`).
+    pub static_work: u16,
     /// Counters it enters with: (kind - "+1/+1", "shield", other names -, amount, condition).
     pub enters_counters: Vec<(String, EntersCounters, Cond)>,
     /// Power and/or toughness defined by a count ("*/*": Crusader of Odric, Tarmogoyf).
@@ -7835,8 +7839,7 @@ pub fn compile(card: &Card) -> SimCard {
         gy_ev_mask: 0,
         has_static: false,
         static_reads: 0,
-        gives_ward: false,
-        gives_group_ward: false,
+        static_work: 0,
         enters_counters: enters_counters(&own_text),
         cda: cda_of(&own_text),
         spell_targets: 0,
@@ -7952,13 +7955,6 @@ pub fn compile(card: &Card) -> SimCard {
         _ => m,
     });
     sc.has_static = both().any(|a| a.trig == Trig::Static);
-    let statics = || sc.abilities.iter().filter(|a| a.trig == Trig::Static);
-    let gives_ward = statics().any(|a| {
-        (a.text.starts_with("equipped creature") || a.text.starts_with("enchanted creature"))
-            && a.text.ward().is_some()
-    });
-    let gives_group_ward = statics()
-        .any(|a| has!(a.text, "artifacts and creatures you control have ward {"));
     // (Every ability it can have in play: its own, and its back face's of any kind.)
     let back = sc.back.iter().flat_map(|b| b.abilities.iter());
     let mut reads = sc.abilities.iter().chain(back).fold(0, |m, a| m | a.static_reads());
@@ -7966,9 +7962,53 @@ pub fn compile(card: &Card) -> SimCard {
         reads |= READS_REST;
     }
     sc.static_reads = reads;
-    sc.gives_ward = gives_ward;
-    sc.gives_group_ward = gives_group_ward;
+    sc.static_work = static_work(&sc);
     sc
+}
+
+/// `SimCard::static_work`: it sets what it's attached to, or takes its abilities away.
+pub const WORK_ATTACHED: u16 = 1;
+/// "Is all creature types", or a creature type it has only while something holds.
+pub const WORK_TYPES: u16 = 1 << 1;
+/// Power and toughness by a count, or a static ability that changes some or gives keywords.
+pub const WORK_EFFECTS: u16 = 1 << 2;
+/// Gives ward to the creature it's attached to.
+pub const WORK_WARD: u16 = 1 << 3;
+/// Gives ward to "artifacts and creatures you control".
+pub const WORK_GROUP_WARD: u16 = 1 << 4;
+pub const WORK_RULES: u16 = 1 << 5;
+pub const WORK_STORIED: u16 = 1 << 6;
+/// Hone counters and Equipment tokens (set by `Game::recalc_reset`, never by a card).
+pub const WORK_EQUIPMENT: u16 = 1 << 7;
+
+/// What a finished card gives each step of `Game::recalc` to do, whichever face is up. (The
+/// steps still check each card themselves: these only say when a whole step can be left out.)
+fn static_work(c: &SimCard) -> u16 {
+    let own = || c.abilities.iter().filter(|a| a.trig == Trig::Static);
+    let back = c.back.iter().flat_map(|b| b.abilities.iter());
+    let mut work = 0;
+    let mut add = |bit: u16, if_so: bool| work |= if if_so { bit } else { 0 };
+    let salamander = c.special && own().any(|a| a.text.starts_with(super::later::SALAMANDER));
+    add(WORK_ATTACHED, c.attached_sets.is_some() || c.attached_blank || salamander);
+    add(WORK_TYPES, c.all_types_static || c.static_subtype.is_some());
+    add(
+        WORK_EFFECTS,
+        salamander || c.cda.is_some() || c.abilities.iter().chain(back).any(|a| !a.static_effects().is_empty()),
+    );
+    add(
+        WORK_WARD,
+        own().any(|a| {
+            (a.text.starts_with("equipped creature") || a.text.starts_with("enchanted creature"))
+                && a.text.ward().is_some()
+        }),
+    );
+    add(
+        WORK_GROUP_WARD,
+        own().any(|a| has!(a.text, "artifacts and creatures you control have ward {")),
+    );
+    add(WORK_RULES, c.rules != 0 || c.back.is_some());
+    add(WORK_STORIED, c.storied);
+    work
 }
 
 /// `SimCard::static_reads`: whose turn it is.
@@ -8001,6 +8041,42 @@ fn counts_only_the_board(phrase: &str) -> bool {
 }
 
 impl SimAbility {
+    /// The effects of a static ability that `Game::recalc` applies (power and toughness,
+    /// keywords, a lock on what it's attached to), each as its index and the keywords it
+    /// grants. Empty for every other ability.
+    pub fn static_effects(&self) -> &[(u16, u32)] {
+        let read = || {
+            let mut v = Vec::new();
+            if self.trig != Trig::Static {
+                return v;
+            }
+            for (k, e) in self.effects.iter().enumerate() {
+                match e {
+                    Effect::Pump { until_eot: false, .. }
+                    | Effect::Shrink { until_eot: false, .. }
+                    | Effect::Lock { lasting: true, .. } => v.push((k as u16, 0)),
+                    Effect::Grant { keywords, until_eot: false, .. } => {
+                        v.push((k as u16, keyword_bits(keywords)))
+                    }
+                    _ => {}
+                }
+            }
+            v
+        };
+        let held = self.memo.statics.get_or_init(read);
+        #[cfg(any(test, feature = "verify-facts"))]
+        assert_eq!(*held, read(), "a remembered static ability changed: {:?}", self.text);
+        held
+    }
+
+    /// `reflexive_split`, worked out once.
+    pub fn split(&self) -> Option<usize> {
+        let held = *self.memo.split.get_or_init(|| reflexive_split(self));
+        #[cfg(any(test, feature = "verify-facts"))]
+        assert_eq!(held, reflexive_split(self), "a remembered split changed: {:?}", self.text);
+        held
+    }
+
     /// What `Game::recalc` may read for this ability that isn't on the battlefield
     /// (`SimCard::static_reads`): nothing unless it is a static ability.
     fn static_reads(&self) -> u8 {

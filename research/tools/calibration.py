@@ -10,12 +10,17 @@ Builds the `baseline` example (ci profile) first. Run from anywhere in the repo.
 adds the rows of the app's `games tsv` export (real_games.tsv in your data folder) to
 league_data/real_games.tsv: "me" becomes the player, the deck becomes --deck (a file in
 league_data/decks/), an opponent without a deck file becomes "?", and rows already there are skipped.
+The phone's game log ("Copy the game log" on the Game night page, or a data folder's games.json) can be
+imported too: save it as a .json file. It holds the list played, so --deck is needed only for games logged
+without one; a list that isn't in league_data/decks/ yet is added there.
 
 1. Logged games (`league_data/real_games.tsv`). For each distinct pod the simulator plays N games
    (`baseline --hero <hero deck> <the other three>`, the table weighing the hero by the default focus,
    or `--focus K`); a pod with unknown seats ("?") plays the hero against the whole league field.
    Per game: the predicted chance of what happened (the winner's seat when the pod is known,
    else the hero's win or loss). Reported:
+   A game of 3 or 5 players is kept in the file but left out of every number: the simulator plays
+   four-player pods only.
    - hero record vs the sum of predicted chances, with the exact Poisson-binomial two-sided p
      and the 95% Wilson interval of the real rate;
    - log-loss per game (nats) of the simulator and of the base rate (1 in 4), and their
@@ -37,7 +42,7 @@ league_data/decks/), an opponent without a deck file becomes "?", and rows alrea
 `--record` appends the scoreboard rows (calibration_thanos_abs_pts, calibration_league_logloss,
 calibration_all_logloss, calibration_heldout_logloss).
 """
-import csv, datetime, math, os, random, re, subprocess, sys, tempfile, shutil
+import csv, datetime, json, math, os, random, re, subprocess, sys, tempfile, shutil
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DECKS = os.path.join(ROOT, "league_data", "decks")
@@ -155,6 +160,75 @@ def ratio_bootstrap(units, reps=10000, seed=2):
     return vals[int(0.025 * reps)], vals[int(0.975 * reps) - 1]
 
 
+def deck_cards(text):
+    """A decklist as (sorted commanders, {card: count}): two texts of one list compare equal."""
+    cmd, main, part = [], {}, None
+    for line in text.splitlines():
+        line = line.strip()
+        if line.lower() in ("commander", "deck"):
+            part = line.lower()
+            continue
+        m = re.match(r"(\d+)x?\s+(.+)", line)
+        if not m:
+            continue
+        if part == "commander":
+            cmd.append(m.group(2))
+        else:
+            main[m.group(2)] = main.get(m.group(2), 0) + int(m.group(1))
+    return sorted(cmd), main
+
+
+def deck_file(player, g):
+    """The file in league_data/decks/ holding the list played in `g` (added if it is new), or None."""
+    want = deck_cards(g.get("deck") or "")
+    if not want[1]:
+        return None
+    for f in sorted(os.listdir(DECKS)):
+        if f.endswith(".txt") and deck_cards(open(os.path.join(DECKS, f)).read()) == want:
+            return f
+    name = re.sub(r"[^\w ()+'-]", "", g.get("deck_name") or "list").strip() or "list"
+    f = f"{player} - {name} ({g['date']}).txt"
+    k = 2
+    while os.path.exists(os.path.join(DECKS, f)):
+        f = f"{player} - {name} ({g['date']}, {k}).txt"
+        k += 1
+    with open(os.path.join(DECKS, f), "w") as out:
+        out.write(g["deck"].rstrip() + "\n")
+    print(f"  added the list played on {g['date']} as league_data/decks/{f}")
+    return f
+
+
+def rows_from_json(path, player):
+    """The app's games.json as rows of its `games tsv` export (src/games.rs, GameLog::to_tsv)."""
+    rows = []
+    for i, g in enumerate(json.load(open(path))["games"]):
+        pod = []
+        for o in g["opponents"]:
+            f = os.path.join(DECKS, f"{o['player']}.txt")
+            brought = sorted(c for c in (o.get("commander") or "").split(" + ") if c)
+            if brought and os.path.isfile(f) and deck_cards(open(f).read())[0] != brought:
+                print(f"  note: {o['player']} played {o['commander']} on {g['date']}, not the deck in "
+                      f"{o['player']}.txt; that seat becomes \"?\"")
+                pod.append("?")
+            else:
+                pod.append(f"{o['player']}={o['player']}.txt")
+        seat = g.get("our_seat", 0)
+        pod.insert(max(seat, 1) - 1, f"me={deck_file(player, g) or ''}")
+        while not seat and len(pod) < 4:
+            pod.append("?")
+        notes = [f"{g['turns']} turns"] if g.get("turns") else []
+        if g.get("how"):
+            notes.append(f"won by {g['how']}")
+        if g.get("started"):
+            t = g["started"] % 86400
+            notes.append(f"started {t // 3600:02}:{t // 60 % 60:02} UTC")
+        text = " ".join(g.get("notes", "").replace('"', "'").split())  # a quote would open a csv field
+        rows.append({"game": str(i + 1), "date": g["date"], "session": str(g["session"]), "format": "",
+                     "pod": ";".join(pod), "winner": "me" if g["won"] else g.get("winner") or "other",
+                     "source": "app game log", "notes": "; ".join(notes + ([text] if text else []))})
+    return rows
+
+
 def import_games(a):
     src = a[a.index("--import") + 1]
     if "--as" not in a:
@@ -168,40 +242,72 @@ def import_games(a):
     have = read_games()
     cols = ["game", "date", "session", "format", "pod", "winner", "hero", "source", "notes"]
     seen = {(r["date"], r["session"], r["pod"], r["winner"], r["notes"]) for r in have}
+
+    def played(r):
+        """Which game a row is (player, evening, start time), or None when no start was noted."""
+        m = re.search(r"\bstarted (\d\d:\d\d) UTC", r["notes"])
+        return (r["hero"], r["date"], m.group(1)) if m else None
+
+    known = {played(r): {c: r[c] for c in cols} for r in have if played(r)}
+    corrected = {}
     nxt = max((int(r["game"]) for r in have), default=0) + 1
     added = []
-    with open(src, newline="") as f:
-        for r in csv.DictReader((l for l in f if not l.startswith("#")), delimiter="\t"):
-            seats = []
-            for s_ in r["pod"].split(";"):
-                s_ = s_.strip()
-                if s_ == "?" or "=" not in s_:
-                    seats.append("?")
-                    continue
-                p, dk = s_.split("=", 1)
-                if p == "me":
-                    p, dk = player, deck or dk
-                if not os.path.exists(os.path.join(DECKS, dk)):
-                    print(f"  note: no deck file {dk!r} for {p}; that seat becomes \"?\"")
-                    seats.append("?")
-                    continue
-                seats.append(f"{p}={dk}")
-            if not any(x.startswith(player + "=") for x in seats):
-                sys.exit(f"row {r['game']}: {player}'s deck file not found; pass --deck <file in league_data/decks/>")
-            winner = player if r["winner"] == "me" else r["winner"]
-            row = {"game": "", "date": r["date"], "session": r["session"], "format": r["format"] or fmt,
-                   "pod": ";".join(seats), "winner": winner, "hero": player,
-                   "source": r["source"] or "app game log", "notes": r["notes"]}
-            if (row["date"], row["session"], row["pod"], row["winner"], row["notes"]) in seen:
+    if src.endswith(".json"):
+        rows = rows_from_json(src, player)
+    else:
+        with open(src, newline="") as f:
+            rows = list(csv.DictReader((l for l in f if not l.startswith("#")), delimiter="\t"))
+    for r in rows:
+        seats = []
+        for s_ in r["pod"].split(";"):
+            s_ = s_.strip()
+            if s_ == "?" or "=" not in s_:
+                seats.append("?")
                 continue
-            row["game"] = str(nxt)
-            nxt += 1
-            added.append(row)
+            p, dk = s_.split("=", 1)
+            if p == "me":
+                p, dk = player, (dk or deck or "") if src.endswith(".json") else (deck or dk)
+            if not os.path.isfile(os.path.join(DECKS, dk)):
+                print(f"  note: no deck file {dk!r} for {p}; that seat becomes \"?\"")
+                seats.append("?")
+                continue
+            seats.append(f"{p}={dk}")
+        if not any(x.startswith(player + "=") for x in seats):
+            sys.exit(f"row {r['game']}: {player}'s deck file not found; pass --deck <file in league_data/decks/>")
+        winner = player if r["winner"] == "me" else r["winner"]
+        row = {"game": "", "date": r["date"], "session": r["session"], "format": r["format"] or fmt,
+               "pod": ";".join(seats), "winner": winner, "hero": player,
+               "source": r["source"] or "app game log", "notes": r["notes"]}
+        if (row["date"], row["session"], row["pod"], row["winner"], row["notes"]) in seen:
+            continue
+        # The same game with another result (corrected in the app) replaces its row.
+        old = known.get(played(row))
+        if old:
+            row["game"] = old["game"]
+            if row != old:
+                old.update(row)
+                if old not in added:
+                    corrected[old["game"]] = old
+            continue
+        if played(row):
+            known[played(row)] = row
+        row["game"] = str(nxt)
+        nxt += 1
+        added.append(row)
+    if corrected:
+        lines = open(GAMES_TSV, newline="").read().splitlines(keepends=True)
+        for i, line in enumerate(lines):
+            new = corrected.get(line.split("\t", 1)[0])
+            if new and not line.startswith("#"):
+                lines[i] = "\t".join(new[c] for c in cols) + "\n"
+        with open(GAMES_TSV, "w", newline="") as f:
+            f.writelines(lines)
+        print(f"Corrected {len(corrected)} games: {', '.join(corrected)}")
     if added:
         with open(GAMES_TSV, "a", newline="") as f:
             for row in added:
                 f.write("\t".join(row[c] for c in cols) + "\n")
-    print(f"Added {len(added)} games to {GAMES_TSV}" + ("" if added else " (all already there)"))
+    print(f"Added {len(added)} games to {GAMES_TSV}" + ("" if added or corrected else " (all already there)"))
 
 
 def main():
@@ -212,6 +318,11 @@ def main():
     focus = float(a[a.index("--focus") + 1]) if "--focus" in a else None
     d = data_dir()
     rows = read_games()
+    other = [r for r in rows if len(r["seats"]) != 4]
+    if other:
+        print(f"Left out: {len(other)} logged games that weren't four-player pods (games "
+              f"{', '.join(r['game'] for r in other)}).")
+        rows = [r for r in rows if len(r["seats"]) == 4]
     cache = {}
     hero_ps, hero_wins, ll_sim, ll_base, held = [], 0, [], [], []
     print(f"Logged real games: {len(rows)} ({GAMES_TSV}); simulator {games} games per pod, focus "

@@ -101,8 +101,9 @@ enum Job {
         slice: usize,
         slices: usize,
     },
-    /// The Home tab's forecast against the next table.
-    Forecast { deck: Deck, games: u32 },
+    /// A win-rate forecast against the decks in `against` (Game night), or against my next
+    /// table when it is empty (the Home tab).
+    Forecast { deck: Deck, against: Vec<Deck>, games: u32 },
     /// The optimiser (and auto-build's refine stage), or the claims test.
     Opt {
         commander: String,
@@ -297,7 +298,14 @@ fn exec(job: Job, db: &CardDb, rules: &Rules, dir: &std::path::Path, coll: &Coll
             };
             ser(&report)
         }
-        Job::Forecast { deck, games } => ser(&crate::games::predict(&deck, &table(), &db, &rules, games)),
+        Job::Forecast { deck, against, games } => {
+            let table = if against.is_empty() {
+                table()
+            } else {
+                against.iter().map(|d| crate::playtest::Prepared::new(d, db)).collect()
+            };
+            ser(&crate::games::predict(&deck, &table, &db, &rules, games))
+        }
         Job::Opt { commander, deck, claims, names, effort, refine, weight, budget } => {
             let Some(cmd) = db.get(&commander).cloned() else { return Vec::new() };
             let p = Arc::new(crate::lab::Progress::new());
@@ -1039,16 +1047,18 @@ pub fn lab(
     })
 }
 
-/// The Home forecast on a worker: `(rev, forecast)` arrives on `tx`.
+/// A forecast on a worker, against `against` or (when empty) my next table: `(rev, forecast)`
+/// arrives on `tx`.
 pub fn forecast(
     deck: &Deck,
+    against: &[Deck],
     coll: &Collection,
     rules: &Rules,
     games: u32,
     rev: u64,
     tx: Sender<(u64, Option<(f32, f32)>)>,
 ) -> bool {
-    let job = Job::Forecast { deck: deck.clone(), games };
+    let job = Job::Forecast { deck: deck.clone(), against: against.to_vec(), games };
     run(coll, rules, job, |_| {}, || false, move |r: Option<Option<(f32, f32)>>| {
         let _ = tx.send((rev, r.flatten()));
     })

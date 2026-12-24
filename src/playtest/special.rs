@@ -493,7 +493,7 @@ pub const SPECIALS: &[Special] = &[
 /// Lines that change a rule for as long as the permanent is on the battlefield, asked for by
 /// their words where the rule applies (`Game::controls_static`).
 const STATICS: &[&str] = &[
-    "enchanted creature gets -4/-0, can't block, and is a salamander",
+    super::later::SALAMANDER,
     super::later::VETERAN,
     super::later::SUBMATRIX,
     "you may cast ~ from exile",

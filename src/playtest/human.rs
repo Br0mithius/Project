@@ -47,6 +47,9 @@ pub struct PlayOptions {
     pub stop_every_window: bool,
     /// Pay costs automatically from your lands (no manual tapping).
     pub auto_mana: bool,
+    /// The bots look ahead in their main phases (`ai::exp::LOOKAHEAD`): stronger, and slower.
+    #[serde(default)]
+    pub tougher_bots: bool,
 }
 
 /// One thing the human may do now (main phase or an instant-speed window).
@@ -480,6 +483,8 @@ pub struct HumanLink {
     /// "Sacrifice a creature or pay {3}{B}": how the player said they pay it for the spell
     /// being cast (the card, and true to sacrifice) - `Game::h_extra_pref`.
     sac_pref: Cell<Option<((usize, u16), bool)>>,
+    /// `Setup::looked`.
+    looked: Looked,
 }
 
 impl HumanLink {
@@ -497,6 +502,7 @@ impl HumanLink {
             transcript: RefCell::new(Vec::new()),
             fork: Cell::new(None),
             sac_pref: Cell::new(None),
+            looked: Looked::default(),
         }
     }
 }
@@ -632,7 +638,32 @@ impl<'a> Game<'a> {
         }
         h.fork.set(None);
         let hide = h.fork_fair.get().then_some(h.seat);
+        // (What follows is a play-out: nobody looks ahead in it.)
+        self.ext.playout = true;
         self.reshuffle(seed, hide);
+    }
+
+    /// The choice a bot made by looking ahead at this position, `find` making it the first
+    /// time (`Setup::looked`). `seed`: names the position between two answers.
+    pub(crate) fn looked(&self, seed: u64, find: impl FnOnce() -> usize) -> usize {
+        let Some(h) = &self.human else {
+            return find();
+        };
+        // (The browser plays on past its question to the end of the turn, and shows none of it.)
+        if h.io.finished() {
+            return 0;
+        }
+        let mut key = seed ^ 0xCBF2_9CE4_8422_2325;
+        for b in serde_json::to_vec(&*h.transcript.borrow()).unwrap_or_default() {
+            key = (key ^ b as u64).wrapping_mul(0x0000_0100_0000_01B3);
+        }
+        let known = h.looked.0.lock().unwrap().get(&key).copied();
+        if let Some(m) = known {
+            return m as usize;
+        }
+        let m = find();
+        h.looked.0.lock().unwrap().insert(key, m as u8);
+        m
     }
 
     /// The same position with different luck: a new random seed, every library reshuffled
@@ -653,6 +684,8 @@ impl<'a> Game<'a> {
             } else {
                 0
             };
+            // (From a fixed order, so that the deal can't depend on the real one.)
+            lib.sort_unstable();
             lib.shuffle(&mut self.rng);
             for _ in 0..hidden {
                 if let Some(c) = lib.pop() {
@@ -2078,6 +2111,8 @@ impl<'a> Game<'a> {
 
     /// The human's main phase (`post`: after combat).
     pub(crate) fn human_main(&mut self, p: usize, post: bool) {
+        // (A copy taken now plays the phase as a bot: from its start.)
+        self.ext.at.new_main();
         self.fork_check();
         let phase = if post { "Main phase 2" } else { "Main phase 1" };
         self.set_phase(phase);
@@ -4014,6 +4049,28 @@ pub struct Setup {
     pub rules: Rules,
     /// Deck lists (deck file text), seat by seat.
     pub decks: Vec<(String, String)>,
+    /// What the bots chose by looking ahead so far: playing the game again reads it here.
+    #[serde(default)]
+    pub looked: Looked,
+}
+
+/// The choices bots made by looking ahead (`PlayOptions::tougher_bots`), by position. The
+/// browser plays the whole game again after every answer, as do the deep hint and a bug
+/// report, and looking ahead again each time would take far too long. Clones share one list.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(from = "Vec<(u64, u8)>", into = "Vec<(u64, u8)>")]
+pub struct Looked(std::sync::Arc<std::sync::Mutex<std::collections::BTreeMap<u64, u8>>>);
+
+impl From<Vec<(u64, u8)>> for Looked {
+    fn from(v: Vec<(u64, u8)>) -> Looked {
+        Looked(std::sync::Arc::new(std::sync::Mutex::new(v.into_iter().collect())))
+    }
+}
+
+impl From<Looked> for Vec<(u64, u8)> {
+    fn from(l: Looked) -> Vec<(u64, u8)> {
+        l.0.lock().unwrap().iter().map(|(&k, &v)| (k, v)).collect()
+    }
 }
 
 /// A bug report: the setup, the answers up to the bug, and what the player saw.
@@ -4044,6 +4101,17 @@ pub fn play_forked(
     play_forked_with(setup, db, io, fork, false)
 }
 
+/// The decks as they are played: with `PlayOptions::tougher_bots`, every bot looks ahead.
+fn seats(setup: &Setup, decks: &[Deck], db: &CardDb) -> Vec<Prepared> {
+    let mut v: Vec<Prepared> = decks.iter().map(|d| Prepared::new(d, db)).collect();
+    if setup.opts.tougher_bots {
+        for (_, d) in v.iter_mut().enumerate().filter(|(p, _)| *p != setup.seat) {
+            d.ai_flags |= super::ai::exp::LOOKAHEAD;
+        }
+    }
+    v
+}
+
 /// Calls `f` with the game as it stands at question number `k` of the game `setup` played
 /// with `answers` (the first `k` are used), before that question is asked. False if the
 /// game never got there.
@@ -4059,14 +4127,15 @@ pub fn inspect_at(
         .iter()
         .map(|(name, text)| Deck::from_text(name, text, db))
         .collect();
-    let prepared: Vec<Prepared> = decks.iter().map(|d| Prepared::new(d, db)).collect();
+    let prepared = seats(setup, &decks, db);
     let refs: Vec<&Prepared> = prepared.iter().collect();
     let io = std::rc::Rc::new(ScriptIo {
         answers: RefCell::new(answers[..k.min(answers.len())].to_vec().into()),
         stop_when_done: true,
         ..Default::default()
     });
-    let link = HumanLink::new(setup.seat, setup.opts.clone(), Box::new(SharedIo(io)));
+    let mut link = HumanLink::new(setup.seat, setup.opts.clone(), Box::new(SharedIo(io)));
+    link.looked = setup.looked.clone();
     *link.probe.borrow_mut() = Some((k, f));
     let mut g = Game::new_human(&refs, &setup.rules, Rng::new(setup.seed), link);
     let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -4089,9 +4158,10 @@ pub fn play_forked_with(
         .iter()
         .map(|(name, text)| Deck::from_text(name, text, db))
         .collect();
-    let prepared: Vec<Prepared> = decks.iter().map(|d| Prepared::new(d, db)).collect();
+    let prepared = seats(setup, &decks, db);
     let refs: Vec<&Prepared> = prepared.iter().collect();
-    let link = HumanLink::new(setup.seat, setup.opts.clone(), io);
+    let mut link = HumanLink::new(setup.seat, setup.opts.clone(), io);
+    link.looked = setup.looked.clone();
     link.fork.set(fork);
     link.fork_fair.set(fair);
     let mut g = Game::new_human(&refs, &setup.rules, Rng::new(setup.seed), link);
@@ -4197,6 +4267,28 @@ impl HumanIo for ReplayIo {
             .borrow_mut()
             .pop_front()
             .unwrap_or(ToEngine::Answer(Answer::Auto))
+    }
+}
+
+/// The seconds the browser takes after each answer of a game played by the bot
+/// (`examples/web_answer_time`).
+pub fn web_waits(setup: &Setup, db: &CardDb) -> Vec<f64> {
+    let mut waits = Vec::new();
+    let mut sent: VecDeque<ToEngine> = VecDeque::new();
+    loop {
+        let (out, seen) = std::sync::mpsc::channel();
+        let io = ReplayIo {
+            queue: RefCell::new(sent.clone()),
+            out,
+            asked: Cell::new(false),
+        };
+        let t = web_time::Instant::now();
+        play_with(setup, db, Box::new(io));
+        waits.push(t.elapsed().as_secs_f64());
+        if !seen.try_iter().any(|m| matches!(m, FromEngine::Ask { .. })) {
+            return waits;
+        }
+        sent.push_back(ToEngine::Answer(Answer::Auto));
     }
 }
 

@@ -72,6 +72,8 @@ pub const CONDS: &[&str] = &[
     "you control a whale and haven't begun an extra turn this game",
 ];
 
+/// De-evolve.
+pub(crate) const SALAMANDER: &str = "enchanted creature gets -4/-0, can't block, and is a salamander";
 /// Storied Veteran's permission to cast it from the graveyard.
 pub(crate) const VETERAN: &str =
     "you may cast ~ from your graveyard. if you do, it enters with a finality counter on it";

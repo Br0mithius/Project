@@ -62,7 +62,7 @@ fn put(g: &mut Game, p: usize, idx: u16) -> u32 {
 }
 
 /// The human plays seat 0, answering with `f`; returns the asks it saw.
-fn human(
+pub(super) fn human(
     g: &mut Game,
     f: impl FnMut(&Ask, &GameView) -> Answer + 'static,
 ) -> Rc<std::cell::RefCell<Vec<Ask>>> {
@@ -166,6 +166,21 @@ fn a_land_and_a_creature_paid_by_tapping_by_hand() {
         .count();
     assert_eq!(pays, 2, "one Forest tapped per Pay question");
     assert!(g.log.as_ref().unwrap().iter().any(|l| l.contains("taps")));
+}
+
+/// A copy taken in a person's main phase plays it as a bot from the start: what the last bot
+/// did, and couldn't do, in its own phase is not carried over.
+#[test]
+fn a_persons_main_phase_starts_afresh() {
+    let d = prep(&[Card::basic_land("Forest", 'G')]);
+    let mut g = game(&[&d, &d]);
+    g.ext.at.actions = 30;
+    g.ext.at.failed = vec!["a bot's play".into()];
+    g.ext.at.done = true;
+    human(&mut g, |_, _| Answer::Pass);
+    g.human_main(0, false);
+    assert_eq!((g.ext.at.actions, g.ext.at.done), (0, false));
+    assert!(g.ext.at.failed.is_empty());
 }
 
 #[test]
@@ -429,6 +444,7 @@ fn test_setup(db: &CardDb, seed: u64) -> Setup {
         decks: (0..4)
             .map(|p| (format!("deck {}", p), deck.to_string()))
             .collect(),
+        looked: Default::default(),
     }
 }
 
@@ -4098,6 +4114,56 @@ fn a_fair_fork_replays_to_the_fork_and_hint_playouts_count() {
     assert_eq!(none, 0);
 }
 
+/// Tougher opponents (`PlayOptions::tougher_bots`): playing the game again takes every
+/// look-ahead choice from `Setup::looked`, makes no new one, and is the same game; the human
+/// seat never looks ahead. The browser and the deep hint play the game again all the time.
+#[test]
+fn tougher_opponents_keep_their_choices_when_the_game_is_played_again() {
+    let db = db();
+    let mut setup = test_setup(&db, 23);
+    setup.opts.tougher_bots = true;
+    let io = Rc::new(ScriptIo::new(Vec::new()));
+    let (_, answers, _) = play_with(&setup, &db, Box::new(SharedIo(io.clone())));
+    let (asks, log) = (io.asks.borrow().clone(), io.log.borrow().clone());
+    let looks: Vec<&String> = log.iter().filter(|l| l.contains(" looks ahead: ")).collect();
+    assert!(!looks.is_empty() && looks.iter().all(|l| !l.contains("AI P0 looks")), "{looks:?}");
+    let made: Vec<(u64, u8)> = setup.looked.clone().into();
+    assert!(made.iter().any(|x| x.1 > 0));
+    // A saved report carries the choices, and plays the same game with them.
+    let report = Report { note: String::new(), setup: setup.clone(), answers: answers.clone() };
+    let back = parse_report(&report_text(&report, None, "", &log)).expect("reads back");
+    assert_eq!(Vec::from(back.setup.looked.clone()), made);
+    assert_eq!(replay(&back, &db).log, log);
+    assert_eq!(Vec::from(back.setup.looked), made, "nothing new was looked at");
+    // As the browser does it: after some answers, the same next question, and the rest of
+    // the turn (not shown) is played without looking ahead.
+    let k = asks.len() / 2;
+    let (tx, rx) = std::sync::mpsc::channel();
+    let r = ReplayIo {
+        queue: RefCell::new(answers[..k].iter().cloned().map(ToEngine::Answer).collect()),
+        out: tx,
+        asked: Cell::new(false),
+    };
+    play_with(&setup, &db, Box::new(r));
+    let got: Vec<FromEngine> = rx.try_iter().collect();
+    let [FromEngine::Ask { ask, .. }] = &got[..] else { panic!("one question") };
+    assert_eq!(format!("{ask:?}"), format!("{:?}", asks[k]));
+    assert_eq!(Vec::from(setup.looked.clone()), made);
+    // Without the choices they are made again, alike.
+    setup.looked = Default::default();
+    let fresh = Report { setup: setup.clone(), ..report };
+    assert_eq!(replay(&fresh, &db).log, log);
+    assert_eq!(Vec::from(setup.looked), made);
+}
+
+/// Options saved before `tougher_bots` existed still load.
+#[test]
+fn old_play_options_load() {
+    let old = r#"{"stop_on_bot_spells":true,"step_bot_turns":false,"show_bot_hands":false,"stop_every_window":false,"auto_mana":true}"#;
+    let o: PlayOptions = serde_json::from_str(old).expect("loads");
+    assert!(o.stop_on_bot_spells && o.auto_mana && !o.tougher_bots);
+}
+
 /// `inspect_at` looks at the game at a main-phase question, before it is asked.
 #[test]
 fn inspect_at_sees_the_game_at_a_question() {
@@ -4289,6 +4355,34 @@ fn biogenic_upgrade_lets_the_player_split_the_counters() {
     });
     assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
     assert_eq!((perm(&g, cub).counters, perm(&g, wurm).counters), (4, 2), "2 and 1, doubled");
+}
+
+/// Biogenic Upgrade with nothing to target but a creature whose ward the caster can't pay: the
+/// player at the table may cast it (CR 702.21a), and the ward counters it.
+#[test]
+fn biogenic_upgrade_may_target_a_ward_too_dear() {
+    let db = db();
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        db.get("Biogenic Upgrade").unwrap().clone(),
+        beast("Sentry", "Ward {9}", "4"),
+    ]);
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    for _ in 0..6 {
+        put(&mut g, 0, 0);
+    }
+    let sentry = put(&mut g, 1, 2);
+    g.players[0].hand = vec![1];
+    g.log = Some(Vec::new());
+    human(&mut g, |ask, _| match ask {
+        Ask::Pick { options, .. } => Answer::Pick(vec![option(options, "Sentry")]),
+        Ask::Pay { .. } => Answer::Auto,
+        _ => Answer::Pass,
+    });
+    assert!(g.cast(0, Src::Hand(0), CastOpts::default()), "{:#?}", g.log);
+    assert!(g.log.as_ref().unwrap().iter().any(|l| l.contains("Sentry")), "{:#?}", g.log);
+    assert_eq!((perm(&g, sentry).counters, &g.players[0].graveyard[..]), (0, &[1][..]), "{:#?}", g.log);
 }
 
 /// Bolg of the North: the creature sacrificed decides the damage, dealt by a reflexive
