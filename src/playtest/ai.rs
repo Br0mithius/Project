@@ -2485,6 +2485,13 @@ pub mod exp {
         | REMOVAL_LAST
         | COUNTER_LETHAL
         | NO_POWERUP_DRAW;
+    // REMOVAL_LAST adopted at SIM_VERSION 82 (24 Dec; pilot), measured on top of
+    // CREATURES_FIRST, one seat: mean of nine decks +0.32 +- 0.03 (8 of 8 pre-stated seeds,
+    // 110121-110128): Thanos 75 +0.91 +- 0.19 at the realistic table, +0.20 +- 0.21 at the
+    // stress table, Andrew +0.72, Javi +0.39, Spencer +0.31, Drake -0.13 +- 0.11. Its parts
+    // alone: last +0.13, the leader +0.17. Every seat: a seat that stops -0.23 +- 0.09.
+    // COUNTER_LETHAL adopted with it: a correctness fix (rulings thread: Sound the Trumpets let
+    // an Exsanguinate for exactly lethal resolve); it comes up in about 1 game in 5,000.
     // CREATURES_FIRST adopted at SIM_VERSION 78 (24 Dec; look-ahead training thread, first
     // seen by the play guide thread), and with it NO_POWERUP_DRAW: a power-up commander's deck
     // no longer draws first through round 6. One seat, both changes: Thanos 75 +3.79 +- 0.17

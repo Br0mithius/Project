@@ -1,0 +1,3 @@
+policy_ab	110131	110132	Look-ahead and ordinary bot with and without removal spells, T75 realistic table (author)	2026-12-24	removal worth 1.8 to both
+policy_ab	110133	110136	Removal last at every seat, a seat that stops (author), 4,000 games a deck and seed	2026-12-24	-0.23 +- 0.09
+flag_ab	110141	110144	SIM 82 gate (author): REMOVAL_LAST and COUNTER_LETHAL off against on, T75 at both tables, league decks for COUNTER_LETHAL	2026-12-24	pre-stated: T75 not lower at either table

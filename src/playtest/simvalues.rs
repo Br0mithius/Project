@@ -495,7 +495,14 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    average at league tables (`exp::ADOPTED`).
 //    vs the same build with both switched off: all of 10k league and 10k peer logs change
 //    (7001 / 7002; the logs also show the higher values).
-pub const SIM_VERSION: u32 = 78;
+// 82: Bots cast one-for-one removal after the turn's other plays and aim removal at the opponent
+//    likeliest to win (`exp::REMOVAL_LAST`); a counterspell answers any spell that would take
+//    the last of its holder's life (`exp::COUNTER_LETHAL`). One seat: +0.32 on average over
+//    nine decks, Thanos 75 +0.9 at the realistic table, +0.2 at the stress table
+//    (`exp::ADOPTED`).
+//    vs the same build with both switched off: 8,949 of 9k league and peer logs change
+//    (110151-110153; the logs also show the changed worths).
+pub const SIM_VERSION: u32 = 82;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
