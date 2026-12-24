@@ -489,12 +489,18 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    token's mana value is 0 for Lunar Insight.
 //    vs SIM 75 (8b5c1a1): 2,120 of 10k league and 5,310 of 10k peer logs change (7001 / 7002); no
 //    league deck moves by more than 0.4, Thanos 75 as hero 49.52 -> 49.56 (20k paired, se 0.35).
-// 77: A creature tapped for convoke pays for one mana of its colour too, not only {1} (CR
+// 78: Bots cast the creatures in their hand before their other plays of the turn
+//    (`exp::CREATURES_FIRST`), and a deck whose commander has a power-up no longer puts card
+//    draw first. One seat: Thanos 75 +3.9 at the realistic table, the league decks +1.5 on
+//    average at league tables (`exp::ADOPTED`).
+//    vs the same build with both switched off: all of 10k league and 10k peer logs change
+//    (7001 / 7002; the logs also show the higher values).
+// 79: A creature tapped for convoke pays for one mana of its colour too, not only {1} (CR
 //    702.51a: Winter, Team Player), and one that taps for mana, or such an artifact with
 //    improvise, pays once, not twice. Our own creature that can't be targeted (Progenitus)
 //    isn't chosen to fight, to bite, or for Equipment or counters.
 //    vs SIM 73 (b231151): 0 of 10k league and 10k peer logs change (7001 / 7002).
-pub const SIM_VERSION: u32 = 77;
+pub const SIM_VERSION: u32 = 79;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
