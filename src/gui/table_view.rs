@@ -394,6 +394,7 @@ impl GuiApp {
                             400,
                         )
                         .map(|p| p.0),
+                        ..Default::default()
                     });
                     changed = true;
                 }

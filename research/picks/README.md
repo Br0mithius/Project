@@ -38,4 +38,19 @@ What follows from it:
   test button plays the cards instead.
 * It finds good candidates, not the winner: test a short list before spending VP.
 
+## Whole plans
+
+The reviewer of PR 249 played whole plans on fresh games (seeds 33104 and 33105, next table and
+peer field blended 30/70), with the 408 cards on offer:
+
+| Deck | Plans | played / picks added up | later picks, best one counted in full |
+| --- | --- | --- | --- |
+| Thanos 75 | 12 (2 to 8 picks) | 0.78 | 0.67 (0.62 to 0.75 in 11 of the 12) |
+| Will's | 8 (4 to 8 picks) | 0.43 | 0.19 |
+
+So `LATER_PICKS` is 0.67, from the Thanos plans. It was fitted on them, and the plans share most of
+their picks, so they are far fewer than 12 separate checks. Will's deck rarely wins against the peer
+field, and its untested estimates were 4 times too high (+0.93, played +0.24); tested cards were
+right (+0.24, played +0.24). The page tells players of other commanders to test first.
+
 When the re-measured card values ship, run `check.py` again and set both constants from it.
