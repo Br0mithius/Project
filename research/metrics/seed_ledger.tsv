@@ -456,6 +456,7 @@ policy_ab	99904	99905	CMDR_ADVENTURE (bit 76; author): Andrew one seat without t
 checked	9559	9559	SIM 71 (author): checked build, Thanos 75 with Captain America, Supper for Spiders, Rise of the Dark Realms, The Theorist and Bilbo as hero vs the peer field, 3k	2026-12-23	no mismatch or crash
 fuzz	785	786	SIM 71 (author): checked human_fuzz 2 x 300, the same list and league decks	2026-12-23	0 failures
 identity	501	502	game copies (author): league and peer logs, plain and with verify-copy, vs main cb757a2	2026-12-23	all identical
+pod_compare	56001	56012	next card-value campaign CLAIM: Thanos table weight 30% or 50%, draft against draft on the Brom table mix (56001-56006) and the stress table (56007-56012)	2026-12-23	
 pod_compare	48001	48005	SIM 72 at af07565 (reviewer): Dec 17 list on the table mix (48001/3/4) and the stress test (48002/5)	2026-12-23	42.9, 43.8, 44.2; 21.9, 22.9; 6,000 games each
 baseline	48006	48006	SIM 72 at af07565 (reviewer): league strength of the rebuilt decks, 12,000 games	2026-12-23	Brom 69.4, Drake 34.9, JD 26.1, Will 14.6
 pod_compare	45020	45024	SIM 72 with SIM 71 merged in (author): Dec 17 list on the table mix (45020-22) and the stress test (45023/24)	2026-12-23	43.6, 43.8, 43.0; 22.3, 23.5; 6,000 games each
