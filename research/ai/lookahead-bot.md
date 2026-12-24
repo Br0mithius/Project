@@ -55,7 +55,26 @@ The gain is spread over many cards (2,826 decisions, 844 changed), with no singl
 into a rule. Raw data and the experiment version of the code: project files,
 `pilot_ab/lookahead/`.
 
-## Confirmation
+## Gain
+
+**Headline: +5.44 ± 0.34 points of win rate over six decks** (95% CI +4.4 to +6.5, 4 of 4 seeds
+above 0). Quick setting, one seat, measured by the reviewer at SIM 72 against the rebuilt
+opponents: fresh seeds 125001-125004, 300 games a half per deck and seed, the seed as the unit.
+
+| Deck | Gain |
+|---|---|
+| Thanos 75 | +17.1 ± 1.0 |
+| Drake | +6.5 ± 0.4 |
+| Andrew | +3.0 ± 0.8 |
+| Will | +2.7 ± 0.6 |
+| JD | +2.4 ± 0.2 |
+| Spencer | +0.9 ± 0.6 (not clear of zero) |
+
+The other five gain less than Thanos because, against the peer field, they win only 0.2% to 2.3%
+of their games without it, so there is little room there. Against the league table alone the gains
+run from +2.0 (Spencer) to +14.8 (Thanos). The deep setting has not been replicated.
+
+## Author's confirmation, old opponents (SIM 70)
 
 Pre-stated in the seed ledger: seeds 110041-110048, one seat, 300 games a half per deck and seed,
 the seed as the unit. Measured at SIM 70, before CMDR_ADVENTURE (SIM 71) took bit 76, so the raw
@@ -74,9 +93,13 @@ files name the switches as bits 76 and 77.
 With Bonferroni over the six decks all but Andrew stay above 0. Deep on Thanos 75 (secondary):
 **+19.8 ± 0.6** (+18.5 to +21.1, 8 of 8).
 
-## Rebuilt opponents (SIM 72)
+These figures belong to the opponents' decks of SIM 70. On the lists rebuilt at SIM 72 from cards
+the players can own, one exploratory seed (110019) gave Thanos 75 +14.9 ± 2.3, Drake +4.3 ± 1.4 and
+Will +1.2 ± 0.7; the reviewer's figures above replace them.
 
-These numbers belong to the opponents' decks of SIM 70. One exploratory seed (110019, 300 games
-a half) on the lists rebuilt from cards the players can own: Thanos 75 +14.9 ± 2.3, Drake
-+4.3 ± 1.4, Will +1.2 ± 0.7. The rebuilt Will and Drake win few games against the peer field (0.3%
-and 2.7%), so play can't add much there.
+## In the Play tab
+
+"Opponents play: Tougher" gives every opponent the quick setting. The web build plays the whole
+game again after every answer, so past choices are remembered (`Setup::looked`) and not searched
+twice. Longest wait after a tap: 0.63 s against 0.47 s with Normal (headless Chromium at phone
+size, CPU slowed 4 times, one full game each; no real phone tried).

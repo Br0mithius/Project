@@ -1180,7 +1180,7 @@ impl App {
                 }
                 println!(
                     "  Costs {} VP; trade-ins {} VP + wins {} VP. Gain {:+.1} ± {:.1}.",
-                    p.cost, p.vp_in(), round.credit(), p.gain, p.se
+                    p.cost, p.vp_in(), round.credit(), p.expected, p.se
                 );
             }
         }
@@ -2272,6 +2272,7 @@ impl App {
                 400,
             )
             .map(|p| p.0),
+            ..Default::default()
         });
         match log.save(&self.data_dir) {
             Ok(()) => {

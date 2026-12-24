@@ -56,6 +56,8 @@ mod rule_label_tests;
 #[cfg(test)]
 mod league_cards_tests;
 #[cfg(test)]
+mod token_color_tests;
+#[cfg(test)]
 mod payment_tests;
 #[cfg(test)]
 mod pool_cards_tests;
@@ -899,7 +901,8 @@ impl<'a> Game<'a> {
         }
         // Convoke / improvise: the creatures or artifacts tapped pay for part of the total.
         if opts.convoke && (c.convoke || self.improvises(p, c)) {
-            cost = self.convoke_plan(p, c, cost).1;
+            let why = Purpose::Spell { card: (list as u8, idx), from_hand: matches!(src, Src::Hand(_)) };
+            cost = self.convoke_plan(p, c, cost, why).1;
         }
         // A warded target is only worth it when the ward can be paid on top of the spell:
         // with what's left after casting it, there must still be a target (CR 702.21a).
@@ -1217,10 +1220,16 @@ impl<'a> Game<'a> {
     /// Which creatures (convoke) or artifacts (improvise) are tapped to help pay `cost` for
     /// spell `c`, and what is left to pay: a creature pays for {1} or one mana of its colour
     /// (CR 702.51a), an artifact for {1} (CR 702.126a). As many coloured symbols as possible
-    /// are paid this way first. One that taps for mana isn't counted: it pays as a source.
-    fn convoke_plan(&self, p: usize, c: &SimCard, mut cost: Mana) -> (Vec<u32>, Mana) {
+    /// are paid this way first. One that taps for mana this spell (`why`) can be paid with isn't
+    /// counted: it pays as a source.
+    /// Known gaps, both only refusing a legal cast: such a creature never pays its own colour
+    /// instead (a red one that taps for {G} can't help with {R}), and a helper of two colours
+    /// takes the first symbol it fits, not the one the lands can't pay.
+    fn convoke_plan(&self, p: usize, c: &SimCard, mut cost: Mana, why: Purpose) -> (Vec<u32>, Mana) {
         let improvise = self.improvises(p, c);
+        let outer = self.ext.paying.replace(why);
         let sources: Vec<usize> = self.sources(p).into_iter().map(|s| s.0).collect();
+        self.ext.paying.set(outer);
         // Each with the colours it can pay for.
         let helpers: Vec<(u32, u8)> = self
             .perms
@@ -1528,7 +1537,7 @@ impl<'a> Game<'a> {
                     },
                 )
                 .unwrap_or(cost);
-            let (tappers, base) = self.convoke_plan(p, c, base);
+            let (tappers, base) = self.convoke_plan(p, c, base, why);
             if !self.can_pay_for(p, &base, why) {
                 return false;
             }
