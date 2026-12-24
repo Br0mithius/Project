@@ -58,7 +58,6 @@ fn rewards(need: &str, c: &Card) -> bool {
         // Opponents' creatures dying asks nothing of your own.
         && !(need.starts_with("sacrifice")
             && c.text_lower().contains("creature an opponent controls dies"))
-        // Doctor Doom's own Doombots are the artifact creatures he asks for.
         && match need {
             // A creature that likes to attack is no partner for other attackers: only cards
             // that reward the others' attacks are.
@@ -72,6 +71,7 @@ fn rewards(need: &str, c: &Card) -> bool {
             }
             _ => true,
         }
+        // Doctor Doom's own Doombots are the artifact creatures he asks for.
         && !(need == "Plans" && c.text_lower().contains("artifact creature or a plan"))
 }
 
