@@ -5243,6 +5243,7 @@ pub(crate) fn spell_value(g: &Game, p: usize, idx: u16, back: bool, commander: b
                     !g.ext.value_plain.get()
                         && c.kicker
                             .is_some_and(|k| g.mana_available(p) >= c.cost.total() + k.total())
+                        && spare_for_kicker(g, p, c)
                 }
                 // "If this spell was kicked, ... instead": not both halves (Rite of
                 // Replication counted six copies).
@@ -5716,7 +5717,7 @@ fn cast_opts(g: &Game, p: usize, idx: u16, back: bool, post: bool) -> CastOpts {
     }
     let mana = g.mana_available(p);
     if let Some(k) = c.kicker {
-        if mana >= c.cost.total() + k.total() {
+        if mana >= c.cost.total() + k.total() && spare_for_kicker(g, p, c) {
             o.kicker = true;
         }
     }
@@ -5726,6 +5727,15 @@ fn cast_opts(g: &Game, p: usize, idx: u16, back: bool, post: bool) -> CastOpts {
         }
     }
     o
+}
+
+/// Does `p` have something to spare for a kicker that is a sacrifice (Eject the Warp Core)?
+/// Yes for any other kicker.
+fn spare_for_kicker(g: &Game, p: usize, c: &SimCard) -> bool {
+    match &c.kick_extra {
+        Some(super::compile::ExtraCost::Sacrifice(t)) => fodder(g, p, *t, u32::MAX).is_some(),
+        _ => true,
+    }
 }
 
 /// Which unblocked attacker to return for a sneak cost (CR 702.190a): the one with the

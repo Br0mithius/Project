@@ -3,6 +3,7 @@
 
 use super::compile::Phase;
 use super::league_cards_tests::*;
+use super::priority::Step;
 use super::tests::*;
 use super::trk_tests::deck;
 use super::*;
@@ -1922,6 +1923,195 @@ fn spells_and_sagas() {
         assert_eq!((x.ctrl, x.counters, x.is(T_ARTIFACT), x.subtypes.clone()), (0, 1, true, vec!["borg".to_string()]), "{:?}", g.log);
         assert!(x.has(INDESTRUCTIBLE));
         assert_eq!(g.players[1].graveyard, [RITE]);
+    });
+    cards.done();
+}
+
+/// Casts card `idx` of player 0's graveyard, if that's allowed.
+fn cast_grave(g: &mut Game, idx: u16) -> bool {
+    let k = g.players[0].graveyard.iter().position(|&c| c == idx).unwrap();
+    let done = g.cast(0, Src::Graveyard(k), plain());
+    g.run_pending();
+    g.sba();
+    done
+}
+
+#[test]
+fn cards_cast_from_elsewhere_and_odd_costs() {
+    let names = [
+        "Storied Veteran",
+        "Overflow Submatrix",
+        "Khan, Vengeful Heart",
+        "Eject the Warp Core",
+        "Highly Illogical",
+        "De-evolve",
+        "Gray and Adira, Forever Joined",
+        "Mirror Universe Intrusion",
+        "Dominion Infiltration",
+        "Tenacious Drone",
+        "Mugato",
+        "Assembly Specialist",
+    ];
+    let d = deck(&names);
+    let n = |s: &str| at(&names, s);
+    let (borg, big) = (n("Tenacious"), n("Mugato"));
+    let mut cards = Cards::default();
+    cards.check("Storied Veteran", || {
+        let mut g = table(&d, 1);
+        let vet = n("Storied");
+        let foe = put(&mut g, 1, CUB);
+        g.players[0].graveyard = vec![CUB, vet];
+        assert!(!cast_grave(&mut g, CUB));
+        assert!(cast_grave(&mut g, vet), "{:?}", g.log);
+        let v = g.perms.iter().find(|x| x.card == Some((0, vet))).unwrap().id;
+        assert!(perm(&g, v).finality);
+        set(&mut g, v, |x| x.sick = false);
+        assert!(!g.can_block(g.idx(v).unwrap(), g.idx(foe).unwrap()));
+        kill(&mut g, v);
+        assert_eq!((g.players[0].exile.clone(), g.players[0].graveyard.clone()), (vec![vet], vec![CUB]));
+        // From the hand, it has none.
+        let mut g = table(&d, 1);
+        cast(&mut g, vet, plain());
+        assert!(!g.perms.last().unwrap().finality);
+    });
+    cards.check("Overflow Submatrix", || {
+        let mut g = table(&d, 3);
+        g.players[0].graveyard = vec![CUB, borg, n("Assembly")];
+        assert!(!cast_grave(&mut g, borg));
+        put(&mut g, 0, n("Overflow"));
+        assert!(!cast_grave(&mut g, CUB), "an artifact creature");
+        g.active = 1;
+        assert!(!cast_grave(&mut g, borg), "during your turns");
+        g.active = 0;
+        assert!(cast_grave(&mut g, borg), "{:?}", g.log);
+        assert!(g.perms.iter().any(|x| x.card == Some((0, borg)) && x.finality));
+        assert!(!cast_grave(&mut g, n("Assembly")), "once a turn");
+        g.cleanup(0);
+        g.ext.step = Step::Main1;
+        untap(&mut g);
+        assert!(cast_grave(&mut g, n("Assembly")), "the next turn");
+    });
+    cards.check("Khan", || {
+        let khan = n("Khan");
+        // Another creature or artifact for two cards.
+        let mut g = table(&d, 2);
+        g.players[0].hand.clear();
+        put(&mut g, 0, n("Assembly"));
+        let k = put(&mut g, 0, khan);
+        assert_eq!((drawn(&g, 0), tokens(&g, 0).len() + count(&g, 0, n("Assembly"))), (2, 1), "one of the two: {:?}", g.log);
+        let i = g.idx(k).unwrap();
+        g.leave(i, Zone::Exile, false);
+        g.run_pending();
+        g.sba();
+        assert_eq!(g.players[0].exile, [khan]);
+        untap(&mut g);
+        for _ in 0..2 {
+            g.cleanup(0);
+        }
+        g.ext.step = Step::Main1;
+        let p = g.players[0].playable.iter().position(|x| x.card == (0, khan)).unwrap();
+        assert!(g.cast(0, Src::Exile(p), plain()), "{:?}", g.log);
+        g.run_pending();
+        assert_eq!((count(&g, 0, khan), g.players[0].exile.len(), g.players[0].playable.len()), (1, 0, 0));
+        // Exiled from the graveyard: castable too; an opponent isn't who may.
+        g.players[1].exile.push(khan);
+        g.sba();
+        assert_eq!([0, 1].map(|p| g.players[p].playable.len()), [0, 1], "its owner");
+    });
+    cards.check("Eject the Warp Core", || {
+        let kick = CastOpts { kicker: true, ..plain() };
+        let mut g = table(&d, 1);
+        let foe = put(&mut g, 1, big);
+        cast(&mut g, n("Eject"), plain());
+        assert_eq!(pt(&g, foe), (4, 4));
+        let mut g = table(&d, 1);
+        let foe = put(&mut g, 1, big);
+        g.players[0].hand = vec![n("Eject")];
+        assert!(!g.cast(0, Src::Hand(0), kick), "an artifact or creature to sacrifice");
+        g.players[0].hand.clear();
+        let cub = put(&mut g, 0, CUB);
+        cast(&mut g, n("Eject"), kick);
+        assert_eq!((g.idx(cub), g.idx(foe)), (None, None), "{:?}", g.log);
+        assert_eq!(g.perms.iter().filter(|x| x.tapped).count(), 2, "no more mana");
+    });
+    cards.check("De-evolve", || {
+        let mut g = table(&d, 2);
+        let foe = put(&mut g, 1, big);
+        let mine = put(&mut g, 0, CUB);
+        cast(&mut g, n("De-ev"), plain());
+        let aura = g.perms.last().unwrap();
+        assert_eq!(aura.attached, Some(foe), "{:?}", g.log);
+        let aura = aura.id;
+        assert_eq!((pt(&g, foe), perm(&g, foe).subtypes.clone(), perm(&g, foe).colors), ((2, 6), vec!["salamander".to_string()], 16));
+        assert!(!g.can_block(g.idx(foe).unwrap(), g.idx(mine).unwrap()));
+        g.players[0].graveyard = vec![RITE; 6];
+        g.active = 1;
+        phase(&mut g, 1, Phase::Upkeep);
+        assert!(g.idx(foe).is_some());
+        g.players[0].graveyard.push(RITE);
+        let mut h = g;
+        phase(&mut h, 1, Phase::Upkeep);
+        assert_eq!((h.idx(foe), h.players[1].exile.clone(), h.idx(aura)), (None, vec![big], None), "{:?}", h.log);
+        // Gone, the creature is what it was.
+        let mut g = table(&d, 2);
+        let foe = put(&mut g, 1, big);
+        cast(&mut g, n("De-ev"), plain());
+        let aura = g.perms.last().unwrap().id;
+        kill(&mut g, aura);
+        g.recalc();
+        assert_eq!((pt(&g, foe), perm(&g, foe).subtypes.clone()), ((6, 6), vec!["ape".to_string(), "beast".to_string()]));
+    });
+    cards.check("Gray and Adira", || {
+        let mut g = table(&d, 1);
+        put(&mut g, 0, big);
+        let gray = put(&mut g, 0, n("Gray"));
+        phase(&mut g, 0, Phase::Combat);
+        assert_eq!(tokens(&g, 0), [], "a noncreature spell first");
+        cast(&mut g, RITE, plain());
+        phase(&mut g, 0, Phase::Combat);
+        let t = g.perms.iter().find(|x| x.is_token()).unwrap_or_else(|| panic!("{:?}", g.log));
+        assert_eq!((t.has(HASTE), t.is(T_LEGENDARY)), (true, false));
+        let t = t.id;
+        assert!(pt(&g, t) == (6, 6) || pt(&g, t) == (2, 3));
+        g.sba();
+        assert!(g.idx(gray).is_some() && g.idx(t).is_some(), "no legend rule");
+        g.sacrifice_end_step_tokens();
+        g.run_pending();
+        assert!(g.idx(t).is_none());
+    });
+    cards.check("Mirror Universe Intrusion", || {
+        let mut g = table(&d, 1);
+        for c in [CUB, big] {
+            put(&mut g, 1, c);
+        }
+        cast(&mut g, n("Mirror"), plain());
+        assert_eq!(tokens(&g, 0), [(6, 6)], "{:?}", g.log);
+        assert!(g.perms.last().unwrap().has(MENACE) && g.perms.last().unwrap().has(REACH));
+        let mut g = table(&d, 2);
+        for c in [CUB, big] {
+            put(&mut g, 1, c);
+        }
+        put(&mut g, 0, borg);
+        cast(&mut g, n("Mirror"), CastOpts { kicker: true, ..plain() });
+        let mut t = tokens(&g, 0);
+        t.sort();
+        assert_eq!(t, [(2, 2), (6, 6)], "{:?}", g.log);
+        assert!(g.perms.iter().filter(|x| x.is_token()).all(|x| x.has(MENACE)));
+    });
+    cards.check("Dominion Infiltration", || {
+        let mut g = table(&d, 3);
+        for c in [CUB, big, borg] {
+            put(&mut g, 1, c);
+        }
+        put(&mut g, 0, big);
+        cast(&mut g, n("Dominion"), CastOpts { x: Some(2), ..plain() });
+        let made: Vec<_> = g.perms.iter().filter(|x| x.is_token()).collect();
+        assert_eq!(made.len(), 2, "{:?}", g.log);
+        assert!(made.iter().all(|x| x.ctrl == 0 && x.has(HASTE)));
+        assert!(made.iter().all(|x| ["klingon", "elf", "officer"].iter().all(|k| x.subtypes.iter().any(|s| s == k))));
+        g.sacrifice_end_step_tokens();
+        g.run_pending();
+        assert_eq!((tokens(&g, 0).len(), count(&g, 1, big)), (0, 1));
     });
     cards.done();
 }

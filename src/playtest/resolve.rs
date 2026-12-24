@@ -12315,7 +12315,27 @@ impl<'a> Game<'a> {
                     .filter(|x| x.ctrl as usize == me && x.is_creature() && !x.is_token())
                     .filter_map(card_of),
             );
-        } else if text.contains("for each creature target player controls") {
+        } else if text.contains("choose x target creatures your opponents control") {
+            // Dominion Infiltration: the best X of them (chosen as it resolves).
+            let t = crate::abilities::target_of("creature an opponent controls", false);
+            let mut cands = self.candidates(ctx, &t, true);
+            for _ in 0..ctx.x.unwrap_or(0) {
+                let best = cands
+                    .iter()
+                    .copied()
+                    .max_by(|&a, &b| ai::perm_value(self, a).total_cmp(&ai::perm_value(self, b)));
+                let Some(i) = self.h_pick(me, &cands, "Copy which creature?", best, false) else { break };
+                cands.retain(|&c| c != i);
+                let x = &self.perms[i];
+                match card_of(x) {
+                    Some(m) => models.push(m),
+                    None => token_models.push(x.clone()),
+                }
+            }
+        } else if text.contains("for each creature target player controls")
+            || text.contains("for each creature target opponent controls")
+        {
+            let theirs = text.contains("for each creature target opponent controls");
             // The player whose creatures are worth the most (yourself included).
             let worth = |o: usize| -> f32 {
                 (0..self.perms.len())
@@ -12324,14 +12344,14 @@ impl<'a> Game<'a> {
                     .sum()
             };
             let best = (0..self.players.len())
-                .filter(|&o| self.players[o].alive && (o == me || !self.player_hexproof(o)))
+                .filter(|&o| self.players[o].alive && (o == me && !theirs || o != me && !self.player_hexproof(o)))
                 .max_by(|&a, &b| worth(a).partial_cmp(&worth(b)).unwrap());
             // (Announced as the spell is cast, S3a: `Game::player_target`, below. The player
             // at the table names the player.)
             let stored = !self.ext.announcing && self.ext.stored_targets.is_some();
             let best = if !stored && self.is_human(me) {
                 let who: Vec<usize> = (0..self.players.len())
-                    .filter(|&o| self.players[o].alive && (o == me || !self.player_hexproof(o)))
+                    .filter(|&o| self.players[o].alive && (o == me && !theirs || o != me && !self.player_hexproof(o)))
                     .collect();
                 self.h_choose(
                     me,
@@ -12529,7 +12549,14 @@ impl<'a> Game<'a> {
                 _ => {}
             }
         }
-        let haste = text.contains("except it has haste") || text.contains("with haste");
+        // (Until end of turn, or no longer: they're gone by the next end step.)
+        let haste = text.contains("except it has haste")
+            || text.contains("with haste")
+            || text.contains("those tokens gain haste")
+            || text.contains("it gains haste until end of turn. sacrifice it at the beginning of the next end step");
+        // "Except it has menace" (Mirror Universe Intrusion).
+        let menace = if text.contains("except it has menace") { MENACE } else { 0 };
+        let changeling = text.contains("except it has changeling");
         let sac_at_end =
             text.contains("at the beginning of the end step") && text.contains("sacrifice");
         let not_legendary = text.contains("isn't legendary") || text.contains("aren't legendary");
@@ -12567,7 +12594,7 @@ impl<'a> Game<'a> {
                     me,
                     m.base_p as i32,
                     m.base_t as i32,
-                    m.kw | if haste { HASTE } else { 0 },
+                    m.kw | menace | if haste { HASTE } else { 0 },
                     m.subtypes.clone(),
                 ) else {
                     break;
@@ -12577,6 +12604,9 @@ impl<'a> Game<'a> {
                 x.colors = m.colors;
                 x.types = m.types;
                 x.sac_at_end = sac_at_end;
+                if changeling {
+                    x.subtypes = CHANGELING_TYPES.iter().map(|s| s.to_string()).collect();
+                }
                 let id = x.id;
                 if unless_walker {
                     self.ext.sac_unless_walker.push(id);
@@ -12600,6 +12630,10 @@ impl<'a> Game<'a> {
                 }
                 if haste {
                     x.kw |= HASTE;
+                }
+                x.kw |= menace;
+                if changeling {
+                    x.subtypes.extend(CHANGELING_TYPES.iter().map(|s| s.to_string()));
                 }
                 if not_legendary {
                     x.types &= !T_LEGENDARY;

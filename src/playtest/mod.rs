@@ -518,6 +518,10 @@ impl<'a> Game<'a> {
     /// The permanent type Muldrotha would use to cast card `c` from the graveyard this
     /// turn (a type bit not used yet), if she lets `p` cast it.
     pub fn graveyard_type_free(&self, p: usize, c: &SimCard) -> Option<u16> {
+        // (No type is used up: `cast_with_finality`.)
+        if self.finality_permit(p, c).is_some() {
+            return Some(0);
+        }
         if self.active != p
             || self.rules[p % 8] & R_PERMANENTS_FROM_GY == 0
             || c.is(T_LAND)
@@ -936,7 +940,7 @@ impl<'a> Game<'a> {
         let extra = if back {
             c.back.as_ref().and_then(|b| b.extra_cost.as_ref())
         } else {
-            c.extra_cost.as_ref()
+            c.extra_cost.as_ref().or(c.kick_extra.as_ref().filter(|_| opts.kicker))
         };
         let mut pay = None;
         if let Some(e) = extra {
@@ -1677,6 +1681,9 @@ impl<'a> Game<'a> {
                 }
                 if let Some(t) = gy_type {
                     self.players[p].gy_types_used |= t;
+                    if t == 0 {
+                        self.cast_with_finality(p, (list as u8, idx));
+                    }
                 }
                 self.emit(Ev::LeavesGraveyard, p, None);
             }
@@ -1731,7 +1738,7 @@ impl<'a> Game<'a> {
                     let types = match if back {
                         c.back.as_ref().and_then(|b| b.extra_cost.as_ref())
                     } else {
-                        c.extra_cost.as_ref()
+                        c.extra_cost.as_ref().or(c.kick_extra.as_ref())
                     } {
                         Some(ExtraCost::Sacrifice(t) | ExtraCost::SacrificeOrPay(t, _)) => *t,
                         _ => 0,
@@ -2404,6 +2411,13 @@ impl<'a> Game<'a> {
             };
             self.ext.entering_cast = false;
             self.ext.entering_from_hand = false;
+            if let Some(i) = entered {
+                let r = (list as u8, idx);
+                if matches!(src, Src::Graveyard(_)) && self.ext.later.finality_cast.contains(&r) {
+                    self.perms[i].finality = true;
+                }
+                self.ext.later.finality_cast.retain(|x| *x != r);
+            }
             self.ext.last_cast_perm = entered.map(|i| self.perms[i].id);
             let Some(i) = entered else {
                 self.run_pending();

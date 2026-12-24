@@ -475,12 +475,12 @@ pub const SPECIALS: &[Special] = &[
         1.4,
     ),
     sp(
-        "exile the top card of your library. you may play that card this turn",
+        "exile the top card of your library. you may play it this turn",
         "special: the top card for this turn",
         Aim::None,
         0.8,
     ),
-    sp("you win the game", "special: you win the game", Aim::None, 100.0),
+    sp("the game is yours", "special: you win the game", Aim::None, 100.0),
     sp("double ~'s power until end of turn", "special: double its power", Aim::None, 1.0),
     sp(
         "target creature you control gets +1/+0 until end of turn. then that creature gains menace until end of turn if creatures you control have total power 8 or greater",
@@ -493,6 +493,10 @@ pub const SPECIALS: &[Special] = &[
 /// Lines that change a rule for as long as the permanent is on the battlefield, asked for by
 /// their words where the rule applies (`Game::controls_static`).
 const STATICS: &[&str] = &[
+    "enchanted creature gets -4/-0, can't block, and is a salamander",
+    super::later::VETERAN,
+    super::later::SUBMATRIX,
+    "you may cast ~ from exile",
     "lands you control enter untapped",
     "other creatures you control enter with an additional +1/+1 counter on them",
     "you don't lose the game for having 0 or less life",

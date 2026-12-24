@@ -2485,7 +2485,8 @@ pub struct PlayerExtra {
 pub const CHANGELING_TYPES: &[&str] = &[
     "hero", "villain", "robot", "human", "dwarf", "elf", "goblin", "hobbit", "halfling", "wizard",
     "warrior", "soldier", "zombie", "dragon", "vampire", "beast", "spider", "mutant", "avenger",
-    "inhuman", "army", "orc", "wolf", "cat", "bird", "knight", "rogue", "spy", "borg",
+    "inhuman", "army", "orc", "wolf", "cat", "bird", "knight", "rogue", "spy", "borg", "officer",
+    "klingon",
 ];
 
 /// Pays each mana symbol (`units`: the colours, or `COLORLESS`, that may pay it) from a
@@ -3329,6 +3330,13 @@ impl<'a> Game<'a> {
                         }
                     }
                 }
+                // "Enchanted creature ... is a Salamander" (De-evolve): its colours stay.
+                if self.card(r).special && !x.no_abilities {
+                    let salamander = self.card(r).abilities.iter().any(|ab| ab.text.contains("and is a salamander"));
+                    if let Some(i) = self.idx(a).filter(|_| salamander) {
+                        retypes.push((a, self.perms[i].colors, "salamander".into()));
+                    }
+                }
                 // "Enchanted creature loses all abilities" (Enchanted River's Grasp).
                 if self.card(r).attached_blank && !x.no_abilities {
                     blanked.push((a, x.timestamp));
@@ -3596,6 +3604,12 @@ impl<'a> Game<'a> {
                     || a.text.starts_with("during your turn, equipped");
                 // "Each creature you control that you've put one or more +1/+1 counters on this
                 // turn has hexproof" (Kid Loki).
+                if attached_text && self.ext.later.on && a.text.starts_with("enchanted creature gets -4/-0, can't block") {
+                    if let Some(t) = src.attached.and_then(|id| self.idx(id)) {
+                        push_parts(&mut fx, t, -4, 0, CANT_BLOCK, false, false, src.timestamp);
+                    }
+                    continue;
+                }
                 let countered =
                     has!(a.text, "that you've put one or more +1/+1 counters on this turn");
                 for e in &a.effects {
@@ -7784,6 +7798,7 @@ impl<'a> Game<'a> {
     /// would find nothing again, and it is skipped (design 4.1, R1). Debug builds run it anyway
     /// and assert that it finds nothing.
     pub fn sba(&mut self) -> bool {
+        self.exiled_castables();
         let mut recalced = false;
         if self.sba_quiet() {
             self.recalc();

@@ -47,6 +47,12 @@ const STEPS: &[(&str, &str)] = &[
         "all creatures get -x/-x until end of turn, where x is the number of differently named lands you control. if x is 6 or more, create two 2/1 red klingon warrior creature tokens with haste.",
         "all creatures get -x/-x until end of turn, where x is the number of differently named lands you control.⟫if you control six or more differently named lands, create two 2/1 red klingon warrior creature tokens with haste.",
     ),
+    // (Their own words, so that cards of other sets keep the reading they have.)
+    ("twelve or more peace counters on it, you win the game.", "twelve or more peace counters on it, the game is yours."),
+    (
+        "for the first time each turn, exile the top card of your library. you may play that card this turn.",
+        "for the first time each turn, exile the top card of your library. you may play it this turn.",
+    ),
     // (A permanent spell copied: Combadge.)
     ("when you cast ~, copy it.", "when you cast ~, copy ~."),
     (

@@ -72,6 +72,12 @@ pub const CONDS: &[&str] = &[
     "you control a whale and haven't begun an extra turn this game",
 ];
 
+/// Storied Veteran's permission to cast it from the graveyard.
+pub(crate) const VETERAN: &str =
+    "you may cast ~ from your graveyard. if you do, it enters with a finality counter on it";
+/// Overflow Submatrix's, for artifact creatures.
+pub(crate) const SUBMATRIX: &str = "once during each of your turns, you may cast an artifact creature spell from your graveyard. if you cast a spell this way, that artifact creature enters with a finality counter on it";
+
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Later {
     /// A card of the kind `special` plays is in some player's list: the hooks look further.
@@ -102,6 +108,10 @@ pub struct Later {
     pub returned: u8,
     /// Players dealt no damage this turn, and with hexproof (The Needs of the Many).
     pub shielded: u8,
+    /// Cards cast from the graveyard with a finality counter waiting for them.
+    pub finality_cast: Vec<CardRef>,
+    /// Permanents that let a card be cast from the graveyard this turn (Overflow Submatrix).
+    pub grave_used: Vec<u32>,
     /// Creatures that "become" another creature type until end of turn, and their own types.
     pub renamed: Vec<(u32, Vec<String>)>,
     /// Charge counters the next permanent enters with (Captain Jean-Luc Picard).
@@ -390,6 +400,7 @@ impl<'a> Game<'a> {
         self.ext.later.extra_kinds = [0; 8];
         self.ext.later.cast_top = 0;
         self.ext.later.shielded = 0;
+        self.ext.later.grave_used.clear();
         for (id, own) in std::mem::take(&mut self.ext.later.renamed).into_iter().rev() {
             if let Some(i) = self.idx(id) {
                 self.perms[i].subtypes = own;
@@ -438,6 +449,72 @@ impl<'a> Game<'a> {
         x.types |= T_ARTIFACT | T_CREATURE;
         x.subtypes.retain(|s| super::resolve::OTHER_SUBTYPES.contains(&s.as_str()));
         x.subtypes.push("borg".into());
+    }
+
+    /// Can player `p` cast card `c` from their graveyard, to enter with a finality counter
+    /// (Storied Veteran's own words; an artifact creature with Overflow Submatrix)? Some:
+    /// the permanent that lets them, which can once a turn.
+    pub(crate) fn finality_permit(&self, p: usize, c: &SimCard) -> Option<Option<u32>> {
+        if !self.ext.later.on || !c.is(T_CREATURE) {
+            return None;
+        }
+        if c.special && c.abilities.iter().any(|a| a.text.contains(VETERAN)) {
+            return Some(None);
+        }
+        if self.active != p || !c.is(T_ARTIFACT) {
+            return None;
+        }
+        self.perms
+            .iter()
+            .filter(|x| x.ctrl as usize == p && !self.ext.later.grave_used.contains(&x.id))
+            .find(|x| {
+                self.abilities_of(x)
+                    .iter()
+                    .any(|a| matches!(a.trig, Trig::Static) && a.text.contains(SUBMATRIX))
+            })
+            .map(|x| Some(x.id))
+    }
+
+    /// Card `r` of player `p` is cast that way: it enters with a finality counter.
+    pub(crate) fn cast_with_finality(&mut self, p: usize, r: CardRef) {
+        let c = self.card(r);
+        if let Some(from) = self.finality_permit(p, c) {
+            self.ext.later.grave_used.extend(from);
+            self.ext.later.finality_cast.push(r);
+        }
+    }
+
+    /// "You may cast this card from exile" (Khan, Vengeful Heart): its owner may, wherever it
+    /// was exiled from, for as long as it's there.
+    pub(crate) fn exiled_castables(&mut self) {
+        if !self.ext.later.on {
+            return;
+        }
+        for p in 0..self.players.len() {
+            let pl = &self.players[p];
+            let new: Vec<u16> = pl
+                .exile
+                .iter()
+                .copied()
+                .filter(|&k| {
+                    let c = &pl.cards[k as usize];
+                    c.special
+                        && c.abilities.iter().any(|a| a.text.contains("you may cast ~ from exile"))
+                        && !pl.playable.iter().any(|x| x.card == (p as u8, k) && x.until.0 == u32::MAX)
+                })
+                .collect();
+            for k in new {
+                self.players[p].playable.push(Playable {
+                    card: (p as u8, k),
+                    until: (u32::MAX, p as u8),
+                    own_turn: false,
+                    pay_life: false,
+                    needs_type: None,
+                    free: false,
+                    needs_src: None,
+                });
+            }
+        }
     }
 
     /// Creature `i` becomes a `kind` until end of turn, and is no other creature type.
