@@ -11,6 +11,7 @@ use std::sync::mpsc::Receiver;
 
 mod recap;
 mod table;
+pub(super) use table::hand_order;
 
 const GOOD: Color32 = Color32::from_rgb(110, 220, 120);
 const WARN: Color32 = Color32::from_rgb(255, 190, 110);

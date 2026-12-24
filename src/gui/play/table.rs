@@ -251,7 +251,7 @@ fn on_object(a: &ActOption, name: &str, perm: Option<u32>) -> bool {
 }
 
 /// The order your hand is shown in: lands, then spells by mana value (each slot once).
-fn hand_order(db: &crate::db::CardDb, hand: &[String]) -> Vec<usize> {
+pub(in crate::gui) fn hand_order(db: &crate::db::CardDb, hand: &[String]) -> Vec<usize> {
     let key = |k: usize| {
         let name = &hand[k];
         let c = db.get(name);
