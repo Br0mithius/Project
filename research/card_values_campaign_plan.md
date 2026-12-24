@@ -16,6 +16,27 @@ Nothing below changes after the first game.
 commit named in the campaign's README. Fixes that land on main during the campaign wait for the next
 one. If main has moved to a new SIM by the time of the review, the reviewer's seeds run on that main.
 
+**Change of 24 Dec, 01:00 UTC, while stage 1 was playing and before any card value of it was read** (only
+win rates were known). The rebuilt league decks hardly win against the peer field:
+
+| 4,000 games each (`policy_ab`, seed 56900, campaign inputs) | peer field | table |
+|---|---|---|
+| Spencer, John, Javi, JD, Thomas, Will, Andrew | 0.05% to 0.6% | 6% to 16% |
+| Drake | 2.5% | 18% |
+| Brom's Thanos list | 16% | 42% |
+| the 12 peer decks | 4% to 24% | 36% to 67% |
+
+At a win rate near 0 a card's gain and its error both shrink to about 0. Blended at 70%, that would say
+"worth nothing" very precisely and pull down every value pooled over decks. The methodology thread
+found the same on its own games. So, for the eight `league_` decks:
+- **Export:** their table part alone (`--table-only league_`), then their values and errors scaled up by
+  one factor, so that cards' real worth spreads as much there as in the other decks
+  (`--rescale league_`, between 1 and 4, printed; no real spread at all: the decks are left out). This is
+  added to the export command for N30 and N50.
+- **Stage 2:** they get no games and don't count in the picks (`stage2_pick.py --skip league_`).
+- Stage 1 goes on as it is: table and peer results are stored apart, so its table games are all usable.
+- Stages 3, 4 and lands play only Brom's deck and don't change. Nor do the bench, the gate and their bars.
+
 ## What is different this time
 1. **Fixed cards start afresh.** `research/data/effect_changes.tsv` lists 62 cards that did nothing,
    less, more or something else before a fix. `export_values.py --changes` leaves out their values
