@@ -644,6 +644,8 @@ pub struct ActCost {
     pub tap_others: u8,
     pub tap_types: u16,
     pub tap_subtype: Option<String>,
+    /// Station (CR 702.184a): the tapped creature's power is what the ability counts.
+    pub station: bool,
     /// "Exile ~" (from the battlefield).
     pub exile_self: bool,
     /// "Return ~ to its owner's hand".
@@ -1124,6 +1126,7 @@ pub const FACTS: &[&str] = &[
     "that you've put one or more +1/+1 counters on this turn",
     "their first noncreature spell each turn",
     "this ability costs {1} less to activate for each ",
+    "this ability costs {x} less to activate, where x is ",
     "those creatures",
     "time this ability has resolved this turn",
     "to an opponent or a permanent an opponent controls",
@@ -4241,6 +4244,11 @@ pub struct SimCard {
     /// "Equip—{2}, Pay 2 life".
     pub equip_life: u8,
     pub crew: Option<u8>,
+    /// The levels of a card's station symbols ("8+ |", CR 722.2), lowest first.
+    pub station: Vec<i16>,
+    /// The charge counters a Spacecraft needs to be a creature: its last station symbol, if
+    /// the card has a power and toughness (CR 722.2b). 0: never one this way.
+    pub station_at: i16,
     /// Cycling cost and what it finds: "" = draws a card, "land" = a basic land, or a
     /// land type / creature type ("mountain", "halfling").
     pub cycling: Option<(u8, String)>,
@@ -5050,6 +5058,9 @@ fn cond_from(t: &str) -> Cond {
     if t.contains("shield counter on") {
         return Cond::HasShield;
     }
+    if let Some(n) = number_before(t, " or more charge counters on") {
+        return Cond::OtherCountersAtLeast(n as i16);
+    }
     if t.contains("or more +1/+1 counters on") {
         return Cond::CountersAtLeast(number_before(t, " or more +1/+1").unwrap_or(3) as i16);
     }
@@ -5689,6 +5700,7 @@ fn act_cost(text: &str) -> ActCost {
             .filter(|s| s.eq_ignore_ascii_case("x"))
             .count() as u8,
         boast: text.contains("activate only if ~ attacked this turn"),
+        station: text.starts_with(abilities::STATION),
         ..Default::default()
     };
     for part in cost.split(", ") {
@@ -6887,6 +6899,7 @@ fn self_reduce_of(own_text: &str, kw_words: &[String]) -> Vec<SelfReduce> {
     let mut out = Vec::new();
     for line in own_text.lines() {
         let l = line.trim();
+        let l = l.strip_prefix("strange new worlds — ").unwrap_or(l);
         let Some(rest) = l
             .strip_prefix("this spell costs {")
             .or_else(|| l.strip_prefix("~ costs {"))
@@ -6896,8 +6909,12 @@ fn self_reduce_of(own_text: &str, kw_words: &[String]) -> Vec<SelfReduce> {
         let Some((n, rest)) = rest.split_once("} less to cast") else {
             continue;
         };
-        let Ok(n) = n.parse::<u8>() else { continue };
         let rest = rest.trim().trim_end_matches('.');
+        // "{X} less to cast, where X is the number of differently named lands you control".
+        if let ("x", Some(phrase)) = (n, rest.strip_prefix(", where x is the number of ")) {
+            out.push(SelfReduce::Each(1, phrase.to_string()));
+        }
+        let Ok(n) = n.parse::<u8>() else { continue };
         if let Some(phrase) = rest.strip_prefix("for each ") {
             out.push(SelfReduce::Each(n, phrase.to_string()));
         } else if let Some(clause) = rest.strip_prefix("if ") {
@@ -7074,6 +7091,8 @@ pub fn compile(card: &Card) -> SimCard {
                     0
                 }
         });
+    let station: Vec<i16> =
+        own_text.lines().filter_map(|l| l.split_once("+ | ")?.0.parse().ok()).collect();
     let mut abilities = compile_abilities(parsed);
     // 'Equipped creature gets +1/+0 and has flying and "Whenever this creature attacks, you
     // gain 1 life."' (Medic's Kitesail, Hunter's Axe): the quoted trigger is played as the
@@ -7560,6 +7579,8 @@ pub fn compile(card: &Card) -> SimCard {
             .find(|k| k.starts_with("equip") && k.contains(" life"))
             .and_then(|k| number_after(k, "pay"))
             .unwrap_or(0),
+        station_at: station.last().copied().filter(|_| card.power.is_some()).unwrap_or(0),
+        station,
         crew: kw_words
             .iter()
             .any(|k| k.starts_with("crew"))

@@ -13514,6 +13514,7 @@ fn token_ability_table_matches_its_shortcut() {
         (Tok::Other, false),
         (Tok::Heartwood, false),
         (Tok::Lotus, false),
+        (Tok::NewPlanet, false),
         (Tok::Equip(1, 0), false),
     ];
     for (tok, has) in kinds {

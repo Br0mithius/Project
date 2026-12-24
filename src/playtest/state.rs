@@ -29,6 +29,8 @@ pub enum Tok {
     Heartwood,
     /// A Lotus: "{T}, Sacrifice this token: Add three mana of any one color".
     Lotus,
+    /// "A Planet land token named New Planet with "{T}: Add one mana of any color.""
+    NewPlanet,
     /// An Equipment token ("Axe" - "Equipped creature gets +1/+0", equip {2}).
     Equip(i8, i8),
 }
@@ -628,7 +630,7 @@ impl RecalcInputs {
             delayed: _,
             dmg_hits: _,
             not_targets: _,
-            fetch_gates: _,
+            fetch_also: _,
             fetch_type: _,
             resolving_kicked: _,
             that_player: _,
@@ -2159,7 +2161,7 @@ pub struct GameExtra {
     pub dmg_hits: Vec<super::ai::Hit>,
     pub not_targets: Vec<u32>,
     /// A search for "basic land cards and/or Gate cards" (Circuitous Route): Gates count.
-    pub fetch_gates: bool,
+    pub fetch_also: Option<&'static str>,
     /// The land type a search is for ("a Forest card": Wood Elves).
     pub fetch_type: Option<&'static str>,
     /// The resolving spell was kicked ("if this spell was kicked, instead choose any number
@@ -2407,7 +2409,7 @@ pub struct PlayerExtra {
 pub const CHANGELING_TYPES: &[&str] = &[
     "hero", "villain", "robot", "human", "dwarf", "elf", "goblin", "hobbit", "halfling", "wizard",
     "warrior", "soldier", "zombie", "dragon", "vampire", "beast", "spider", "mutant", "avenger",
-    "inhuman", "army", "orc", "wolf", "cat", "bird", "knight", "rogue", "spy",
+    "inhuman", "army", "orc", "wolf", "cat", "bird", "knight", "rogue", "spy", "borg",
 ];
 
 /// Pays each mana symbol (`units`: the colours, or `COLORLESS`, that may pay it) from a
@@ -3201,6 +3203,12 @@ impl<'a> Game<'a> {
                 x.ward = c.ward;
                 x.protection = c.protection;
                 x.hexproof_from = c.hexproof_from;
+                // A Spacecraft with enough charge counters is a creature (CR 722.2b), also
+                // when it has lost its abilities (that's a later layer: CR 613.6).
+                x.animated = c.station_at > 0
+                    && x.other_counters >= c.station_at
+                    && !x.transformed
+                    && !x.is(T_CREATURE);
             } else {
                 // Tokens have no printed ward; granted ward is re-applied below.
                 x.ward = 0;
@@ -4163,6 +4171,10 @@ impl<'a> Game<'a> {
                     out.push((i, 0b11111, 3, true));
                     continue;
                 }
+                Tok::NewPlanet if !x.no_abilities => {
+                    out.push((i, 0b11111, 1, false));
+                    continue;
+                }
                 _ => {}
             }
             if let Some(&(_, n)) = land_mana.iter().find(|m| m.0 == x.id && x.is(T_LAND)) {
@@ -4302,7 +4314,7 @@ impl<'a> Game<'a> {
     /// May the land search under way find this card (`fetch_land`)?
     pub(crate) fn fetchable(&self, c: &SimCard, basic_only: bool) -> bool {
         c.is(T_LAND)
-            && (!basic_only || c.is(T_BASIC) || self.ext.fetch_gates && c.has_subtype("gate"))
+            && (!basic_only || c.is(T_BASIC) || self.ext.fetch_also.is_some_and(|w| c.has_subtype(w)))
             && self.ext.fetch_type.is_none_or(|w| c.has_subtype(w))
     }
 
@@ -5724,6 +5736,10 @@ impl<'a> Game<'a> {
             Tok::Creature if card.is_none() => perm.types = T_CREATURE | T_TOKEN,
             Tok::Creature | Tok::Other => perm.types |= T_TOKEN,
             Tok::None => {}
+            Tok::NewPlanet => {
+                perm.types = T_LAND | T_TOKEN;
+                perm.subtypes = vec!["planet".into()];
+            }
             Tok::Equip(..) => perm.types = T_ARTIFACT | T_EQUIPMENT | T_TOKEN,
             _ => {
                 perm.types = T_ARTIFACT | T_TOKEN;

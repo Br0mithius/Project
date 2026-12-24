@@ -6228,6 +6228,12 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
                 }
             }
             let mut plan_cost = cost.total();
+            if matches!(&a.trig, Trig::Activated { extra, .. } if extra.station) {
+                if let Some((v, _)) = station_pick(g, p, x.id) {
+                    out.push((v, 0, Act::Activate(x.id, k)));
+                }
+                continue;
+            }
             match &a.trig {
                 // A loyalty ability this permanent grants to planeswalkers: paid by the
                 // one with the most loyalty, when it does something worth it.
@@ -8632,6 +8638,39 @@ pub fn crew_tappers(g: &Game, p: usize, need: i16, vehicle_id: u32) -> Vec<u32> 
         total += x.p.max(0);
     }
     if total >= need { out } else { Vec::new() }
+}
+
+/// The creature `p` should tap to station the Spacecraft `ship` now, and what that is worth:
+/// the counters it brings towards the next level against the attack and the block it gives
+/// up. None when no creature is worth it.
+pub fn station_pick(g: &Game, p: usize, ship: u32) -> Option<(f32, u32)> {
+    let s = &g.perms[g.idx(ship)?];
+    let card = g.card(s.card?);
+    let goal = *card.station.iter().find(|&&n| s.other_counters < n)?;
+    let need = goal - s.other_counters;
+    let prize = if goal == card.station_at {
+        s.base_p as f32 + 0.6 * s.base_t as f32 + 2.0
+    } else {
+        5.0
+    };
+    let attacks_left = g.ext.step != super::priority::Step::Main2;
+    let safe = g.players[p].life > 2 * danger_before_turn(g, p, p) + 5;
+    let worth = |x: &Perm| {
+        // Two creatures that don't get there leave counters for the next turn.
+        let mut v = prize * (x.p.min(need) as f32 / need as f32);
+        if attacks_left && !x.sick && !x.has(DEFENDER) {
+            v -= 0.8 * x.p as f32 + 0.3;
+        }
+        v -= (x.p as f32 + 0.6 * x.t as f32) * if safe { 0.1 } else { 0.6 };
+        // The least power that does it.
+        v - 0.05 * (x.p - need).max(0) as f32
+    };
+    g.perms
+        .iter()
+        .filter(|x| x.ctrl as usize == p && x.id != ship && x.is_creature() && !x.tapped && x.p > 0)
+        .map(|x| (worth(x), x.id))
+        .filter(|w| w.0 > 0.0)
+        .max_by(|a, b| a.0.total_cmp(&b.0))
 }
 
 pub fn crew_for_combat(g: &mut Game, a: usize) {

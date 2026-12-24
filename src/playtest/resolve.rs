@@ -374,6 +374,15 @@ const COUNT_FACTS: &[&str] = &[
     "basic ",
     "attacking",
     "with a +1/+1 counter",
+    "differently named land",
+    "creature types among",
+];
+
+/// Subtypes a creature can have that aren't creature types (CR 205.3).
+const OTHER_SUBTYPES: &[&str] = &[
+    "aura", "saga", "equipment", "vehicle", "spacecraft", "communicator", "treasure", "food", "clue",
+    "map", "blood", "heartwood", "infinity", "stone", "plains", "island", "swamp", "mountain", "forest",
+    "gate", "cave", "town", "desert", "planet",
 ];
 
 /// The index of `phrase` in `COUNT_FACTS`, worked out by the compiler.
@@ -1088,6 +1097,37 @@ impl<'a> Game<'a> {
                 }
             }
             return Some(n);
+        }
+        // "Differently named lands you control" (strange new worlds).
+        if pc!("differently named land") {
+            let mut seen: Vec<String> = self
+                .perms
+                .iter()
+                .filter(mine)
+                .filter(|x| x.is(T_LAND))
+                .map(|x| match x.card {
+                    // (A token copy has the card's name.)
+                    Some(r) if !x.transformed => self.card(r).name.clone(),
+                    _ => self.perm_name(x),
+                })
+                .collect();
+            seen.sort();
+            seen.dedup();
+            return Some(seen.len() as i32);
+        }
+        // "Creature types among non-Borg creatures you control" (federation).
+        if pc!("creature types among") {
+            let mut seen: Vec<&str> = self
+                .perms
+                .iter()
+                .filter(mine)
+                .filter(|x| x.is_creature() && !x.subtypes.iter().any(|s| s == "borg"))
+                .flat_map(|x| x.subtypes.iter().map(String::as_str))
+                .filter(|s| !OTHER_SUBTYPES.contains(s))
+                .collect();
+            seen.sort();
+            seen.dedup();
+            return Some(seen.len() as i32);
         }
         if pc!("different power") {
             let mut seen: Vec<i16> = self
@@ -4897,6 +4937,7 @@ impl<'a> Game<'a> {
             "blood" => Tok::Blood,
             "heartwood" => Tok::Heartwood,
             "lotus" => Tok::Lotus,
+            "planet" => Tok::NewPlanet,
             // "An Equipment artifact token named Axe with 'Equipped creature gets +1/+0'".
             k if k.starts_with("equipment") => {
                 let pt: Vec<i8> = k
@@ -8050,6 +8091,7 @@ impl<'a> Game<'a> {
                 };
                 let kw = keyword_bits(keywords);
                 let subs = token_subtypes(text);
+                let colors = token_colors(text);
                 // "At the beginning of the next upkeep, create a 4/4 Bird ...".
                 if text.contains("at the beginning of the next upkeep, create") {
                     if n > 0 {
@@ -8096,6 +8138,7 @@ impl<'a> Game<'a> {
                     let Some(i) = self.make_token(me, *power, *toughness, kw, subs.clone()) else {
                         break;
                     };
+                    self.perms[i].colors = colors;
                     if artifact {
                         self.perms[i].types |= T_ARTIFACT;
                     }
@@ -9025,16 +9068,23 @@ impl<'a> Game<'a> {
                 // Cultivate: "put one onto the battlefield tapped and the other into your hand".
                 let split = text.contains("and the other into your hand");
                 let tapped = text.contains("battlefield tapped") || text.contains("tapped and");
-                self.ext.fetch_gates = text.contains("and/or gate cards");
+                self.ext.fetch_also = if text.contains("and/or gate cards") {
+                    Some("gate")
+                } else {
+                    Some("planet").filter(|_| text.contains("basic land card or planet card"))
+                };
                 // "A Forest card" (Wood Elves): any land with that type, basic or not.
                 self.ext.fetch_type = ["plains", "island", "swamp", "mountain", "forest"]
                     .into_iter()
-                    .find(|w| text.contains(&format!("for a {} card", w)));
+                    .find(|w| {
+                        text.contains(&format!("for a {} card", w))
+                            || text.contains(&format!("for a basic {} card", w))
+                    });
                 let first_new = self.next_id;
                 for k in 0..n {
                     self.fetch_land(me, *battlefield && (!split || k == 0), tapped, basic);
                 }
-                self.ext.fetch_gates = false;
+                self.ext.fetch_also = None;
                 self.ext.fetch_type = None;
                 // "You may behold an Elf. If you do, untap that land" (Elven Passage): with an
                 // Elf on the battlefield or an Elf card in hand.
@@ -11438,8 +11488,18 @@ impl<'a> Game<'a> {
                         // "Whenever ~ deals combat damage to a player, put that many
                         // incubation counters on it" (Drake Hatcher): the damage it dealt.
                         self.src_perm(ctx).map_or(1, |s| s.hit_amount.max(1) as i32)
+                    } else if text.starts_with(crate::abilities::STATION) {
+                        // The tapped creature's power now, or as it was tapped if it's gone.
+                        let live = ctx.subject.and_then(|c| self.idx(c)).map(|c| self.perms[c].p as i32);
+                        live.or(ctx.x).unwrap_or(0).max(0)
                     } else {
-                        1
+                        // "Put two charge counters on it".
+                        let head = text.split(&format!(" {} counters on ", kind)).next().unwrap_or("");
+                        head.strip_suffix(|c: char| c.is_alphanumeric())
+                            .and(head.rsplit(' ').next())
+                            .filter(|_| head.len() < text.len())
+                            .and_then(super::compile::number_word)
+                            .map_or(1, i32::from)
                     };
                     // Doubling Season, Doc Samson: any kind an effect puts on a permanent
                     // its controller controls (`counters_put`).
@@ -14733,6 +14793,17 @@ fn draw_then_discard(text: &str) -> Option<(i32, i32)> {
     };
     let k = word(disc_part.split_whitespace().next()?.trim_start_matches('s'))?;
     (d != 1 || k != 1 || draw_part.contains("cards equal to")).then_some((d, k))
+}
+
+/// The colours of the creature token a text makes ("a 2/2 red and green Worm creature token").
+fn token_colors(text: &str) -> u8 {
+    let made = text.split("creature token").next().unwrap_or("");
+    let made = made.rfind("create").map_or("", |i| &made[i..]);
+    ["white", "blue", "black", "red", "green"]
+        .iter()
+        .enumerate()
+        .filter(|(_, c)| made.split_whitespace().any(|w| w.trim_end_matches(',') == **c))
+        .fold(0, |m, (k, _)| m | 1 << k)
 }
 
 fn token_subtypes(text: &str) -> Vec<String> {

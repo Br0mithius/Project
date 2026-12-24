@@ -773,7 +773,7 @@ fn patterns() -> &'static Patterns {
             minus_counters: re(r"put {N} -1/-1 counters? on (?:up to (?:a|an|one|two|three|x|\d+) )?(?:target )?([^.;]*)"),
             other_counters: re(r"\b(?:a|an|one|two|three|four|five|six|seven|eight|nine|ten|x|\d+|that many) ((?:[a-z]+ )?[a-z]+) counters? on"),
             tuck: re(r"(?:the owner of (?:up to one )?(?:other )?target ([^.;]*?) (?:puts|shuffles) it|target ([^.;]*?)'s owner (?:puts|shuffles) it)"),
-            item_tokens: re(r"creates? {N} (?:tapped )?(?:colorless )?(?:artifact token named )?(treasure|food|clue|map|blood|powerstone|junk|gold|incubator|heartwood|lotus|equipment)"),
+            item_tokens: re(r"creates? {N} (?:tapped )?(?:colorless )?(?:artifact token named )?(treasure|food|clue|map|blood|powerstone|junk|gold|incubator|heartwood|lotus|equipment|planet)"),
             counters: re(r"put {N} \+1/\+1 counters?(?: and [^.;]*?)? on (?:up to (?:a|an|one|two|three|four|x|\d+) )?([^.;]*)"),
             pump: re(r"([^.;,]*?) gets? \+(\d+|x)/([+-](?:\d+|x))(?: and (?:gains?|has|have) ([^.;]*?))?( until end of turn)?(?:\.|$|,| for | as long| and )"),
             grant: re(r#"([^.;,]*?) (?:gains?|has|have) ([a-z ,{}0-9]*?(?:flying|indestructible|hexproof|first strike|double strike|trample|menace|lifelink|deathtouch|infect|wither|vigilance|haste|reach|ward|prowess|protection from [a-z]+)[a-z ,{}0-9]*?)( until end of turn)?(?:\.|$| as long| and "| and can't| and gets? [+-])"#),
@@ -1745,6 +1745,10 @@ fn read_effects(sentence: &str) -> Vec<Effect> {
             to: Target::it(),
         });
     }
+    // Station (`STATION`).
+    if s.contains("put charge counters equal to its power on ~") {
+        out.push(Effect::OtherCounters("charge".into()));
+    }
     for c in p.other_counters.captures_iter(s) {
         let kind = c[1].trim().to_string();
         if kind.contains("+1/+1")
@@ -2591,6 +2595,15 @@ pub fn self_refs(text: &str, card: &Card) -> String {
         }
     }
     shorts.retain(|s| !NOT_NAMES.contains(s));
+    // "Captain Kirk" for "Captain James T. Kirk", "Dr. Crusher" for "Dr. Beverly Crusher".
+    let whole = comma_name.unwrap_or(&name);
+    let titled = whole.rsplit_once(' ').and_then(|(before, last)| {
+        let title = before.split(' ').next()?;
+        ["captain", "commander", "dr.", "ensign"].contains(&title).then(|| format!("{title} {last}"))
+    });
+    if legendary {
+        shorts.extend(titled.as_deref().filter(|t| *t != whole));
+    }
     // Longest first, so "Bilbo Baggins" goes before "Bilbo".
     shorts.extend(comma_name);
     shorts.sort_by_key(|s| std::cmp::Reverse(s.len()));
@@ -2612,6 +2625,7 @@ pub fn self_refs(text: &str, card: &Card) -> String {
         "this card",
         "this token",
         "this vehicle",
+        "this spacecraft",
         "this planeswalker",
         "this equipment",
         "this aura",
@@ -2660,6 +2674,31 @@ fn is_keyword_line(line: &str) -> Option<Vec<String>> {
         out.push(p.to_string());
     }
     Some(out)
+}
+
+/// The station ability written out (CR 702.184a).
+pub const STATION: &str = "tap another untapped creature you control: put charge counters equal \
+    to its power on ~. activate only as a sorcery.";
+
+/// A Spacecraft's "station" line, or a station symbol's ("8+ | flying"), as the ability it
+/// stands for (CR 702.184a, 722.2a): "as long as ~ has 8 or more charge counters on it, it
+/// has flying." (That it is a creature then is `SimCard::station_at`.)
+fn station_line(line: &str) -> Option<String> {
+    if line == "station" {
+        return Some(STATION.to_string());
+    }
+    let (level, what) = line.split_once("+ | ")?;
+    let n: u8 = level.parse().ok()?;
+    let has = format!("~ has {n} or more charge counters on it");
+    // A trigger works only while it has the counters: checked as it triggers.
+    if what.starts_with("when") || what.starts_with("at the beginning") {
+        let (when, then) = what.split_once(", ")?;
+        return Some(format!("{when}, if {has}, {then}"));
+    }
+    Some(match is_keyword_line(what) {
+        Some(kws) => format!("as long as {has}, it has {}.", kws.join(" and ")),
+        None => format!("as long as {has}, {what}"),
+    })
 }
 
 /// Reads a whole card.
@@ -2771,7 +2810,7 @@ fn parse_face(text: &str, card: &Card) -> Parsed {
     let t = self_refs(text, card);
     let lines: Vec<String> = t
         .lines()
-        .map(|l| l.trim().to_string())
+        .map(|l| station_line(l.trim()).unwrap_or_else(|| l.trim().to_string()))
         .filter(|l| !l.is_empty())
         .collect();
     let mut i = 0;

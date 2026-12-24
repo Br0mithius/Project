@@ -51,6 +51,8 @@ mod rule_label_tests;
 #[cfg(test)]
 mod league_cards_tests;
 #[cfg(test)]
+mod trk_tests;
+#[cfg(test)]
 mod payment_tests;
 #[cfg(test)]
 mod pool_cards_tests;
@@ -2759,6 +2761,12 @@ impl<'a> Game<'a> {
                         .is_none_or(|s| x.subtypes.iter().any(|t| t == s))
             })
             .collect();
+        if e.station {
+            // (0 power adds nothing, but may be tapped for it.)
+            let best = ai::station_pick(self, p, src_id).map(|(_, id)| id);
+            let least = || c.iter().max_by_key(|x| x.p.max(0)).map(|x| x.id);
+            return best.or_else(least).into_iter().collect();
+        }
         // Spare the mana makers and the biggest attackers.
         c.sort_by_key(|x| (x.card.is_some_and(|r| self.card(r).mana_ability), x.p + x.t));
         c.iter().take(e.tap_others as usize).map(|x| x.id).collect()
@@ -3013,7 +3021,7 @@ impl<'a> Game<'a> {
                 }
                 // No limit in the rules: a loop guard only. Abilities that cost mana or a tap
                 // limit themselves; free ones stop at 3 a turn.
-                let free = !*tap && cost.total() == 0 && extra.x == 0;
+                let free = !*tap && cost.total() == 0 && extra.x == 0 && !extra.station;
                 if x.activations >= if free { 3 } else { 20 } {
                     return None;
                 }
@@ -3081,6 +3089,14 @@ impl<'a> Game<'a> {
                     .and_then(|what| self.count_of(p, Some(x.id), what))
                 {
                     cost = cost.minus_generic(n.max(0) as u32);
+                }
+                // "This ability costs {X} less to activate, where X is the number of ..."
+                // (Suus Mahna Practitioner).
+                if has!(ab.text, "this ability costs {x} less to activate, where x is ") {
+                    let what = ab.text.split("less to activate, where x is ").nth(1).unwrap_or("");
+                    if let Some(n) = self.count_of(p, Some(x.id), what) {
+                        cost = cost.minus_generic(n.max(0) as u32);
+                    }
                 }
                 // "This ability costs {1} less to activate if it targets a creature with
                 // power 3 or less" (Raft Security Officer): the target is chosen as it
@@ -3274,6 +3290,8 @@ impl<'a> Game<'a> {
         let lent = (k >= BORROW_BASE).then(|| self.borrowed(&x).get(k - BORROW_BASE).copied()).flatten();
         let Some(ab) = self.ability_at(&x, k) else { return false };
         let mut snapshot = None;
+        // The creature tapped to station, and its power for when it's gone as this resolves.
+        let mut stationed: Option<(u32, i32)> = None;
         match &ab.trig {
             Trig::Activated {
                 tap,
@@ -3320,6 +3338,9 @@ impl<'a> Game<'a> {
                 }
                 for t in self.h_tap_helpers(p, id, extra) {
                     if let Some(j) = self.idx(t) {
+                        if extra.station {
+                            stationed = Some((t, self.perms[j].p as i32));
+                        }
                         self.perms[j].tapped = true;
                         self.became_tapped(t);
                     }
@@ -3460,13 +3481,13 @@ impl<'a> Game<'a> {
             back: false,
             ability: k as u16,
             snapshot,
-            subject: None,
+            subject: stationed.map(|s| s.0),
             teamwork: false,
             gift: false,
             from_graveyard: false,
             kicked: false,
             overloaded: false,
-            x: x_paid,
+            x: stationed.map(|s| s.1).or(x_paid),
             cast: false,
             that_player: None,
             reflexive: false,
