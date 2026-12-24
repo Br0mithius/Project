@@ -14,6 +14,7 @@
 //! its seed, decks and answers (`Report`, `replay`) - the way bug reports are reproduced.
 
 use super::ai;
+use super::audit::Cause;
 use super::combat::{Attack, Def};
 use super::compile::*;
 use super::resolve::Ctx;
@@ -426,6 +427,26 @@ impl HumanIo for SharedIo {
     }
 }
 
+/// The answers up to a question (`inspect_at`). There the game has shown what it was played
+/// for: it is over at the end of the turn, without unwinding, which a browser can't do.
+struct UpToIo {
+    answers: RefCell<VecDeque<Answer>>,
+    there: Cell<bool>,
+}
+
+impl HumanIo for UpToIo {
+    fn send(&self, _: FromEngine) {}
+    fn recv(&self) -> ToEngine {
+        ToEngine::Answer(self.answers.borrow_mut().pop_front().unwrap_or_else(|| {
+            self.there.set(true);
+            Answer::Auto
+        }))
+    }
+    fn finished(&self) -> bool {
+        self.there.get()
+    }
+}
+
 /// Answers from a function of the question and the game (tests and fuzzing).
 pub struct FnIo {
     pub f: RefCell<Box<dyn FnMut(&Ask, &GameView) -> Answer>>,
@@ -473,7 +494,7 @@ pub struct HumanLink {
     /// Every answer the engine used, in order (replays the game with the same seed).
     pub transcript: RefCell<Vec<Answer>>,
     /// Decision review (`review`): once this many answers are in - right before the next
-    /// question, where the seat is about to act - the game takes a new random seed and every
+    /// question, or right after its answer where a new deal can't come sooner - the game takes a new random seed and every
     /// library is reshuffled: the same position played out with different luck
     /// (`Game::fork_check`). Before the decision, so that whatever each choice draws or
     /// rolls comes after the reshuffle in every line (after it, a line that draws this turn
@@ -516,7 +537,7 @@ impl HumanLink {
 
 /// What the human chose to do.
 #[derive(Debug, Clone, Copy)]
-enum HAct {
+pub(super) enum HAct {
     Land(usize),
     LandFrom((bool, usize)),
     Cast(Src, CastOpts),
@@ -525,9 +546,14 @@ enum HAct {
     ActivateVia(u32, usize, u32),
     ActivateGy(usize, usize),
     ActivateHand(usize, usize),
+    /// An exiled card's ability to copy it (`Game::copy_exiled`).
+    CopyExiled(usize),
     Equip(u32, u32),
     Cycle(usize),
     Crew(u32),
+    /// Saddles a Mount, turns a face-down creature up.
+    Saddle(u32),
+    TurnUp(u32),
 }
 
 /// "{2}{U}{U}" for a cost.
@@ -621,33 +647,39 @@ impl<'a> Game<'a> {
         self.human.as_ref().is_some_and(|h| h.seat == p)
     }
 
-    /// See `HumanLink::fork`. Called where the human seat is about to act and at the start
-    /// of every turn.
-    pub(crate) fn fork_check(&mut self) {
-        let Some(h) = &self.human else { return };
+    /// See `HumanLink::fork`. Called where the human seat is about to be asked for an action
+    /// (`asking`), and as soon as the game can take a new deal after another question (a
+    /// target, a card to discard): at every step, between a bot's actions and before a new
+    /// hand. There the fork waits until its question has been answered: a new deal before it
+    /// would change the bots' turns up to the question, and so the question. True if the
+    /// game forked.
+    pub(crate) fn fork_check(&mut self, asking: bool) -> bool {
+        let Some(h) = &self.human else { return false };
         let due = h
             .probe
             .borrow()
             .as_ref()
-            .is_some_and(|(k, _)| h.transcript.borrow().len() == *k);
+            .is_some_and(|(k, _)| asking && h.transcript.borrow().len() == *k);
         if due {
             let probe = h.probe.borrow_mut().take();
             if let Some((_, mut f)) = probe {
                 f(self);
             }
         }
-        let Some(h) = &self.human else { return };
+        let Some(h) = &self.human else { return false };
         let Some((k, seed)) = h.fork.get() else {
-            return;
+            return false;
         };
-        if h.transcript.borrow().len() < k {
-            return;
+        let answered = h.transcript.borrow().len();
+        if answered < k || answered == k && !asking {
+            return false;
         }
         h.fork.set(None);
         let hide = h.fork_fair.get().then_some(h.seat);
         // (What follows is a play-out: nobody looks ahead in it.)
         self.ext.playout = true;
         self.reshuffle(seed, hide);
+        true
     }
 
     /// The choice a bot made by looking ahead at this position, `find` making it the first
@@ -675,11 +707,18 @@ impl<'a> Game<'a> {
 
     /// The same position with different luck: a new random seed, every library reshuffled
     /// and, with `hide`, every hand but that seat's put back into its library first and
-    /// drawn again.
+    /// drawn again. A top card the deciding seat may look at (Vizier of the Menagerie) stays
+    /// on top: they know it, and its place in the menu has to be the same in every play-out.
     pub(crate) fn reshuffle(&mut self, seed: u64, hide: Option<usize>) {
         self.rng = Rng::new(seed);
+        let knows = hide.or(self.human.as_ref().map(|h| h.seat));
         for p in 0..self.players.len() {
             let mut lib = std::mem::take(&mut self.players[p].library);
+            let top = if knows == Some(p) && self.sees_own_top(p) {
+                lib.pop()
+            } else {
+                None
+            };
             // (Hands are card indices into the player's own list, like the library.) Only
             // hands are re-dealt: other hidden cards (face-down exile, e.g. foretold) stay
             // where they are, so the play-outs still know those.
@@ -699,8 +738,18 @@ impl<'a> Game<'a> {
                     self.players[p].hand.push(c);
                 }
             }
+            lib.extend(top);
             self.players[p].library = lib;
         }
+    }
+
+    /// May player `p` look at, or play, the top card of their library at any time (Vizier of
+    /// the Menagerie, Ka-Zar, Zefram Cochrane)?
+    fn sees_own_top(&self, p: usize) -> bool {
+        self.controls_static(p, None, |t| {
+            t.contains("look at the top card of your library any time")
+                || t.contains("from the top of your library")
+        })
     }
 
     pub(crate) fn link(&self) -> &HumanLink {
@@ -1053,7 +1102,7 @@ impl<'a> Game<'a> {
         h.pool.set(pool);
     }
 
-    fn pool_get(&self) -> [u8; 6] {
+    pub(crate) fn pool_get(&self) -> [u8; 6] {
         self.human.as_ref().map_or([0; 6], |h| h.pool.get())
     }
 
@@ -1123,9 +1172,11 @@ impl<'a> Game<'a> {
 
     /// A source made its mana: tapped, sacrificed (Treasure) or its counters used (Ramos).
     fn mana_source_used(&mut self, i: usize) {
-        if self.sacrificed_for_mana(i) {
+        let x = &self.perms[i];
+        self.named_source(x.ctrl as usize, x.card, x.transformed);
+        if let Some(to) = self.spent_for_mana(i) {
             self.leave_why = super::audit::LeaveWhy::ManaCost;
-            self.leave(i, Zone::Graveyard, true);
+            self.leave(i, to, to == Zone::Graveyard);
         } else if let Some((need, ..)) = self.perms[i]
             .card
             .and_then(|r| self.card(r).counter_mana)
@@ -1137,6 +1188,7 @@ impl<'a> Game<'a> {
             self.recalc();
         } else {
             self.perms[i].tapped = true;
+            self.mbc_tapped_for_mana(i);
         }
     }
 
@@ -1154,11 +1206,13 @@ impl<'a> Game<'a> {
         }
         self.pool_set(pool);
         self.players[p].pool = floating;
+        let one = self.one_color_filter(i);
         self.perms[i].tapped = true;
+        self.named_source(p, self.perms[i].card, self.perms[i].transformed);
         let mut pool = self.pool_get();
         for k in 0..made as usize {
             let c = colors
-                .get(k)
+                .get(if one { 0 } else { k })
                 .or(colors.first())
                 .copied()
                 .unwrap_or(5)
@@ -1260,7 +1314,7 @@ impl<'a> Game<'a> {
             } || attempt == 6;
             // A review's fork at this hand reshuffles here, so a mulligan draws a fresh hand
             // (no-op otherwise: `fork` is unset outside reviews).
-            self.fork_check();
+            self.fork_check(false);
             if !keep {
                 self.note(|| format!("P{} mulligans", p));
                 continue;
@@ -1354,8 +1408,14 @@ impl<'a> Game<'a> {
         }
     }
 
+    /// The main phase menu's labels, in order.
+    #[cfg(test)]
+    pub(super) fn menu(&self, p: usize) -> Vec<String> {
+        self.human_actions(p, true).into_iter().map(|a| a.0.label).collect()
+    }
+
     /// Everything the human may do now: in a main phase (`main`) or at instant speed.
-    fn human_actions(&self, p: usize, main: bool) -> Vec<(ActOption, HAct)> {
+    pub(super) fn human_actions(&self, p: usize, main: bool) -> Vec<(ActOption, HAct)> {
         let mut out: Vec<(ActOption, HAct)> = Vec::new();
         let pl = &self.players[p];
         let instant_ok = |c: &SimCard, back: bool| {
@@ -1478,6 +1538,10 @@ impl<'a> Game<'a> {
                             " with offspring".into(),
                         ));
                     }
+                    let given = matches!(src, Src::Exile(k) if self.players[p].playable[k].free);
+                    if self.smiles(p, src) && !given {
+                        variants.push((CastOpts { full_cost: true, ..base }, " for its mana cost".into()));
+                    }
                     // (Only when something can be tapped to help.)
                     let helped = CastOpts { convoke: true, ..base };
                     if (c.convoke || self.improvises(p, c))
@@ -1524,6 +1588,10 @@ impl<'a> Game<'a> {
                 cast(&mut out, Src::Hand(h), idx, true, "");
             }
         }
+        // Vizier of the Menagerie, Zefram Cochrane: the top card of the library.
+        if let Some((idx, false)) = self.spell_card(p, Src::Top, CastOpts::default()) {
+            cast(&mut out, Src::Top, idx, false, " from the top of your library");
+        }
         for (k, &(idx, _)) in pl.command.iter().enumerate() {
             cast(
                 &mut out,
@@ -1556,6 +1624,9 @@ impl<'a> Game<'a> {
         }
         for (k, &idx) in pl.graveyard.iter().enumerate() {
             let c = &pl.cards[idx as usize];
+            if c.grave_back() {
+                cast(&mut out, Src::Graveyard(k), idx, true, " from your graveyard");
+            }
             if pl.recast.contains(&idx)
                 || c.flashback.is_some()
                 || self.graveyard_type_free(p, c).is_some()
@@ -1588,6 +1659,14 @@ impl<'a> Game<'a> {
         }
         // Yuriko, Blade of the Mighty: nothing but mana abilities during combat.
         let locked = self.combat_lock();
+        // (Q, Stacking the Deck.)
+        for (k, &r) in self.ext.later.copied_from_exile.iter().enumerate() {
+            if self.can_copy_exiled(p, k) {
+                let name = self.card(r).name.clone();
+                let label = format!("{name} (exiled): exile a card from your hand to copy it");
+                out.push((self.act_option(p, label, None, Purpose::Any, Some(name)), HAct::CopyExiled(k)));
+            }
+        }
         // Abilities of cards in hand and graveyard, cycling.
         for (h, &idx) in pl.hand.iter().enumerate() {
             if locked {
@@ -1644,10 +1723,33 @@ impl<'a> Game<'a> {
         }
         // Abilities of permanents, equip, crew.
         for (i, x) in self.perms.iter().enumerate() {
-            if x.ctrl as usize != p {
+            if x.ctrl as usize != p && !self.open_to_all(x) {
                 continue;
             }
             let name = self.perm_name(x);
+            if self.ext.later.on && x.ctrl as usize == p {
+                if main && !locked && !self.ext.mbc.saddled.contains(&x.id) && !self.saddlers(p, x.id).is_empty() {
+                    out.push((
+                        ActOption {
+                            label: format!("Saddle {} (taps creatures with power 2)", name),
+                            payable: true,
+                            auto_ok: true,
+                            perm: Some(x.id),
+                            ..Default::default()
+                        },
+                        HAct::Saddle(x.id),
+                    ));
+                }
+                if let Some(cost) = self.turn_up_cost(p, i) {
+                    let real = x.own_card().map(|r| self.card(r).name.clone());
+                    let label = format!("Turn {} face up", real.clone().unwrap_or_default());
+                    let mut o = self.act_option(p, label, Some(cost), Purpose::Any, real);
+                    o.perm = Some(x.id);
+                    if o.payable || o.auto_ok {
+                        out.push((o, HAct::TurnUp(x.id)));
+                    }
+                }
+            }
             // Jace's Machinations: this turn, a Jace's loyalty abilities at instant speed.
             let jace_now = self.players[p].px.jace_instant == self.ext.turn_no
                 && x.is(T_PLANESWALKER)
@@ -1750,18 +1852,22 @@ impl<'a> Game<'a> {
         out
     }
 
+    /// The human may cast the copy in place `k` of their playable cards (`Game::cast_copy_of`).
+    pub(crate) fn human_cast_copy(&mut self, p: usize, k: usize) {
+        let mut ways = self.human_actions(p, true);
+        ways.retain(|w| matches!(w.1, HAct::Cast(Src::Exile(j), _) if j == k));
+        let labels = || ways.iter().map(|w| format!("{} {}", w.0.label.replace(" from exile", " (a copy)"), w.0.cost)).collect();
+        let bot = (!ways.is_empty()).then_some(0);
+        if let Some(n) = self.h_choose(p, "Cast the copy?", labels, bot, true) {
+            let auto = self.link().opts.auto_mana;
+            self.human_do(p, ways[n].1, auto);
+        }
+    }
+
     /// Does what the human chose; `auto`: costs paid from untapped sources.
     fn human_do(&mut self, p: usize, act: HAct, auto: bool) -> bool {
         self.link().auto_pay.set(auto);
         let ok = match act {
-            HAct::Land(h) => {
-                self.play_land(p, h);
-                true
-            }
-            HAct::LandFrom(k) => {
-                self.play_land_from(p, k);
-                true
-            }
             HAct::Cast(src, mut opts) => {
                 let x_spell = self
                     .spell_card(p, src, opts)
@@ -1810,13 +1916,7 @@ impl<'a> Game<'a> {
                 self.link().sac_pref.set(None);
                 ok
             }
-            HAct::Activate(id, k) => self.activate(p, id, k),
-            HAct::ActivateVia(id, k, host) => self.activate_via(p, id, k, Some(host)),
-            HAct::ActivateGy(gk, k) => self.activate_from_graveyard(p, gk, k),
-            HAct::ActivateHand(h, k) => self.activate_from_hand(p, h, k),
-            HAct::Equip(e, t) => self.equip(p, e, t),
-            HAct::Cycle(h) => self.cycle(p, h),
-            HAct::Crew(v) => self.crew(p, v),
+            act => self.do_act(p, act),
         };
         self.link().auto_pay.set(false);
         self.run_pending();
@@ -1824,6 +1924,41 @@ impl<'a> Game<'a> {
         if !ok {
             self.note(|| "  (that couldn't be done: not paid, or no longer legal)".into());
         }
+        ok
+    }
+
+    /// Carries out one of `human_actions` as a bot would: with no person at the table every
+    /// choice on the way is the bot's.
+    fn do_act(&mut self, p: usize, act: HAct) -> bool {
+        match act {
+            HAct::Land(h) => {
+                self.play_land(p, h);
+                true
+            }
+            HAct::LandFrom(k) => {
+                self.play_land_from(p, k);
+                true
+            }
+            HAct::Cast(src, opts) => self.cast(p, src, opts),
+            HAct::Activate(id, k) => self.activate(p, id, k),
+            HAct::ActivateVia(id, k, host) => self.activate_via(p, id, k, Some(host)),
+            HAct::ActivateGy(gk, k) => self.activate_from_graveyard(p, gk, k),
+            HAct::ActivateHand(h, k) => self.activate_from_hand(p, h, k),
+            HAct::CopyExiled(k) => self.copy_exiled(p, k),
+            HAct::Equip(e, t) => self.equip(p, e, t),
+            HAct::Cycle(h) => self.cycle(p, h),
+            HAct::Crew(v) => self.crew(p, v),
+            HAct::Saddle(id) => self.saddle(p, id),
+            HAct::TurnUp(id) => self.turn_up(p, id),
+        }
+    }
+
+    /// Does `act` on a copy that plays on without its person (the play hint). False if it
+    /// couldn't be done.
+    pub(super) fn try_act(&mut self, p: usize, act: HAct) -> bool {
+        let ok = self.do_act(p, act);
+        self.run_pending();
+        self.sba();
         ok
     }
 
@@ -2125,14 +2260,13 @@ impl<'a> Game<'a> {
     pub(crate) fn human_main(&mut self, p: usize, post: bool) {
         // (A copy taken now plays the phase as a bot: from its start.)
         self.ext.at.new_main();
-        self.fork_check();
         let phase = if post { "Main phase 2" } else { "Main phase 1" };
         self.set_phase(phase);
         for _ in 0..500 {
             if !self.players[p].alive || self.alive_count() <= 1 {
                 break;
             }
-            self.fork_check();
+            self.fork_check(true);
             let acts = self.human_actions(p, true);
             let a = self.ask(
                 Ask::Act {
@@ -2177,18 +2311,21 @@ impl<'a> Game<'a> {
     /// An instant-speed window for the human (`what`: "end of P2's turn"). `bot` is what the
     /// AI would do in this window, for "let the bot decide".
     pub(crate) fn human_window(&mut self, p: usize, what: &str, bot: impl FnOnce(&mut Game<'a>)) {
-        self.fork_check();
+        self.fork_check(false);
         self.set_phase(what);
         let mut bot = Some(bot);
         for _ in 0..200 {
             if !self.players[p].alive || self.alive_count() <= 1 {
                 break;
             }
-            self.fork_check();
-            let acts = self.human_actions(p, false);
+            let mut acts = self.human_actions(p, false);
             let pool_empty = self.pool_get().iter().all(|&n| n == 0);
             if acts.is_empty() && pool_empty && !self.link().opts.stop_every_window {
                 break;
+            }
+            // (A new deal can change what the top of the library allows.)
+            if self.fork_check(true) {
+                acts = self.human_actions(p, false);
             }
             let a = self.ask(
                 Ask::Act {
@@ -2238,7 +2375,6 @@ impl<'a> Game<'a> {
     // ------------------------------------------------------------ combat
 
     pub(crate) fn human_attacks(&mut self, a: usize) -> Vec<(u32, Def)> {
-        self.fork_check();
         self.set_phase("Declare attackers");
         let cands: Vec<(u32, String)> = (0..self.perms.len())
             .filter(|&i| {
@@ -2261,6 +2397,7 @@ impl<'a> Game<'a> {
         if cands.is_empty() {
             return Vec::new();
         }
+        self.fork_check(true);
         let mut defs: Vec<Def> = Vec::new();
         let mut labels = Vec::new();
         for o in self.opponents(a) {
@@ -2355,7 +2492,6 @@ impl<'a> Game<'a> {
     }
 
     pub(crate) fn human_blocks(&mut self, d: usize, attacks: &[Attack]) -> Vec<(u32, u32)> {
-        self.fork_check();
         self.set_phase("Declare blockers");
         let atts: Vec<(u32, String)> = attacks
             .iter()
@@ -2395,6 +2531,7 @@ impl<'a> Game<'a> {
         if blockers.is_empty() || atts.is_empty() {
             return Vec::new();
         }
+        self.fork_check(true);
         let ai_pick = ai::declare_blocks(self, d, attacks);
         loop {
             match self.ask(
@@ -3066,6 +3203,21 @@ impl<'a> Game<'a> {
         }
     }
 
+    /// "Discard a card", with what makes you: the hand limit, or the card that is acting
+    /// (the spell being cast, for a cost).
+    fn discard_prompt(&self, p: usize) -> String {
+        match self.cause {
+            Cause::Rule("hand size") => format!(
+                "Discard a card (your turn is over: down to {} cards)",
+                self.max_hand_size(p)
+            ),
+            Cause::Card(r, _) if r.1 != super::NO_CARD => {
+                format!("{}: discard a card", self.card(r).name)
+            }
+            _ => "Discard a card".into(),
+        }
+    }
+
     /// A card to discard (hand slot).
     pub(crate) fn h_discard(&self, p: usize) -> Option<usize> {
         let ai_pick = ai::discard_choice(self, p);
@@ -3080,7 +3232,7 @@ impl<'a> Game<'a> {
             .collect();
         match self.ask(
             Ask::Pick {
-                prompt: "Discard a card".into(),
+                prompt: self.discard_prompt(p),
                 options,
                 min: 1,
                 max: 1,
@@ -3716,14 +3868,14 @@ impl<'a> Game<'a> {
     }
 
     /// A card from `p`'s library (library index), among `cands`.
-    fn pick_library(
+    pub(crate) fn pick_library(
         &self,
         p: usize,
         cands: Vec<usize>,
         prompt: &str,
         ai_pick: Option<usize>,
     ) -> Option<usize> {
-        if cands.is_empty() {
+        if cands.is_empty() || !self.is_human(p) {
             return ai_pick;
         }
         let pl = &self.players[p];
@@ -4197,12 +4349,11 @@ pub fn inspect_at(
         .collect();
     let prepared = seats(setup, &decks, db);
     let refs: Vec<&Prepared> = prepared.iter().collect();
-    let io = std::rc::Rc::new(ScriptIo {
+    let io = UpToIo {
         answers: RefCell::new(answers[..k.min(answers.len())].to_vec().into()),
-        stop_when_done: true,
-        ..Default::default()
-    });
-    let mut link = HumanLink::new(setup.seat, setup.opts.clone(), Box::new(SharedIo(io)));
+        there: Cell::new(false),
+    };
+    let mut link = HumanLink::new(setup.seat, setup.opts.clone(), Box::new(io));
     link.looked = setup.looked.clone();
     *link.probe.borrow_mut() = Some((k, f));
     let mut g = Game::new_human(&refs, &setup.rules, Rng::new(setup.seed), link);

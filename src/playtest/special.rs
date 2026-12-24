@@ -22,6 +22,8 @@ pub enum Aim {
     Perm(&'static str, bool),
     /// An opponent, and a permanent.
     PlayerAnd(&'static str, bool),
+    /// A permanent to harm, and one or more to do it with.
+    PermAnd(&'static str, &'static str),
     /// A card in a graveyard.
     Card,
     /// Up to two of them.
@@ -39,11 +41,35 @@ pub struct Special {
     pub value: f32,
 }
 
-const fn sp(text: &'static str, label: &'static str, aim: Aim, value: f32) -> Special {
+pub(super) const fn sp(text: &'static str, label: &'static str, aim: Aim, value: f32) -> Special {
     Special { text, label, aim, asks: true, value }
 }
 
 pub const SPECIALS: &[Special] = &[
+    sp(
+        "choose target noncreature spell an opponent controls. that player may exile it. if they don't, you may cast a noncreature spell from your hand without paying its mana cost",
+        BLUFF,
+        Aim::None,
+        2.0,
+    ),
+    sp(
+        "shuffle your library, then exile cards from the top of your library until you exile a nonland card. that nonland card can be copied for a card in hand",
+        "special: exile a card to copy",
+        Aim::None,
+        3.0,
+    ),
+    sp(
+        "sacrifice a creature token. if you do, you gain 5 life",
+        "special: a creature token for 5 life",
+        Aim::None,
+        1.0,
+    ),
+    sp(
+        "all artifacts and creatures phase out. create a 0/1 white human creature token with \"permanents can't phase in.\"",
+        super::later::PHASE_OUT,
+        Aim::None,
+        0.8,
+    ),
     sp(
         "target artifact or creature you control gains hexproof and indestructible until end of turn. if it's a creature, put a +1/+1 counter on it",
         "special: shields up",
@@ -396,7 +422,7 @@ pub const SPECIALS: &[Special] = &[
     sp(
         "one or two target creatures you control each deal damage equal to their power to target creature an opponent controls",
         "special: one or two hit a creature",
-        Aim::Perm("creature an opponent controls", true),
+        Aim::PermAnd("creature an opponent controls", "creature you control"),
         3.0,
     ),
     sp(
@@ -412,9 +438,24 @@ pub const SPECIALS: &[Special] = &[
         2.5,
     ),
     sp(
+        "counter target activated or triggered ability",
+        COUNTER_ABILITY,
+        Aim::None,
+        3.0,
+    ),
+    sp(
+        "each equipment token you control becomes a copy of target equipment you control until end of turn",
+        "special: equipment tokens become copies",
+        Aim::Perm("equipment you control", false),
+        0.8,
+    ),
+    sp(
         "for each opponent, gain control of up to one target creature that player controls with mana value 3 or less until end of turn. untap those creatures. until end of turn, they become warriors in addition to their other types and gain haste",
         "special: borrow a small creature of each opponent",
-        Aim::None,
+        Aim::Perm(
+            "creature an opponent controls with mana value 3 or less",
+            true,
+        ),
         2.0,
     ),
     sp(
@@ -516,6 +557,9 @@ const STATICS: &[&str] = &[
     super::later::ENTER_AS_COPY,
     super::later::VETERAN,
     super::later::SUBMATRIX,
+    super::later::SUNBURST,
+    super::later::NO_ARTIFACTS,
+    super::later::NO_PHASING_IN,
     "as ~ enters, choose a number between 0 and 10",
     "as ~ enters, choose a nonland card name",
     "you may cast ~ from exile",
@@ -532,6 +576,10 @@ const STATICS: &[&str] = &[
     "you can't sacrifice treasure tokens",
     "if one or more tokens would be created under your control, that many 3/3 colorless illusion artifact creature tokens are created instead",
 ];
+/// Subcommander T'Pol.
+pub const COUNTER_ABILITY: &str = "special: counter an ability";
+/// Brazen Bluff.
+pub const BLUFF: &str = "special: exile the spell or a free one";
 pub const STATIC_LABEL: &str = "special: static";
 const STATIC: Special = Special {
     text: "",
@@ -540,6 +588,11 @@ const STATIC: Special = Special {
     asks: true,
     value: 0.5,
 };
+
+/// Every special effect: the Star Trek cards' and those of `mbc`.
+fn all() -> impl Iterator<Item = &'static Special> {
+    SPECIALS.iter().chain(super::mbc::SPECIALS)
+}
 
 /// The special effect worded `body`.
 pub fn find(body: &str) -> Option<&'static Special> {
@@ -551,14 +604,14 @@ pub fn find(body: &str) -> Option<&'static Special> {
     };
     let body = body.strip_suffix(" activate only as a sorcery.").unwrap_or(body);
     let body = body.trim_end_matches('.');
-    if STATICS.contains(&body) {
+    if STATICS.contains(&body) || super::mbc::STATICS.contains(&body) {
         return Some(&STATIC);
     }
-    SPECIALS.iter().find(|s| s.text == body)
+    all().find(|s| s.text == body)
 }
 
 fn get(label: &str) -> Option<&'static Special> {
-    SPECIALS.iter().find(|s| s.label == label)
+    all().find(|s| s.label == label)
 }
 
 /// Is `label` one of these?
@@ -582,17 +635,18 @@ pub(crate) fn slot_of(effects: &[crate::abilities::Effect]) -> Option<Vec<(SlotK
     if label == STATIC.label {
         return Some(Vec::new());
     }
-    let k = SPECIALS.iter().position(|s| s.label == label)?;
+    let k = all().position(|s| s.label == label)?;
     let held = HELD.get_or_init(|| {
-        SPECIALS
-            .iter()
+        all()
             .map(|s| match s.aim {
-                Aim::Perm(t, _) | Aim::PlayerAnd(t, _) => crate::abilities::read_target(t, false),
+                Aim::Perm(t, _) | Aim::PlayerAnd(t, _) | Aim::PermAnd(t, _) => {
+                    crate::abilities::read_target(t, false)
+                }
                 _ => target(Kind::Player, Whose::Any),
             })
             .collect()
     });
-    Some(match SPECIALS[k].aim {
+    Some(match all().nth(k)?.aim {
         Aim::None => Vec::new(),
         Aim::Player => vec![(SlotKind::Player, &held[k], true)],
         Aim::PlayerAnd(_, harmful) => {
@@ -601,6 +655,15 @@ pub(crate) fn slot_of(effects: &[crate::abilities::Effect]) -> Option<Vec<(SlotK
             vec![(SlotKind::Player, who, true), (SlotKind::Perm, &held[k], harmful)]
         }
         Aim::Perm(_, harmful) => vec![(SlotKind::Perm, &held[k], harmful)],
+        Aim::PermAnd(_, with) => {
+            // (One such effect so far: one text to hold.)
+            static WITH: std::sync::OnceLock<Target> = std::sync::OnceLock::new();
+            let with = WITH.get_or_init(|| crate::abilities::read_target(with, false));
+            vec![
+                (SlotKind::Perm, &held[k], true),
+                (SlotKind::Perm, with, false),
+            ]
+        }
         Aim::Card | Aim::Cards => vec![(SlotKind::Card, &held[k], false)],
     })
 }
@@ -640,7 +703,11 @@ impl<'a> Game<'a> {
         effects: &[crate::abilities::Effect],
         (kind, t, _): (SlotKind, &'static Target, bool),
     ) -> bool {
-        if text.contains("up to one target") {
+        let none_will_do = text.contains("up to one target")
+            || text.contains("any number of target players")
+            || text.contains("untap x target")
+            || text.contains("choose up to five {p}");
+        if none_will_do {
             return true;
         }
         match kind {
@@ -669,7 +736,7 @@ impl<'a> Game<'a> {
             "special: shuffle two graveyard cards away" | "special: exile a graveyard card, 2 life" => true,
             "special: a creature card on top" => o == me && c.is(T_CREATURE),
             "special: assimilate from a graveyard" => c.is(T_CREATURE),
-            _ => false,
+            _ => self.mbc_card_ok(me, label, o, c),
         };
         (0..self.players.len())
             .filter(|&o| self.players[o].alive)
@@ -682,7 +749,7 @@ impl<'a> Game<'a> {
     }
 
     /// The permanent a special effect targets: an opponent's best, or one of ours.
-    fn special_perm(&mut self, ctx: &Ctx, label: &str, prompt: &str) -> Option<usize> {
+    pub(crate) fn special_perm(&mut self, ctx: &Ctx, label: &str, prompt: &str) -> Option<usize> {
         let (t, harmful) = held_target(label)?;
         let me = ctx.ctrl;
         self.perm_target(ctx, t, |g| {
@@ -701,25 +768,72 @@ impl<'a> Game<'a> {
         })
     }
 
+    /// Any number of permanents as targets of one slot: `choose` picks them as the ability
+    /// goes on the stack (then this returns none), and they are what is left of them as it
+    /// resolves (CR 608.2b). The places of permanents.
+    pub(crate) fn special_perms(
+        &mut self,
+        ctx: &Ctx,
+        t: &Target,
+        choose: impl FnOnce(&mut Self) -> Vec<usize>,
+    ) -> Vec<usize> {
+        if !self.ext.announcing && self.ext.stored_targets.is_some() {
+            if let Some(ids) = self.take_stored_slot() {
+                let left: Vec<usize> = ids
+                    .iter()
+                    .filter(|&&id| self.legal_now(ctx, t, id))
+                    .filter_map(|&id| self.idx(id))
+                    .collect();
+                if left.len() < ids.len() {
+                    self.note(|| "    (a target is gone or no longer legal)".into());
+                }
+                return left;
+            }
+        }
+        let picks = choose(self);
+        if !self.ext.announcing {
+            return picks;
+        }
+        let ids: Vec<u32> = picks.iter().map(|&i| self.perms[i].id).collect();
+        for id in ids {
+            let Some(i) = self.idx(id) else { continue };
+            if self.perms[i].ctrl as usize != ctx.ctrl && !self.ward_target(ctx.ctrl, i) {
+                continue;
+            }
+            if self.log.is_some() {
+                let line = format!(
+                    "    {} targets {}",
+                    self.source_label(ctx),
+                    self.id_desc(id)
+                );
+                self.note(|| line);
+            }
+            self.actor = ctx.ctrl as u8;
+            self.emit_targeted(id);
+            self.ext.announce_out.push(id);
+        }
+        Vec::new()
+    }
+
     /// "Differently named lands you control": how many of player `p`'s.
     fn land_names(&self, p: usize) -> usize {
         self.count_of(p, None, "differently named lands you control").unwrap_or(0).max(0) as usize
     }
 
     /// The top `n` cards of player `p`'s library, taken off it, the top one first.
-    fn take_top(&mut self, p: usize, n: usize) -> Vec<u16> {
+    pub(crate) fn take_top(&mut self, p: usize, n: usize) -> Vec<u16> {
         (0..n).map_while(|_| self.players[p].library.pop()).collect()
     }
 
     /// Cards on the bottom of player `p`'s library in a random order.
-    fn to_bottom_shuffled(&mut self, p: usize, mut cards: Vec<u16>) {
+    pub(crate) fn to_bottom_shuffled(&mut self, p: usize, mut cards: Vec<u16>) {
         self.rng.shuffle(&mut cards);
         for c in cards {
             self.players[p].library.insert(0, c);
         }
     }
 
-    fn shuffle_library(&mut self, p: usize) {
+    pub(crate) fn shuffle_library(&mut self, p: usize) {
         let mut lib = std::mem::take(&mut self.players[p].library);
         lib.shuffle(&mut self.rng);
         self.players[p].library = lib;
@@ -727,7 +841,7 @@ impl<'a> Game<'a> {
 
     /// The permanent cards among `cards` (off the top of player `p`'s library) enter
     /// together; the rest go to the bottom of it at random, or to exile.
-    fn permanents_enter(&mut self, p: usize, cards: Vec<u16>, tapped: bool, bottom: bool) {
+    pub(crate) fn permanents_enter(&mut self, p: usize, cards: Vec<u16>, tapped: bool, bottom: bool) {
         let (go, mut rest): (Vec<u16>, Vec<u16>) =
             cards.into_iter().partition(|&c| self.players[p].cards[c as usize].is_permanent());
         let (_, left) = self.enter_all(p, &go, tapped);
@@ -771,7 +885,7 @@ impl<'a> Game<'a> {
 
     /// Each of `players` sacrifices one of their permanents `ok` allows, of their choice, all
     /// at once (chosen in turn order, CR 101.4).
-    fn each_sacrifices(&mut self, players: &[usize], ok: impl Fn(&Perm) -> bool) {
+    pub(crate) fn each_sacrifices(&mut self, players: &[usize], ok: impl Fn(&Perm) -> bool) {
         let mut going = Vec::new();
         for &p in players {
             let cands: Vec<usize> = (0..self.perms.len())
@@ -790,7 +904,7 @@ impl<'a> Game<'a> {
 
     /// Card `r` goes to its owner's exile, and player `p` may play it until then
     /// (`Game::play_until`).
-    fn may_play_exiled(&mut self, p: usize, r: CardRef, until: (u32, u8)) {
+    pub(crate) fn may_play_exiled(&mut self, p: usize, r: CardRef, until: (u32, u8)) {
         self.players[r.0 as usize].exile.push(r.1);
         let name = &self.card(r).name;
         self.note(|| format!("  P{p} may play {name} from exile"));
@@ -806,14 +920,14 @@ impl<'a> Game<'a> {
     }
 
     /// Player `p` puts `n` charge, quest or like counters on permanent `i`.
-    fn put_other_counters(&mut self, i: usize, p: usize, n: i32) {
+    pub(crate) fn put_other_counters(&mut self, i: usize, p: usize, n: i32) {
         let _ = p;
         let n = self.others_put(i, "charge", n);
         self.add_other_counters_raw(i, n as i16);
     }
 
     /// The card in a graveyard a special effect targets: the one worth most.
-    fn special_card(&mut self, ctx: &Ctx, label: &str, prompt: &str) -> Option<(usize, usize)> {
+    pub(crate) fn special_card(&mut self, ctx: &Ctx, label: &str, prompt: &str) -> Option<(usize, usize)> {
         let me = ctx.ctrl;
         self.grave_target(ctx, |g| {
             let all = g.special_card_choices(me, label);
@@ -841,7 +955,7 @@ impl<'a> Game<'a> {
     }
 
     /// "Target player": any of them, `bot` for a bot.
-    fn h_choose_any_player(&self, me: usize, bot: usize) -> Option<usize> {
+    pub(crate) fn h_choose_any_player(&self, me: usize, bot: usize) -> Option<usize> {
         let all: Vec<usize> = (0..self.players.len())
             .filter(|&o| self.players[o].alive && (o == me || !self.player_hexproof(o)))
             .collect();
@@ -852,7 +966,7 @@ impl<'a> Game<'a> {
 
     /// Player `p`'s cards from the top of the library, exiled until a nonland card is: that
     /// card, taken out of exile again.
-    fn exile_until_nonland(&mut self, p: usize) -> Option<u16> {
+    pub(crate) fn exile_until_nonland(&mut self, p: usize) -> Option<u16> {
         while let Some(c) = self.players[p].library.pop() {
             if !self.players[p].cards[c as usize].is(T_LAND) {
                 return Some(c);
@@ -860,6 +974,33 @@ impl<'a> Game<'a> {
             self.players[p].exile.push(c);
         }
         None
+    }
+
+    /// Player `me` discovers `n` (CR 701.57).
+    pub(crate) fn discover(&mut self, me: usize, n: i32) {
+        let mut away = Vec::new();
+        let mut hit = None;
+        while let Some(c) = self.players[me].library.pop() {
+            let card = &self.players[me].cards[c as usize];
+            if !card.is(T_LAND) && card.mv as i32 <= n {
+                hit = Some(c);
+                break;
+            }
+            away.push(c);
+        }
+        if let Some(c) = hit {
+            let r = (me as u8, c);
+            let name = &self.card(r).name;
+            self.note(|| format!("  P{me} discovers {name}"));
+            if self.free_cast_legal(me, r)
+                && self.h_yes(me, &format!("Cast {name} for free? (Or put it into your hand.)"), self.free_cast_useful(me, r))
+            {
+                self.cast_foreign(me, r, false);
+            } else {
+                self.players[me].hand.push(c);
+            }
+        }
+        self.to_bottom_shuffled(me, away);
     }
 
     pub(crate) fn special(&mut self, ctx: &Ctx, label: &str) {
@@ -1328,31 +1469,7 @@ impl<'a> Game<'a> {
                 }
             }
             // U.S.S. Discovery, at Black Alert (CR 701.57).
-            "special: discover 5" => {
-                let mut away = Vec::new();
-                let mut hit = None;
-                while let Some(c) = self.players[me].library.pop() {
-                    let card = &self.players[me].cards[c as usize];
-                    if !card.is(T_LAND) && card.mv <= 5 {
-                        hit = Some(c);
-                        break;
-                    }
-                    away.push(c);
-                }
-                if let Some(c) = hit {
-                    let r = (me as u8, c);
-                    let name = &self.card(r).name;
-                    self.note(|| format!("  P{me} discovers {name}"));
-                    if self.free_cast_legal(me, r)
-                        && self.h_yes(me, &format!("Cast {name} for free? (Or put it into your hand.)"), self.free_cast_useful(me, r))
-                    {
-                        self.cast_foreign(me, r, false);
-                    } else {
-                        self.players[me].hand.push(c);
-                    }
-                }
-                self.to_bottom_shuffled(me, away);
-            }
+            "special: discover 5" => self.discover(me, 5),
             // Will Riker, First in the Field.
             "special: two lands for the turn" => {
                 let (mut lands, mut rest) = (Vec::new(), Vec::new());
@@ -1577,47 +1694,165 @@ impl<'a> Game<'a> {
             }
             // Common Goal. (A bot uses the smallest force that kills, one creature or two.)
             "special: one or two hit a creature" => {
-                let Some(i) = self.special_perm(ctx, label, "Which creature is dealt the damage?") else { return };
-                if self.ext.announcing {
+                let hit = self
+                    .special_perm(ctx, label, "Which creature is dealt the damage?")
+                    .map(|i| self.perms[i].id);
+                // (Announcing, the creature just targeted.)
+                let foe = hit
+                    .or(self.ext.announce_out.last().copied())
+                    .and_then(|id| self.idx(id));
+                let Some((_, with, _)) = slot_of(&[crate::abilities::Effect::Rule(label.into())])
+                    .and_then(|v| v.get(1).copied())
+                else {
                     return;
-                }
-                let (id, left) = (self.perms[i].id, (self.perms[i].t - self.perms[i].damage) as i32);
-                let mine: Vec<usize> = (0..self.perms.len())
-                    .filter(|&k| self.perms[k].ctrl as usize == me && self.perms[k].is_creature())
+                };
+                let who = self.special_perms(ctx, with, |g| {
+                    let Some(i) = foe else { return Vec::new() };
+                    let left = (g.perms[i].t - g.perms[i].damage) as i32;
+                    let mine = g.candidates(ctx, with, false);
+                    let power = |k: usize| g.perms[k].p.max(0) as i32;
+                    let mut picks: Vec<Vec<usize>> = mine.iter().map(|&a| vec![a]).collect();
+                    for (n, &a) in mine.iter().enumerate() {
+                        picks.extend(mine[n + 1..].iter().map(|&b| vec![a, b]));
+                    }
+                    let total = |v: &Vec<usize>| v.iter().map(|&k| power(k)).sum::<i32>();
+                    let kills = picks
+                        .iter()
+                        .filter(|v| total(v) >= left)
+                        .min_by_key(|v| (v.len(), total(v)));
+                    let bot = kills
+                        .or(picks.iter().max_by_key(|v| total(v)))
+                        .cloned()
+                        .unwrap_or_default();
+                    let most = mine.len().min(2);
+                    g.h_pick_n(
+                        me,
+                        &mine,
+                        "Which one or two creatures deal the damage?",
+                        &bot,
+                        most.min(1),
+                        most,
+                    )
+                });
+                let Some(id) = hit else { return };
+                let hits: Vec<(u32, i32)> = who
+                    .iter()
+                    .map(|&k| (self.perms[k].id, self.perms[k].p.max(0) as i32))
                     .collect();
-                let power = |k: usize| self.perms[k].p.max(0) as i32;
-                let mut picks: Vec<Vec<usize>> = mine.iter().map(|&a| vec![a]).collect();
-                for (n, &a) in mine.iter().enumerate() {
-                    picks.extend(mine[n + 1..].iter().map(|&b| vec![a, b]));
-                }
-                let total = |v: &Vec<usize>| v.iter().map(|&k| power(k)).sum::<i32>();
-                let kills = picks.iter().filter(|v| total(v) >= left).min_by_key(|v| (v.len(), total(v)));
-                let bot = kills.or(picks.iter().max_by_key(|v| total(v))).cloned().unwrap_or_default();
-                let most = mine.len().min(2);
-                let who = self.h_pick_n(me, &mine, "Which one or two creatures deal the damage?", &bot, most.min(1), most);
-                let hits: Vec<(u32, i32)> = who.iter().map(|&k| (self.perms[k].id, power(k))).collect();
                 for (from, n) in hits {
                     let by = Ctx { src: Some(from), ..ctx.clone() };
                     self.hurt(&by, id, n);
                 }
             }
-            // Worf, Intelligence Contractor.
-            "special: borrow a small creature of each opponent" => {
-                let mut taken = Vec::new();
-                let small = crate::abilities::read_target("creature an opponent controls with mana value 3 or less", false);
-                let all = self.candidates(ctx, &small, true);
-                for o in self.opponents(me) {
-                    let cands: Vec<usize> =
-                        all.iter().copied().filter(|&i| self.perms[i].ctrl as usize == o).collect();
-                    let best = cands
-                        .iter()
-                        .copied()
-                        .max_by(|&a, &b| ai::perm_value(self, a).total_cmp(&ai::perm_value(self, b)));
-                    let prompt = format!("Take which of P{o}'s creatures for the turn?");
-                    if let Some(i) = self.h_pick(me, &cands, &prompt, best, true) {
-                        taken.push(self.perms[i].id);
+            // (`Game::target_ability` chose it as this went on the stack.)
+            COUNTER_ABILITY => {
+                let mine = |e: &(u32, u32)| Some(e.0) == ctx.src;
+                if let Some(k) = self.ext.later.ability_target.iter().rposition(mine) {
+                    let (_, id) = self.ext.later.ability_target.remove(k);
+                    if self.stack.iter().any(|x| x.id == id) {
+                        self.ext.later.countered.push(id);
+                        self.note(|| "  the ability is countered".into());
                     }
                 }
+            }
+            // The City on the Edge of Forever.
+            super::later::PHASE_OUT => {
+                let all = self.perms.iter().filter(|x| x.is(T_ARTIFACT) || x.is_creature()).map(|x| x.id).collect();
+                self.phase_out(all);
+                if let Some(i) = self.make_token(me, 0, 1, 0, vec!["human".into()]) {
+                    self.perms[i].colors = 1;
+                    self.perms[i].tok_src = ctx.card_ref;
+                    self.after_enter(i);
+                }
+            }
+            "special: a creature token for 5 life" => {
+                let mine: Vec<usize> = (0..self.perms.len())
+                    .filter(|&i| {
+                        let x = &self.perms[i];
+                        x.ctrl as usize == me && x.is_token() && x.is_creature()
+                    })
+                    .collect();
+                let least = mine
+                    .iter()
+                    .copied()
+                    .min_by(|&a, &b| ai::perm_value(self, a).total_cmp(&ai::perm_value(self, b)));
+                if let Some(i) = self.h_pick(me, &mine, "Sacrifice which creature token?", least, false) {
+                    self.sacrifice(i);
+                    self.gain_life(me, 5);
+                }
+            }
+            BLUFF => self.resolve_bluff(me),
+            // Q, Stacking the Deck.
+            "special: exile a card to copy" => {
+                let mut lib = std::mem::take(&mut self.players[me].library);
+                lib.shuffle(&mut self.rng);
+                self.players[me].library = lib;
+                while let Some(c) = self.players[me].library.pop() {
+                    self.players[me].exile.push(c);
+                    let card = &self.players[me].cards[c as usize];
+                    let land = card.is(T_LAND);
+                    if self.log.is_some() {
+                        let name = card.name.clone();
+                        self.note(|| format!("  P{me} exiles {name}"));
+                    }
+                    if !land {
+                        self.ext.later.copied_from_exile.push((me as u8, c));
+                        break;
+                    }
+                }
+            }
+            // Gwyndala, the Progeny.
+            "special: equipment tokens become copies" => {
+                let Some(i) =
+                    self.special_perm(ctx, label, "Which Equipment do they become copies of?")
+                else {
+                    return;
+                };
+                if self.ext.announcing {
+                    return;
+                }
+                let m = self.perms[i].clone();
+                let mine: Vec<u32> = self
+                    .perms
+                    .iter()
+                    .filter(|x| {
+                        x.ctrl as usize == me && x.is_token() && x.is(T_EQUIPMENT) && x.id != m.id
+                    })
+                    .map(|x| x.id)
+                    .collect();
+                for id in mine {
+                    let Some(k) = self.idx(id) else { continue };
+                    match m.card {
+                        Some(r) => self.become_copy(k, r, m.transformed, CopyEnds::Cleanup, false),
+                        // (An Equipment token that copies no card.)
+                        None => self.become_item_copy(k, &m, CopyEnds::Cleanup),
+                    }
+                }
+            }
+            // Worf, Intelligence Contractor.
+            "special: borrow a small creature of each opponent" => {
+                let Some((small, _)) = held_target(label) else {
+                    return;
+                };
+                let taken = self.special_perms(ctx, small, |g| {
+                    let all = g.candidates(ctx, small, true);
+                    let mut out = Vec::new();
+                    for o in g.opponents(me) {
+                        let cands: Vec<usize> = all
+                            .iter()
+                            .copied()
+                            .filter(|&i| g.perms[i].ctrl as usize == o)
+                            .collect();
+                        let best = cands
+                            .iter()
+                            .copied()
+                            .max_by(|&a, &b| ai::perm_value(g, a).total_cmp(&ai::perm_value(g, b)));
+                        let prompt = format!("Take which of P{o}'s creatures for the turn?");
+                        out.extend(g.h_pick(me, &cands, &prompt, best, true));
+                    }
+                    out
+                });
+                let taken: Vec<u32> = taken.into_iter().map(|i| self.perms[i].id).collect();
                 let ends = ControlEnds::Cleanup { player: None, skip: false };
                 for id in &taken {
                     if let Some(i) = self.idx(*id) {
@@ -1932,7 +2167,7 @@ impl<'a> Game<'a> {
                 self.shuffle_library(me);
             }
             "special: static" => {}
-            _ => debug_assert!(false, "no code for {label}"),
+            _ => self.special_mbc(ctx, label),
         }
     }
 }

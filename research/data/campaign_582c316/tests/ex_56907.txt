@@ -1,0 +1,8 @@
+card values: 1206 cards use stale values (measured on simulator version 72 or older; the code is at 82): re-measure to refresh them
+table 0 (weight 0.333, 6667 games): research/tools/pods/stress/Will_strong.txt, research/tools/pods/stress/Drake_strong.txt, league_data/decks/JD.txt
+table 1 (weight 0.333, 6667 games): research/tools/pods/stress/Will_strong.txt, research/tools/pods/stress/Drake_strong.txt, league_data/decks/Javi.txt
+table 2 (weight 0.333, 6667 games): research/tools/pods/stress/Will_strong.txt, research/tools/pods/stress/Drake_strong.txt, league_data/decks/Thomas.txt
+20000 games each vs a mix of 3 tables (research/tools/pods/stress_table.tsv), focus 1.3, seed 56907
+ 27.68%  +0.00 ± 0.00 vs the first  league_data/decks/Brom - Thanos 75-card singleton (Dec 24).txt
+ 27.41%  -0.27 ± 0.38 vs the first  /tmp/deck_N30.txt
+ 25.70%  -1.98 ± 0.39 vs the first  /tmp/deck_main.txt

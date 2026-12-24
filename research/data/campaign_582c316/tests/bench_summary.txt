@@ -1,0 +1,23 @@
+[0.51, 0.1, -0.27, 0.5, -0.59, 0.35, 0.36, -0.03] mean 0.12 se 0.14 t 0.83 identical decks 0 of 352
+Tatyova, Benthic Druid                 +3.44 +- 1.18
+Black Widow, Double Agent              +3.31 +- 0.46
+Spider-Woman, Secret Agent             +2.80 +- 0.65
+Thanos, the Mad Titan                  +2.36 +- 0.86
+Ghalta the Immovable                   +2.19 +- 0.43
+Dwalin, Weaponmaster                   +1.60 +- 0.32
+Black Panther, Vanguard                +1.44 +- 0.56
+Zetalpa, Primal Dawn                   +1.28 +- 0.43
+Thor Odinson                           +1.12 +- 0.46
+Nick Fury, Agent of S.H.I.E.L.D.       +0.95 +- 0.97
+Kwia Vigorbloom                        +0.65 +- 0.93
+Elenda, Saint of Dusk                  +0.56 +- 0.41
+Bard the Bowman                        +0.55 +- 0.57
+Captain Marvel, Earth's Protector      +0.28 +- 0.53
+Doctor Doom                            -0.34 +- 0.40
+Vraska, Soul of Stone                  -0.41 +- 0.68
+The Sentry, Golden Guardian            -0.90 +- 0.64
+Storm, Windrider                       -1.56 +- 0.30
+The Lord of the Eagles                 -2.64 +- 0.39
+King T'Challa                          -2.85 +- 0.94
+Kykar, Zephyr Awakener                 -3.14 +- 0.41
+Smaug, Wicked Worm                     -8.14 +- 0.63

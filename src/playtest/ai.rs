@@ -382,14 +382,24 @@ pub const WIN_FEATURE_NAMES: [&str; WIN_FEATURES] = [
 /// unblockables, the most commander damage it has taken from one commander, its nonland
 /// mana permanents, its commanders on the battlefield, and its creatures.
 fn win_features(g: &Game, o: usize, value: fn(&Game, usize) -> f32) -> [f32; WIN_FEATURES] {
-    let pl = &g.players[o];
-    let mut f = [0.0f32; WIN_FEATURES];
-    f[0] = pl.life as f32;
-    f[1] = pl.hand.len() as f32;
+    let mut f = [[0.0f32; WIN_FEATURES]];
+    win_features_of(g, &[o], &mut f, value);
+    f[0]
+}
+
+/// `win_features` of each player in `who`, going through the battlefield once: added to `all`,
+/// which starts at zero.
+pub(super) fn win_features_of(
+    g: &Game,
+    who: &[usize],
+    all: &mut [[f32; WIN_FEATURES]],
+    value: fn(&Game, usize) -> f32,
+) {
     for (i, x) in g.perms.iter().enumerate() {
-        if x.ctrl as usize != o {
+        let o = x.ctrl as usize;
+        let Some(f) = who.iter().position(|&q| q == o).map(|k| &mut all[k]) else {
             continue;
-        }
+        };
         if x.is(T_LAND) {
             f[3] += 1.0;
         }
@@ -411,8 +421,12 @@ fn win_features(g: &Game, o: usize, value: fn(&Game, usize) -> f32) -> [f32; WIN
             f[8] += 1.0;
         }
     }
-    f[6] = pl.cmd_damage.iter().flatten().copied().max().unwrap_or(0) as f32;
-    f
+    for (&o, f) in who.iter().zip(all) {
+        let pl = &g.players[o];
+        f[0] = pl.life as f32;
+        f[1] = pl.hand.len() as f32;
+        f[6] = pl.cmd_damage.iter().flatten().copied().max().unwrap_or(0) as f32;
+    }
 }
 
 /// (`exp::WIN_SCORE_V2`) How likely `o` is to win, as log-odds up to a constant: the
@@ -438,7 +452,11 @@ fn win_score_refit(g: &Game, o: usize, value: fn(&Game, usize) -> f32) -> f32 {
     if !g.players[o].alive {
         return f32::MIN;
     }
-    let f = win_features(g, o, value);
+    win_refit_of(&win_features(g, o, value))
+}
+
+/// `win_score_refit` from a player's `win_features`.
+fn win_refit_of(f: &[f32; WIN_FEATURES]) -> f32 {
     f[..5].iter().zip(&WIN_REFIT_TERMS).map(|(x, c)| x * c).sum()
 }
 
@@ -446,7 +464,11 @@ fn win_score_v2(g: &Game, o: usize, value: fn(&Game, usize) -> f32) -> f32 {
     if !g.players[o].alive {
         return f32::MIN;
     }
-    let f = win_features(g, o, value);
+    win_v2_of(g, &win_features(g, o, value))
+}
+
+/// `win_score_v2` from a player's `win_features`.
+fn win_v2_of(g: &Game, f: &[f32; WIN_FEATURES]) -> f32 {
     let b = if g.round <= 6 {
         &WIN_V2_EARLY
     } else {
@@ -643,20 +665,29 @@ pub fn weight(g: &Game, me: usize, o: usize) -> f32 {
 fn weight_uncached(g: &Game, me: usize, o: usize) -> f32 {
     let v2 = exp_on(g, me, exp::WIN_SCORE_V2);
     let refit = exp_on(g, me, exp::WIN_REFIT);
+    let opps = g.opponents(me);
+    // (All of them from one look at the battlefield.)
+    let mut all: smallvec::SmallVec<[[f32; WIN_FEATURES]; 8]> = smallvec::SmallVec::new();
+    if v2 || refit {
+        all.resize(opps.len(), [0.0; WIN_FEATURES]);
+        win_features_of(g, &opps, &mut all, perm_value);
+    }
     let score = |q: usize| {
         if v2 {
-            win_score_v2(g, q, perm_value)
+            match opps.iter().position(|&x| x == q) {
+                Some(k) => win_v2_of(g, &all[k]),
+                None => win_score_v2(g, q, perm_value),
+            }
         } else if refit {
-            win_score_refit(g, q, perm_value)
+            match opps.iter().position(|&x| x == q) {
+                Some(k) => win_refit_of(&all[k]),
+                None => win_score_refit(g, q, perm_value),
+            }
         } else {
             win_score(g, q)
         }
     };
-    let max = g
-        .opponents(me)
-        .iter()
-        .map(|&q| score(q))
-        .fold(f32::MIN, f32::max);
+    let max = opps.iter().map(|&q| score(q)).fold(f32::MIN, f32::max);
     let w = weight_from(g, me, o, score(o) - max);
     // `lab focus`: the table ganging up on our seat.
     match g.ext.hated {
@@ -708,6 +739,7 @@ fn own_mass_loss(g: &Game, p: usize) -> f32 {
 // ------------------------------------------------------------ targets
 
 pub fn choose_victims(g: &Game, me: usize, cands: &[usize], n: usize) -> Vec<usize> {
+    let discount = RemovalDiscount::new(g, me);
     let mut v: Vec<(f32, usize)> = cands
         .iter()
         .map(|&i| {
@@ -728,10 +760,10 @@ pub fn choose_victims(g: &Game, me: usize, cands: &[usize], n: usize) -> Vec<usi
             }) {
                 // "-3/-3 until end of turn" on a creature that survives it: only when
                 // there is nothing it kills (Last Gasp, Dark Deed).
-                0.2 * weight(g, me, owner) * removal_discount(g, me, i)
+                0.2 * weight(g, me, owner) * discount.of(i)
             } else {
                 // As removal is valued: less on a commander or a player about to die.
-                weight(g, me, owner) * removal_discount(g, me, i)
+                weight(g, me, owner) * discount.of(i)
             };
             // Cards it holds exiled "until ~ leaves the battlefield" (Banishing Light,
             // Celebrate the Mountain-king) come back: ours are ours again.
@@ -2153,7 +2185,7 @@ pub(crate) fn bottom_cards(g: &mut Game, p: usize, mulligans: u8) -> Vec<u16> {
 
 // ------------------------------------------------------------ spell analysis
 
-fn spell_abilities(c: &SimCard, back: bool) -> &[SimAbility] {
+pub(super) fn spell_abilities(c: &SimCard, back: bool) -> &[SimAbility] {
     if back {
         c.back
             .as_ref()
@@ -2171,7 +2203,7 @@ fn effects_of(c: &SimCard, back: bool) -> impl Iterator<Item = &Effect> {
         .flat_map(|a| a.effects.iter())
 }
 
-fn is_counter(c: &SimCard) -> bool {
+pub(crate) fn is_counter(c: &SimCard) -> bool {
     c.is(T_INSTANT) && effects_of(c, false).any(|e| *e == Effect::CounterSpell)
 }
 
@@ -2483,9 +2515,15 @@ pub mod exp {
         | SAC_HOLD
         | LETHAL_KW
         | CREATURES_FIRST
+        | LEARNED
         | REMOVAL_LAST
         | COUNTER_LETHAL
         | NO_POWERUP_DRAW;
+    // LEARNED adopted at SIM_VERSION 87 (24 Dec; research/ai/learned-pilot.md), one seat: Thanos 75
+    // +2.33 +- 0.26 at the realistic and +2.38 +- 0.41 at the stress table, mean of the eight
+    // league decks +1.68 +- 0.21, 20 practice decks with commanders it never trained on +3.02 +-
+    // 0.11 (8 of 8 seeds each, 150211-150218); Will -0.4 +- 0.15 (reviewer). Every seat, a seat that stops:
+    // -2.25, -2.16, -1.99, -3.34 (150221-150224). Speed: a few percent.
     // REMOVAL_LAST adopted at SIM_VERSION 82 (24 Dec; pilot), measured on top of
     // CREATURES_FIRST, one seat: mean of nine decks +0.32 +- 0.03 (8 of 8 pre-stated seeds,
     // 110121-110128): Thanos 75 +0.91 +- 0.19 at the realistic table, +0.20 +- 0.21 at the
@@ -3031,6 +3069,15 @@ pub mod exp {
     /// turn's plan): a body played now attacks, blocks and draws attention away for the rest of
     /// the game, which its value alone didn't show.
     pub const CREATURES_FIRST: Bits = 1 << 79;
+    /// (Adopted: on by default, the bit turns it off.) Before combat a small network trained on
+    /// the look-ahead's choices picks the play (`learned`), among the plan's own, stopping and
+    /// the other plays worth most.
+    pub const LEARNED: Bits = 1 << 80;
+    /// (Tool) The look-ahead scores every play before combat and the scores are written down
+    /// (`learned::teach`); the seat plays on as it would have, with `TEACH_FOLLOW` the search's
+    /// choice.
+    pub const TEACH: Bits = 1 << 81;
+    pub const TEACH_FOLLOW: Bits = 1 << 82;
     /// (Adopted: on by default, the bit turns it off.) One-for-one removal spells are cast after
     /// everything else the turn can pay for (`REMOVAL_LAST_SHARE` of their worth), and removal
     /// aimed at anyone but the opponent likeliest to win counts `REMOVAL_NOT_LEADER` of its
@@ -3432,39 +3479,77 @@ pub(crate) fn worth_removing(g: &Game, p: usize, i: usize) -> bool {
 /// Removing permanent `i` is worth less when it's a commander (it comes back, for more
 /// mana) or its controller is about to die anyway.
 fn removal_discount(g: &Game, p: usize, i: usize) -> f32 {
-    let x = &g.perms[i];
-    let o = x.ctrl as usize;
-    let mut f = 1.0;
-    if exp_on(g, p, exp::REMOVAL_LAST)
-        && g.opponents(p).iter().any(|&q| win_score(g, q) > win_score(g, o))
-    {
-        f *= REMOVAL_NOT_LEADER;
+    RemovalDiscount::new(g, p).of(i)
+}
+
+/// `removal_discount` for many permanents of one board: what depends on their controller
+/// alone is worked out once for each.
+struct RemovalDiscount<'g, 'a> {
+    g: &'g Game<'a>,
+    p: usize,
+    /// By controller: (their controller isn't the leader, or is about to die).
+    seats: [std::cell::Cell<Option<(bool, bool)>>; 8],
+}
+
+impl<'g, 'a> RemovalDiscount<'g, 'a> {
+    fn new(g: &'g Game<'a>, p: usize) -> Self {
+        RemovalDiscount { g, p, seats: Default::default() }
     }
-    if x.commander > 0 {
-        // It comes back, but for two more mana each time: a real tempo gain still.
-        f *= 0.85;
+
+    fn of(&self, i: usize) -> f32 {
+        let x = &self.g.perms[i];
+        let o = x.ctrl as usize;
+        let (behind, dying) = match self.seats.get(o) {
+            Some(seat) => seat.get().unwrap_or_else(|| {
+                let now = self.seat(o);
+                seat.set(Some(now));
+                now
+            }),
+            None => self.seat(o),
+        };
+        let mut f = 1.0;
+        if behind {
+            f *= REMOVAL_NOT_LEADER;
+        }
+        if x.commander > 0 {
+            // It comes back, but for two more mana each time: a real tempo gain still.
+            f *= 0.85;
+        }
+        if dying {
+            f *= 0.5;
+        }
+        // A one-for-one in a four-player game: the creature removed was hurting one of three
+        // opponents' victims, and the card and mana could have gone on our own board instead.
+        // Every seat plays this, so it is tuned as a table-wide equilibrium (a Thanos deck with
+        // Hero's Downfall, 30,000-40,000 paired games per test, one seat changed against a
+        // table at the current setting): from 0.375, 0.6 for one seat gained +0.32 win-rate
+        // points; with the table at 0.6, 0.75 gained +0.2 more (and halving the hold-back in
+        // `options` +0.17); with the table at 0.75 and half the hold-back, no single seat
+        // gains from changing either (0.6, 1.0, full or quarter hold-back: all within
+        // ±0.15). An older test that changed every seat at once read higher values as worse,
+        // because the opponents' removal got better too.
+        f * 0.75
     }
-    // Our creatures that can attack now, against their life.
-    let clock: i32 = g
-        .perms
-        .iter()
-        .filter(|y| y.ctrl as usize == p && y.is_creature() && !y.tapped && !y.sick)
-        .map(|y| y.p.max(0) as i32)
-        .sum();
-    if g.players[o].life <= 3 || g.active == p && !g.in_combat && clock >= g.players[o].life * 2 {
-        f *= 0.5;
+
+    /// Is somebody else ahead of `o`, and is `o` about to die?
+    fn seat(&self, o: usize) -> (bool, bool) {
+        let (g, p) = (self.g, self.p);
+        let behind = exp_on(g, p, exp::REMOVAL_LAST)
+            && (0..g.players.len()).any(|q| {
+                q != p && g.players[q].alive && win_score(g, q) > win_score(g, o)
+            });
+        // Our creatures that can attack now, against their life.
+        let clock = || -> i32 {
+            g.perms
+                .iter()
+                .filter(|y| y.ctrl as usize == p && y.is_creature() && !y.tapped && !y.sick)
+                .map(|y| y.p.max(0) as i32)
+                .sum()
+        };
+        let life = g.players[o].life;
+        let dying = life <= 3 || g.active == p && !g.in_combat && clock() >= life * 2;
+        (behind, dying)
     }
-    // A one-for-one in a four-player game: the creature removed was hurting one of three
-    // opponents' victims, and the card and mana could have gone on our own board instead.
-    // Every seat plays this, so it is tuned as a table-wide equilibrium (a Thanos deck with
-    // Hero's Downfall, 30,000-40,000 paired games per test, one seat changed against a
-    // table at the current setting): from 0.375, 0.6 for one seat gained +0.32 win-rate
-    // points; with the table at 0.6, 0.75 gained +0.2 more (and halving the hold-back in
-    // `options` +0.17); with the table at 0.75 and half the hold-back, no single seat
-    // gains from changing either (0.6, 1.0, full or quarter hold-back: all within
-    // ±0.15). An older test that changed every seat at once read higher values as worse,
-    // because the opponents' removal got better too.
-    f * 0.75
 }
 
 /// What an effect would do for player `p` right now (card points).
@@ -3545,9 +3630,21 @@ fn effect_now_with(
             | Effect::Bounce(_)
             | Effect::Fight(_)
     );
+    let discount = RemovalDiscount::new(g, p);
     let opp_value = |t: &crate::abilities::Target, kill: &dyn Fn(&Perm) -> bool| -> f32 {
         let cands = g.candidates(&ctx, t, true);
         if t.mass {
+            // (Never what alone keeps us from losing.)
+            let dies = |x: &Perm| kill(x) && cands.iter().any(|&i| g.perms[i].id == x.id);
+            // (Fumigate: 1 life for each, before anyone looks who has lost.)
+            let gain = if text.contains("you gain 1 life for each creature destroyed this way") {
+                g.perms.iter().filter(|x| dies(x)).count() as i32
+            } else {
+                0
+            };
+            if kept_alive_by(g, p, gain, dies) {
+                return -1000.0;
+            }
             let own = own_mass_loss(g, p);
             cands
                 .iter()
@@ -3579,7 +3676,7 @@ fn effect_now_with(
                         * weight(g, p, g.perms[i].ctrl as usize)
                         * 0.8
                         * if removal {
-                            removal_discount(g, p, i)
+                            discount.of(i)
                         } else {
                             1.0
                         }
@@ -3607,7 +3704,7 @@ fn effect_now_with(
                         .iter()
                         .filter(|&&i| g.perms[i].ctrl as usize == o)
                         .map(|&i| {
-                            perm_value(g, i) * weight(g, p, o) * 0.8 * removal_discount(g, p, i)
+                            perm_value(g, i) * weight(g, p, o) * 0.8 * discount.of(i)
                         })
                         .fold(0.0, f32::max)
                 })
@@ -4631,6 +4728,18 @@ fn rule_now(g: &Game, p: usize, label: &str, src: Option<u32>) -> f32 {
             then - now
         }
         "extra turn" => 6.0,
+        // (Never what alone keeps it from losing: Georgiou, at 0 life or less.)
+        super::later::PHASE_OUT if kept_alive_by(g, p, 0, |x| x.is(T_ARTIFACT) || x.is_creature()) => -1000.0,
+        // (Two turns or so without them: an opponent's board on average, less our own.)
+        super::later::PHASE_OUT => {
+            let mut worth = [0.0f32; 8];
+            for x in g.perms.iter().enumerate().filter(|(_, x)| x.is(T_ARTIFACT) || x.is_creature()) {
+                worth[x.1.ctrl as usize % 8] += perm_value(g, x.0);
+            }
+            let foes = g.opponents(p);
+            let theirs = foes.iter().map(|&o| worth[o % 8]).sum::<f32>() / foes.len().max(1) as f32;
+            (0.4 * (theirs - worth[p % 8])).clamp(-8.0, 8.0)
+        }
         // No sideboard: Extrapolate the Impossible finds nothing.
         "fetches a card from outside the game" => 0.0,
         // Command Beacon: worth its land once the commander tax is {4} or more.
@@ -5108,13 +5217,21 @@ fn pay_price(g: &Game, p: usize, src_id: Option<u32>, pc: &PayCost) -> Option<Op
 
 /// What casting a spell is worth to `p` right now.
 pub(crate) fn spell_value(g: &Game, p: usize, idx: u16, back: bool, commander: bool) -> f32 {
-    let c = &g.players[p].cards[idx as usize];
+    spell_value_of(g, p, (p as u8, idx), back, commander)
+}
+
+/// `spell_value` of a card in anyone's list (a stolen creature's prepare spell).
+fn spell_value_of(g: &Game, p: usize, card: CardRef, back: bool, commander: bool) -> f32 {
+    let c = g.card(card);
     if is_reactive_only(c) && !back {
         return 0.0;
     }
     // (Experiment) a protection spell waits for something to protect from.
     if !back && is_protection(c) && exp_on(g, p, exp::PROTECT_FIT) {
         return 0.0;
+    }
+    if !back && regrets(g, p, c) {
+        return -1000.0;
     }
     let mut v = 0.0;
     let permanent = !back && c.is_permanent();
@@ -5227,11 +5344,11 @@ pub(crate) fn spell_value(g: &Game, p: usize, idx: u16, back: bool, commander: b
             v += if has_creature { 1.0 } else { 0.3 };
         }
         if c.is(T_AURA) {
-            if aura_target(g, p, (p as u8, idx)).is_none() {
+            if aura_target(g, p, card).is_none() {
                 return 0.0;
             }
             if c.harmful_aura {
-                if let Some(t) = aura_target(g, p, (p as u8, idx)) {
+                if let Some(t) = aura_target(g, p, card) {
                     v += if steals_attached(c).is_some() {
                         // Theirs becomes ours: as a lasting `GainControl` is valued.
                         perm_value(g, t) * weight(g, p, g.perms[t].ctrl as usize) * 0.8 * 1.6
@@ -5273,7 +5390,7 @@ pub(crate) fn spell_value(g: &Game, p: usize, idx: u16, back: bool, commander: b
                     None => a,
                 };
                 // (What its text counts includes the card itself, once it has entered.)
-                let outer = g.ext.value_card.replace(Some((p as u8, idx)));
+                let outer = g.ext.value_card.replace(Some(card));
                 let now = ability_now(g, p, a, None);
                 g.ext.value_card.set(outer);
                 // A cost paid as it resolves: counted only if it would be paid.
@@ -5532,7 +5649,10 @@ fn saga_value(g: &Game, p: usize, abilities: &[SimAbility], done: i16) -> f32 {
         })
         .map(|(n, a)| {
             if n == 1 {
-                ability_now(g, p, a, None).max(0.0)
+                // (The chapter happens whether it helps or not. Everything phasing out, our
+                // own first of all, is the one chapter that can cost this much.)
+                let phases = a.effects.iter().any(|e| matches!(e, Effect::Rule(l) if l == super::later::PHASE_OUT));
+                ability_now(g, p, a, None).max(if phases { f32::MIN } else { 0.0 })
             } else {
                 let e: f32 = a.effects.iter().map(effect_value).sum();
                 e * 0.8f32.powi(n as i32 - 1 - done as i32)
@@ -5608,6 +5728,9 @@ pub(crate) enum Act {
     Cycle(usize),
     /// An ability of a card in hand that works from there: (hand slot, ability).
     ActivateHand(usize, usize),
+    /// An exiled card's ability to copy it, for a card from hand: (its place in
+    /// `Later::copied_from_exile`).
+    CopyExiled(usize),
 }
 
 /// Value of the best set of spells (value, mana, colours needed) castable with `budget` mana
@@ -5637,6 +5760,7 @@ fn choose_land(g: &Game, p: usize) -> Option<usize> {
     if lands.len() <= 1 {
         return lands.first().copied();
     }
+    let _sources = g.ext.sources_memo.scope();
     let missing = missing_colors(g, p);
     let mana = g.mana_available(p);
     let have = g.sources(p).iter().fold(0u8, |m, s| m | s.1);
@@ -5701,7 +5825,7 @@ pub(crate) fn other_zone_land(g: &Game, p: usize) -> Option<(bool, usize)> {
         }
     }
     // Ka-Zar: a land on top of the library is a free card.
-    if g.rules[p % 8] & R_LANDS_FROM_TOP != 0
+    if (g.rules[p % 8] & R_LANDS_FROM_TOP != 0 || g.top_any(p))
         && g.active == p
         && pl
             .library
@@ -6235,8 +6359,28 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
             }
         }
     }
+    // Q, Stacking the Deck: a copy of the exiled card for its cost and the worst card in hand.
+    for (k, &r) in g.ext.later.copied_from_exile.iter().enumerate() {
+        if !g.can_copy_exiled(p, k) {
+            continue;
+        }
+        let c = g.card(r);
+        let why = Purpose::Spell { card: r, from_hand: false };
+        let legal = c.is_permanent() || g.targets_exist(p, c, &c.abilities);
+        if !legal || is_reactive_only(c) || !g.can_pay_for(p, &c.cost, why) {
+            continue;
+        }
+        if let Some(h) = exile_fodder(g, p) {
+            let fodder = &pl.cards[pl.hand[h] as usize];
+            let v = spell_value(g, p, r.1, false, false) - card_worth(g, p, fodder).max(0.0);
+            out.push((v, c.cost.total(), Act::CopyExiled(k)));
+        }
+    }
     for (k, &idx) in pl.graveyard.iter().enumerate() {
         let c = &pl.cards[idx as usize];
+        if c.grave_back() {
+            push_cast(&mut out, Src::Graveyard(k), idx, true, false);
+        }
         if pl.recast.contains(&idx)
             || c.flashback.is_some()
             || g.graveyard_type_free(p, c).is_some()
@@ -6300,7 +6444,7 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
                     };
                     if g.can_pay_for(p, &cost, why) {
                         out.push((
-                            spell_value(g, p, r.1, true, false),
+                            spell_value_of(g, p, r, true, false),
                             cost.total(),
                             Act::Cast(
                                 src,
@@ -6548,6 +6692,7 @@ pub(crate) fn mana_only(a: &SimAbility) -> bool {
 /// (game logs: a Dwarves deck on three lands held Mind Stone for turns behind its 2-drops,
 /// planned at its full cost).
 fn rock_first(g: &Game, p: usize, post: bool) -> Option<usize> {
+    let _sources = g.ext.sources_memo.scope();
     let pl = &g.players[p];
     let h = (0..pl.hand.len()).find(|&h| {
         let c = &pl.cards[pl.hand[h] as usize];
@@ -6600,7 +6745,7 @@ fn rock_first(g: &Game, p: usize, post: bool) -> Option<usize> {
 /// best one to do first.
 /// Creature spells that don't help this turn's combat wait until after it (they can't attack
 /// yet, and holding them hides information and keeps mana up for tricks).
-fn waits_for_combat(g: &Game, p: usize, act: &Act) -> bool {
+pub(super) fn waits_for_combat(g: &Game, p: usize, act: &Act) -> bool {
     let Act::Cast(src, opts) = act else {
         return false;
     };
@@ -6685,6 +6830,19 @@ fn plan_set(options: &[(f32, u32, Act)], budget: u32, skip: &[usize]) -> Option<
     Some((chosen, total))
 }
 
+/// The total value of `plan_set`'s best set (0 for none), without option `skip`.
+pub(super) fn plan_worth(options: &[(f32, u32, Act)], budget: u32, skip: Option<usize>) -> f32 {
+    let b = budget.min(30) as usize;
+    let mut best = [0.0f32; 31];
+    let items = options.iter().enumerate().filter(|&(i, o)| o.0 > 0.3 && Some(i) != skip);
+    for (_, &(v, cost, _)) in items.take(64).filter(|(_, o)| o.1 as usize <= b) {
+        for m in (cost as usize..=b).rev() {
+            best[m] = best[m].max(best[m - cost as usize] + v);
+        }
+    }
+    best[b]
+}
+
 /// The mana an action costs (pips included), as it would be paid now.
 fn act_cost(g: &Game, p: usize, act: &Act) -> Option<Mana> {
     match *act {
@@ -6693,6 +6851,8 @@ fn act_cost(g: &Game, p: usize, act: &Act) -> Option<Mana> {
         Act::ActivateGy(gk, k) => g.graveyard_activation_cost(p, gk, k),
         Act::Equip(e, t) => g.equip_cost(p, e, t).map(|c| c.0),
         Act::ActivateHand(h, k) => g.hand_activation_cost(p, h, k),
+        // (What casting the copy costs.)
+        Act::CopyExiled(k) => Some(g.card(*g.ext.later.copied_from_exile.get(k)?).cost),
         Act::Cycle(h) => {
             let pl = &g.players[p];
             pl.hand
@@ -6784,6 +6944,23 @@ fn destroy_kept(g: &Game, p: usize, c: &SimCard) -> bool {
     exp_on(g, p, exp::DESTROY_NEEDS_VICTIM) && destroy_finds_no_victim(g, p, c)
 }
 
+/// The hand slot of the card `p` misses least, to exile it for a copy.
+pub(crate) fn exile_fodder(g: &Game, p: usize) -> Option<usize> {
+    let pl = &g.players[p];
+    let worth = |h: usize| card_worth(g, p, &pl.cards[pl.hand[h] as usize]);
+    (0..pl.hand.len()).min_by(|&a, &b| worth(a).total_cmp(&worth(b)))
+}
+
+/// Casts the copy in place `k` of `p`'s playable cards (`Game::cast_copy_of`), the best way.
+pub(crate) fn cast_the_copy(g: &mut Game, p: usize, k: usize) {
+    let mut ways = options(g, p, true);
+    ways.retain(|w| matches!(w.2, Act::Cast(Src::Exile(j), _) if j == k));
+    let best = ways.iter().max_by(|a, b| a.0.total_cmp(&b.0)).filter(|w| w.0 > 0.0);
+    if let Some(&(_, _, act)) = best {
+        do_act(g, p, act);
+    }
+}
+
 fn do_act(g: &mut Game, p: usize, act: Act) -> bool {
     if let Act::Cast(Src::Hand(h), _) = act {
         if keeps_destroy(g, p, h) {
@@ -6797,6 +6974,7 @@ fn do_act(g: &mut Game, p: usize, act: Act) -> bool {
         Act::Equip(e, t) => g.equip(p, e, t),
         Act::Cycle(h) => g.cycle(p, h),
         Act::ActivateHand(h, k) => g.activate_from_hand(p, h, k),
+        Act::CopyExiled(k) => g.copy_exiled(p, k),
     }
 }
 
@@ -6804,6 +6982,7 @@ fn do_act(g: &mut Game, p: usize, act: Act) -> bool {
 /// than what it would cost to tap out.
 /// Mana to keep open for the best instant-speed card in hand, and that card's hand slot.
 fn holdup(g: &Game, p: usize, opts: &[(f32, u32, Act)], avail: u32) -> (u32, Option<usize>) {
+    let _sources = g.ext.sources_memo.scope();
     let pl = &g.players[p];
     let rmhold = false;
     // Only a card the untapped mana can pay for, colours included: a counterspell's {U}{U}
@@ -6926,6 +7105,10 @@ fn act_name(g: &Game, p: usize, act: &Act) -> String {
             .get(h)
             .map(|&c| format!("{} (hand ability)", g.players[p].cards[c as usize].name))
             .unwrap_or_else(|| format!("{:?}", act)),
+        Act::CopyExiled(k) => match g.ext.later.copied_from_exile.get(k) {
+            Some(&r) => format!("copy {} (exiled)", g.card(r).name),
+            None => format!("{:?}", act),
+        },
     }
 }
 
@@ -7053,6 +7236,7 @@ fn plan_turn(
     opts: &[(f32, u32, Act)],
     budget: u32,
 ) -> Option<(usize, f32)> {
+    let _sources = g.ext.sources_memo.scope();
     // A creature cast with its power-up is listed twice (with and without the power-up):
     // plan with each version and keep the better plan.
     let mut twins: Vec<(usize, usize)> = Vec::new();
@@ -7245,6 +7429,7 @@ pub fn post_combat_loss(g: &Game, p: usize, k: u32) -> f32 {
     if k == 0 || g.active != p {
         return 0.0;
     }
+    let _sources = g.ext.sources_memo.scope();
     let avail = g.mana_available(p);
     if k > avail {
         return 1000.0;
@@ -7272,6 +7457,7 @@ pub fn modes_worth_paying(g: &Game, p: usize, vals: &[f32], n: u32) -> usize {
     if g.active != p {
         return vals.len();
     }
+    let _sources = g.ext.sources_memo.scope();
     let avail = g.mana_available(p);
     let opts = options(g, p, true);
     let worth = |b: u32| plan_payable(g, p, &opts, b, Vec::new()).map_or(0.0, |x| x.1);
@@ -7418,20 +7604,121 @@ fn look_ahead(
     moves[best]
 }
 
+/// The plays the network weighs: the plan's `pick`, stopping, and the other affordable
+/// actions worth most by the bot's own numbers.
+fn learned_moves(ch: &super::learned::Choice, pick: Option<usize>) -> Vec<Option<usize>> {
+    let mut rest: Vec<usize> = (0..ch.opts.len())
+        .filter(|&k| Some(k) != pick && ch.opts[k].1 <= ch.avail && ch.opts[k].0 > 0.3)
+        .collect();
+    rest.sort_by(|&a, &b| ch.opts[b].0.partial_cmp(&ch.opts[a].0).unwrap());
+    let mut moves = vec![pick];
+    if pick.is_some() {
+        moves.push(None);
+    }
+    moves.extend(rest.into_iter().map(Some));
+    moves.truncate(8);
+    moves
+}
+
+/// (`exp::LEARNED`) The action to take now, or None to end the main phase, by the network.
+fn learned_choice(
+    g: &mut Game,
+    ch: &mut super::learned::Choice,
+    pick: Option<usize>,
+) -> Option<usize> {
+    let moves = learned_moves(ch, pick);
+    // (One action or none: it learned nothing about those.)
+    if moves.len() < 3 {
+        return pick;
+    }
+    ch.plan = plan_worth(ch.opts, ch.budget, None);
+    let best = super::learned::best(g, ch, &moves);
+    if best > 0 {
+        // (Only the plan's own first action has mana set aside for what follows it.)
+        g.ext.reserve.set(0);
+        g.ext.follow.set(Mana::default());
+        if g.log.is_some() {
+            let name = |m: Option<usize>| m.map_or("nothing".into(), |k| act_name(g, ch.p, &ch.opts[k].2));
+            let (took, own) = (name(moves[best]), name(pick));
+            g.note(|| format!("AI P{} has learned: {} instead of {}", ch.p, took, own));
+        }
+    }
+    moves[best]
+}
+
+/// (`exp::TEACH`) Scores a third of the choices with the look-ahead, `MSH_TEACH_DEALS` deals
+/// and `MSH_TEACH_ROUNDS` rounds on, and writes them down: how many plays, the seat, the round,
+/// the board, and for each play its lead over the bot's own and that lead's standard error, and
+/// its numbers. Returns the search's choice with `TEACH_FOLLOW`.
+fn teach_choice(
+    g: &mut Game,
+    ch: &mut super::learned::Choice,
+    pick: Option<usize>,
+) -> Option<Option<usize>> {
+    use super::learned::{self, teach};
+    let p = ch.p;
+    let moves = learned_moves(ch, pick);
+    let one_in = tuned!("MSH_TEACH_ONE_IN", 3.0) as u64;
+    if moves.len() < 3
+        || !teach::on()
+        || !(g.tick / 7 + g.next_id as u64 * 5 + g.round as u64).is_multiple_of(one_in)
+    {
+        return None;
+    }
+    ch.plan = plan_worth(ch.opts, ch.budget, None);
+    let deals = tuned!("MSH_TEACH_DEALS", 2.0) as u32;
+    let rounds = tuned!("MSH_TEACH_ROUNDS", 2.0) as u32;
+    let t = super::search::table(g, p, moves.len(), deals, rounds, |c, m| match moves[m] {
+        Some(k) => {
+            if m > 0 {
+                c.ext.reserve.set(0);
+                c.ext.follow.set(Mana::default());
+            }
+            take_act(c, p, ch.opts[k].2);
+        }
+        None => c.end_main_phase(),
+    });
+    teach::put(&[moves.len() as f32, p as f32, g.round as f32]);
+    teach::put(&learned::state(g, ch));
+    let d = t.len() as f64;
+    let mut best = (0, 0.0);
+    for (m, &k) in moves.iter().enumerate() {
+        let leads = t.iter().map(|r| r[m] - r[0]);
+        let mean = leads.clone().sum::<f64>() / d;
+        let sq = leads.map(|x| x * x).sum::<f64>() / d;
+        let se = ((sq - mean * mean).max(0.0) / (d - 1.0)).sqrt();
+        if mean > se && mean > best.1 {
+            best = (m, mean);
+        }
+        teach::put(&[mean as f32, se as f32]);
+        teach::put(&learned::cand(g, ch, k, m == 0));
+    }
+    if best.0 == 0 || !exp_on(g, p, exp::TEACH_FOLLOW) {
+        return None;
+    }
+    g.ext.reserve.set(0);
+    g.ext.follow.set(Mana::default());
+    Some(moves[best.0])
+}
+
 fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
     // (How many actions were taken and which failed is kept in the game, for its copies.)
     while g.ext.at.actions < 30 {
+        // (After a question asked during the last action: the hint's play-outs mustn't know
+        // the rest of this hand.)
+        g.fork_check(false);
         g.keep_copy();
         g.ext.at.actions += 1;
         if !g.players[p].alive || g.alive_count() <= 1 {
             return;
         }
         // (Experiment) the land waits for the plan when a landfall permanent is affordable.
-        let defer_land = g.players[p].lands_played < g.land_drops(p)
+        let land_left = g.land_left(p);
+        let defer_land = land_left
             && exp_on(g, p, exp::LANDFALL_PLANNED)
             && landfall_castable(g, p).is_some()
             && choose_land(g, p).is_some();
-        if g.players[p].lands_played < g.land_drops(p) && !defer_land {
+        if land_left && !defer_land {
             // Lands from the graveyard (Mole Man, Muldrotha) or exile first: they're free
             // cards; the hand's lands wait.
             if let Some(k) = other_zone_land(g, p) {
@@ -7597,6 +7884,10 @@ fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
                 }
             }
         }
+        // (The learned pilot reads the values without that bonus.)
+        let learned = !post && exp_on(g, p, exp::LEARNED);
+        let teaching = !post && !g.ext.playout && exp_on(g, p, exp::TEACH);
+        let raw = if learned || teaching { opts.clone() } else { Vec::new() };
         if exp_on(g, p, exp::CREATURES_FIRST) {
             let pl = &g.players[p];
             for o in opts.iter_mut().filter(|o| o.0 > 0.3) {
@@ -7676,6 +7967,17 @@ fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
             }
         }
         let mut pick = pick.map(|(i, _)| i);
+        if learned || teaching {
+            // (`plan` is worked out once there is something to choose.)
+            let mut ch = super::learned::Choice { p, opts: &raw, avail, budget, plan: 0.0 };
+            // (Training scores every play against the ordinary bot's, the network playing on.)
+            let taught = if teaching { teach_choice(g, &mut ch, pick) } else { None };
+            pick = match taught {
+                Some(t) => t,
+                None if learned => learned_choice(g, &mut ch, pick),
+                None => pick,
+            };
+        }
         // (After combat the search gained nothing; a copy never searches itself.)
         if !post && !g.ext.playout {
             let cfg = if exp_on(g, p, exp::LOOKAHEAD_DEEP) {
@@ -7753,11 +8055,79 @@ fn cast_instant(g: &mut Game, p: usize, h: usize, focus: Option<u32>, why: &str)
     ok
 }
 
+/// Would `p` lose the game at once without the permanents that `gone` tells? (0 life or less,
+/// ten poison counters or 21 commander damage, and something that holds the loss off.) `gain`:
+/// the life it gets as they go.
+fn kept_alive_by(g: &Game, p: usize, gain: i32, gone: impl Fn(&super::state::Perm) -> bool) -> bool {
+    let pl = &g.players[p];
+    let out = pl.poison >= 10 || pl.cmd_damage.iter().flatten().any(|&d| d >= 21);
+    if !out && pl.life as i32 + gain > 0 {
+        return false;
+    }
+    let stays = |f: &dyn Fn(&super::state::Perm) -> bool| g.perms.iter().any(|x| x.ctrl as usize == p && !gone(x) && f(x));
+    let never = |x: &super::state::Perm| g.perm_rules(x) & super::compile::R_CANT_LOSE != 0;
+    let no_life = |x: &super::state::Perm| {
+        let says = |a: &SimAbility| matches!(a.trig, Trig::Static) && a.text.contains("you don't lose the game for having 0 or less life");
+        g.abilities_of(x).iter().any(says)
+    };
+    !stays(&never) && (out || !stays(&no_life))
+}
+
+/// Would `p` be sorry to cast `c`, even for free: a Saga whose first chapter costs it more
+/// than the rest is worth, or a spell that destroys what alone keeps it from losing?
+pub(crate) fn regrets(g: &Game, p: usize, c: &SimCard) -> bool {
+    if c.is(T_SAGA) && saga_value(g, p, &c.abilities, 0) < 0.0 {
+        return true;
+    }
+    kept_alive_by(g, p, 0, |_| true)
+        && c.abilities
+            .iter()
+            .any(|a| matches!(a.trig, Trig::Spell | Trig::Enters) && ability_now(g, p, a, None) < -500.0)
+}
+
+/// The noncreature spell `p` would cast for free (Brazen Bluff), the best in hand.
+pub(crate) fn free_noncreature(g: &Game, p: usize) -> Option<usize> {
+    let pl = &g.players[p];
+    let free = CastOpts { free: true, ..Default::default() };
+    let worth = |h: usize| pl.cards[pl.hand[h] as usize].value;
+    (0..pl.hand.len())
+        .filter(|&h| {
+            let c = &pl.cards[pl.hand[h] as usize];
+            !c.is(T_LAND | T_CREATURE)
+                && !c.cost.x
+                && !is_reactive_only(c)
+                && g.can_cast(p, Src::Hand(h), free)
+                && g.free_cast_useful(p, (p as u8, pl.hand[h]))
+        })
+        .max_by(|&a, &b| worth(a).total_cmp(&worth(b)))
+}
+
+/// Does `p` answer the spell `s` with the Brazen Bluff in hand slot `h`? For a good spell to
+/// cast instead, or a spell worth stopping if there is a hand to bluff with.
+pub(crate) fn would_bluff(g: &Game, p: usize, s: &super::later::Bluffed) -> bool {
+    let pl = &g.players[p];
+    let free = free_noncreature(g, p).map_or(0.0, |k| pl.cards[pl.hand[k] as usize].value);
+    let threat = spell_threat(g, p, s.caster as usize, s.card, s.back);
+    let counter = !s.safe && pl.hand.iter().any(|&c| is_counter(&pl.cards[c as usize]));
+    free >= 2.0 || threat >= 4.5 && (counter || pl.hand.len() > 2)
+}
+
+/// Does its caster exile the spell `s` rather than let `p` cast one for free? They don't know
+/// `p`'s hand: the more cards, the likelier a good one.
+pub(crate) fn yields_to_bluff(g: &Game, p: usize, s: &super::later::Bluffed) -> bool {
+    let feared = 0.6 * g.players[p].hand.len().min(5) as f32;
+    g.card(s.card).value < feared
+}
+
 fn hand_find(g: &Game, p: usize, f: impl Fn(&SimCard) -> bool) -> Option<usize> {
+    hand_find_with(g, p, CastOpts::default(), f)
+}
+
+fn hand_find_with(g: &Game, p: usize, opts: CastOpts, f: impl Fn(&SimCard) -> bool) -> Option<usize> {
     let pl = &g.players[p];
     (0..pl.hand.len()).find(|&h| {
         let c = &pl.cards[pl.hand[h] as usize];
-        f(c) && g.can_cast(p, Src::Hand(h), CastOpts::default())
+        f(c) && g.can_cast(p, Src::Hand(h), opts)
     })
 }
 
@@ -7887,13 +8257,16 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
         .cur_x
         .filter(|_| g.casting == Some((card, back)))
         .map_or(0, |x| x.clamp(0, 100) as u8);
+    // (Brazen Bluff: this player only, for free, and no creature.)
+    let free = g.ext.later.free_counter;
+    let plain = CastOpts { free: free.is_some(), ..CastOpts::default() };
     for k in 1..n {
         let o = (caster + k) % n;
-        if !g.players[o].alive {
+        if !g.players[o].alive || free.is_some_and(|p| p as usize != o) {
             continue;
         }
-        let Some(h) = hand_find(g, o, |c| {
-            if !is_counter(c) && !is_flash_counter(c) {
+        let Some(h) = hand_find_with(g, o, plain, |c| {
+            if !is_counter(c) && (free.is_some() || !is_flash_counter(c)) {
                 return false;
             }
             let t = Txt(counter_text(c));
@@ -7955,7 +8328,7 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
         if kicker {
             let c = (o as u8, g.players[o].hand[h]);
             let why = Purpose::Spell { card: c, from_hand: true };
-            let opts = CastOpts { kicker, ..CastOpts::default() };
+            let opts = CastOpts { kicker, ..plain };
             let can = g.card(c).kicker.is_some()
                 && g.cast_cost(o, Src::Hand(h), opts).is_some_and(|m| g.can_pay_for(o, &m, why));
             if !can {
@@ -7998,6 +8371,9 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
         if counters_in_hand <= 1 && g.card(card).mv <= 2 {
             threshold += 1.0;
         }
+        if free.is_some() {
+            threshold = 1.0;
+        }
         let threat_v = if exp_on(g, o, exp::COUNTER_LETHAL) && deadly_to(g, o, caster, card, back) {
             1000.0
         } else {
@@ -8023,7 +8399,11 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
             let cname = g.players[o].cards[g.players[o].hand[h] as usize]
                 .name
                 .clone();
-            g.h_counter(o, caster, &spell.name, &cname, threat_v >= threshold)
+            let yes = g.h_counter(o, caster, &spell.name, &cname, threat_v >= threshold);
+            // (A hint's play-outs mustn't know whether the other seats hold a counterspell.
+            // This seat's own hand, and so `h`, stays as it is.)
+            g.fork_check(false);
+            yes
         } else {
             threat_v >= threshold
         };
@@ -8054,7 +8434,7 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
             return true;
         }
         let text = counter_text(counter).to_string();
-        let how = CastOpts { kicker, ..CastOpts::default() };
+        let how = CastOpts { kicker, ..plain };
         let Some(cost) = g.cast_cost(o, Src::Hand(h), how) else {
             continue;
         };

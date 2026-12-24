@@ -65,6 +65,17 @@ pub struct Ctx<'a> {
     pub about: Option<usize>,
 }
 
+/// "... that player loses 1 life", "whenever an opponent ..., ~ deals 2 damage to that
+/// player": the player the trigger is about, not one its controller chooses. (With a target
+/// player, "that player" is the target.)
+fn hurts_that_player(text: &str) -> bool {
+    text.contains("that player loses")
+        || text.starts_with("whenever ")
+            && (text.contains(" damage to that player")
+                || text.contains(" damage to that creature's controller"))
+            && !text.contains("target ")
+}
+
 /// "Exile ... until ~ leaves the battlefield": the source holds the card (CR 610.3).
 const UNTIL_SOURCE_LEAVES: &str = "until ~ leaves the battlefield";
 
@@ -662,11 +673,22 @@ fn harms_a_player(text: &str) -> bool {
 const REDIRECT_SETTLED: usize = usize::MAX;
 
 impl<'a> Game<'a> {
+    /// The controller of the first of these targets (`last_targets`, or `prev_targets` for
+    /// the ability before), there still or not (as it last was, CR 608.2h), never of a
+    /// permanent that left earlier.
+    fn target_ctrl(&self, targets: &[u32]) -> Option<usize> {
+        let &id = targets.first()?;
+        self.idx(id)
+            .map(|i| self.perms[i].ctrl as usize)
+            .or_else(|| self.last_left.as_ref().filter(|x| x.id == id).map(|x| x.ctrl as usize))
+            .or(self.last_ctrl.map(|c| c as usize))
+    }
+
     pub fn src_idx(&self, ctx: &Ctx) -> Option<usize> {
         ctx.src.and_then(|id| self.idx(id))
     }
 
-    fn src_perm(&self, ctx: &Ctx) -> Option<Perm> {
+    pub(crate) fn src_perm(&self, ctx: &Ctx) -> Option<Perm> {
         self.src_idx(ctx)
             .map(|i| self.perms[i].clone())
             .or_else(|| ctx.snap.clone())
@@ -1152,6 +1174,11 @@ impl<'a> Game<'a> {
                 holds
             }};
         }
+        if self.ext.later.on {
+            if let Some(n) = self.mbc_count(me, src, p) {
+                return Some(n);
+            }
+        }
         let pl = &self.players[me];
         let alive = |o: usize| self.players[o].alive;
         let cards_matching = |cards: &[u16], list: &[SimCard], types: u16| -> i32 {
@@ -1459,10 +1486,13 @@ impl<'a> Game<'a> {
     /// effects at opponents and helpful ones at itself.
     pub fn candidates(&self, ctx: &Ctx, t: &Target, harmful: bool) -> Vec<usize> {
         let words = aim_words(ctx.text);
-        let mut c = self.candidates_all(ctx, t, harmful, words);
+        let mut c = self.candidates_all(ctx, t, harmful, words, false);
         // "Each of up to two other targets" (Drakuseth): not what the ability already hit.
         if !self.ext.not_targets.is_empty() {
             c.retain(|&i| !self.ext.not_targets.contains(&self.perms[i].id));
+        }
+        if self.ext.later.on {
+            self.mbc_worth_it(ctx, &mut c);
         }
         // "Whenever ~ deals combat damage to a player, ... target artifact or enchantment
         // that player controls" (Trygon Predator): a player it dealt combat damage to this
@@ -1483,7 +1513,32 @@ impl<'a> Game<'a> {
         c
     }
 
-    fn candidates_all(&self, ctx: &Ctx, t: &Target, harmful: bool, words: u16) -> Vec<usize> {
+    /// Does `candidates` find any? Stops at the first one.
+    pub(super) fn any_candidate(&self, ctx: &Ctx, t: &Target, harmful: bool) -> bool {
+        let words = aim_words(ctx.text);
+        // (`candidates` leaves some out afterwards for these, and may for cards of the later
+        // sets. `keep_greatest` always keeps one.)
+        if !self.ext.not_targets.is_empty()
+            || words & (aim::HIT_PLAYERS | aim::EXCEPT_TOKENS) != 0
+            || self.ext.later.on
+        {
+            return !self.candidates(ctx, t, harmful).is_empty();
+        }
+        let any = !self.candidates_all(ctx, t, harmful, words, true).is_empty();
+        #[cfg(any(test, feature = "verify-facts"))]
+        assert_eq!(any, !self.candidates(ctx, t, harmful).is_empty(), "a target missed");
+        any
+    }
+
+    /// `candidates` before what it leaves out; with `first`, only the first one found.
+    fn candidates_all(
+        &self,
+        ctx: &Ctx,
+        t: &Target,
+        harmful: bool,
+        words: u16,
+        first: bool,
+    ) -> Vec<usize> {
         let me = ctx.ctrl;
         let src_colors = ctx.card.map(|c| c.colors).unwrap_or(0);
         let src_id = ctx.src;
@@ -1535,6 +1590,16 @@ impl<'a> Game<'a> {
         // A spell cast for less because it targets a tapped (attacking) creature targets one.
         // (Checked as the spell is cast, not again when it resolves.)
         let discounted = src_id.is_none() && !t.mass && !self.ext.legal_check.get();
+        // (Whether a ward's mana can be paid is asked once for each amount in a row.)
+        let ward_mana = std::cell::Cell::new(None);
+        let ward_paid = |w: u8| match ward_mana.get() {
+            Some((of, ok)) if of == w => ok,
+            _ => {
+                let ok = self.ward_mana_payable(me, w);
+                ward_mana.set(Some((w, ok)));
+                ok
+            }
+        };
         let mut out = Vec::new();
         for (i, x) in self.perms.iter().enumerate() {
             if t.kind == Kind::Artifact && words & aim::EQUIPMENT != 0 && !x.is(T_EQUIPMENT) {
@@ -1613,7 +1678,20 @@ impl<'a> Game<'a> {
                 }
                 // Protection from a colour: no source of that colour targets it, its
                 // controller's included (CR 702.16b).
-                if x.protection & src_colors != 0 {
+                if x.protection & src_colors != 0 || ctx.card.is_some_and(|c| self.type_protected(x, &c.subtypes)) {
+                    continue;
+                }
+                // "~ can't be the target of abilities from artifact sources your opponents
+                // control" (Species 8472; an artifact spell targets nothing).
+                if !mine
+                    && self.ext.later.on
+                    && self
+                        .src_perm(ctx)
+                        .map_or(ctx.card.is_some_and(|c| c.is(T_ARTIFACT)), |s| {
+                            s.is(T_ARTIFACT)
+                        })
+                    && self.static_holds(i, |t| t.starts_with(super::later::NO_ARTIFACTS))
+                {
                     continue;
                 }
                 // Protection from everything: no one can target it, its controller either.
@@ -1629,11 +1707,14 @@ impl<'a> Game<'a> {
                     continue;
                 }
                 // (A choice, not a rule: a warded permanent is a legal target.)
-                if !mine && !self.ext.legal_check.get() && !self.ward_payable(me, x) {
+                if !mine && !self.ext.legal_check.get() && !self.ward_payable_with(me, x, ward_paid) {
                     continue;
                 }
             }
             out.push(i);
+            if first {
+                return out;
+            }
         }
         self.keep_greatest(r, &mut out);
         out
@@ -1673,13 +1754,19 @@ impl<'a> Game<'a> {
     /// Can `me` pay the ward of permanent `x` (mana, life, a discard, sacrifices, poison),
     /// without paying too much for it?
     pub fn ward_payable(&self, me: usize, x: &Perm) -> bool {
+        self.ward_payable_with(me, x, |w| self.ward_mana_payable(me, w))
+    }
+
+    /// Can `me` pay the mana of "ward {`ward`}"?
+    fn ward_mana_payable(&self, me: usize, ward: u8) -> bool {
+        self.can_pay(me, &Mana::generic(ward as u32 + self.ext.ward_extra.get()))
+    }
+
+    /// `ward_payable`, with `mana_paid` answering `ward_mana_payable`.
+    fn ward_payable_with(&self, me: usize, x: &Perm, mana_paid: impl Fn(u8) -> bool) -> bool {
         let w = x.card.map(|r| self.card(r).ward_cost).unwrap_or_default();
         let pl = &self.players[me];
-        let mana_ok = x.ward == 0
-            || self.can_pay(
-                me,
-                &Mana::generic(x.ward as u32 + self.ext.ward_extra.get()),
-            );
+        let mana_ok = x.ward == 0 || mana_paid(x.ward);
         let discard_ok = !pl.hand.is_empty();
         if w.discard_or_mana {
             return mana_ok || discard_ok;
@@ -1954,6 +2041,11 @@ impl<'a> Game<'a> {
         let mut held = Vec::new();
         for m in modes {
             let v = &ab.mode_views[m];
+            if let ([Effect::Rule(l)], Some(src)) = (&v.effects[..], ctx.src) {
+                if l == super::special::COUNTER_ABILITY {
+                    self.target_ability(ctx.ctrl, src);
+                }
+            }
             let slots = mode_slots(v).unwrap_or_default();
             if slots.is_empty() || out.warded {
                 held.push((m, 0));
@@ -2510,7 +2602,12 @@ impl<'a> Game<'a> {
                         ids
                     } else {
                         self.ext.announce_out.clear();
+                        self.ext.announce_division.clear();
                         self.apply(ctx, effect);
+                        // (The modes of Hela's Arcanum.)
+                        if !self.ext.announce_division.is_empty() {
+                            out.division = std::mem::take(&mut self.ext.announce_division);
+                        }
                         let mut ids = std::mem::take(&mut self.ext.announce_out);
                         // (A player and a permanent of one effect: Rules of Acquisition.)
                         let both = matches!(effect, Effect::Rule(l) if l.starts_with("special: "))
@@ -2819,7 +2916,7 @@ impl<'a> Game<'a> {
     /// "Any number of target ..." held in one slot (`SlotKind::Perm`): announced, those chosen
     /// then that are still legal (CR 608.2b); while announcing, chosen and made targets, and
     /// `None`; otherwise chosen now.
-    fn many_targets(
+    pub(crate) fn many_targets(
         &mut self,
         ctx: &Ctx,
         t: &Target,
@@ -3579,6 +3676,7 @@ impl<'a> Game<'a> {
         // until it is done; then the outer resolution's again.)
         let outer_that = std::mem::replace(&mut self.ext.that_player, pend.that_player);
         self.ext.resolving_depth += 1;
+        self.ext.mbc.event = self.ext.mbc.event.wrapping_add(self.ext.later.on as u32);
         if total == 1 {
             if let Some(ab) = own_ability {
                 if pend.reflexive {
@@ -3591,10 +3689,15 @@ impl<'a> Game<'a> {
             }
         }
         let steps = self.steps_after(&pend);
+        let me = pend.ctrl as usize;
+        let watched = self.jester_watches(me);
         if steps == 0 {
             self.resolve_pending_inner(pend);
         } else {
             self.resolve_steps(pend, steps);
+        }
+        if let Some(before) = watched {
+            self.jester_saw(me, before);
         }
         self.ext.resolving_depth -= 1;
         self.ext.that_player = outer_that;
@@ -3694,47 +3797,7 @@ impl<'a> Game<'a> {
         if !self.players.get(me).is_some_and(|p| p.alive) {
             return;
         }
-        let abilities: &'a [SimAbility] = if pend.card.1 == NO_CARD {
-            match &pend.snapshot {
-                Some(s) => self.abilities_of(s),
-                None => match pend.source.and_then(|id| self.idx(id)) {
-                    Some(i) => self.abilities_of(&self.perms[i].clone()),
-                    None => return,
-                },
-            }
-        } else if pend.ability >= EMBLEM_BASE {
-            let c = self.card(pend.card);
-            match c.emblems.get((pend.ability - EMBLEM_BASE) as usize) {
-                Some((_, a)) => std::slice::from_ref(a),
-                None => return,
-            }
-        } else {
-            let c = self.card(pend.card);
-            // A transformed permanent's abilities are its back face's.
-            let transformed = pend
-                .source
-                .and_then(|id| self.idx(id))
-                .map(|i| &self.perms[i])
-                .or(pend.snapshot.as_ref())
-                .is_some_and(|x| x.transformed && x.card == Some(pend.card));
-            if pend.back || transformed {
-                match &c.back {
-                    Some(b) => &b.abilities,
-                    None => return,
-                }
-            } else {
-                match (pend.source.and_then(|id| self.idx(id)), &pend.snapshot) {
-                    // Tokens copying a card use the card's abilities; item tokens their own.
-                    (Some(i), _) if self.perms[i].card.is_none() => {
-                        self.abilities_of(&self.perms[i].clone())
-                    }
-                    // A card made a Food (Supper for Spiders): its abilities and a Food's.
-                    (Some(i), _) if self.perms[i].food => self.abilities_of(&self.perms[i].clone()),
-                    (None, Some(s)) if s.food => self.abilities_of(s),
-                    _ => &c.abilities,
-                }
-            }
-        };
+        let Some(abilities) = self.pending_abilities(&pend) else { return };
         let Some(ab) = abilities.get(if pend.ability >= EMBLEM_BASE {
             0
         } else {
@@ -3797,7 +3860,8 @@ impl<'a> Game<'a> {
             0
         };
         // Who a cast trigger's "that player" is (the spell's stand-in carries its caster).
-        let about = pend.subject.and_then(|id| {
+        let about = pend.that_player.map(usize::from).or_else(|| {
+            let id = pend.subject?;
             if id == u32::MAX {
                 self.ext.cast_probe.as_ref().map(|x| x.ctrl as usize)
             } else if let Some(o) = subject_player(id) {
@@ -4068,7 +4132,15 @@ impl<'a> Game<'a> {
         }
         // (What the resolution before this one targeted: "also put a +1/+1 counter on each
         // other creature you control" - Moment of Glory - is about the first part's target.)
+        // ("That creature's controller" - Repulsor Blast's teamwork: what it dealt damage to.)
         self.ext.prev_targets = std::mem::take(&mut self.last_targets);
+        if self.ext.prev_targets.is_empty() {
+            let hits = self.ext.dmg_hits.iter().filter_map(|h| match h {
+                ai::Hit::Perm(id) => Some(*id),
+                _ => None,
+            });
+            self.ext.prev_targets = hits.collect();
+        }
         self.last_ctrl = None;
         self.targeted = false;
         self.ext.dmg_hits.clear();
@@ -4739,7 +4811,8 @@ impl<'a> Game<'a> {
         'a: 'c,
     {
         // The creature the event was about, as it is or as it last was.
-        let about = pend.subject.and_then(|id| {
+        let about = pend.that_player.map(usize::from).or_else(|| {
+            let id = pend.subject?;
             if id == u32::MAX {
                 self.ext.cast_probe.as_ref().map(|x| x.ctrl as usize)
             } else if let Some(o) = subject_player(id) {
@@ -4885,12 +4958,28 @@ impl<'a> Game<'a> {
                 self.sba();
                 continue;
             }
+            if let Some(k) = self
+                .ext
+                .later
+                .countered
+                .iter()
+                .position(|&id| id == stack_id)
+            {
+                self.ext.later.countered.swap_remove(k);
+                self.ext.unresolved.push(stack_id);
+                self.forget_ability_targets();
+                continue;
+            }
             if pend.ability >= super::later::LATER_BASE {
                 self.resolve_later(&pend);
                 self.sba();
                 continue;
             }
             let ended = self.end_turn;
+            // Its announced targets, taken as it leaves the stack: resolving it an additional
+            // time below can cast a spell, which runs triggers of its own (Kuroki).
+            let stored = self.ext.ability_targets.iter().position(|e| e.0 == stack_id);
+            let stored = stored.map(|k| self.ext.ability_targets.swap_remove(k).1);
             // Bifur: the Dwarf's ability triggered an additional time.
             if self.triggers_twice(&pend) {
                 self.resolve_pending(pend.clone());
@@ -4903,8 +4992,8 @@ impl<'a> Game<'a> {
             }
             // ("Whenever one or more creatures die" triggers once for a wrath.)
             let from = self.pending.len();
-            if let Some(k) = self.ext.ability_targets.iter().position(|e| e.0 == stack_id) {
-                self.ext.ability_stored = Some(self.ext.ability_targets.swap_remove(k).1);
+            if stored.is_some() {
+                self.ext.ability_stored = stored;
             }
             self.ext.step_now.clear();
             if !self.ext.step_targets.is_empty() {
@@ -4970,36 +5059,38 @@ impl<'a> Game<'a> {
 
     /// The ability a pending trigger or activation would resolve.
     pub(crate) fn pending_ability(&self, pend: &Pending) -> Option<&'a SimAbility> {
+        let k = if pend.ability >= EMBLEM_BASE { 0 } else { pend.ability as usize };
+        self.pending_abilities(pend)?.get(k)
+    }
+
+    /// The abilities of the object `pend` comes from, its own among them (at `Pending::ability`;
+    /// an emblem's is alone). As it was put on the stack, whatever its source has become since:
+    /// an ability on the stack exists independently of its source (CR 113.7a), which may have
+    /// stopped being a copy, transformed or lost its abilities.
+    fn pending_abilities(&self, pend: &Pending) -> Option<&'a [SimAbility]> {
         if pend.card.1 == NO_CARD {
+            // A token without a card, as it was then (`Pending::snapshot`).
             let perm = pend.snapshot.as_ref().or_else(|| {
-                pend.source
-                    .and_then(|id| self.idx(id))
-                    .map(|i| &self.perms[i])
+                let i = self.idx(pend.source?)?;
+                Some(&self.perms[i])
             })?;
-            return self.abilities_of(perm).get(pend.ability as usize);
+            return Some(self.token_own_abilities(perm));
         }
         let c = self.card(pend.card);
         if pend.ability >= EMBLEM_BASE {
-            return c
-                .emblems
-                .get((pend.ability - EMBLEM_BASE) as usize)
-                .map(|e| &e.1);
+            let (_, a) = c.emblems.get((pend.ability - EMBLEM_BASE) as usize)?;
+            return Some(std::slice::from_ref(a));
         }
-        let transformed = pend
-            .source
-            .and_then(|id| self.idx(id))
-            .map(|i| &self.perms[i])
-            .or(pend.snapshot.as_ref())
-            .is_some_and(|x| x.transformed && x.card == Some(pend.card));
-        match (&c.back, pend.back || transformed) {
-            (Some(b), true) => b.abilities.get(pend.ability as usize),
-            // A Food's ability on a card made a Food (Supper for Spiders), after its own.
-            _ => c.abilities.get(pend.ability as usize).or_else(|| {
-                c.food_abilities
-                    .get()
-                    .and_then(|v| v.get(pend.ability as usize))
-            }),
+        if pend.back {
+            return c.back.as_ref().map(|b| &b.abilities[..]);
         }
+        // A Food's ability on a card made a Food (Supper for Spiders) comes after its own.
+        if pend.ability as usize >= c.abilities.len() {
+            if let Some(v) = c.food_abilities.get() {
+                return Some(v);
+            }
+        }
+        Some(&c.abilities)
     }
 
     /// "As long as you have an enduring story, if an ability of a Dwarf you control triggers,
@@ -5040,12 +5131,7 @@ impl<'a> Game<'a> {
         if !staff && (src.ctrl as usize != p || !src.subtypes.iter().any(|s| s == "dwarf")) {
             return false;
         }
-        let c = self.card(pend.card);
-        let abilities = match (&c.back, pend.back || src.transformed) {
-            (Some(b), true) => &b.abilities,
-            _ => &c.abilities,
-        };
-        abilities.get(pend.ability as usize).is_some_and(|ab| {
+        self.pending_ability(pend).is_some_and(|ab| {
             matches!(
                 ab.trig,
                 Trig::Enters
@@ -5210,6 +5296,9 @@ impl<'a> Game<'a> {
     /// A token for `ctrl` (`new_perm`), or None at the cap (`TOKEN_CAP`): every token is
     /// created through here, `make_token` or `make_item`.
     pub fn new_token(&mut self, ctrl: usize, owner: usize, card: Option<CardRef>, tok: Tok) -> Option<usize> {
+        if self.ext.later.on && self.mbc_token(ctrl, &tok) {
+            return None;
+        }
         self.token_room(ctrl).then(|| self.new_perm(ctrl, owner, card, tok))
     }
 
@@ -5405,9 +5494,12 @@ impl<'a> Game<'a> {
     /// its enter triggers queued.
     pub(crate) fn enter_token_copy(&mut self, me: usize, r: CardRef) -> Option<usize> {
         let c = self.card(r);
+        self.ext.mbc.becomes = self.ext.later.on;
         let t = self.new_token(me, me, Some(r), Tok::Other)?;
         let id = self.perms[t].id;
-        self.after_enter(t);
+        // (It enters as the card would: its counters and choices, CR 707.5.)
+        self.as_it_enters(t, me, r);
+        self.after_enter(self.idx(id)?);
         for (k, a) in c.abilities.iter().enumerate() {
             if matches!(a.trig, Trig::Enters) {
                 self.pending.push(Pending {
@@ -5557,6 +5649,7 @@ impl<'a> Game<'a> {
                     }
                     let n = self.tokens_made(ctrl as usize, n as i32, true);
                     let angels = self.tokens_become(ctrl as usize, false, true);
+                    let n = self.mbc_tokens(ctrl as usize, n, &Tok::Creature);
                     for _ in 0..n.min(20) {
                         let (p, t, kw, subs, colors) = angels.clone().unwrap_or((
                             p as i32,
@@ -5787,6 +5880,7 @@ impl<'a> Game<'a> {
             return;
         }
         self.players[p].grave_push(c);
+        self.mbc_discarded(p, c);
         self.emit(Ev::Discard, p, None);
         self.to_graveyard(p, &[c]);
         let card = &self.players[p].cards[c as usize];
@@ -5824,6 +5918,7 @@ impl<'a> Game<'a> {
             if let Some(c) = self.players[p].library.pop() {
                 self.players[p].grave_push(c);
                 self.players[p].px.milled_turn += 1;
+                self.mbc_from_library(p, c);
                 milled.push(c);
             }
         }
@@ -5875,6 +5970,14 @@ impl<'a> Game<'a> {
         if self.perms[i].protection & (ctx.card.map(|c| c.colors).unwrap_or(0) | PROT_ALL) != 0 {
             return;
         }
+        if self.safe_from_creatures(i) && src.as_ref().is_some_and(|s| s.is_creature()) {
+            return;
+        }
+        // Protection from a creature type stops its damage too (CR 702.16e).
+        let kinds = src.as_ref().map(|s| &s.subtypes).or(ctx.card.map(|c| &c.subtypes));
+        if self.ext.later.on && kinds.is_some_and(|k| self.type_protected(&self.perms[i], k)) {
+            return;
+        }
         // Crystal Barricade: noncombat damage to its controller's other creatures.
         let (owner, target) = (self.perms[i].ctrl as usize, self.perms[i].id);
         if self.rules[owner % 8] & R_PREVENT_NONCOMBAT != 0
@@ -5908,6 +6011,7 @@ impl<'a> Game<'a> {
             .map_or(0, |s| s.eff_kw & (WITHER | INFECT))
             | if deathtouch { DEATHTOUCH } else { 0 };
         let dealt = self.damage_perm_kw(i, stat(n), kw);
+        self.mbc_dealt(ctx.ctrl, ctx.src, None, dealt as i32);
         if let Some(s) = self.src_idx(ctx) {
             self.perms[s].dealt_damage = true;
         }
@@ -5983,6 +6087,7 @@ impl<'a> Game<'a> {
         let n = self.modified_damage(ctx.ctrl, ctx.src, o, n);
         let infect = self.src_perm(ctx).is_some_and(|s| s.has(INFECT));
         self.damage_player(ctx.ctrl, o, n, 0, infect);
+        self.mbc_dealt(ctx.ctrl, ctx.src, Some(o), n);
         // (Damage a player deals to themselves counts for their opponents' "whenever an
         // opponent is dealt noncombat damage": Massacre Girl, Most Wanted.)
         if n > 0 {
@@ -7187,11 +7292,17 @@ impl<'a> Game<'a> {
                     let pa = pa.saturating_mul(self.damage_times(ca, Some(my_id), cb) as i16);
                     let pb = pb.saturating_mul(self.damage_times(cb, Some(id), ca) as i16);
                     self.perms[b].hurt_by = my_id;
-                    self.damage_perm_kw(b, pa, da);
+                    let (pa, pb) = (
+                        if self.safe_from_creatures(b) || self.type_protected(&self.perms[b], &self.perms[a].subtypes) { 0 } else { pa },
+                        if self.safe_from_creatures(a) || self.type_protected(&self.perms[a], &self.perms[b].subtypes) { 0 } else { pb },
+                    );
+                    let dealt = self.damage_perm_kw(b, pa, da);
+                    self.mbc_dealt(ca, Some(my_id), None, dealt as i32);
                     if !text.contains("deals damage equal to its power") || text.contains("fight") {
                         if let Some(a) = self.idx(my_id) {
                             self.perms[a].hurt_by = id;
-                            self.damage_perm_kw(a, pb, db);
+                            let dealt = self.damage_perm_kw(a, pb, db);
+                            self.mbc_dealt(cb, Some(id), None, dealt as i32);
                         }
                     }
                 }
@@ -7863,7 +7974,7 @@ impl<'a> Game<'a> {
                 match self.h_hand_card(
                     me,
                     &cands,
-                    "Put which card onto the battlefield? (or none: draw a card)",
+                    "Put which card from your hand onto the battlefield? (or none: draw a card)",
                     best,
                 ) {
                     Some(h) => {
@@ -8457,6 +8568,7 @@ impl<'a> Game<'a> {
                     return;
                 }
                 n = self.tokens_made(me, n, true);
+                n = self.mbc_tokens(me, n, &Tok::Creature);
                 let mut made = Vec::new();
                 let artifact = text.contains("artifact creature token");
                 // Verdant Kraken's Forest Tentacles: lands too, that tap for mana (`sources`).
@@ -8575,6 +8687,14 @@ impl<'a> Game<'a> {
                 // be tapped for mana until their controller's next untap step.
                 let tapped = text.contains(&format!("tapped {}", kind));
                 let mut made = Vec::new();
+                let tok = match kind.as_str() {
+                    "food" => Tok::Food,
+                    "blood" => Tok::Blood,
+                    "map" => Tok::Map,
+                    "clue" => Tok::Clue,
+                    _ => Tok::Other,
+                };
+                let n = self.mbc_tokens(to, n, &tok);
                 for _ in 0..n.min(10) {
                     made.extend(self.make_item_tapped(to, &kind, tapped));
                 }
@@ -9037,10 +9157,18 @@ impl<'a> Game<'a> {
                     o.filter(|&o| Some(self.players[o].life) == at).into_iter().collect()
                 } else if let Some(o) = ctx
                     .about
-                    .filter(|&o| o != me && text.contains("that player loses"))
+                    .filter(|&o| o != me && hurts_that_player(&text))
                 {
-                    // "Whenever an opponent casts a spell, that player loses 5 life".
+                    // "Whenever an opponent casts a spell, that player loses 5 life",
+                    // "... enters, ~ deals 1 damage to that player".
                     vec![o]
+                } else if !self.ext.prev_targets.is_empty()
+                    && text.contains("also deals")
+                    && text.contains("to that creature's controller")
+                {
+                    // Repulsor Blast's teamwork: whoever controls the creature it hit, you
+                    // included. (The card probe fires this part alone: no creature.)
+                    self.target_ctrl(&self.ext.prev_targets).into_iter().collect()
                 } else if targets_one_player(ctx.text, e)
                     || super::compile::hurts_then_picks_a_card(ctx.text)
                     || super::compile::hurts_one_and_a_player(ctx.text)
@@ -10307,6 +10435,8 @@ impl<'a> Game<'a> {
                                 kw: x.kw,
                                 mv: x.mv,
                                 transformed: x.transformed,
+                                tok: x.tok,
+                                tok_src: x.tok_src,
                                 keep_name: true,
                                 ends,
                             };
@@ -10548,7 +10678,8 @@ impl<'a> Game<'a> {
                     other: false,
                     restricted: false,
                     restr: Default::default(),
-                    count: 1,
+                    // (Sifa Grent.)
+                    count: if text.contains("goad up to two target creatures") { 2 } else { 1 },
                 };
                 for id in self.choose(ctx, &t, true) {
                     if let Some(i) = self.idx(id) {
@@ -10837,7 +10968,9 @@ impl<'a> Game<'a> {
                     let owner = x.owner as usize;
                     let back_ctrl = if text.contains("under your control") {
                         me
-                    } else if text.contains("under its owner's control") {
+                    } else if text.contains("under its owner's control")
+                        || text.contains("under their owner's control")
+                    {
                         owner
                     } else {
                         x.ctrl as usize
@@ -11008,6 +11141,7 @@ impl<'a> Game<'a> {
                             let h = self.rand(n);
                             let c = self.players[me].hand.remove(h);
                             self.put_discarded(me, c);
+                            self.mbc_random(me);
                         }
                     }
                 }
@@ -11104,7 +11238,7 @@ impl<'a> Game<'a> {
                         self.h_hand_card(
                             me,
                             &cands,
-                            "Cast which card without paying its mana cost? (or none)",
+                            "Cast which card from your hand without paying its mana cost? (or none)",
                             bot,
                         )
                     } else {
@@ -11341,7 +11475,7 @@ impl<'a> Game<'a> {
                 let Some(h) = self.h_hand_card(
                     me,
                     &cands,
-                    "Put which artifact onto the battlefield? (or none)",
+                    "Put which artifact from your hand onto the battlefield? (or none)",
                     best,
                 ) else {
                     return;
@@ -12462,7 +12596,7 @@ impl<'a> Game<'a> {
     /// "Create a token that's a copy of ...": of target creature, of the card itself, of
     /// each creature a player controls; "except it has haste and 'at the beginning of the
     /// end step, sacrifice this token'", "except it isn't legendary".
-    fn token_copies(&mut self, ctx: &Ctx, n: i32) {
+    pub(crate) fn token_copies(&mut self, ctx: &Ctx, n: i32) {
         let me = ctx.ctrl;
         let text = Txt(ctx.text);
         let mut models: Vec<(CardRef, Option<Perm>)> = Vec::new();
@@ -12475,17 +12609,37 @@ impl<'a> Game<'a> {
                     .filter(|x| x.ctrl as usize == me && x.is_creature() && !x.is_token())
                     .filter_map(card_of),
             );
+        } else if text.contains("for each creature token you control") {
+            // The Chief Magistrate of Mercadia.
+            for x in self.perms.iter().filter(|x| x.ctrl as usize == me && x.is_creature() && x.is_token()) {
+                match card_of(x) {
+                    Some(m) => models.push(m),
+                    None => token_models.push(x.clone()),
+                }
+            }
         } else if text.contains("choose x target creatures your opponents control") {
-            // Dominion Infiltration: the best X of them (chosen as it resolves).
-            let t = crate::abilities::target_of("creature an opponent controls", false);
-            let mut cands = self.candidates(ctx, &t, true);
-            for _ in 0..ctx.x.unwrap_or(0) {
-                let best = cands
-                    .iter()
-                    .copied()
-                    .max_by(|&a, &b| ai::perm_value(self, a).total_cmp(&ai::perm_value(self, b)));
-                let Some(i) = self.h_pick(me, &cands, "Copy which creature?", best, false) else { break };
-                cands.retain(|&c| c != i);
+            // Dominion Infiltration: the best X of them.
+            let t = &*super::compile::THEIR_CREATURE;
+            let picks = self.special_perms(ctx, t, |g| {
+                let mut cands = g.candidates(ctx, t, true);
+                let mut out = Vec::new();
+                for _ in 0..ctx.x.or(g.cur_x).unwrap_or(0) {
+                    let best = cands
+                        .iter()
+                        .copied()
+                        .max_by(|&a, &b| ai::perm_value(g, a).total_cmp(&ai::perm_value(g, b)));
+                    let Some(i) = g.h_pick(me, &cands, "Copy which creature?", best, false) else {
+                        break;
+                    };
+                    cands.retain(|&c| c != i);
+                    out.push(i);
+                }
+                out
+            });
+            if self.ext.announcing {
+                return;
+            }
+            for i in picks {
                 let x = &self.perms[i];
                 match card_of(x) {
                     Some(m) => models.push(m),
@@ -12747,9 +12901,16 @@ impl<'a> Game<'a> {
         // many each model makes depends only on whether it's a creature (`tokens_made`).
         let (k_creature, k_other) = (self.tokens_made(me, n, true), self.tokens_made(me, n, false));
         let mut own_enters: Vec<(u32, CardRef)> = Vec::new();
+        // (Clues instead: Flitwing.)
+        let is = |c: bool| if c { k_creature } else { k_other };
+        let total: i32 = token_models.iter().map(|m| is(m.is(T_CREATURE))).sum::<i32>()
+            + models.iter().map(|m| is(self.card(m.0).is(T_CREATURE) || becomes.is_some())).sum::<i32>();
+        if self.mbc_tokens(me, total, &Tok::Other) < total {
+            return;
+        }
         for m in &token_models {
             let k = if m.is(T_CREATURE) { k_creature } else { k_other };
-            for _ in 0..k.min(10) {
+            for _ in 0..k {
                 let Some(t) = self.make_token(
                     me,
                     m.base_p as i32,
@@ -12777,7 +12938,7 @@ impl<'a> Game<'a> {
         for (r, model) in &models {
             let creature = self.card(*r).is(T_CREATURE);
             let k = if creature { k_creature } else { k_other };
-            for _ in 0..k.min(10) {
+            for _ in 0..k {
                 let Some(t) = self.new_token(me, me, Some(*r), Tok::Other) else {
                     break;
                 };
@@ -12806,6 +12967,11 @@ impl<'a> Game<'a> {
                 if unless_walker {
                     self.ext.sac_unless_walker.push(id);
                 }
+                // (With its counters, tapped, its choices made: CR 707.5. The other tokens
+                // enter with it.)
+                let outer = self.ext.arriving.replace(made.clone());
+                self.as_it_enters(t, me, *r);
+                self.ext.arriving = outer;
                 made.push(id);
                 own_enters.push((id, *r));
             }
@@ -13739,19 +13905,7 @@ impl<'a> Game<'a> {
                     .split('/')
                     .filter_map(|d| d.parse().ok())
                     .collect();
-                // The target's controller, destroyed or not (indestructible): the target
-                // of this resolution, never a permanent that left earlier.
-                let ctrl = self.last_targets.first().and_then(|&id| {
-                    self.idx(id)
-                        .map(|i| self.perms[i].ctrl as usize)
-                        .or_else(|| {
-                            self.last_left
-                                .as_ref()
-                                .filter(|x| x.id == id)
-                                .map(|x| x.ctrl as usize)
-                        })
-                        .or(self.last_ctrl.map(|c| c as usize))
-                });
+                let ctrl = self.target_ctrl(&self.last_targets);
                 if let (Some(o), [p, t]) = (ctrl, pt.as_slice()) {
                     if self.players.get(o).is_some_and(|pl| pl.alive) {
                         if let Some(i) = self.make_token(o, *p, *t, 0, token_subtypes(&text)) {

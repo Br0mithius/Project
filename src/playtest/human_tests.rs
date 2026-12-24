@@ -629,7 +629,7 @@ fn fire(g: &mut Game, id: u32, what: &str) {
         ctrl: g.perms[i].ctrl,
         source: Some(id),
         card: g.perms[i].card.unwrap(),
-        back: false,
+        back: g.perms[i].transformed,
         ability: k as u16,
         snapshot: None,
         subject: None,
@@ -678,6 +678,55 @@ fn duress_takes_the_card_the_player_chooses() {
         picked(&log, &name_of(&g, 1, gy[0])),
         "the one not suggested"
     );
+}
+
+/// The question says what makes you discard: the spell it is a cost of, the card whose ability
+/// resolves, or the hand limit.
+#[test]
+fn a_discard_says_what_makes_you() {
+    let d = prep(&[
+        Card::basic_land("Mountain", 'R'),
+        card(
+            "Thrill",
+            "{1}{R}",
+            "Instant",
+            "As an additional cost to cast this spell, discard a card.\nDraw two cards.",
+            None,
+        ),
+        card("Looter", "{1}{R}", "Creature — Rogue", "When Looter enters, draw a card, then discard a card.", Some(("1", "1"))),
+    ]);
+    let prompts = |hand: Vec<u16>, what: &'static str| {
+        let mut g = game(&[&d, &d]);
+        put(&mut g, 0, 0);
+        put(&mut g, 0, 0);
+        g.active = 0;
+        g.players[0].lands_played = 1;
+        g.players[0].hand = hand;
+        let done = Cell::new(false);
+        let asks = human(&mut g, move |ask, _| match ask {
+            Ask::Act { actions, .. } => match find(actions, what) {
+                Some(k) if !what.is_empty() && !done.replace(true) => Answer::AutoTap(k),
+                _ => Answer::Pass,
+            },
+            _ => Answer::Auto,
+        });
+        if what.is_empty() {
+            g.cleanup(0);
+        } else {
+            g.human_main(0, false);
+        }
+        let asks = asks.borrow();
+        asks.iter()
+            .filter_map(|a| match a {
+                Ask::Pick { prompt, .. } if prompt.to_lowercase().contains("discard") => Some(prompt.clone()),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(prompts(vec![1, 0, 0, 0, 0, 0, 0], "Cast Thrill"), ["Thrill: discard a card"]);
+    assert_eq!(prompts(vec![2, 0, 0], "Cast Looter"), ["Looter: discard a card"]);
+    let limit = "Discard a card (your turn is over: down to 7 cards)";
+    assert_eq!(prompts(vec![0; 9], ""), [limit, limit]);
 }
 
 #[test]
@@ -4051,22 +4100,11 @@ fn a_fair_fork_replays_to_the_fork_and_hint_playouts_count() {
     let log = io.log.borrow().clone();
     let at = io.log_at.borrow().clone();
     assert!(answers.len() > 12);
-    let k = answers.len() / 3;
-    let fork = |fair: bool| {
-        let io = Rc::new(ScriptIo::new(answers[..k].to_vec()));
-        play_forked_with(&setup, &db, Box::new(SharedIo(io.clone())), Some((k, 77)), fair);
-        let l = io.log.borrow().clone();
-        l
-    };
-    let (a, b, plain) = (fork(true), fork(true), fork(false));
-    assert_eq!(a, b, "a fair fork is repeatable from its seed");
-    assert_eq!(a[..at[k]], log[..at[k]], "the game is unchanged up to the fork");
-    assert_ne!(a, plain, "the fair fork re-deals the opponents' hands");
     // At the fork itself: the seat keeps its own hand, the opponents' hands are re-dealt.
     let hands = |dump: &str| -> Vec<String> {
         dump.lines().filter(|l| l.trim_start().starts_with("hand:")).map(String::from).collect()
     };
-    let at_fork = |fair: bool| {
+    let at_fork = |k: usize, fair: bool| {
         let io = Rc::new(ScriptIo {
             answers: RefCell::new(answers[..k].to_vec().into()),
             stop_when_done: true,
@@ -4079,13 +4117,28 @@ fn a_fair_fork_replays_to_the_fork_and_hint_playouts_count() {
         let d = io.dump.borrow().clone().expect("a dump at the fork");
         hands(&d)
     };
+    // (A question in the middle of another action is asked before the fork is made: the first
+    // one from a third of the game on that isn't.)
+    let k = (answers.len() / 3..answers.len() / 2)
+        .find(|&k| at_fork(k, true) != at_fork(k, false))
+        .expect("a fork at a question");
+    let fork = |fair: bool| {
+        let io = Rc::new(ScriptIo::new(answers[..k].to_vec()));
+        play_forked_with(&setup, &db, Box::new(SharedIo(io.clone())), Some((k, 77)), fair);
+        let l = io.log.borrow().clone();
+        l
+    };
+    let (a, b, plain) = (fork(true), fork(true), fork(false));
+    assert_eq!(a, b, "a fair fork is repeatable from its seed");
+    assert_eq!(a[..at[k]], log[..at[k]], "the game is unchanged up to the fork");
+    assert_ne!(a, plain, "the fair fork re-deals the opponents' hands");
     let short = Report {
         note: String::new(),
         setup: setup.clone(),
         answers: answers[..k].to_vec(),
     };
     let before = hands(&replay(&short, &db).dump.expect("a dump at k"));
-    let (fair_h, plain_h) = (at_fork(true), at_fork(false));
+    let (fair_h, plain_h) = (at_fork(k, true), at_fork(k, false));
     assert_eq!(before.len(), 4);
     assert_eq!(fair_h[setup.seat], before[setup.seat], "the seat keeps its own hand");
     assert_eq!(plain_h, before, "a plain fork re-deals no hand");
@@ -4120,7 +4173,7 @@ fn a_fair_fork_replays_to_the_fork_and_hint_playouts_count() {
 #[test]
 fn tougher_opponents_keep_their_choices_when_the_game_is_played_again() {
     let db = db();
-    let mut setup = test_setup(&db, 23);
+    let mut setup = test_setup(&db, 24);
     setup.opts.tougher_bots = true;
     let io = Rc::new(ScriptIo::new(Vec::new()));
     let (_, answers, _) = play_with(&setup, &db, Box::new(SharedIo(io.clone())));
@@ -4164,6 +4217,77 @@ fn old_play_options_load() {
     assert!(o.stop_on_bot_spells && o.auto_mana && !o.tougher_bots);
 }
 
+/// A fork never changes its own question: when bots' turns lie between the last answer and
+/// question k, they go as they went.
+#[test]
+fn a_fork_leaves_its_question_alone() {
+    let db = db();
+    let setup = test_setup(&db, 24);
+    let io = Rc::new(ScriptIo::new(Vec::new()));
+    let (_, answers, _) = play_with(&setup, &db, Box::new(SharedIo(io.clone())));
+    let (log, at) = (io.log.borrow().clone(), io.log_at.borrow().clone());
+    // The questions with a draw between the last answer and them.
+    let later: Vec<usize> = (1..answers.len())
+        .filter(|&k| log[at[k - 1]..at[k]].iter().any(|l| l.contains(" draws ")))
+        .collect();
+    assert!(later.len() > 10, "{later:?}");
+    let changed: Vec<usize> = later
+        .iter()
+        .copied()
+        .filter(|&k| {
+            let io = Rc::new(ScriptIo {
+                answers: RefCell::new(answers[..k].to_vec().into()),
+                stop_when_done: true,
+                ..Default::default()
+            });
+            let shared = SharedIo(io.clone());
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                play_forked_with(&setup, &db, Box::new(shared), Some((k, 77)), true);
+            }));
+            io.log.borrow()[..] != log[..at[k]]
+        })
+        .collect();
+    assert!(changed.is_empty(), "changed: {changed:?} of {later:?}");
+}
+
+/// A hint for "counter this?": once the person has answered, the other seats' hands are dealt
+/// again before one of them may counter the spell itself.
+#[test]
+fn a_fair_fork_hides_the_other_counterspells() {
+    let d: &'static _ = Box::leak(Box::new(prep(&[
+        Card::basic_land("Island", 'U'),
+        card("Cancel", "{U}", "Instant", "Counter target spell.", None),
+        card("Drain", "{U}", "Sorcery", "Each opponent loses 9 life.", None),
+    ])));
+    let countered = |fork: bool| {
+        let mut g = game(&[d, d, d]);
+        g.active = 2;
+        for p in 0..3 {
+            put(&mut g, p, 0);
+            g.players[p].library = vec![0; 40].into();
+            g.players[p].life = 9;
+        }
+        g.players[0].hand = vec![1];
+        g.players[1].hand = vec![1];
+        g.players[2].hand = vec![2];
+        human(&mut g, |ask, _| match ask {
+            Ask::YesNo { .. } => Answer::Yes(false),
+            _ => Answer::Auto,
+        });
+        if fork {
+            let h = g.human.as_ref().unwrap();
+            h.fork.set(Some((0, 77)));
+            h.fork_fair.set(true);
+        }
+        assert!(g.cast(2, Src::Hand(0), CastOpts::default()));
+        assert_eq!(g.players[0].hand, [1], "the person said no");
+        assert_eq!(g.human.as_ref().unwrap().transcript.borrow().len(), 1);
+        g.players[1].graveyard.contains(&1)
+    };
+    assert!(countered(false), "the next seat counters it in the real game");
+    assert!(!countered(true), "a play-out deals that seat a new hand first");
+}
+
 /// `inspect_at` looks at the game at a main-phase question, before it is asked.
 #[test]
 fn inspect_at_sees_the_game_at_a_question() {
@@ -4193,6 +4317,40 @@ fn inspect_at_sees_the_game_at_a_question() {
     assert!(ok);
     let (round, perms) = seen.get().expect("looked");
     assert!(round >= 1 && perms > 0);
+}
+
+/// "What should I play?" at a main phase of a real game: every play on the menu gets tried,
+/// and shared out over workers the tries are the same.
+#[test]
+fn a_play_hint_tries_the_menu_of_a_real_game() {
+    use crate::playtest::play_hint;
+    let db = db();
+    let setup = test_setup(&db, 29);
+    let io = Rc::new(ScriptIo::new(Vec::new()));
+    let (_, answers, _) = play_with(&setup, &db, Box::new(SharedIo(io)));
+    let all = Report { note: String::new(), setup: setup.clone(), answers: answers.clone() };
+    let asks = replay(&all, &db).asks;
+    let k = (0..asks.len().min(answers.len()))
+        .find(|&k| play_hint::plays(&asks[k]).len() >= 4)
+        .expect("a main phase with two plays");
+    let plays = play_hint::plays(&asks[k]);
+    let report = Report { note: String::new(), setup, answers: answers[..k].to_vec() };
+    let run = |idx: Vec<u32>| {
+        play_hint::tries(&report, &db, &plays, play_hint::ROUNDS, idx.into_iter(), None, Default::default(), Default::default())
+    };
+    let t = run(vec![0, 1, 2]);
+    assert_eq!(t.len(), 3);
+    assert!(t.iter().all(|(_, r)| r.iter().all(|o| o.is_some())), "{plays:?} {t:?}");
+    let mut shared = run(vec![0, 2]);
+    shared.extend(run(vec![1]));
+    shared.sort_by_key(|x| x.0);
+    assert_eq!(t, shared);
+    let v = play_hint::verdict(&plays, &t).unwrap();
+    assert_eq!(v.chances.len(), plays.len() - 1);
+    // Out of time: no hint, rather than one from half the plays.
+    let late = web_time::Instant::now();
+    let t = play_hint::tries(&report, &db, &plays, 1, 0..3, Some(late), Default::default(), Default::default());
+    assert_eq!(play_hint::verdict(&plays, &t), None);
 }
 
 /// Brom's game: Vindictive Triumph on an opponent's Sanctum Lurker. It comes back under our

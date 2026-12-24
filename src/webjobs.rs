@@ -136,6 +136,16 @@ enum Job {
         max: u32,
         ms: u32,
     },
+    /// The Play tab's "What should I play?" (`play_hint::tries`): the deals `slice`, `slice +
+    /// slices`, ... below `deals`, for at most `ms` milliseconds.
+    Plays {
+        report: crate::playtest::human::Report,
+        plays: Vec<(crate::playtest::play_hint::Play, String)>,
+        slice: u32,
+        slices: u32,
+        deals: u32,
+        ms: u32,
+    },
     /// The Opening hands page: a short run of games for one hand (`opening::Ask`).
     Opening { ask: crate::playtest::opening::Ask },
 }
@@ -367,6 +377,14 @@ fn exec(job: Job, db: &CardDb, rules: &Rules, dir: &std::path::Path, coll: &Coll
             let deadline = web_time::Instant::now() + std::time::Duration::from_millis(ms as u64);
             let idx = (slice as u64..max as u64).step_by(slices.max(1));
             ser(&crate::playtest::review::hint_playouts(&report, db, &opts, idx, Some(deadline), &d, &never))
+        }
+        Job::Plays { report, plays, slice, slices, deals, ms } => {
+            use crate::playtest::play_hint;
+            let d = Arc::new(AtomicUsize::new(0));
+            report_count(d.clone());
+            let deadline = web_time::Instant::now() + std::time::Duration::from_millis(ms as u64);
+            let idx = (slice..deals).step_by(slices.max(1) as usize);
+            ser(&play_hint::tries(&report, db, &plays, play_hint::ROUNDS, idx, Some(deadline), d, Arc::new(AtomicBool::new(false))))
         }
         Job::Opening { ask } => {
             let table = crate::table::Table::load(dir);
@@ -755,6 +773,7 @@ fn job_name(job: &Job) -> &'static str {
         Job::Synergy { .. } => "synergy test",
         Job::Tags { .. } => "Scryfall tags",
         Job::Hint { .. } => "deep hint",
+        Job::Plays { .. } => "play hint",
         Job::Opening { .. } => "opening hand check",
     }
 }
@@ -1316,6 +1335,52 @@ pub fn hint(
                 }
                 if t.0 == slices {
                     let _ = tx.send((t.1.clone(), t.2));
+                }
+            },
+        );
+    }
+    queued
+}
+
+/// The Play tab's "What should I play?" on every worker: each tries the plays on its share of
+/// the deals for at most `ms` milliseconds. `done` counts the tries; they arrive together on
+/// `tx` once every worker answered. False if no worker could start.
+#[allow(clippy::too_many_arguments)]
+pub fn plays(
+    coll: &Collection,
+    rules: &Rules,
+    report: &crate::playtest::human::Report,
+    plays: &[(crate::playtest::play_hint::Play, String)],
+    deals: u32,
+    ms: u32,
+    done: Arc<AtomicUsize>,
+    cancel: Arc<AtomicBool>,
+    tx: Sender<crate::playtest::play_hint::Tries>,
+) -> bool {
+    let slices = workers() as u32;
+    let total: Rc<RefCell<(u32, crate::playtest::play_hint::Tries)>> = Default::default();
+    let mut queued = false;
+    for slice in 0..slices {
+        let job = Job::Plays { report: report.clone(), plays: plays.to_vec(), slice, slices, deals, ms };
+        // Each worker reports its own count: keep the last one per slice and add them up.
+        let seen = std::cell::Cell::new(0usize);
+        let (d, t, tx, c) = (done.clone(), total.clone(), tx.clone(), cancel.clone());
+        queued |= run(
+            coll,
+            rules,
+            job,
+            move |a| {
+                let n = num(&a, 0);
+                d.fetch_add(n.saturating_sub(seen.get()), Relaxed);
+                seen.set(n);
+            },
+            move || c.load(Relaxed),
+            move |r: Option<crate::playtest::play_hint::Tries>| {
+                let mut t = t.borrow_mut();
+                t.0 += 1;
+                t.1.extend(r.into_iter().flatten());
+                if t.0 == slices {
+                    let _ = tx.send(std::mem::take(&mut t.1));
                 }
             },
         );

@@ -37,7 +37,7 @@ fn prep(cards: &[Card]) -> Prepared {
 }
 
 /// An empty game at 30 life in round 3 (no hands, nothing on the battlefield); seat 0
-/// plays with `flags`.
+/// plays with `flags`, by the hand-written rules alone (they are what is tested here).
 fn game<'a>(decks: &[&'a Prepared], flags: exp::Bits) -> Game<'a> {
     let rules = Rules {
         starting_life: 30,
@@ -50,7 +50,7 @@ fn game<'a>(decks: &[&'a Prepared], flags: exp::Bits) -> Game<'a> {
         p.command.clear();
     }
     g.round = 3;
-    g.players[0].ai_flags = flags;
+    g.players[0].ai_flags = flags | exp::LEARNED;
     g
 }
 

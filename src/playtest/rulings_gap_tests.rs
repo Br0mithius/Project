@@ -281,3 +281,88 @@ fn ultrons_signet_isnt_a_creature_token() {
         assert_eq!(tokens(&g, 0).len(), copies, "{:?}", g.log);
     }
 }
+
+// ---- An ability on the stack exists independently of its source (CR 113.7a).
+
+/// Permanent `t`'s one trigger, set off by what just happened, waits to go on the stack.
+#[track_caller]
+fn waits(g: &Game, t: u32) {
+    assert!(matches!(&g.pending[..], [q] if q.source == Some(t)), "{:?}", g.log);
+}
+
+/// A Sculpture that is a copy of Kykar stops being one while his "choose one" trigger waits:
+/// it is still Kykar's trigger, not the Sculpture's own ability (which has no second mode, a
+/// crash in the deck builder's benchmark).
+#[test]
+fn a_copys_trigger_outlives_the_copy() {
+    let d = deck(&["Vraska, Soul of Stone", "Kykar, Zephyr Awakener", "Lightning Strike"]);
+    for ends in [false, true] {
+        let (mut g, t) = vraska(&d);
+        let v = g.perms.iter().position(|x| x.card == Some((0, 7))).unwrap();
+        g.leave(v, Zone::Exile, false);
+        settle(&mut g);
+        let i = at(&g, t);
+        g.become_copy(i, (0, 8), false, CopyEnds::Never, false);
+        let before = tokens(&g, 0).len();
+        g.on_cast(0, &d.cards[9]);
+        waits(&g, t);
+        if ends {
+            let i = at(&g, t);
+            g.end_copy(i);
+        }
+        g.run_pending();
+        g.sba();
+        assert!(perm(&g, t).is_token());
+        assert_eq!(tokens(&g, 0).len(), before + 1, "copy ended: {ends}, {:?}", g.log);
+    }
+}
+
+/// King T'Challa transforms while "whenever a player draws their second card each turn" waits: it
+/// still does what his front face says (here gains life, for his back face has a "draw a card").
+#[test]
+fn a_trigger_outlives_a_transformation() {
+    let mut king = db().get("King T'Challa").unwrap().clone();
+    king.oracle_text = king.oracle_text.replace("each turn, you draw a card", "each turn, you gain 2 life");
+    let d = prep(&[card("Forest", "", "Basic Land — Forest", "", None), king]);
+    for transforms in [false, true] {
+        let mut g = game(&[&d, &d]);
+        g.players[0].library = vec![0; 30].into();
+        let t = put(&mut g, 0, 1);
+        let before = life(&g, 0);
+        g.draw(0, 2);
+        waits(&g, t);
+        if transforms {
+            let i = at(&g, t);
+            g.transform(i);
+            assert!(perm(&g, t).transformed);
+        }
+        g.run_pending();
+        assert_eq!(life(&g, 0), before + 2, "transforms: {transforms}, {:?}", g.log);
+    }
+}
+
+/// A transformed permanent's combat triggers are its back face's (King T'Challa's front face
+/// gains life here instead of drawing, to tell the two apart).
+#[test]
+fn a_back_faces_combat_triggers() {
+    for when in ["deals combat damage to a player", "attacks"] {
+        let mut king = db().get("King T'Challa").unwrap().clone();
+        king.oracle_text = king
+            .oracle_text
+            .replace("each turn, you draw a card", "each turn, you gain 2 life")
+            .replace("deals combat damage to a player", when);
+        let d = prep(&[card("Forest", "", "Basic Land — Forest", "", None), king]);
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        g.players[0].library = vec![0; 30].into();
+        g.players[1].library = vec![0; 30].into();
+        let t = put(&mut g, 0, 1);
+        let i = at(&g, t);
+        g.transform(i);
+        g.perms[i].sick = false;
+        g.combat(0);
+        // (Double strike: two hits, one attack.)
+        let cards = if when == "attacks" { 1 } else { 2 };
+        assert_eq!(drawn(&g, 0), cards, "{when}: {:?}", g.log);
+    }
+}

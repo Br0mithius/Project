@@ -9,6 +9,7 @@ use eframe::egui;
 use egui::{Color32, Panel, RichText, ScrollArea, Ui};
 use std::sync::mpsc::Receiver;
 
+mod hint;
 mod recap;
 mod table;
 pub(super) use table::hand_order;
@@ -43,6 +44,8 @@ pub(super) struct PlayState {
     over: Option<usize>,
     /// The text view's Concede was tapped once and waits for "Yes, concede".
     concede_armed: bool,
+    /// "New game" was tapped once with a game going, and waits for "End this game".
+    new_armed: bool,
     /// The question whose cost is being paid ("P1's Mana Leak counters ... Pay?").
     pay_for: Option<String>,
     /// Attackers blocked in this combat: they stay blocked when the blocker leaves.
@@ -120,7 +123,7 @@ pub(super) struct PlayState {
     banner: Option<String>,
     banner_at: Option<f64>,
     /// The round each player went out in.
-    out_round: Vec<Option<u32>>,
+    out_round: Vec<Option<(u32, String)>>,
     /// A player's graveyard and exile shown as cards.
     zone_view: Option<usize>,
     /// The keyboard shortcuts window.
@@ -145,6 +148,8 @@ pub(super) struct PlayState {
     autoplay_seed: Option<u64>,
     /// The deep hint at the pending question (opt-in, `review::deep_hint`).
     hint: Option<HintRun>,
+    /// The main phase's "What should I play?".
+    play_hint: Option<hint::PlayHint>,
 }
 
 /// Deep hint: each option of the pending question played out with the bots, time-boxed.
@@ -245,9 +250,20 @@ impl PlayState {
                 .or_insert_with(|| arts.find_on_table(v, x));
         }
         self.out_round.resize(v.players.len(), None);
+        // From the log: once you're out the next view comes at the end of the game.
+        for (p, round, why) in v.new_log.iter().filter_map(|l| recap::knocked_out(l)) {
+            if let Some(o) = self.out_round.get_mut(p) {
+                let why = if why.ends_with(&format!(" from P{}", v.seat)) {
+                    why.replace(&format!("from P{}", v.seat), "from you")
+                } else {
+                    why
+                };
+                o.get_or_insert((round, why));
+            }
+        }
         for (k, p) in v.players.iter().enumerate() {
             if !p.alive && self.out_round[k].is_none() {
-                self.out_round[k] = Some(v.round);
+                self.out_round[k] = Some((v.round, String::new()));
             }
         }
     }
@@ -281,16 +297,24 @@ impl PlayState {
         }
     }
 
-    /// Your second main phase opens with nothing you could play: the turn ends by itself. Not
-    /// after something you (or the bot) just did, so you see how that went.
+    /// Your second main phase opens with nothing you could play, or just as you left the
+    /// first one with nobody to attack with ("End turn" there meant it): the turn ends by
+    /// itself. Not after something you (or the bot) just did, so you see how that went.
     fn empty_main_2(&self, ask: &Ask, v: &GameView) -> bool {
         let Ask::Act { phase, actions, .. } = ask else { return false };
         v.active == v.seat
             && phase == "Main phase 2"
             && v.stack.is_empty()
             && self.bot_from.is_none_or(|b| b.0 != v.round)
-            && !actions.iter().any(|a| a.payable || a.auto_ok)
-            && self.seen.as_ref().is_some_and(|s| s.round == v.round && s.phase != v.phase)
+            && self.seen.as_ref().is_some_and(|s| {
+                s.round == v.round
+                    && s.phase != v.phase
+                    && (!actions.iter().any(|a| a.payable || a.auto_ok)
+                        || s.phase == "Main phase 1"
+                            && !can_attack(s)
+                            && !land_drop_left(actions)
+                            && same_table(s, v))
+            })
     }
 
     /// The bot plays the phase only when asked in a main phase: not one of your choices, nor
@@ -397,6 +421,66 @@ fn pool_label(ui: &mut Ui, pool: &[u8; 6]) {
     });
 }
 
+/// You control a creature that could attack this turn.
+fn can_attack(v: &GameView) -> bool {
+    v.perms.iter().any(|x| x.ctrl == v.seat && x.creature && !x.tapped && !x.sick)
+}
+
+/// The attackers at you that nothing blocks have the power to finish you: "Skip to my turn"
+/// stops for that. (Trample aside.)
+fn deadly_attack(v: &GameView, blocked: &std::collections::HashSet<u32>) -> bool {
+    let free: Vec<&PermView> = v
+        .perms
+        .iter()
+        .filter(|x| x.attacking && x.attack_target == Some(v.seat) && x.ctrl != v.seat && !blocked.contains(&x.id))
+        .collect();
+    // (Half of a double striker's damage is dealt by then.)
+    if v.phase.starts_with("After first-strike damage") {
+        let coming: i32 = free.iter().map(|x| x.p.max(0) as i32).sum();
+        return coming > 0 && v.players.get(v.seat).is_some_and(|p| coming >= p.life);
+    }
+    finishes_you(v, &free)
+}
+
+/// The damage an unblocked attacker deals: its power, twice with double strike.
+fn hits_for(x: &PermView) -> i32 {
+    let twice = x.keywords.contains("double strike");
+    x.p.max(0) as i32 * if twice { 2 } else { 1 }
+}
+
+/// These attackers, unblocked, take the rest of your life, or bring one commander's damage to
+/// 21. (With two commanders in a deck, the higher count so far is taken.)
+fn finishes_you(v: &GameView, free: &[&PermView]) -> bool {
+    let Some(me) = v.players.get(v.seat) else { return false };
+    let so_far = |owner: usize| {
+        me.commander_damage
+            .iter()
+            .filter_map(|d| d.split_once(" from P"))
+            .filter(|(_, from)| from.parse() == Ok(owner))
+            .filter_map(|(n, _)| n.parse::<i32>().ok())
+            .max()
+            .unwrap_or(0)
+    };
+    let coming: i32 = free.iter().map(|x| hits_for(x)).sum();
+    coming > 0
+        && (coming >= me.life
+            || free.iter().any(|x| x.commander && hits_for(x) > 0 && so_far(x.owner) + hits_for(x) >= 21))
+}
+
+/// You hold a land you may still play: too easily forgotten for one tap to end the turn.
+fn land_drop_left(actions: &[ActOption]) -> bool {
+    actions.iter().any(|a| a.label.starts_with("Play land"))
+}
+
+/// Nothing you'd decide on has changed between two views: the permanents (and which are
+/// tapped), your hand, and everyone's life.
+fn same_table(a: &GameView, b: &GameView) -> bool {
+    let perms = |v: &GameView| v.perms.iter().map(|x| (x.id, x.tapped)).collect::<Vec<_>>();
+    let life = |v: &GameView| v.players.iter().map(|p| p.life).collect::<Vec<_>>();
+    let hand = |v: &GameView| v.players.get(v.seat).map(|p| p.hand.clone());
+    perms(a) == perms(b) && life(a) == life(b) && hand(a) == hand(b)
+}
+
 /// A step where stopping seldom matters, although you hold something you could cast. Not
 /// quiet: anyone's attack, blocks (if something does block; your own attack always), and an
 /// opponent's end step. (Your main phases, an attack on you and your combat tricks ask in
@@ -496,6 +580,21 @@ fn view_text(v: &GameView) -> String {
 }
 
 impl GuiApp {
+    /// "New game". With a game going, which can't be got back, it asks for a second tap.
+    fn new_game_button(&mut self, ui: &mut Ui) -> bool {
+        let going = self.play.over.is_none() && self.play.view.as_ref().is_some_and(|v| v.round > 0);
+        if !going || !self.play.new_armed {
+            let hit = ui.button("New game").clicked();
+            self.play.new_armed = hit && going;
+            return hit && !going;
+        }
+        // "Keep playing" stands where the tap was, so a double tap ends nothing.
+        if ui.button("Keep playing").clicked() {
+            self.play.new_armed = false;
+        }
+        ui.button(RichText::new("End this game").color(BAD)).clicked()
+    }
+
     /// The test hook (`autoplay_hook`), read on the first frame: switches to the Play tab.
     pub(super) fn play_autoplay(&mut self) {
         if self.play.autoplay_read {
@@ -513,6 +612,7 @@ impl GuiApp {
 
     /// Reads what the engine sent.
     fn play_poll(&mut self, ctx: &egui::Context) {
+        self.play_hint_poll(ctx);
         if let Some(h) = self.play.hint.as_mut() {
             if let Some(rx) = &h.rx {
                 if let Ok(r) = rx.try_recv() {
@@ -574,7 +674,7 @@ impl GuiApp {
                     }
                     // "Skip to my turn": pass the opponents' windows and stops for you.
                     if self.play.skip_to_mine {
-                        if view.active == view.seat {
+                        if view.active == view.seat || deadly_attack(&view, &self.play.blocked) {
                             self.play.skip_to_mine = false;
                         } else {
                             let auto = match &ask {
@@ -600,11 +700,15 @@ impl GuiApp {
                     self.play.menu = None;
                     self.play.inspect = None;
                     self.play.hint = None;
+                    self.play.play_hint = None;
                     self.play.reset_controls();
                 }
                 FromEngine::Dump { text, answers } => {
                     if self.play.hint.as_ref().is_some_and(|h| h.wait_dump) {
                         self.start_hint(answers.clone());
+                    }
+                    if self.play.play_hint.as_ref().is_some_and(|h| h.wait_dump) {
+                        self.start_play_hint(answers.clone());
                     }
                     if self.play.report_wait {
                         self.play.report_wait = false;
@@ -620,6 +724,7 @@ impl GuiApp {
                     self.play.note_changes(&view);
                     self.play.set_view(*view);
                     self.play.over = Some(winner);
+                    self.play.changed_at = Some(ctx.input(|i| i.time));
                     self.play.inspect = None;
                     self.save_game_record(winner, &transcript);
                     self.play.transcript = transcript;
@@ -641,6 +746,7 @@ impl GuiApp {
         // Any answer (from any view or key) ends a half-done Concede, so a later question
         // never opens on "Yes, concede".
         self.play.concede_armed = false;
+        self.play.new_armed = false;
         self.play.set_bot_phase(&a);
         // A cost asked for right after a question you said yes to is that question's cost.
         match &self.play.ask {
@@ -981,6 +1087,7 @@ impl GuiApp {
                     .auto_shrink([false, false])
                     .show(ui, |ui| self.play_board(ui));
             });
+            self.play_hint_window(&ctx, ctx.content_rect());
         } else {
             self.play_table(ui);
         }
@@ -1227,7 +1334,7 @@ impl GuiApp {
                 self.play.report_open = true;
                 self.play.report_status.clear();
             }
-            if ui.button("New game").clicked() {
+            if self.new_game_button(ui) {
                 // Dropping the channels ends the engine thread.
                 let (opps, seed, opts, pick) = (
                     self.play.opps.take(),
@@ -1379,11 +1486,7 @@ impl GuiApp {
                     .show(ui, |ui| {
                         for (k, a) in actions.iter().enumerate() {
                             ui.horizontal(|ui| {
-                                let label = if a.cost.is_empty() {
-                                    a.label.clone()
-                                } else {
-                                    format!("{}  {}", a.label, a.cost)
-                                };
+                                let label = recap::action_label(a, true);
                                 let b = ui.add_enabled(
                                     a.payable,
                                     egui::Button::new(RichText::new(label).color(if a.payable {
@@ -1430,6 +1533,7 @@ impl GuiApp {
                     if ui.button(bot).clicked() {
                         chosen = Some(Answer::Auto);
                     }
+                    self.play_hint_button(ui, "What should I play?");
                     // Conceding ends the game: a second tap confirms (on a phone the button is
                     // finger-sized and sits next to the bot button).
                     if self.play.concede_armed {
@@ -1466,6 +1570,8 @@ impl GuiApp {
                 if (min, max) != (1, 1) {
                     let how = if min == max {
                         format!("Choose {}", min)
+                    } else if min == 0 {
+                        format!("Choose up to {}, or none", max)
                     } else {
                         format!("Choose {} to {}", min, max)
                     };
@@ -2181,7 +2287,7 @@ impl GuiApp {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::playtest::human::{PermView, StackView};
+    use crate::playtest::human::{PermView, PlayerView, StackView};
 
     fn view(active: usize, phase: &str) -> GameView {
         GameView { round: 3, active, seat: 0, phase: phase.into(), ..Default::default() }
@@ -2254,13 +2360,68 @@ mod tests {
         let v = view(0, "Main phase 2");
         let mut s = PlayState { seen: Some(view(0, "Main phase 1")), ..Default::default() };
         assert_eq!(s.auto_answer(&ask(false), &v, false), Some(Answer::Pass));
-        assert_eq!(s.auto_answer(&ask(true), &v, false), None, "something to play");
         assert_eq!(s.auto_answer(&ask(false), &v, true), None, "stop at every step");
+        // With nobody to attack with, "End turn" in the first main phase meant this one too.
+        let me = |hand: &[&str]| PlayerView { hand: hand.iter().map(|h| h.to_string()).collect(), ..Default::default() };
+        let bear = PermView { creature: true, ..Default::default() };
+        let table = |phase, hand: &[&str], perms: Vec<PermView>| GameView { players: vec![me(hand)], perms, ..view(0, phase) };
+        let two = table("Main phase 2", &["Opt"], vec![]);
+        s.seen = Some(table("Main phase 1", &["Opt"], vec![]));
+        assert_eq!(s.auto_answer(&ask(true), &two, false), Some(Answer::Pass));
+        assert_eq!(s.auto_answer(&ask(true), &two, true), None, "stop at every step");
+        let mut land = ask(true);
+        if let Ask::Act { actions, .. } = &mut land {
+            actions[0].label = "Play land: Forest".into();
+        }
+        assert_eq!(s.auto_answer(&land, &two, false), None, "a land still to play");
+        let drew = table("Main phase 2", &["Opt", "Forest"], vec![]);
+        assert_eq!(s.auto_answer(&ask(true), &drew, false), None, "a card drawn in between");
+        s.seen = Some(table("Main phase 1", &["Opt"], vec![bear.clone()]));
+        let kept = table("Main phase 2", &["Opt"], vec![bear]);
+        assert_eq!(s.auto_answer(&ask(true), &kept, false), None, "the button said To combat");
+        s.seen = Some(view(0, "Main phase 1"));
         s.bot_from = Some((v.round, 0));
         assert_eq!(s.auto_answer(&ask(false), &v, false), None, "see what the bot did");
         s.bot_from = None;
         s.seen = Some(v.clone());
         assert_eq!(s.auto_answer(&ask(false), &v, false), None, "you just played something");
+    }
+
+    #[test]
+    fn skipping_stops_for_a_deadly_attack() {
+        let hit = |p| PermView { id: 7, ctrl: 1, p, attacking: true, attack_target: Some(0), ..Default::default() };
+        let v = |p| GameView {
+            players: vec![PlayerView { life: 5, ..Default::default() }],
+            perms: vec![hit(p)],
+            ..view(1, "Declare attackers step (P1's turn)")
+        };
+        assert!(deadly_attack(&v(5), &Default::default()));
+        assert!(!deadly_attack(&v(4), &Default::default()));
+        assert!(!deadly_attack(&v(5), &[7].into()), "it is blocked");
+        let mut w = v(3);
+        w.perms[0].keywords = "flying, double strike".into();
+        assert!(deadly_attack(&w, &Default::default()), "three twice");
+        w.phase = "After first-strike damage (combat tricks)".into();
+        assert!(!deadly_attack(&w, &Default::default()), "three more");
+        // 14 commander damage from P1 already, and 7 more.
+        w = v(7);
+        w.players[0] = PlayerView { life: 40, commander_damage: vec!["14 from P1".into()], ..Default::default() };
+        w.perms[0].owner = 1;
+        assert!(!deadly_attack(&w, &Default::default()));
+        w.perms[0].commander = true;
+        assert!(deadly_attack(&w, &Default::default()));
+    }
+
+    #[test]
+    fn a_lost_game_says_when_and_why() {
+        let mut s = PlayState::default();
+        let mut v = view(1, "End step");
+        v.round = 12;
+        v.players = vec![PlayerView::default(), PlayerView { alive: true, ..Default::default() }];
+        v.new_log = vec!["R7 *** P0 is ELIMINATED in round 7 (P1's turn): combat damage by P1 | life -3".into()];
+        s.note_changes(&v);
+        assert_eq!(s.out_round[0], Some((7, "combat damage from P1".to_string())));
+        assert_eq!(s.out_round[1], None);
     }
 
     #[test]

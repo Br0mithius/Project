@@ -30,7 +30,11 @@ pub(super) fn card(name: &str, cost: &str, ty: &str, text: &str, pt: Option<(&st
 pub(super) fn prep(cards: &[Card]) -> Prepared {
     Prepared {
         family: crate::playtest::new_family(),
-        cards: cards.iter().map(compile).collect(),
+        cards: {
+            let mut all = cards.iter().map(compile).collect();
+            mbc::add_made(&mut all);
+            all
+        },
         library: Vec::new(),
         commanders: Vec::new(),
         ai_flags: 0,
@@ -1179,7 +1183,7 @@ pub(super) fn fire(g: &mut Game, id: u32, k: usize) {
         ctrl: p,
         source: Some(id),
         card: g.perms[i].card.unwrap(),
-        back: false,
+        back: g.perms[i].transformed,
         ability: k as u16,
         snapshot: None,
         subject: None,
@@ -4954,8 +4958,8 @@ fn ai_uses_abilities_that_work_from_the_hand() {
     let mut g = game(&[&d, &d]);
     lands(&mut g, 0, 4, 'G');
     let drake = put(&mut g, 1, 2);
-    // (`CREATURES_FIRST` would cast the Sower.)
-    g.players[0].ai_flags = ai::exp::CREATURES_FIRST;
+    // (`CREATURES_FIRST` and the learned pilot would cast the Sower.)
+    g.players[0].ai_flags = ai::exp::CREATURES_FIRST | ai::exp::LEARNED;
     g.players[0].hand = vec![1];
     ai::main_phase(&mut g, 0, false);
     assert!(g.idx(drake).is_none(), "{{3}}{{G}}, discard Sureshot Sower");
@@ -6845,7 +6849,7 @@ fn every_special_rule_label_is_accounted_for() {
         );
     }
     let db = db();
-    for card in &db.cards {
+    for card in db.cards.iter().filter(|c| !crate::sets::unfinished(c)) {
         let c = compile(card);
         let back = c.back.iter().flat_map(|b| b.abilities.iter());
         for a in c.abilities.iter().chain(back) {

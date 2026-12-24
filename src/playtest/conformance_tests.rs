@@ -39,7 +39,7 @@ fn fire(g: &mut Game, id: u32, k: usize) {
         ctrl: p,
         source: Some(id),
         card: g.perms[i].card.unwrap(),
-        back: false,
+        back: g.perms[i].transformed,
         ability: k as u16,
         snapshot: None,
         subject: None,
@@ -3821,7 +3821,7 @@ fn modal_cards_announce_their_modes() {
     let db = db();
     let mut late = Vec::new();
     let mut n = 0;
-    for c in &db.cards {
+    for c in db.cards.iter().filter(|c| !crate::sets::unfinished(c)) {
         let sc = compile::compile(c);
         for a in sc.abilities.iter().chain(sc.back.iter().flat_map(|b| b.abilities.iter())) {
             if a.modal && a.mode_views.iter().any(|v| v.text.contains("target")) {

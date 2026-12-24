@@ -2313,10 +2313,45 @@ scored on held-out hands (10-fold). Points of win rate per hand.
   is worth 45.7% (was 41.8) and the next one 37.7% (was 34.8). On the second hand 3-5 lands
   without a rock is still a keep (+5.6 ± 0.8). The ceiling over the bot's rule is unchanged:
   +2.76 ± 0.19 a first hand.
+- On the five-swap list Brom chose (24 Dec), realistic table, focus 1.3. Points against taking the
+  mulligan; ± here includes the mulligan's own error. Raw output, plans and script: project folder,
+  `mulligan/sim81/` and `sim82/`.
+
+  | Hand | First, SIM 81 | First, SIM 82 | Second, SIM 82 | Third, SIM 82 |
+  | --- | --- | --- | --- | --- |
+  | Mulligan worth | 54.6 | 58.8 | 50.5 | 40.7 |
+  | 3-5 lands, no rock | -1.3 ± 0.6 | -1.4 ± 0.6 | +6.8 ± 0.6 | +7.7 ± 0.8 |
+  | 3-5 lands, one rock | +5.2 ± 0.7 | +5.4 ± 0.7 | +15.0 ± 0.7 | +11.2 ± 1.2 |
+  | 2 lands, no rock | -7.0 ± 1.1 | -7.1 ± 0.9 | +2.8 ± 1.0 | +4.5 ± 1.6 |
+  | 2 lands, one rock | +1.4 ± 1.2 | +2.2 ± 1.1 | +11.0 ± 1.0 | +15.2 ± 1.9 |
+
+  Seeds 75009, 75014, 75012, 75013 (1,000, 1,000, 1,000 and 400 hands). One piece of the advice
+  changes: two lands with a rock is a close call on the first hand, no longer a clear keep (the
+  Dec 17 list on the same SIM 81 bots, seed 75011: +3.2 ± 1.2). The play guide's test, another
+  method (each deal both kept and shipped, 48,000 deals, seed 70391), gives +1.2 ± 1.1 there. After
+  a mulligan 3-5 lands and two lands with a rock are clear keeps. Two lands without a rock leans keep:
+  z = 2.7 and 2.8 against a bar of 2.8 set for ten readings. The Dec 17 list was not repeated on
+  SIM 82, nor was the stress table played.
 - This does not contradict the 13 Dec audit (`ai/mulligan_audit.md`): that compared averages by
   land count, where good and bad hands with the same lands cancel out.
 - A lead, not a rule: the features were chosen after seeing these hands. A bot rule needs
   `policy_ab` on fresh seeds (pilot thread).
+
+## 24 Dec: new card values (SIM 72 campaign): fail the bench, main keeps its values
+
+Plan `card_values_campaign_plan.md`, everything else in `data/campaign_582c316/README.md`. 15,200 measurements in 21 decks,
+half of the games at the rebuilt table. Judged on SIM 82 with rules fixed before.
+
+- **Bench +0.12 ± 0.14 over 8 seeds (t 0.83, bar 2.84): not shipped.** Thanos gate, paired: +0.32 ± 0.19, passes.
+- Smaug's builds lose 8.1 ± 0.6 points (about 7 of them from his own rows, the reviewer found): his own rows came from one round at the table only and still led his deck. A commander's own
+  rows need as much care as Thanos's, or none at all.
+- Main's Thanos draft is 10.85 ± 0.19 points behind the new values' draft at Brom's own table mix, yet level on the referee (30%
+  table, 70% peer field). The referee hardly sees what wins at his table.
+- **Tool flaw:** the table opponents' trade picks are slotted in by card score, so two values files met slightly different opponents
+  (`builder_bench`, `builder_gate`). One seed read +0.89 instead of +0.51. Set `REF_VALUES` to one data folder for both. Earlier
+  values benches had it too; they weren't played again.
+- The league decks win 0.05-2.5% against the peer field, so card values measured there shrink to a precise zero.
+- A switch to creatures first (SIM 78) hardly moved card values: creatures -0.15 ± 0.07 against other cards, on 120 cards.
 
 ## 24 Dec: does the bot waste removal, counterspells and wipes? (SIM 82)
 
@@ -2343,3 +2378,21 @@ league decks at league tables. Seeds and plan: `metrics/seeds/2026-12-24-removal
   only from round 6, only big targets, instants kept for the opponent's turn, only after combat, only
   what threatens us, commanders counted less, wipes at 0.5 or 1.5 times, counters more or less often.
 - These are fixed habits. A smarter choice in single cases could still gain something.
+
+## 24 Dec: a pickier first hand, tried and not kept (SIM 82)
+
+The first mulligan is free, so the bot might send slow first hands back: with 3-5 lands and no mana
+rock, keep only up to four lands with two castable plays of mana value 3 or less. The rule came from
+the opening-hands work (seeds 75001, 75004-75006). Below, ± is the 95% interval over the seeds, six
+decks, 6,000 games a deck and seed.
+
+| | Six decks | Thanos 75 | Thanos 75 at the table |
+|---|---|---|---|
+| SIM 72, one seat (8 seeds) | +0.085 ± 0.034 | +0.32 ± 0.17 | |
+| SIM 82, one seat (8 seeds) | +0.041 ± 0.048 | +0.26 ± 0.22 | +0.57 ± 0.28 |
+| SIM 82, every seat, one goes back to the old rule (4 seeds) | -0.037 ± 0.123 | +0.02 ± 0.91 | -0.09 ± 0.91 |
+
+It passed the pre-stated one-seat test (mean above 0, one-sided lower bound at least -0.25, Thanos not
+lower), but it stays out, a choice made after seeing the numbers: on the new bot the average gain is no
+longer clear of zero, and with every seat using it nothing shows. That is too little for a new
+simulator version. For a person playing Thanos the advice on the Opening hands page still stands.

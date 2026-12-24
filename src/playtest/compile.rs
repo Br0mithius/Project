@@ -498,6 +498,8 @@ pub enum Phase {
     Draw,
     /// "At the beginning of your (pre-combat / first) main phase".
     Main,
+    /// "At the beginning of your second main phase".
+    SecondMain,
     Combat,
     End,
 }
@@ -1024,6 +1026,7 @@ pub enum Cond {
 /// a phrase missing from this list doesn't compile. Add a phrase here to use it; the order
 /// doesn't matter.
 pub const FACTS: &[&str] = &[
+    "add x mana of any one color, where x is",
     "sacrifice it at the beginning of the next end step",
     "exile those tokens at the beginning of the next end step",
     " alone",
@@ -1864,6 +1867,8 @@ fn blinks_one_target(text: &str) -> bool {
             || body.contains(". return it to the battlefield"))
 }
 
+/// Dominion Infiltration.
+pub const COPIES_X: &str = "choose x target creatures your opponents control. for each of them, create a token that's a copy of that creature";
 /// The target of a `SlotKind::Fighter` slot: a creature of the controller's.
 pub(crate) static OWN_CREATURE: std::sync::LazyLock<crate::abilities::Target> =
     std::sync::LazyLock::new(|| crate::abilities::Target {
@@ -2307,6 +2312,7 @@ pub(crate) static ANY_PERMANENT: std::sync::LazyLock<crate::abilities::Target> =
 /// (Face Yourself).
 pub(crate) fn copies_a_players_creatures(text: &str) -> bool {
     text.contains("for each creature target player controls, create a token that's a copy")
+        || text.contains("for each creature target opponent controls, create a token that's a copy")
 }
 
 /// "Exile up to two other target nonland permanents you control. Return those cards ..."
@@ -2820,6 +2826,7 @@ pub fn mode_slots(view: &SimAbility) -> Option<Vec<Slot<'_>>> {
     // player creates a 6/5 ... token" - Atlantis Attacks: that player is always its caster.)
     let nothing = !view.text.contains("target")
         || view.effects.as_slice() == [Effect::CounterSpell]
+        || matches!(&view.effects[..], [Effect::Rule(l)] if l == super::special::COUNTER_ABILITY)
         || view.text.starts_with("target player creates ") && view.text.matches("target").count() == 1;
     if nothing { Some(Vec::new()) } else { announce_slots(view) }
 }
@@ -3231,10 +3238,6 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     let vitriol = hurts_then_picks_a_card(&ab.text)
         && matches!(ab.effects.as_slice(), [Effect::Drain { amount, each: false }, Effect::Discard { opponents: true }] if !amount.x);
     let pair = pits_two_targets(&ab.text) || moves_target_equipment(&ab.text);
-    let copies_kicked = ab.effects.len() > 1
-        && ab.effects.iter().all(|e| matches!(e, Effect::ItemTokens { kind, amount } if kind == "copy" && !amount.x))
-        && ab.text.starts_with("create a token that's a copy of target creature. if ~ was kicked, create ")
-        && ab.text.matches("target").count() == 1;
     let rebuke = matches!(ab.effects.as_slice(), [Effect::Bounce(t)] if bounces_all_of_target_player(&ab.text, t))
         || shrinks_a_players_creatures(&ab.text);
     let draw_lose = draws_and_loses(&ab.text)
@@ -3306,7 +3309,7 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             // name" - Maelstrom Pulse: the destroy's own, no second target.)
             && !(**w == "all other permanents with the same name"
                 && matches!(ab.effects.as_slice(), [Effect::Destroy(_)]))
-            && !(**w == "target player" && copies_a_players_creatures(&ab.text))
+            && !((**w == "target player" || **w == "target opponent") && copies_a_players_creatures(&ab.text))
             // ("Destroy target land. Its controller may search ...": the destroy's own.)
             && !(**w == "controller may search"
                 && matches!(ab.effects.first(), Some(Effect::Destroy(_))))
@@ -3508,13 +3511,6 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
         }
         if draw_lose {
             out.push(slot(&*TARGET_PLAYER, false, if k == 0 { SlotKind::Player } else { SlotKind::Same }));
-            continue;
-        }
-        // "Create a token that's a copy of target creature. If ~ was kicked, create five of
-        // those tokens instead" (Rite of Replication, kicked): five copies of one target.
-        if copies_kicked {
-            let kind = if k == 0 { SlotKind::Perm } else { SlotKind::Same };
-            out.push(slot(&*ANY_CREATURE, false, kind));
             continue;
         }
         if rebuke {
@@ -3801,6 +3797,10 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
                     && (!text.contains("gets -x") || text.contains("where x is the number of cards in your graveyard")) =>
             {
                 (weakened_creature(text), true, SlotKind::Pick)
+            }
+            Effect::ItemTokens { kind, .. } if k == 0 && kind == "copy" && text.starts_with(COPIES_X) => {
+                out.push(slot(&*THEIR_CREATURE, true, SlotKind::Perm));
+                break;
             }
             Effect::ItemTokens { kind, amount } if only && kind == "copy" && !amount.x && copies_target_creature(text) => {
                 out.push(slot(copied_creature(text), false, SlotKind::Perm));
@@ -4216,6 +4216,8 @@ pub enum BackKind {
     /// A transforming double-faced card (CR 712): only the front is cast; "transform ~"
     /// turns the permanent into its back face.
     Transform,
+    /// Cast only from its owner's graveyard, then exiled (Hela, Mistress of Darkness).
+    Grave,
     /// Other double-faced cards: the back's spell is cast once instead.
     Other,
 }
@@ -4434,6 +4436,14 @@ pub struct SimCard {
     pub extra_cost: Option<ExtraCost>,
     /// A mana ability: {T}: Add ... (rocks, dorks, Treasures-like permanents).
     pub mana_ability: bool,
+    /// Used up for three mana of any one colour (Black Lotus, Abyssal Lotus): its ability.
+    pub lotus: Option<u8>,
+    /// The cards it conjures or makes tokens of (`mbc::add_made`), by name.
+    pub makes: Vec<&'static str>,
+    /// "Protection from Demons and from Dragons": creature types.
+    pub protected_from: Vec<String>,
+    /// One of those: not a card of the deck.
+    pub made: bool,
     /// What its mana ability counts ("Elf you control", "~'s power"), if it does.
     pub mana_count: Option<String>,
     /// "Remove N +1/+1 counters from ~: Add {W}{W}{U}{U}..." once each turn (Ramos):
@@ -4453,6 +4463,9 @@ pub struct SimCard {
     pub static_reads: u8,
     /// The steps of `Game::recalc` that find something to do on this card (`WORK_*`).
     pub static_work: u16,
+    /// The kinds of ability looked for on every permanent again and again that this card has
+    /// on some face, or gives the token it makes (`scan_bits`).
+    pub scans: u8,
     /// Counters it enters with: (kind - "+1/+1", "shield", other names -, amount, condition).
     pub enters_counters: Vec<(String, EntersCounters, Cond)>,
     /// Power and/or toughness defined by a count ("*/*": Crusader of Odric, Tarmogoyf).
@@ -4561,6 +4574,11 @@ impl SimCard {
     /// double-faced card (not of a transforming one, nor a prepare spell)?
     pub fn back_castable(&self) -> bool {
         self.back.as_ref().is_some_and(|b| matches!(b.kind, BackKind::Adventure | BackKind::Other))
+    }
+
+    /// Has it a back face to cast from the graveyard, and only from there?
+    pub fn grave_back(&self) -> bool {
+        self.back.as_ref().is_some_and(|b| b.kind == BackKind::Grave)
     }
 
     pub fn is(&self, t: u16) -> bool {
@@ -5268,8 +5286,8 @@ fn cond_from(t: &str) -> Cond {
     if t.contains("you've cast a noncreature spell this turn") {
         return Cond::CastNoncreatureThisTurn;
     }
-    if let Some(k) = super::later::CONDS.iter().position(|c| t.contains(c)) {
-        return Cond::Later(k as u8);
+    if let Some(k) = super::later::cond_index(t) {
+        return Cond::Later(k);
     }
     // "If an artifact entered the battlefield under your control this turn" (Iron Man,
     // Master of Machines).
@@ -5397,6 +5415,9 @@ fn cond_from(t: &str) -> Cond {
 
 fn trig_of(w: &When, a: &abilities::Ability) -> Trig {
     let t = a.text.as_str();
+    if let Some(trig) = super::mbc::trigger_of(t) {
+        return trig;
+    }
     let head = trigger_part(t);
     match w {
         When::Spell => Trig::Spell,
@@ -5432,6 +5453,8 @@ fn trig_of(w: &When, a: &abilities::Ability) -> Trig {
                 || head.contains("beginning of each combat")
             {
                 Phase::Combat
+            } else if head.contains("second main phase") {
+                Phase::SecondMain
             } else if head.contains("main phase") {
                 Phase::Main
             } else {
@@ -5916,7 +5939,11 @@ fn pay_of(text: &str) -> Option<PayCost> {
         .min()?;
     // Gifts and overload have their own rules; "when the fourth plan counter is put on ~,
     // sacrifice it. When you do" is sacrificed as the counter goes on.
-    if text.contains("gift") || text.contains("overload") || text.contains(" counter is put on") {
+    if text.contains("gift")
+        || text.contains("overload")
+        || text.contains(" counter is put on")
+        || super::mbc::pays_itself(text)
+    {
         return None;
     }
     let before = &text[..end];
@@ -6594,6 +6621,14 @@ fn compile_abilities(parsed: &abilities::Parsed) -> Vec<SimAbility> {
             let base = out[i - 1].text.clone();
             let alt = out[i].text.clone();
             out[i].text = format!("{} {}", base, alt).into();
+            // (One effect that makes them all, so that they enter together, CR 603.6a.)
+            if let [Effect::ItemTokens { kind, amount }, rest @ ..] = out[i].effects.as_slice() {
+                if kind == "copy" && !amount.x && rest.iter().all(|e| *e == out[i].effects[0]) {
+                    let mut amount = amount.clone();
+                    amount.n *= 1 + rest.len() as i32;
+                    out[i].effects = vec![Effect::ItemTokens { kind: kind.clone(), amount }];
+                }
+            }
         }
     }
     // "Whenever you attack while creatures you control have total power 8 or greater, ...".
@@ -6891,6 +6926,8 @@ fn back_face(card: &Card, parsed: &abilities::Parsed) -> Option<BackFace> {
     };
     let kind = if type_line.contains("Adventure") {
         BackKind::Adventure
+    } else if only_from_graveyard(raw) {
+        BackKind::Grave
     } else if card_text_transforms(&card.text_lower(), &card.name) && types & T_CREATURE != 0 {
         BackKind::Transform
     } else if parsed
@@ -6920,10 +6957,20 @@ fn back_face(card: &Card, parsed: &abilities::Parsed) -> Option<BackFace> {
     })
 }
 
+/// "(Cast only from your graveyard. Then exile it.)" on a back face (vengeance).
+fn only_from_graveyard(raw: &str) -> bool {
+    raw.contains("Cast only from your graveyard")
+}
+
 /// "{2}{R}{R}{G}{G}: Transform Bruce Banner": the front face turns into its back.
 fn card_text_transforms(text: &str, name: &str) -> bool {
     let front = text.split("// back face:").next().unwrap_or(text);
-    front.contains(&format!("transform {}", name.to_lowercase())) || front.contains("transform ~")
+    let name = name.to_lowercase();
+    // ("You may transform Magik", of Magik, Illyana Rasputin.)
+    let short = name.split(", ").next().unwrap_or(&name);
+    front.contains(&format!("transform {name}"))
+        || front.contains("transform ~")
+        || front.contains(&format!("you may transform {short}"))
 }
 
 /// Keyword-like abilities written as sentences ("Prevent all damage that would be dealt to
@@ -7051,7 +7098,7 @@ fn self_reduce_of(own_text: &str, kw_words: &[String]) -> Vec<SelfReduce> {
     let mut out = Vec::new();
     for line in own_text.lines() {
         let l = line.trim();
-        let l = l.strip_prefix("strange new worlds — ").unwrap_or(l);
+        let l = ["strange new worlds — ", "fathomless descent — "].iter().find_map(|w| l.strip_prefix(w)).unwrap_or(l);
         let Some(rest) = l
             .strip_prefix("this spell costs {")
             .or_else(|| l.strip_prefix("~ costs {"))
@@ -7062,6 +7109,10 @@ fn self_reduce_of(own_text: &str, kw_words: &[String]) -> Vec<SelfReduce> {
             continue;
         };
         let rest = rest.trim().trim_end_matches('.');
+        // (Salinae, the Ocean Mother.)
+        if (n, rest) == ("x", ", where x is your devotion to blue") {
+            out.push(SelfReduce::Each(1, "devotion to blue".into()));
+        }
         // "{X} less to cast, where X is the number of differently named lands you control".
         if let ("x", Some(phrase)) = (n, rest.strip_prefix(", where x is the number of ")) {
             out.push(SelfReduce::Each(1, phrase.to_string()));
@@ -7429,6 +7480,7 @@ pub fn compile(card: &Card) -> SimCard {
                 mana: 0,
                 sac_self: false,
                 sac_other: false,
+                extra: ActCost { exile_self: false, .. },
                 ..
             }
         ) && a.effects.iter().any(|e| matches!(e, Effect::AddMana(_)))
@@ -7800,7 +7852,7 @@ pub fn compile(card: &Card) -> SimCard {
             }),
         shuffles_from_graveyard: own_text.contains("would be put into a graveyard from anywhere")
             && own_text.contains("shuffle it into its owner's library instead"),
-        special: abilities.iter().any(|a| {
+        special: super::mbc::needs(&own_text) || abilities.iter().any(|a| {
             matches!(a.cond, Cond::Later(_)) ||
             // (Triggers with a filter of their own: `Game::emit_inner`.)
             ["whenever you attack while ", "whenever a creature you control becomes the target", "whenever a creature you control with a counter on it"]
@@ -7882,6 +7934,10 @@ pub fn compile(card: &Card) -> SimCard {
         power_up_less,
         extra_cost: extra_cost_of(&abilities),
         mana_ability,
+        lotus: super::mbc::lotus_of(&abilities),
+        makes: super::mbc::makes_of(&own_text.to_lowercase()),
+        protected_from: super::mbc::protected_from(&kw_words),
+        made: false,
         mana_count,
         counter_mana: counter_mana_of(&abilities),
         abilities,
@@ -7892,6 +7948,7 @@ pub fn compile(card: &Card) -> SimCard {
         has_static: false,
         static_reads: 0,
         static_work: 0,
+        scans: 0,
         enters_counters: enters_counters(&own_text),
         cda: cda_of(&own_text),
         spell_targets: 0,
@@ -8015,7 +8072,22 @@ pub fn compile(card: &Card) -> SimCard {
     }
     sc.static_reads = reads;
     sc.static_work = static_work(&sc);
+    let back = sc.back.iter().flat_map(|b| b.abilities.iter());
+    let token = sc.token.iter().flat_map(|t| t.abilities.iter());
+    sc.scans = sc.abilities.iter().chain(back).chain(token).fold(0, |m, a| m | scan_bits(a));
     sc
+}
+
+/// "At the beginning of ..." (`Trig::Phase`).
+pub const SCAN_PHASE: u8 = 1;
+/// "Creatures with flying can't attack you ..." (`Game::flyers_barred`).
+pub const SCAN_FLYER_BAR: u8 = 1 << 1;
+
+/// The `SCAN_*` kinds ability `a` is of (`Game::may_have`).
+pub fn scan_bits(a: &SimAbility) -> u8 {
+    let phase = matches!(a.trig, Trig::Phase { .. });
+    let bars = has!(a.text, "creatures with flying can't attack you");
+    (if phase { SCAN_PHASE } else { 0 }) | if bars { SCAN_FLYER_BAR } else { 0 }
 }
 
 /// `SimCard::static_work`: it sets what it's attached to, or takes its abilities away.

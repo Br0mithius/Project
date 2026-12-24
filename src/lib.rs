@@ -31,6 +31,7 @@ pub mod ranking;
 pub mod ratings;
 pub mod restate;
 pub mod restrict;
+pub mod rulebreaker;
 pub mod season;
 pub mod setdata;
 pub mod sets;
@@ -48,3 +49,8 @@ mod weballoc;
 #[cfg(target_arch = "wasm32")]
 #[global_allocator]
 static ALLOC: weballoc::SmallLists = weballoc::SmallLists::new();
+
+/// About 5% less work per simulated game than with the system's allocator.
+#[cfg(not(target_arch = "wasm32"))]
+#[global_allocator]
+static ALLOC: mimalloc::MiMalloc = mimalloc::MiMalloc;
