@@ -464,6 +464,14 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    Andrew 15.33 -> 16.16 (se 0.55), no other deck moves by more than 0.6.
 // 72: The eight league opponents rebuilt from cards each player can own (trade log and pack
 //    openings, research/opponent_decks_2026-12-23.md); no engine change.
+// 73: Darksteel Colossus and Progenitus, on their way to a graveyard, are shuffled into their
+//    owner's library even if something else would exile them (Garruk, Veiled Butcher, a finality
+//    counter, Rest in Peace): the affected permanent's controller, or the card's owner, chooses
+//    (CR 616.1). Play tab: Biogenic Upgrade may target any creature, one whose ward can't be
+//    paid too.
+//    A token copy of one is shuffled away too, so it doesn't die; one that has lost its
+//    abilities goes to the graveyard.
+//    vs SIM 72 (07cc412): 0 of 10k league and 23 of 10k peer logs change (7001 / 7002).
 // 75: Created creature tokens have the colours their text gives them, and so has Jace (CR 111.3;
 //    token_color_tests.rs): Heraldic Banner, Linden, Knight of Grace and protection count them.
 //    vs SIM 72 (a8f93386): 77 of 4k league and 168 of 4k peer logs change (7001 / 7002); no deck
