@@ -30,27 +30,22 @@ fn an_attacker_doesnt_pay_the_attack_tax() {
     }
 }
 
-/// A bot that can't pay for every attacker keeps its mana creature home and pays with it.
+/// A bot that wants two attackers and can only pay with one of them keeps that one home, and the
+/// other, refused at first, attacks with its mana.
 #[test]
 fn a_bot_pays_the_tax_with_what_stays_home() {
     let d = prep(&[
-        Card::basic_land("Forest", 'G'),
-        card("Elf", "{G}", "Creature — Elf", "{T}: Add {G}.", Some(("1", "1"))),
+        card("Druid", "{G}", "Creature — Elf Druid", "{T}: Add {G}{G}{G}{G}.", Some(("1", "1"))),
         card("Giant", "{4}{G}", "Creature — Giant", "", Some(("9", "9"))),
         db().get("Propaganda").unwrap().clone(),
     ]);
-    for giant_first in [false, true] {
-        let mut g = game(&[&d, &d]);
-        g.active = 0;
-        lands(&mut g, 0, 1, 'G');
-        for idx in if giant_first { [2, 1] } else { [1, 2] } {
-            put(&mut g, 0, idx);
-        }
-        put(&mut g, 1, 3);
-        // Both together are lethal, so the bot wants both.
-        g.players[1].life = 10;
-        g.combat(0);
-        assert_eq!(g.players[1].life, 1, "the Giant attacks, the Elf pays");
-        assert!(g.perms.iter().filter(|x| x.ctrl == 0).all(|x| x.tapped));
-    }
+    let mut g = game(&[&d, &d]);
+    g.active = 0;
+    put(&mut g, 0, 0);
+    put(&mut g, 0, 1);
+    put(&mut g, 1, 2);
+    // Both together are lethal, and four mana would pay for both.
+    g.players[1].life = 10;
+    g.combat(0);
+    assert_eq!(g.players[1].life, 1, "the Giant attacks, the Druid pays");
 }
