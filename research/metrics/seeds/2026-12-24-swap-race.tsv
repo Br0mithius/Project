@@ -3,3 +3,4 @@ pod_compare	51301	51321	swap race judged on Thanos (three tables each)	2026-12-2
 pod_compare	51501	51502	search seeds of the second and third weakened Thanos starts	2026-12-24	research/interaction/RACE_PLAN.md
 bench	1401	1401	swap race, tuning (seven commanders)	2026-12-24	research/interaction/RACE_PLAN.md
 bench	1403	1409	swap race against Deep optimise, author (odd seeds)	2026-12-24	pool seeds; judged on 11403-11409
+bench	1421	1427	swap race against Deep optimise, reviewer (odd seeds)	2026-12-24	pool seeds; judged on 11421-11427

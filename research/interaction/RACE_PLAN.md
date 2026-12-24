@@ -63,6 +63,10 @@ At 09:05 UTC more runners came free. A second run (`race_author_b_2026-12-24`) p
 and 1407 from the back, on the commit the first run was built from (aa4c618d), while the first
 goes on from the front; the first is stopped where they meet. No gain had been read.
 
+Reviewer's half: pool seeds 1421, 1423, 1425 and 1427 (judged on 11421-11427), run 51552851287,
+on 1a614b6a (SIM 82), fixed before any result. The author's half is on SIM 78. Every run compares
+its arms under one bot, so the seed means are pooled as planned and the halves also shown apart.
+
 ## Thanos from two more poor starts (the first version of the race, before the change)
 
 Win rates over 6,000 games per table (focus 1.3; seeds 51310-51312 and 51313-51315; the standard
