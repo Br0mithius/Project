@@ -59,7 +59,7 @@ fn main() {
     // Every `EVERY`-th decision, and every decision in the rare places.
     const EVERY: usize = 7;
     let next = AtomicUsize::new(0);
-    let total = Mutex::new([0usize; 6]);
+    let total = Mutex::new([0usize; 7]);
     std::thread::scope(|s| {
         for _ in 0..threads.max(1) {
             s.spawn(|| {
@@ -89,9 +89,9 @@ fn main() {
                     let mut t = total.lock().unwrap();
                     for (place, extra, cw, round) in ends {
                         t[place] += 1;
-                        t[4] += extra as usize;
+                        t[5] += extra as usize;
                         if cw != Some(w) || round != game.round {
-                            t[5] += 1;
+                            t[6] += 1;
                             println!(
                                 "game {g} (seed {game_seed:016x}): a copy ended {cw:?} in round {round}, the game {w} in round {}",
                                 game.round
@@ -104,10 +104,10 @@ fn main() {
     });
     let t = total.into_inner().unwrap();
     println!(
-        "{} games: copies played on from {} first, {} additional and {} last main phases ({} in extra turns): {} differ",
-        games, t[1], t[2], t[3], t[4], t[5]
+        "{} games: copies played on from {} first, {} additional and {} last main phases and {} turns an opponent ran ({} in extra turns): {} differ",
+        games, t[1], t[2], t[3], t[4], t[5], t[6]
     );
-    if t[5] > 0 {
+    if t[6] > 0 {
         std::process::exit(1);
     }
 }
