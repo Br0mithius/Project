@@ -53,6 +53,8 @@ mod rule_label_tests;
 #[cfg(test)]
 mod league_cards_tests;
 #[cfg(test)]
+mod token_color_tests;
+#[cfg(test)]
 mod payment_tests;
 #[cfg(test)]
 mod pool_cards_tests;
