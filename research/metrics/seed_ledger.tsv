@@ -479,3 +479,5 @@ identity	505	506	static reads (author): league and peer logs vs the change befor
 checked	507	508	static reads (author): verify-recalc, 1,200 peer (507) and 1,200 league (508)	2026-12-23	no panic
 timing	509	509	target words and static reads (author): ms per game vs PR 231, 4 balanced runs each	2026-12-23	peer 16.0 to 11.1, league 12.9 to 8.8
 identity	8001	8005	PR 231 (reviewer): league 8001, peer 8002, extra turns deck 8003, copy_bench 8004, verify-copy 8005, vs main 348bf0d	2026-12-23	all identical
+identity	7831	7832	SIM 73 at ec4cbb9 (reviewer): league and peer logs vs main db91ae8	2026-12-24	25 and 37 of 10k change
+gate	1132	1132	SIM 73 at ec4cbb9 (reviewer): builder gate vs main db91ae8	2026-12-24	-1.02 vs -1.03

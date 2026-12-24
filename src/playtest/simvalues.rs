@@ -469,7 +469,9 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    counter, Rest in Peace): the affected permanent's controller, or the card's owner, chooses
 //    (CR 616.1). Play tab: Biogenic Upgrade may target any creature, one whose ward can't be
 //    paid too.
-//    vs SIM 71 (db91ae8): 26 of 10k league and 40 of 10k peer logs change (7001 / 7002).
+//    A token copy of one is shuffled away too, so it doesn't die; one that has lost its
+//    abilities goes to the graveyard.
+//    vs SIM 72 (07cc412): 0 of 10k league and 23 of 10k peer logs change (7001 / 7002).
 pub const SIM_VERSION: u32 = 73;
 
 pub const FILE: &str = "sim_card_values.tsv";
