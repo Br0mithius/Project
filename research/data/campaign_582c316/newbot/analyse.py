@@ -31,13 +31,21 @@ def contrast(a, b):
 
 
 kinds = {(r["deck"], r["card"]): r["kind"] for r in csv.DictReader(open(f"{D}/cards.tsv"), delimiter="\t")}
+# analyse.py [new] [old]: file prefixes of the two bots; Brom's list uses `newb` where it exists.
+NEW, OLD = (sys.argv[1:] + ["new", "old"][len(sys.argv) - 1:])[:2]
+
+
+def new_name(d):
+    return "newb" if NEW == "new" and glob.glob(f"{D}/newb_{d}_s*.tsv") else NEW
+
+
 decks = [d for d in dict.fromkeys(d for d, _ in kinds) if glob.glob(f"{D}/new_{d}_s*.tsv")]
 for name, col in (("blend", ("value", "se")), ("table", ("table_value", "table_se")), ("peer", ("peer_value", "peer_se"))):
     print(f"== {name}")
     per = defaultdict(list)
     xs, ys, ex, ey = [], [], [], []
     for d in decks:
-        o, n = read("old", d, col), read("new", d, col)
+        o, n = read(OLD, d, col), read(new_name(d), d, col)
         cards = [c for c in o if c in n and (d, c) in kinds]
         sh = {k: [n[c][0] - o[c][0] for c in cards if kinds[d, c] == k] for k in KINDS}
         line = []
