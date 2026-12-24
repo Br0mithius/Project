@@ -531,3 +531,41 @@ fn no_creature_entered_with_ultrons_signet() {
     assert_eq!(tokens(&g, 0), [(2, 2)], "{:?}", g.log);
     assert_eq!(g.players[0].px.entered_types & T_CREATURE, 0);
 }
+
+/// A table where player 0's Vraska (card 7) has made one Sculpture Treasure: its id.
+fn vraska(d: &Prepared) -> (Game<'_>, u32) {
+    let mut g = table(d, 0);
+    let v = put(&mut g, 0, 7);
+    trigger(&mut g, v, "whenever you cast");
+    let t = g.perms.iter().find(|x| x.is_token()).expect("a token").id;
+    (g, t)
+}
+
+/// Vraska's Sculpture Treasure is a creature, so it may convoke, summoning sick or not.
+#[test]
+fn a_sculpture_treasure_can_convoke() {
+    let d = deck(&["Vraska, Soul of Stone", "Winter, Team Player"]);
+    for sick in [true, false] {
+        let (mut g, t) = vraska(&d);
+        let i = at(&g, t);
+        g.perms[i].sick = sick;
+        let c = &d.cards[8];
+        assert!(c.convoke);
+        assert!(g.convoke_tappers(0, c).contains(&t), "sick {sick}: a creature may convoke");
+    }
+}
+
+/// Paying with a Sculpture Treasure sacrifices it; its {T} waits for summoning sickness.
+#[test]
+fn paying_sacrifices_the_sculpture() {
+    let d = deck(&["Vraska, Soul of Stone"]);
+    let (mut g, t) = vraska(&d);
+    let i = at(&g, t);
+    g.perms[i].sick = true;
+    assert!(!g.can_pay(0, &Mana::generic(1)), "summoning sick");
+    let i = at(&g, t);
+    g.perms[i].sick = false;
+    assert!(g.pay(0, &Mana::generic(1)));
+    g.run_pending();
+    assert!(g.idx(t).is_none(), "sacrificed");
+}

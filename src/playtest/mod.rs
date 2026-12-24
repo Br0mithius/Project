@@ -1252,7 +1252,9 @@ impl<'a> Game<'a> {
                     && !x.tapped
                     && ((c.convoke && x.is_creature())
                         || (improvise && x.is(T_ARTIFACT)))
-                    && !x.is_treasure()
+                    // (A plain Treasure is worth its own mana. A Sculpture Treasure is a creature:
+                    // it may convoke, summoning sick or not - CR 702.51a.)
+                    && x.tok != Tok::Treasure
             })
             .map(|x| x.id)
             .collect()
