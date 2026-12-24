@@ -2536,7 +2536,12 @@ impl<'a> Game<'a> {
                         ids
                     } else {
                         self.ext.announce_out.clear();
+                        self.ext.announce_division.clear();
                         self.apply(ctx, effect);
+                        // (The modes of Hela's Arcanum.)
+                        if !self.ext.announce_division.is_empty() {
+                            out.division = std::mem::take(&mut self.ext.announce_division);
+                        }
                         let mut ids = std::mem::take(&mut self.ext.announce_out);
                         // (A player and a permanent of one effect: Rules of Acquisition.)
                         let both = matches!(effect, Effect::Rule(l) if l.starts_with("special: "))
@@ -2845,7 +2850,7 @@ impl<'a> Game<'a> {
     /// "Any number of target ..." held in one slot (`SlotKind::Perm`): announced, those chosen
     /// then that are still legal (CR 608.2b); while announcing, chosen and made targets, and
     /// `None`; otherwise chosen now.
-    fn many_targets(
+    pub(crate) fn many_targets(
         &mut self,
         ctx: &Ctx,
         t: &Target,
@@ -5880,9 +5885,7 @@ impl<'a> Game<'a> {
             if let Some(c) = self.players[p].library.pop() {
                 self.players[p].grave_push(c);
                 self.players[p].px.milled_turn += 1;
-                if self.ext.later.on {
-                    self.ext.mbc.milled.push((p as u8, c));
-                }
+                self.mbc_from_library(p, c);
                 milled.push(c);
             }
         }

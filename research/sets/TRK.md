@@ -5,8 +5,8 @@ Off by default (`data/sets_on.txt`).
 
 | | Cards |
 |---|---|
-| Read in full, each part played exactly | 238 |
-| Partly played | 67 |
+| Read in full, each part played exactly | 239 |
+| Partly played | 66 |
 | Not played at all | 1 |
 | Already in the league database | 0 |
 | Total | 306 |
@@ -18,10 +18,7 @@ Checked card by card (`TRK_verdicts.tsv`): 306 exact, each named by a test in pl
 
 ## New mechanics, most cards first
 
-- **station** (13): Oberth-Class Starship; U.S.S. Enterprise-A, Free Spirit; U.S.S. Excelsior, Cutting Edge; Enterprise NX-01; Suurok-Class Science Vessel; U.S.S. Reliant, From Hell's Heart; D-7 Battle Cruiser; Sarcophagus, Ship of the Dead; U.S.S. Voyager, Lone Wanderer; Class-F Shuttlecraft; Deep Space 9; U.S.S. Cerritos, Following Up; U.S.S. Enterprise-D, Galaxy-Class
-- **beam me up** (10): Federation Resupply; Pure Energy; There's Coffee in that Nebula; Energize; Open Communications; Pattern Buffer Preservation; Boarding Action; Transporter Malfunction; Adversary by Algorithm; Final Frontier
-- **assimilate** (1): Borg Cube
-- **sunburst** (1): Engineered Explosives
+None.
 
 ## New ability words, a label with no rules of its own
 
@@ -31,6 +28,7 @@ Checked card by card (`TRK_verdicts.tsv`): 306 exact, each named by a test in pl
 
 - differently (14): Excalbian Gamemaster; Cloak and Phaser; Deep Space Scan; Ensign Pavel Chekov; Seven of Nine, Unassimilated; Suus Mahna Practitioner; The Destruction of Praxis; Pah-Wraith; Astute Terraformer; Branching Timeline; Captain Pike, Fullness of Time; Species 8472; Warp Speed; The Traveler
 - dilemma (9): Captain Benjamin Sisko; The Caretaker; Jett Reno, Problem Solver; Melkotian Adjudicator; Elim Garak, Simple Tailor; Gabriel Lorca, Mirror Menace; Obsidian Order Operative; Tell Me What You See; Seven of Nine
+- assimilate (2): Death Is Irrelevant; Borg Cube
 - beamed (2): Marooned; Scotty, Miracle Worker
 
 ## What stops the other cards, most cards first
@@ -267,6 +265,7 @@ Checked card by card (`TRK_verdicts.tsv`): 306 exact, each named by a test in pl
 - Zero, Incorporeal Sensate
 - Combadge
 - Crystalline Entity
+- Engineered Explosives
 - The Holodeck
 - Isolinear Processor
 - Replicator
@@ -309,57 +308,57 @@ Checked card by card (`TRK_verdicts.tsv`): 306 exact, each named by a test in pl
 ## Partly played
 
 - Conquest Mission: "whenever a nontoken artifact you control enters, put a quest counter on ~.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
-- Federation Resupply: new mechanic: beam me up; "beam me up {3}{w}": keyword beam me up {3}{w} isn't played
-- Oberth-Class Starship: new mechanic: station; "tap another untapped creature you control: put charge counters equal to its power on ~. activate only as a sorcery.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+- Federation Resupply: "beam me up {3}{w}": keyword beam me up {3}{w} isn't played
+- Oberth-Class Starship: "tap another untapped creature you control: put charge counters equal to its power on ~. activate only as a sorcery.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
 - Pet Sehlat: "~ can't attack alone.": no parsed effect; simulator reads the text ("can't attack")
-- Pure Energy: new mechanic: beam me up; "beam me up {2}{w}": keyword beam me up {2}{w} isn't played
+- Pure Energy: "beam me up {2}{w}": keyword beam me up {2}{w} isn't played
 - Rutherford, Upgraded Ensign: "when ~ enters, look at the top six cards of your library. you may reveal an artifact card from among them and put it into your hand. put the rest on the bottom of your library in a random order.": Dig: look at the top N (3 if unnamed), take the best
 - Set Phasers to . . .: "choose one —": Lock: can't attack or block (abilities kept); short locks tap and stun | OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
-- There's Coffee in that Nebula: new mechanic: beam me up; "look at the top five cards of your library. you may reveal a plains card or nonland permanent card with mana value 3 or less from among them and put it into your hand. put the rest on the bottom in a random order.": Dig: look at the top N (3 if unnamed), take the best; "beam me up {2}{w}": keyword beam me up {2}{w} isn't played
-- U.S.S. Enterprise-A, Free Spirit: new mechanic: station; "tap another untapped creature you control: put charge counters equal to its power on ~. activate only as a sorcery.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
-- U.S.S. Excelsior, Cutting Edge: new mechanic: station; "tap another untapped creature you control: put charge counters equal to its power on ~. activate only as a sorcery.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+- There's Coffee in that Nebula: "look at the top five cards of your library. you may reveal a plains card or nonland permanent card with mana value 3 or less from among them and put it into your hand. put the rest on the bottom in a random order.": Dig: look at the top N (3 if unnamed), take the best; "beam me up {2}{w}": keyword beam me up {2}{w} isn't played
+- U.S.S. Enterprise-A, Free Spirit: "tap another untapped creature you control: put charge counters equal to its power on ~. activate only as a sorcery.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+- U.S.S. Excelsior, Cutting Edge: "tap another untapped creature you control: put charge counters equal to its power on ~. activate only as a sorcery.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
 - Vexing Drone: "when ~ enters, tap target creature an opponent controls.": Lock: can't attack or block (abilities kept); short locks tap and stun
 - Anthropological Mission: "whenever you cast a noncreature spell, put a quest counter on ~. draw a card.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
 - Consider the Prime Directive: "choose one —": Lock: can't attack or block (abilities kept); short locks tap and stun | OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
-- Energize: new mechanic: beam me up; "beam me up {3}{u}": keyword beam me up {3}{u} isn't played
-- Enterprise NX-01: new mechanic: station; "when ~ enters, tap target creature an opponent controls and put a stun counter on it.": Lock: can't attack or block (abilities kept); short locks tap and stun | OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals; "tap another untapped creature you control: put charge counters equal to its power on ~. activate only as a sorcery.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+- Energize: "beam me up {3}{u}": keyword beam me up {3}{u} isn't played
+- Enterprise NX-01: "when ~ enters, tap target creature an opponent controls and put a stun counter on it.": Lock: can't attack or block (abilities kept); short locks tap and stun | OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals; "tap another untapped creature you control: put charge counters equal to its power on ~. activate only as a sorcery.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
 - H.M.S. Bounty, Unlikely Timeship: "tap another untapped creature you control: put charge counters equal to its power on ~. activate only as a sorcery.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
 - Lt. Cmdr. Geordi La Forge: "if you would put one or more charge counters on an artifact you control, put twice that many charge counters on that artifact instead.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals | Doubler: doubles tokens, counters or damage (no stacking order)
 - Marooned: "when ~ enters, you may pay {3}. if you do, tap enchanted permanent.": no parsed effect; "enchanted permanent doesn't untap during its controller's untap step and can't be beamed up.": the parser skips "enchanted permanent doesn't untap during its controller's untap step and can't be beamed up."
-- Open Communications: new mechanic: beam me up; "beam me up {2}{u}": keyword beam me up {2}{u} isn't played
+- Open Communications: "beam me up {2}{u}": keyword beam me up {2}{u} isn't played
 - Romulan Bird-of-Prey: "whenever you cast a noncreature spell, if ~ isn't a creature, put two charge counters on it.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals; "tap another untapped creature you control: put charge counters equal to its power on ~. activate only as a sorcery.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
 - Seven of Nine, Unassimilated: "{6}{u}: ~'s base power and toughness become 7/9. activate only if you control seven or more differently named lands.": Rule "sets base power/toughness": special rule acted on in a simplified way
 - Starfleet Spanner Jockey: "as long as you've cast a noncreature spell this turn, ~ can attack as though it didn't have defender.": no parsed effect; simulator reads the text ("cast a noncreature spell this turn")
 - Subcommander T'Pol: "when ~ enters, choose one —": Lock: can't attack or block (abilities kept); short locks tap and stun | OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
-- Suurok-Class Science Vessel: new mechanic: station; "tap another untapped creature you control: put charge counters equal to its power on ~. activate only as a sorcery.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+- Suurok-Class Science Vessel: "tap another untapped creature you control: put charge counters equal to its power on ~. activate only as a sorcery.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
 - Suus Mahna Practitioner: "{4}{u}, {t}: tap target creature. this ability costs {x} less to activate, where x is the number of differently named lands you control.": Lock: can't attack or block (abilities kept); short locks tap and stun
 - Zefram Cochrane, Warp Pioneer: "you may look at the top card of your library any time.": no parsed effect; simulator reads the text ("look at the top ")
 - Collective Drone: "~'s power is equal to the number of artifact creatures you control.": no parsed effect; simulator reads the text (" you control")
-- Pattern Buffer Preservation: new mechanic: beam me up; "look at the top two cards of your library. put one of them into your hand and the other into your graveyard.": Dig: look at the top N (3 if unnamed), take the best; "beam me up {1}{b}": keyword beam me up {1}{b} isn't played
-- U.S.S. Reliant, From Hell's Heart: new mechanic: station; "whenever ~ enters or deals combat damage to a player, return target creature card with mana value 4 or less from your graveyard to the battlefield with a finality counter on it.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals; "whenever ~ enters or deals combat damage to a player, return target creature card with mana value 4 or less from your graveyard to the battlefield with a finality counter on it.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals; "tap another untapped creature you control: put charge counters equal to its power on ~. activate only as a sorcery.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+- Pattern Buffer Preservation: "look at the top two cards of your library. put one of them into your hand and the other into your graveyard.": Dig: look at the top N (3 if unnamed), take the best; "beam me up {1}{b}": keyword beam me up {1}{b} isn't played
+- U.S.S. Reliant, From Hell's Heart: "whenever ~ enters or deals combat damage to a player, return target creature card with mana value 4 or less from your graveyard to the battlefield with a finality counter on it.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals; "whenever ~ enters or deals combat damage to a player, return target creature card with mana value 4 or less from your graveyard to the battlefield with a finality counter on it.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals; "tap another untapped creature you control: put charge counters equal to its power on ~. activate only as a sorcery.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
 - Vengeance Mission: "whenever a creature dies, put a quest counter on ~.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
 - Beckett Mariner, Impetuous Ensign: "whenever ~ becomes tapped, put a promotion counter on ~.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
-- Boarding Action: new mechanic: beam me up; "beam me up {2}{r}": keyword beam me up {2}{r} isn't played
-- D-7 Battle Cruiser: new mechanic: station; "tap another untapped creature you control: put charge counters equal to its power on ~. activate only as a sorcery.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+- Boarding Action: "beam me up {2}{r}": keyword beam me up {2}{r} isn't played
+- D-7 Battle Cruiser: "tap another untapped creature you control: put charge counters equal to its power on ~. activate only as a sorcery.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
 - Encounter the Unknown: "choose one —": Dig: look at the top N (3 if unnamed), take the best
 - Exploratory Mission: "whenever a land you control enters, put a quest counter on ~.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
 - Ravenous Cosmozoan: "~ costs {1} less to cast for each noncreature, nonland card in your graveyard.": no parsed effect; simulator reads the text (" in your graveyard")
 - Reckless Impulse: "exile the top two cards of your library. until the end of your next turn, you may play those cards.": Dig: look at the top N (3 if unnamed), take the best
-- Sarcophagus, Ship of the Dead: new mechanic: station; "whenever a creature dies, if ~ isn't a creature, put a charge counter on it.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals; "tap another untapped creature you control: put charge counters equal to its power on ~. activate only as a sorcery.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+- Sarcophagus, Ship of the Dead: "whenever a creature dies, if ~ isn't a creature, put a charge counter on it.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals; "tap another untapped creature you control: put charge counters equal to its power on ~. activate only as a sorcery.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
 - Silicate Surveyor: "when ~ enters, exile the top card of your library. until the end of your next turn, you may play that card.": Dig: look at the top N (3 if unnamed), take the best
 - Tasha Yar, Out of Time: "when ~ dies, exile the top card of your library. until the end of your next turn, you may play that card.": Dig: look at the top N (3 if unnamed), take the best
-- Transporter Malfunction: new mechanic: beam me up; "beam me up {3}{r}{r}{r}": keyword beam me up {3}{r}{r}{r} isn't played
-- Adversary by Algorithm: new mechanic: beam me up; "beam me up {3}{g}": keyword beam me up {3}{g} isn't played
+- Transporter Malfunction: "beam me up {3}{r}{r}{r}": keyword beam me up {3}{r}{r}{r} isn't played
+- Adversary by Algorithm: "beam me up {3}{g}": keyword beam me up {3}{g} isn't played
 - Captain Kathryn Janeway: "you may play an additional land on each of your turns.": no parsed effect; simulator reads the text ("play an additional land on each of your turns")
 - Captain Pike, Fullness of Time: "~'s power and toughness are each equal to the number of differently named lands you control.": no parsed effect; simulator reads the text (" you control"); "you may look at the top card of your library any time.": no parsed effect; simulator reads the text ("look at the top "); "you may play lands from the top of your library.": Dig: look at the top N (3 if unnamed), take the best
 - Dr. Joseph M'Benga: "if you would put one or more counters on a creature you control, put twice that many of each of those kinds of counters on that creature instead.": Doubler: doubles tokens, counters or damage (no stacking order)
-- Final Frontier: new mechanic: beam me up; "beam me up {1}{g}": keyword beam me up {1}{g} isn't played
+- Final Frontier: "beam me up {1}{g}": keyword beam me up {1}{g} isn't played
 - First Contact: "mill four cards. you may put a permanent card from among them into your hand.": Dig: look at the top N (3 if unnamed), take the best
 - Rok-Tahk, Budding Scientist: "creatures you control have "{t}: add {g}{g}."": Rule "grants an ability": a quoted trigger a permanent gains becomes its own; "base power equal to" grants are played; loyalty abilities given to planeswalkers are activated from the granting permanent; New Horizons' land mana is played; other quoted activated abilities given to other permanents are not
 - Support Mission: "whenever a creature you control enters, put a quest counter on ~.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
 - U.S.S. Discovery, at Black Alert: "tap another untapped creature you control: put charge counters equal to its power on ~. activate only as a sorcery.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
-- U.S.S. Voyager, Lone Wanderer: new mechanic: station; "when ~ enters, reveal cards from the top of your library until you reveal two land cards. put those land cards onto the battlefield tapped and the rest on the bottom of your library in a random order.": FreeSpell: casts the best affordable card from hand, or the top card, for free; "tap another untapped creature you control: put charge counters equal to its power on ~. activate only as a sorcery.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
-- Borg Cube: new mechanic: assimilate; "tap another untapped creature you control: put charge counters equal to its power on ~. activate only as a sorcery.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+- U.S.S. Voyager, Lone Wanderer: "when ~ enters, reveal cards from the top of your library until you reveal two land cards. put those land cards onto the battlefield tapped and the rest on the bottom of your library in a random order.": FreeSpell: casts the best affordable card from hand, or the top card, for free; "tap another untapped creature you control: put charge counters equal to its power on ~. activate only as a sorcery.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+- Borg Cube: "tap another untapped creature you control: put charge counters equal to its power on ~. activate only as a sorcery.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
 - Constable Odo: "when ~ enters, choose one —": Lock: can't attack or block (abilities kept); short locks tap and stun | OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
 - Hit It!: "when ~ enters, reveal the top five cards of your library. put a land card from among them onto the battlefield tapped and the rest into your graveyard.": FreeSpell: casts the best affordable card from hand, or the top card, for free
 - Kirk, Commanding Officer: "whenever you attack while creatures you control have total power 8 or greater, exile the top card of your library. you may play that card this turn.": Dig: look at the top N (3 if unnamed), take the best
@@ -367,13 +366,12 @@ Checked card by card (`TRK_verdicts.tsv`): 306 exact, each named by a test in pl
 - Nog, Ambitious Cadet: "{1}: if ~ is a rogue, it becomes a ferengi scout 3/4 and gains "whenever ~ becomes tapped, surveil 2."": Rule "grants an ability": a quoted trigger a permanent gains becomes its own; "base power equal to" grants are played; loyalty abilities given to planeswalkers are activated from the granting permanent; New Horizons' land mana is played; other quoted activated abilities given to other permanents are not; "{3}: if ~ is a scout, it becomes a ferengi officer and gains "you may play lands from your graveyard" and "you may play an additional land on each of your turns."": Rule "grants an ability": a quoted trigger a permanent gains becomes its own; "base power equal to" grants are played; loyalty abilities given to planeswalkers are activated from the granting permanent; New Horizons' land mana is played; other quoted activated abilities given to other permanents are not
 - Spock, Always Your Friend: "when ~ enters, look at the top four cards of your library. you may reveal a noncreature, nonland card from among them and put it into your hand. put the rest on the bottom of your library in any order.": Dig: look at the top N (3 if unnamed), take the best
 - The Traveler: "~'s power is equal to the number of differently named lands you control.": no parsed effect; simulator reads the text (" you control")
-- Class-F Shuttlecraft: new mechanic: station; "tap another untapped creature you control: put charge counters equal to its power on ~. activate only as a sorcery.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+- Class-F Shuttlecraft: "tap another untapped creature you control: put charge counters equal to its power on ~. activate only as a sorcery.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
 - Cybernetic Specialist: "{1}, {t}: put target card from your graveyard on the bottom of your library.": Rule "recycles a graveyard card": special rule acted on in a simplified way
-- Deep Space 9: new mechanic: station; "tap another untapped creature you control: put charge counters equal to its power on ~. activate only as a sorcery.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
-- Engineered Explosives: new mechanic: sunburst
+- Deep Space 9: "tap another untapped creature you control: put charge counters equal to its power on ~. activate only as a sorcery.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
 - Type-2 Phaser: "when ~ enters, tap target creature an opponent controls and put a stun counter on it.": Lock: can't attack or block (abilities kept); short locks tap and stun | OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
-- U.S.S. Cerritos, Following Up: new mechanic: station; "tap another untapped creature you control: put charge counters equal to its power on ~. activate only as a sorcery.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
-- U.S.S. Enterprise-D, Galaxy-Class: new mechanic: station; "tap another untapped creature you control: put charge counters equal to its power on ~. activate only as a sorcery.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+- U.S.S. Cerritos, Following Up: "tap another untapped creature you control: put charge counters equal to its power on ~. activate only as a sorcery.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
+- U.S.S. Enterprise-D, Galaxy-Class: "tap another untapped creature you control: put charge counters equal to its power on ~. activate only as a sorcery.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
 - Temporal Anomaly: "{3}{g}, {t}, sacrifice ~: mill four cards. you may put a permanent card from among them into your hand. create a tapped planet land token named new planet with "{t}: add one mana of any color."": Dig: look at the top N (3 if unnamed), take the best
 
 ## Not played at all

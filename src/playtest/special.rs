@@ -703,7 +703,11 @@ impl<'a> Game<'a> {
         effects: &[crate::abilities::Effect],
         (kind, t, _): (SlotKind, &'static Target, bool),
     ) -> bool {
-        if text.contains("up to one target") {
+        let none_will_do = text.contains("up to one target")
+            || text.contains("any number of target players")
+            || text.contains("untap x target")
+            || text.contains("choose up to five {p}");
+        if none_will_do {
             return true;
         }
         match kind {

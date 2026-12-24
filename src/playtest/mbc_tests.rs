@@ -12,7 +12,10 @@ pub(super) fn sets() -> &'static CardDb {
     static DB: std::sync::OnceLock<CardDb> = std::sync::OnceLock::new();
     DB.get_or_init(|| {
         let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data");
-        CardDb::load_with_sets(&dir.join("cards.json"), &["MBC", "NAU", "MDD"]).unwrap()
+        // (A set that has joined the league is there already.)
+        let mut codes = vec!["MBC", "NAU", "MDD"];
+        codes.retain(|c| crate::sets::known(&dir).iter().any(|s| s.code == *c));
+        CardDb::load_with_sets(&dir.join("cards.json"), &codes).unwrap()
     })
 }
 
@@ -47,6 +50,9 @@ fn dump() {
         println!("  kw {:?}", p.keywords);
         println!("  UNPARSED {:?}", p.unparsed);
         let s = compile(c);
+        for a in &s.abilities {
+            println!("  targets: {:?}", super::compile::announce_slots_or_gap(a).map(|v| v.len()));
+        }
         let mut face = Some(&s.abilities);
         let mut back = s.back.as_ref();
         while let Some(f) = face {
@@ -2248,6 +2254,269 @@ fn sash_and_waistcoat_manifest_for_everyone() {
     g.ext.step = super::priority::Step::Main2;
     g.mbc_after_main(1, true);
     assert_eq!((down(&g, 1).len(), g.players[1].library.len(), g.mana_available(1)), (1, 19, 0));
+}
+
+/// "Shy", hexproof once an opponent targets it.
+const SHY: &str = "Whenever Shy becomes the target of a spell or ability an opponent controls, it gains hexproof until end of turn.";
+
+fn shy() -> Card {
+    card("Shy", "{1}{G}", "Creature — Elf", SHY, Some(("3", "3")))
+}
+
+/// Player 0 is a person who picks the options that contain one of `picks`, the first of those
+/// first (else none, or as many as they must), and says yes to a question that names one.
+/// Returns what they were asked.
+fn picks(g: &mut Game, picks: &'static [&'static str]) -> std::rc::Rc<std::cell::RefCell<Vec<String>>> {
+    use super::human::{Answer, Ask};
+    let asked = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let log = asked.clone();
+    super::human_tests::human(g, move |ask, _| match ask {
+        Ask::Pick { prompt, options, min, max, .. } => {
+            log.borrow_mut().push(format!("{prompt} {options:?}"));
+            let named = |o: &String| picks.iter().any(|n| o.contains(n));
+            let mut out: Vec<usize> =
+                picks.iter().flat_map(|n| (0..options.len()).filter(move |&k| options[k].contains(n))).take(*max).collect();
+            out.extend((0..options.len()).filter(|k| !named(&options[*k])).take(min.saturating_sub(out.len())));
+            Answer::Pick(out)
+        }
+        Ask::YesNo { prompt, .. } => {
+            log.borrow_mut().push(prompt.clone());
+            Answer::Yes(picks.iter().any(|n| prompt.contains(n)))
+        }
+        _ => Answer::Auto,
+    });
+    asked
+}
+
+/// The first line of the log with `what`.
+#[track_caller]
+fn line(g: &Game, what: &str) -> usize {
+    let log = g.log.as_ref().unwrap();
+    log.iter().position(|l| l.contains(what)).unwrap_or_else(|| panic!("{what}: {log:#?}"))
+}
+
+#[test]
+fn homers_players_are_targets() {
+    let d = deck(&["Homer, the Hermit"]);
+    let mut g = game(&[&d, &d, &d, &d]);
+    put(&mut g, 0, 7);
+    for p in 0..4 {
+        library(&mut g, p, &[0; 10]);
+    }
+    g.log = Some(Vec::new());
+    let asked = picks(&mut g, &["target P1", "target P3"]);
+    g.enter_card(0, 0, 0, false).unwrap();
+    g.run_pending();
+    assert_eq!([0, 1, 2, 3].map(|p| g.players[p].graveyard.len()), [0, 2, 0, 2]);
+    assert_eq!(asked.borrow().iter().filter(|a| a.contains("Mill 2")).count(), 4, "asked once, on the stack");
+    assert!(line(&g, "targets P1") < line(&g, "targets P3"));
+    assert!(line(&g, "targets P3") < line(&g, "P1 mills"));
+    // Nobody at all.
+    g.human = None;
+    picks(&mut g, &["nobody"]);
+    g.enter_card(0, 0, 0, false).unwrap();
+    g.run_pending();
+    assert_eq!([0, 1, 2, 3].map(|p| g.players[p].graveyard.len()), [0, 2, 0, 2]);
+}
+
+#[test]
+fn olindas_creatures_are_targets() {
+    let d = deck_and(&["Olinda the Oblivious"], vec![shy()]);
+    let mut g = game(&[&d, &d, &d]);
+    g.log = Some(Vec::new());
+    let a = put(&mut g, 1, 8);
+    let b = put(&mut g, 2, CUB);
+    let o = put(&mut g, 0, 7);
+    assert_eq!([a, b].map(|x| perm(&g, x).other_counters), [0, 1], "one turned hexproof in response: {:#?}", g.log);
+    assert!(line(&g, "targets Cub") < line(&g, "resolves Olinda"));
+    // The other creature leaves first: nothing for its owner's others.
+    let c = put(&mut g, 2, CUB);
+    let k = ability_of(&g, o, |a| a.text.contains("enters or attacks"));
+    let mut q = g.pending_of(0, (0, 7), k as u16);
+    q.source = Some(o);
+    g.pending.push(q);
+    g.run_pending();
+    assert_eq!(perm(&g, c).other_counters, 1);
+}
+
+#[test]
+fn jet_collectors_card_is_a_target() {
+    let d = deck_and(&["Jet Collector"], vec![card("Ox", "{3}{G}", "Creature — Ox", "", Some(("4", "4")))]);
+    let mut g = table(&d, 8);
+    g.log = Some(Vec::new());
+    let j = put(&mut g, 0, 7);
+    // A bot: the best it can pay for.
+    g.players[0].graveyard = vec![CUB, 8, RITE];
+    act(&mut g, j, "mana value x");
+    assert_eq!(named(&g, 0, 8).len(), 1);
+    assert!(line(&g, "targets Ox in P0's graveyard") > 0);
+    // A person picks the card, and with it X.
+    untap(&mut g);
+    g.players[0].graveyard = vec![CUB, 8, RITE];
+    let asked = picks(&mut g, &["Cub"]);
+    act(&mut g, j, "mana value x");
+    assert_eq!((named(&g, 0, 8).len(), named(&g, 0, CUB).len()), (1, 1), "{:?}", asked.borrow());
+    assert!(asked.borrow()[0].contains("Ox") && !asked.borrow()[0].contains("Rite"));
+    // Nothing it can pay for.
+    let mut g = table(&d, 0);
+    let j = put(&mut g, 0, 7);
+    lands_of(&mut g, 3, 4);
+    g.players[0].graveyard = vec![8];
+    picks(&mut g, &["Ox"]);
+    let k = ability_of(&g, j, |a| a.text.contains("mana value x"));
+    assert!(!g.activate(0, j, k) && named(&g, 0, 8).is_empty());
+}
+
+#[test]
+fn dyfed_pays_for_each_target_first() {
+    let rock = card("Rock", "{3}", "Artifact", "", None);
+    let d = deck_and(&["Dyfed, the Guiding Hand"], vec![rock]);
+    let mut g = table(&d, 0);
+    g.log = Some(Vec::new());
+    let w = put(&mut g, 0, 7);
+    let rocks = [0, 0, 1].map(|p| put(&mut g, p, 8));
+    for &r in &rocks {
+        let i = g.idx(r).unwrap();
+        g.perms[i].tapped = true;
+    }
+    loyalty(&mut g, w, 3);
+    picks(&mut g, &["Rock"]);
+    act(&mut g, w, "untap x target artifacts");
+    assert!(g.idx(w).is_none(), "X was all its loyalty");
+    assert!(rocks.iter().all(|&r| !perm(&g, r).tapped), "still untapped");
+    assert!(line(&g, "targets Rock") < line(&g, "resolves"), "{:#?}", g.log);
+}
+
+#[test]
+fn ekthis_living_weapon_is_the_equipments() {
+    let blade = card("Blade", "{2}", "Artifact — Equipment", "Equipped creature gets +1/+1.\nEquip {2}", None);
+    let d = deck_and(&["Ekthi, Contaminator Priest"], vec![blade]);
+    let mut g = table(&d, 0);
+    let e = put(&mut g, 0, 7);
+    g.enter_card(0, 8, 0, false).unwrap();
+    let blade = named(&g, 0, 8)[0].id;
+    assert_eq!(g.pending.iter().map(|q| q.source).collect::<Vec<_>>(), [Some(blade)]);
+    // Ekthi gone, the trigger is still there.
+    let i = g.idx(e).unwrap();
+    g.leave(i, state::Zone::Graveyard, false);
+    g.run_pending();
+    let t = toks(&g, 0);
+    assert_eq!((t.len(), Some(t[0].id)), (1, perm(&g, blade).attached));
+    // Not an opponent's, nor another artifact.
+    put(&mut g, 0, 7);
+    put(&mut g, 1, 8);
+    assert_eq!((toks(&g, 0).len(), toks(&g, 1).len()), (1, 0));
+}
+
+#[test]
+fn joven_and_chandler_count_artifacts_that_die_at_once() {
+    let more = vec![card("Rock", "{3}", "Artifact", "", None), bear("Golem", "{4}", "Artifact Creature — Golem"), card("Ring", "{1}", "Artifact", "", None)];
+    let d = deck_and(&["Joven and Chandler"], more);
+    let mut g = table(&d, 0);
+    let j = put(&mut g, 0, 7);
+    let all: Vec<u32> = [(0, 8), (1, 9), (1, 10), (1, CUB)].iter().map(|&(p, c)| put(&mut g, p, c)).collect();
+    g.destroy_all(&all);
+    g.run_pending();
+    assert_eq!(counters(&g, j), 3 + 4 + 1);
+}
+
+#[test]
+fn the_weaver_king_takes_cards_from_the_library_any_way() {
+    let more = vec![
+        bear("Ox", "{3}{G}", "Creature — Ox"),
+        card("Dig", "{B}", "Sorcery", "Look at the top two cards of your library. Put one of them into your hand and the other into your graveyard.", None),
+    ];
+    let d = deck_and(&["The Weaver King"], more);
+    let mut g = table(&d, 1);
+    let w = put(&mut g, 0, 7);
+    // Put there by a surveil.
+    g.players[1].graveyard.clear();
+    g.put_in_graveyard(1, 8);
+    library(&mut g, 1, &[0; 5]);
+    swing(&mut g, &[w]);
+    assert_eq!(named(&g, 0, 8).len(), 1);
+    // Milled, back on the battlefield, and dead: not from the library any more.
+    let mut g = table(&d, 1);
+    let w = put(&mut g, 0, 7);
+    library(&mut g, 1, &[0, 0, 0, 0, 0, 8]);
+    g.mill(1, 1);
+    g.players[1].graveyard.clear();
+    let ox = put(&mut g, 1, 8);
+    kill(&mut g, ox);
+    assert_eq!(g.players[1].graveyard, [8]);
+    swing(&mut g, &[w]);
+    assert!(named(&g, 0, 8).is_empty());
+}
+
+#[test]
+fn dragons_smile_is_kept_for_a_later_spell() {
+    let more = vec![bear("Ox", "{7}{G}", "Creature — Ox"), bear("Elk", "{1}{G}", "Creature — Elk")];
+    let d = deck_and(&["Dragon's Smile"], more);
+    let mut g = table(&d, 2);
+    put(&mut g, 0, 7);
+    let until = g.play_until(0, false, false);
+    g.may_play_exiled(0, (1, 8), until);
+    g.may_play_exiled(0, (1, 9), until);
+    g.players[1].exile = vec![8, 9];
+    let at = |g: &Game, c: u16| Src::Exile(g.players[0].playable.iter().position(|x| x.card == (1, c)).unwrap());
+    let paid = CastOpts { full_cost: true, ..plain() };
+    let (ox, elk) = (at(&g, 8), at(&g, 9));
+    assert_eq!([plain(), paid].map(|o| g.cast_cost(0, elk, o).unwrap().total()), [0, 2]);
+    assert_eq!(g.cast_cost(0, ox, plain()).unwrap().total(), 0);
+    // The person at the table is offered both ways, until one was free.
+    picks(&mut g, &[]);
+    let ways = |g: &Game, what: &str| {
+        let all = g.human_labels(0);
+        (all.iter().filter(|l| l.contains(what)).count(), all.iter().filter(|l| l.contains(what) && l.contains("for its mana cost")).count())
+    };
+    assert_eq!((ways(&g, "Elk"), ways(&g, "Ox").1 <= 1), ((2, 1), true));
+    assert!(g.cast(0, elk, paid));
+    assert_eq!(called(&g, 0, "Elk").len(), 1);
+    let ox = at(&g, 8);
+    assert!(g.cast(0, ox, plain()), "still free");
+    assert_eq!(called(&g, 0, "Ox").len(), 1);
+}
+
+#[test]
+fn helas_arcanum_chooses_as_it_is_cast() {
+    let big = card("Whale", "{3}{G}", "Creature — Whale", "", Some(("5", "5")));
+    let d = deck_and(&["Hela's Arcanum"], vec![shy(), big]);
+    // The only target turns illegal: no wipe either.
+    let mut g = table(&d, 0);
+    g.log = Some(Vec::new());
+    lands_of(&mut g, 3, 5);
+    let (s, c) = (put(&mut g, 1, 8), put(&mut g, 1, CUB));
+    let asked = picks(&mut g, &["(3)", "(2)", "Shy"]);
+    cast(&mut g, 7, plain());
+    assert!(g.idx(s).is_some() && g.idx(c).is_some(), "{:#?}", g.log);
+    assert!(line(&g, "targets Shy") < line(&g, "none of its targets is legal"));
+    assert_eq!(asked.borrow().iter().filter(|a| a.contains("Which mode")).count(), 2, "{:?}", asked.borrow());
+    // Only the wipe: no target needed.
+    g.human = None;
+    picks(&mut g, &["(3)"]);
+    lands_of(&mut g, 3, 5);
+    let whale = put(&mut g, 1, 9);
+    cast(&mut g, 7, plain());
+    assert!(g.idx(s).is_none() && g.idx(c).is_none() && g.idx(whale).is_some());
+    // The same mode more than once, and a copy with the same modes.
+    let mut g = table(&d, 0);
+    lands_of(&mut g, 3, 5);
+    let w = put(&mut g, 0, 9);
+    let asked = picks(&mut g, &["(1)", "Whale"]);
+    cast(&mut g, 7, plain());
+    assert_eq!(pt(&g, w), (10, 5));
+    assert!(perm(&g, w).has(DEATHTOUCH));
+    let modes = asked.borrow().iter().filter(|a| a.contains("Which mode")).count();
+    g.copy_spell_as(0, ((0, 7), false), (None, false, false), None);
+    assert_eq!(pt(&g, w), (15, 5));
+    assert_eq!(asked.borrow().iter().filter(|a| a.contains("Which mode")).count(), modes, "a copy has the same modes");
+}
+
+/// `n` untapped lands of kind `c` (0-4) for player 0.
+fn lands_of(g: &mut Game, c: u16, n: usize) {
+    for _ in 0..n {
+        put(g, 0, c);
+    }
 }
 
 /// research/sets/{MBC,NAU,MDD}_verdicts.tsv have every card of those sets that the league

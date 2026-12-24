@@ -1370,6 +1370,12 @@ impl<'a> Game<'a> {
         }
     }
 
+    /// What the player is offered in their main phase.
+    #[cfg(test)]
+    pub(super) fn human_labels(&self, p: usize) -> Vec<String> {
+        self.human_actions(p, true).into_iter().map(|a| a.0.label).collect()
+    }
+
     /// Everything the human may do now: in a main phase (`main`) or at instant speed.
     fn human_actions(&self, p: usize, main: bool) -> Vec<(ActOption, HAct)> {
         let mut out: Vec<(ActOption, HAct)> = Vec::new();
@@ -1493,6 +1499,10 @@ impl<'a> Game<'a> {
                             },
                             " with offspring".into(),
                         ));
+                    }
+                    let given = matches!(src, Src::Exile(k) if self.players[p].playable[k].free);
+                    if self.smiles(p, src) && !given {
+                        variants.push((CastOpts { full_cost: true, ..base }, " for its mana cost".into()));
                     }
                     // (Only when something can be tapped to help.)
                     let helped = CastOpts { convoke: true, ..base };
