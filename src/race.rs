@@ -16,8 +16,9 @@
 //!    best deck for that draw, and plays one of its swaps. Cards that could still belong in the
 //!    best deck get the games; clear misses stop getting any. The belief is updated exactly
 //!    (a linear model with Gaussian noise).
-//! 3. **Move**: after each stage the best swaps are made together and checked on fresh games.
-//!    The next stage plays around the new deck, and what was learned around the old one counts
+//! 3. **Move**: after each stage the best swaps are made together and checked on fresh games, in
+//!    several sizes: the first cloud run showed the sum of eight one-card gains to be about 4
+//!    points too high, that of two to four about right. The next stage plays around the new deck, and what was learned around the old one counts
 //!    a little less (`CARRY`), since a card's worth depends on the deck.
 //! 4. **Confirm**: the result against the starting deck on games no stage has seen, kept only at
 //!    two standard errors.
@@ -27,6 +28,7 @@ use crate::db::{CardDb, Collection, Rules};
 use crate::deck::Deck;
 use crate::lab::Progress;
 use crate::optimize::{Gain, Opponents, OptReport, Step, compare, compare_shared};
+use crate::playtest::lab::Measure;
 
 /// How the search is sized.
 #[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
@@ -42,7 +44,8 @@ pub struct Plan {
     pub swaps: usize,
     /// Most bench spells in the race.
     pub bench: usize,
-    /// Games each stage's proposal is checked on.
+    /// Games the two best versions of each stage's proposal are checked on (all of them play
+    /// half as many first).
     pub check_games: u32,
     /// Games for the final check against the starting deck (table and league each).
     pub confirm_games: u32,
@@ -323,6 +326,32 @@ fn best_swaps(
     made
 }
 
+/// The versions of a stage's proposal that are checked: all its spells, half of them and a
+/// quarter, best swaps first (so each keeps the plan: `best_swaps` checks it swap by swap),
+/// half of them with the lands, a quarter with one land, and the lands alone.
+fn bundles(made: &[(usize, usize)], entries: &[Entry]) -> Vec<Vec<(usize, usize)>> {
+    let (lands, spells): (Vec<_>, Vec<_>) = made.iter().partition(|s| entries[s.0].land);
+    let n = spells.len();
+    let some = |spell: usize, land: usize| {
+        let land = &lands[..land.min(lands.len())];
+        [&spells[..spell], land].concat()
+    };
+    let mut sets: Vec<Vec<(usize, usize)>> = Vec::new();
+    for set in [
+        some(n, 0),
+        some(n.div_ceil(2), 0),
+        some(n.div_ceil(4), 0),
+        some(n.div_ceil(2), LAND_SWAPS),
+        some(n.div_ceil(4), 1),
+        some(0, LAND_SWAPS),
+    ] {
+        if !set.is_empty() && !sets.contains(&set) {
+            sets.push(set);
+        }
+    }
+    sets
+}
+
 /// `deck` with `swaps` made.
 fn swapped(deck: &Deck, entries: &[Entry], swaps: &[(usize, usize)]) -> Deck {
     let mut d = deck.clone();
@@ -418,7 +447,8 @@ pub fn optimize(
     let t0 = web_time::Instant::now();
     let per_batch = (plan.arms + 1) * plan.batch as usize;
     let batches = (plan.games / plan.stages.max(1) / per_batch.max(1)).max(1);
-    let check = 4 * plan.check_games as usize;
+    // (Six versions at half the games and two at all of them, against the deck itself.)
+    let check = (7 * plan.check_games / 2 + 3 * plan.check_games) as usize;
     let confirm = 4 * plan.confirm_games as usize;
     progress.total.store(
         plan.stages * (batches * per_batch + check) + confirm,
@@ -483,56 +513,76 @@ pub fn optimize(
                 belief.learn(&[*s], points(g).0, noise / games);
             }
         }
-        // The best swaps together, on fresh games; if they don't hold, the better half of them.
+        // The best swaps together, on fresh games: a few of them, half, all, with and without
+        // the lands, since worths measured one at a time add up less and less well.
         progress.set_stage(&format!("checking stage {} on fresh games", stage + 1));
-        let mut limit = [plan.swaps, LAND_SWAPS];
-        for _ in 0..2 {
-            let mean = belief.solve().mean;
-            let made = best_swaps(&mean, &can, &entries, groups.clone(), limit);
-            if made.is_empty() {
-                break;
-            }
-            let next = swapped(&cur, &entries, &made);
-            let decks = std::slice::from_ref(&next);
-            let g = compare_shared(
-                &cur,
-                decks,
-                db,
-                opp,
-                rules,
-                plan.check_games,
-                fresh(),
-                progress,
-            )[0];
-            if progress.cancelled() {
-                return None;
-            }
-            let (gain, se) = points(&g);
-            belief.learn(&made, gain, (se * se).max(1e-6));
-            let list = |f: fn(&(usize, usize)) -> usize| {
-                made.iter()
-                    .map(|s| entries[f(s)].name.as_str())
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            };
-            let what = format!("out {} | in {}", list(|s| s.0), list(|s| s.1));
-            let expected: f64 = made.iter().map(|&(o, a)| mean[a] - mean[o]).sum();
-            let kept = gain > se;
-            notes.push(format!(
-                "Stage {}: {what}: expected {expected:+.2}, measured {gain:+.2} ± {se:.2}, {}",
-                stage + 1,
-                if kept { "kept" } else { "not kept" }
-            ));
-            if kept {
-                steps.push(Step {
-                    what,
-                    gain: g.score,
-                });
-                cur = next;
-                belief.fade(CARRY);
-                break;
-            }
-            limit = limit.map(|l| l.min(made.len()).div_ceil(2));
+        let mean = belief.solve().mean;
+        let limit = [plan.swaps, LAND_SWAPS];
+        let sets = bundles(&best_swaps(&mean, &can, &entries, groups, limit), &entries);
+        let mut play = |sets: &[&Vec<(usize, usize)>], games: u32| {
+            let decks: Vec<Deck> = sets.iter().map(|s| swapped(&cur, &entries, s)).collect();
+            let g = compare_shared(&cur, &decks, db, opp, rules, games, fresh(), progress);
+            g.iter().map(points).collect::<Vec<_>>()
+        };
+        let screen = match sets.len() {
+            0 => continue,
+            1 => vec![(0.0, f64::INFINITY)],
+            _ => play(&sets.iter().collect::<Vec<_>>(), plan.check_games / 2),
+        };
+        if progress.cancelled() {
+            return None;
+        }
+        // The two that did best play on; what counts is all their games together.
+        let mut order: Vec<usize> = (0..sets.len()).collect();
+        order.sort_by(|&a, &b| screen[b].0.total_cmp(&screen[a].0).then(a.cmp(&b)));
+        let last: Vec<&Vec<_>> = order.iter().take(2).map(|&i| &sets[i]).collect();
+        let again = play(&last, plan.check_games);
+        if progress.cancelled() {
+            return None;
+        }
+        let mut result = screen;
+        for (&i, &(gain, se)) in order.iter().zip(&again) {
+            let (w0, w1) = (result[i].1.powi(-2), se.max(1e-3).powi(-2));
+            result[i] = (
+                (result[i].0 * w0 + gain * w1) / (w0 + w1),
+                (w0 + w1).recip().sqrt(),
+            );
+        }
+        for (set, &(gain, se)) in sets.iter().zip(&result) {
+            belief.learn(set, gain, (se * se).max(1e-6));
+        }
+        let best = *order[..last.len()]
+            .iter()
+            .max_by(|&&a, &&b| result[a].0.total_cmp(&result[b].0).then(b.cmp(&a)))
+            .expect("at least one set");
+        let (made, (gain, se)) = (&sets[best], result[best]);
+        let list = |f: fn(&(usize, usize)) -> usize| {
+            made.iter()
+                .map(|s| entries[f(s)].name.as_str())
+                .collect::<Vec<_>>()
+                .join(", ")
+        };
+        let what = format!("out {} | in {}", list(|s| s.0), list(|s| s.1));
+        let expected: f64 = made.iter().map(|&(o, a)| mean[a] - mean[o]).sum();
+        let kept = gain > se;
+        notes.push(format!(
+            "Stage {}: {what}: expected {expected:+.2}, measured {gain:+.2} ± {se:.2}, {}",
+            stage + 1,
+            if kept { "kept" } else { "not kept" }
+        ));
+        if kept {
+            // (Shown: the last games alone, which the screen didn't pick it on.)
+            let k = order.iter().position(|&i| i == best).unwrap_or(0);
+            steps.push(Step {
+                what,
+                gain: Measure {
+                    gain: again[k].0 as f32 / 100.0,
+                    stderr: again[k].1 as f32 / 100.0,
+                    games: plan.check_games,
+                },
+            });
+            cur = swapped(&cur, &entries, made);
+            belief.fade(CARRY);
         }
     }
     let final_gain = if cur.cards != deck.cards {
@@ -706,6 +756,36 @@ mod tests {
         // The plan needs c, and nothing outside does its job.
         let made = best_swaps(&worth, &moves, &entries, vec![(1, 1)], [5, 2]);
         assert_eq!(made, [(1, 4), (5, 6)]);
+    }
+
+    /// A stage's proposal is checked in several sizes, best swaps first, each size once.
+    #[test]
+    fn a_proposal_is_checked_in_several_sizes() {
+        let entries: Vec<Entry> = (0..20)
+            .map(|i| Entry {
+                name: i.to_string(),
+                land: i >= 16,
+                groups: 0,
+            })
+            .collect();
+        let spells: Vec<(usize, usize)> = (0..8).map(|i| (i, i + 8)).collect();
+        let lands = [(16, 17), (18, 19)];
+        let made = [&spells[..], &lands].concat();
+        let sizes: Vec<(usize, usize)> = bundles(&made, &entries)
+            .iter()
+            .map(|b| {
+                let l = b.iter().filter(|s| s.0 >= 16).count();
+                assert_eq!(b[..b.len() - l], spells[..b.len() - l]);
+                (b.len() - l, l)
+            })
+            .collect();
+        assert_eq!(sizes, [(8, 0), (4, 0), (2, 0), (4, 2), (2, 1), (0, 2)]);
+        assert_eq!(bundles(&spells[..1], &entries), [vec![(0, 8)]]);
+        assert_eq!(
+            bundles(&lands, &entries),
+            [vec![(16, 17), (18, 19)], vec![(16, 17)]]
+        );
+        assert!(bundles(&[], &entries).is_empty());
     }
 
     /// The race's running count of the plan's groups says what `keeps_plan` says.

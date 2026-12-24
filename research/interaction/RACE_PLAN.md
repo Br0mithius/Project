@@ -14,7 +14,8 @@ the built-in gauntlet are kept for judging (8,000 games per set, seed 10000 + th
 - Arm "race full": the new desktop plan (300,000 deck-games).
 - Arm "race small": the new phone plan (120,000 deck-games).
 
-**Seeds.** Author 1401, 1403, 1405, 1407. The reviewer picks at least four of their own.
+**Seeds.** Author 1403, 1405, 1407, 1409 (see "Changed" below). The reviewer picks at least four
+of their own.
 
 **Primary metric.** Race full minus optimised, mean of the two held-out sets, averaged over the
 seven commanders within a seed; mean and standard error over seeds.
@@ -32,3 +33,17 @@ swaps the race reached 52.2% at the realistic table against today's search's 48.
 list's 44.4% (8,000 games, seeds 51301-51303). That one start was used to tune the race's
 settings. Two more weakened starts (`weak1`, `weak2`, search seed 51501/51502) are judged against
 the Dec 17 list at the realistic, stress and peer tables as the poor-start test.
+
+## Changed at 04:10 UTC, 24 Dec: pool seed 1401 is spent on tuning
+
+The first cells of the author run (1401: Black Widow, Storm, The Sentry, Tatyova, then Thor) were read and
+showed a fault in the race, so it was changed and the run stopped. Seed 1401 counts as
+exploration and is not in the result; no cell of another seed had finished. The rule, the arms and
+the metric stay as above, on 1403-1409 with the changed search.
+
+What they showed: race full minus today's search on the held-out sets, by commander: Black Widow
+-3.5, Storm +2.4, The Sentry -0.7, Tatyova +6.5. The phone plan found nothing for three of the
+four. In both, a stage's whole proposal (up to eight spells and three lands) gained about 4 to 8
+points less than the sum of its one-card gains, while its better half gained about that sum. Now a
+stage checks six versions of its proposal (all, half and a quarter of the spells, two of them with
+lands, the lands alone) on the same games and plays the best two again on fresh ones.
