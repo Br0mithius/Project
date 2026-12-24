@@ -237,19 +237,32 @@ fn option_of(options: &[String], v: &GameView, x: &PermView) -> Option<usize> {
     })
 }
 
-/// The player an option names ("P2 Smaug (36 life)", "P2 (36 life)").
-fn option_player(option: &str, players: usize) -> Option<usize> {
+/// The player an option names ("P2 Smaug (36 life)", "P2 (36 life)", "You (28 life)").
+fn option_player(option: &str, v: &GameView) -> Option<usize> {
+    if option.starts_with("You (") && option.ends_with(" life)") {
+        return Some(v.seat);
+    }
     let rest = option.strip_prefix('P')?;
     let digits = rest.len() - rest.trim_start_matches(|c: char| c.is_ascii_digit()).len();
     let p = rest[..digits].parse().ok()?;
-    (p < players && rest[digits..].starts_with(' ') && option.ends_with(" life)")).then_some(p)
+    (p < v.players.len() && rest[digits..].starts_with(' ') && option.ends_with(" life)")).then_some(p)
 }
 
 /// Every option of a choice is a player or a permanent you can point at on the table (and
-/// one at least is a permanent).
-fn all_on_table(options: &[String], v: &GameView) -> bool {
+/// one at least is a permanent). Not when several may be chosen (`max`) and some look alike
+/// without being creatures: the table stacks those as one card.
+fn all_on_table(options: &[String], max: usize, v: &GameView) -> bool {
+    let stacked = |x: &PermView| {
+        !x.creature && !x.planeswalker && {
+            let mine = format!("{} (P{})", x.name, x.ctrl);
+            options.iter().filter(|o| o.starts_with(&mine)).count() > 1
+        }
+    };
+    if max > 1 && v.perms.iter().any(stacked) {
+        return false;
+    }
     let mut seen: Vec<bool> =
-        options.iter().map(|o| option_player(o, v.players.len()).is_some()).collect();
+        options.iter().map(|o| option_player(o, v).is_some()).collect();
     let mut perms = false;
     for x in &v.perms {
         if let Some(k) = option_of(options, v, x) {
@@ -258,6 +271,24 @@ fn all_on_table(options: &[String], v: &GameView) -> bool {
         }
     }
     perms && seen.iter().all(|&s| s)
+}
+
+/// What Space answers to a choice: the options chosen, if they are enough. Too few or too
+/// many do nothing, unless they are still the bot's own suggestion.
+fn space_pick(
+    picks: &[bool],
+    options: usize,
+    min: usize,
+    max: usize,
+    suggested: &[usize],
+) -> Option<Answer> {
+    let chosen: Vec<usize> = (0..picks.len()).filter(|&k| picks[k]).collect();
+    if picks.len() == options && (min..=max).contains(&chosen.len()) {
+        return Some(Answer::Pick(chosen));
+    }
+    let untouched = picks.len() != options
+        || (0..options).all(|k| picks[k] == suggested.contains(&k));
+    untouched.then_some(Answer::Auto)
 }
 
 /// A tap on a card when `open` is showing: None opens the card; on the card already open,
@@ -469,14 +500,8 @@ impl GuiApp {
                     )),
                     // Choices: Space sends what is chosen (at first the bot's suggestion);
                     // mulligans keep.
-                    Some(Ask::Pick { options, min, max, .. }) => {
-                        let p = &self.play.picks;
-                        let n = p.iter().filter(|&&p| p).count();
-                        Some(if p.len() == options.len() && (*min..=*max).contains(&n) {
-                            Answer::Pick((0..p.len()).filter(|&k| p[k]).collect())
-                        } else {
-                            Answer::Auto
-                        })
+                    Some(Ask::Pick { options, min, max, suggested, .. }) => {
+                        space_pick(&self.play.picks, options.len(), *min, *max, suggested)
                     }
                     Some(Ask::YesNo { .. }) | Some(Ask::Number { .. }) => Some(Answer::Auto),
                     Some(Ask::Mulligan { .. }) => Some(Answer::Yes(true)),
@@ -2328,7 +2353,7 @@ impl GuiApp {
                 }
                 // Targets on the table: pointed at there, with your board and hand in view.
                 Ask::Pick { prompt, options, min, max, suggested }
-                    if !Self::narrow(ui) && !self.play.pick_list && all_on_table(options, v) =>
+                    if !Self::narrow(ui) && !self.play.pick_list && all_on_table(options, *max, v) =>
                 {
                     if self.play.picks.len() != options.len() {
                         self.play.picks = (0..options.len()).map(|k| suggested.contains(&k)).collect();
@@ -2341,7 +2366,7 @@ impl GuiApp {
                     ui.end_row();
                     let mut toggled = None;
                     for (k, o) in options.iter().enumerate() {
-                        let Some(p) = option_player(o, v.players.len()) else { continue };
+                        let Some(p) = option_player(o, v) else { continue };
                         let on = self.play.picks[k];
                         let text = if p == v.seat {
                             format!("You · {}", v.players[p].life)
@@ -2544,10 +2569,10 @@ impl GuiApp {
         let Some(ask) = ask.cloned() else { return };
         let title = match &ask {
             Ask::Mulligan { .. } => "Opening hand",
-            Ask::Pick { options, .. }
+            Ask::Pick { options, max, .. }
                 if ctx.content_rect().width() >= super::super::NARROW_WIDTH
                     && !self.play.pick_list
-                    && all_on_table(options, v) =>
+                    && all_on_table(options, *max, v) =>
             {
                 return
             }
@@ -3290,17 +3315,40 @@ mod tests {
         };
         let v = GameView {
             players: vec![Default::default(); 3],
-            perms: vec![perm(1, "Wolf token", 2), perm(2, "Wolf token", 2), perm(3, "Bear", 0)],
+            perms: vec![
+                perm(1, "Wolf token", 2),
+                perm(2, "Wolf token", 2),
+                perm(3, "Bear", 0),
+                PermView { creature: false, ..perm(4, "Forest", 0) },
+                PermView { creature: false, ..perm(5, "Forest", 0) },
+            ],
             ..Default::default()
         };
-        let on = |o: &[&str]| all_on_table(&o.iter().map(|s| s.to_string()).collect::<Vec<_>>(), &v);
+        let on_max = |o: &[&str], max| {
+            all_on_table(&o.iter().map(|s| s.to_string()).collect::<Vec<_>>(), max, &v)
+        };
+        let on = |o: &[&str]| on_max(o, 1);
+        // "Any target", in the engine's words.
+        assert!(on(&["P1 (4 life)", "P2 (36 life)", "You (28 life)", "Bear 2/2 (P0)"]));
+        assert!(on_max(&["Forest (P0)", "Forest (P0)"], 1));
+        assert!(!on_max(&["Forest (P0)", "Forest (P0)"], 2), "stacked as one card");
         assert!(on(&["Wolf token 2/2 (P2)", "Wolf token 2/2 (P2)", "Bear 2/2 (P0)"]));
         assert!(on(&["Bear 2/2 (P0)", "P2 Smaug (36 life)", "P1 (4 life)"]));
         assert!(!on(&["Bear 2/2 (P0)", "Opt"]), "a card that isn't on the battlefield");
         assert!(!on(&["P1 (4 life)", "P2 (4 life)"]), "players only: the window has room");
-        assert_eq!(option_player("P2 Smaug (36 life)", 3), Some(2));
-        assert_eq!(option_player("P7 (36 life)", 3), None);
-        assert_eq!(option_player("Pacifism (P2)", 3), None);
+        assert_eq!(option_player("P2 Smaug (36 life)", &v), Some(2));
+        assert_eq!(option_player("P7 (36 life)", &v), None);
+        assert_eq!(option_player("Pacifism (P2)", &v), None);
+    }
+
+    #[test]
+    fn space_never_replaces_a_half_made_choice_with_the_bots() {
+        let sent = |p: &[bool], min, max| space_pick(p, 3, min, max, &[0, 1]);
+        assert_eq!(sent(&[true, true, false], 2, 2), Some(Answer::Pick(vec![0, 1])));
+        assert_eq!(sent(&[false, true, true], 2, 2), Some(Answer::Pick(vec![1, 2])));
+        assert_eq!(sent(&[false, true, false], 2, 2), None, "one more to choose");
+        assert_eq!(sent(&[true, true, false], 3, 3), Some(Answer::Auto), "untouched");
+        assert_eq!(sent(&[], 2, 2), Some(Answer::Auto));
     }
 
     #[test]
