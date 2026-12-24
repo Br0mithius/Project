@@ -114,7 +114,7 @@ Data dir = `data/*` + `research/s5_setup/*`. Put every new card name in one file
 - New cards have no measured value until a campaign runs. After the bump, run the values
   campaign (`research/tools/campaign/run_campaign.sh`; export with the typical-card baseline,
   `export_values.py --typical 5`) and ship
-  through `builder_bench` (general) and `builder_gate` (Thanos 75, Brom pool) per METHODOLOGY 3.
+  through `builder_bench` (general) and the Thanos test at Brom's tables, per METHODOLOGY 3 and 4b.
 - Test the new cards for Thanos directly: `slot_test` / swap scan of each new card against the
   Thanos 75 list on fresh seeds (`research/tools/scoreboard.py --seeds`). Report packages
   (archetypes, synergies) separately from single swaps.

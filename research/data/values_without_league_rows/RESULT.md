@@ -15,9 +15,10 @@ All had to pass, so L doesn't ship, the reviewer's repeat isn't needed, and no o
 All runs reported 64 and 44 decks. Nothing crashed or was repeated.
 
 ## Read, not decided on
+- 170 of the 256 commanders and 10 of the 22 gained.
 - By colours in test 1: one +0.67 ± 0.19 (183 commanders), two +1.58 ± 0.34 (64), three +4.6 ± 2.2 (3), five +5.5 ± 1.3 (6).
 - The five league commanders in test 1 that lost their own rows all gained: Elrond +17.2, Ramos +9.5, Super-Skrull +6.5, Gandalf +5.0,
-  Thorin +2.4 (one seed, two pools each). Without them and the few others with own rows: +0.92 ± 0.16 over 247 commanders.
+  Thorin +2.4 (one seed, two pools each; all other values changed too, so this isn't the own rows' effect alone). Without them and the few others with own rows: +0.92 ± 0.16 over 247 commanders.
 - Smaug is at -1.2 ± 0.5 (N: -8.1 ± 0.6), so his own rows were the main cause, as the reviewer found.
 - In the gate both drafts are close to the Dec 24 list (main's 0.00, L's -0.65 on average). At the realistic tables main's draft is 7 points
   behind both L's and the list. The gate's opponents are mostly the peer field, which Brom doesn't meet; the realistic tables have weak

@@ -3,3 +3,7 @@ builder_bench	1041	1048	values without league rows: 256 commanders outside the p
 builder_bench	1051	1058	values without league rows: the panel (author)	2026-12-24	played
 builder_gate	1321	1326	values without league rows (author)	2026-12-24	played
 pod_compare	56911	56918	values without league rows, Thanos drafts at both tables (author)	2026-12-24	played
+builder_bench	1061	1061	last try for the same values: 32 fresh Thanos pools (author)	2026-12-24	claimed, not played
+builder_gate	1331	1336	last try for the same values, for information (author)	2026-12-24	claimed, not played
+pod_compare	56921	56936	last try for the same values: Thanos from Brom's pool (author)	2026-12-24	claimed, not played
+pod_compare	57001	57032	last try for the same values: Thanos from 32 pools (author)	2026-12-24	claimed, not played
