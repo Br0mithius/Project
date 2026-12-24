@@ -107,7 +107,7 @@ fn chaos_warp_reveals_for_the_owner() {
     let d = deck(&["Chaos Warp", "Super Intelligence"]);
     for (top, enters) in [(RITE, false), (CUB, true), (8, false)] {
         let mut g = table(&d, 3);
-        g.players[1].library = vec![top; 5];
+        g.players[1].library = vec![top; 5].into();
         token(&mut g, 1, 5);
         cast(&mut g, 7, CastOpts::default());
         assert!(tokens(&g, 1).is_empty(), "{:?}", g.log);
@@ -147,7 +147,7 @@ fn fblthp_wins_only_by_his_own_draw() {
     let d = deck(&["Fblthp, Impossibly Lost"]);
     let mut g = table(&d, 0);
     let f = put(&mut g, 0, 7);
-    g.players[0].library = vec![0, 0];
+    g.players[0].library = vec![0, 0].into();
     trigger(&mut g, f, "win the game");
     assert!(g.players[0].alive && !g.players[1].alive, "{:?}", g.log);
     let mut g = table(&d, 0);
@@ -1104,7 +1104,7 @@ fn death_watchers_see_what_dies_with_them() {
     put(&mut g, 0, 11);
     put(&mut g, 0, CUB);
     put(&mut g, 0, CUB);
-    g.players[0].library = vec![CUB; 9];
+    g.players[0].library = vec![CUB; 9].into();
     cast(&mut g, 12, CastOpts::default());
     assert_eq!(g.players[0].hand, [CUB, CUB], "{:?}", g.log);
 }
@@ -1292,7 +1292,7 @@ fn settle_the_wreckage_pays_for_tokens() {
     let d = deck(&["Settle the Wreckage"]);
     let mut g = table(&d, 2);
     let ids = [put(&mut g, 1, CUB), token(&mut g, 1, 1), put(&mut g, 1, CUB)];
-    g.players[1].library = vec![0; 9];
+    g.players[1].library = vec![0; 9].into();
     g.active = 1;
     for id in &ids[..2] {
         let i = at(&g, *id);
@@ -1339,8 +1339,8 @@ fn graft_surgeon_passes_on_every_counter() {
 fn dread_summons_counts_what_reached_a_graveyard() {
     let d = deck(&["Dread Summons", "Progenitus"]);
     let mut g = table(&d, 2);
-    g.players[0].library = vec![CUB, CUB, 0, 0];
-    g.players[1].library = vec![8, 8, 8, 8];
+    g.players[0].library = vec![CUB, CUB, 0, 0].into();
+    g.players[1].library = vec![8, 8, 8, 8].into();
     cast(&mut g, 7, CastOpts { x: Some(2), ..Default::default() });
     let n = tokens(&g, 0).len();
     let mine = g.players[0].graveyard.iter().filter(|&&c| c == CUB).count();
@@ -1439,7 +1439,7 @@ fn genesis_wave_enters_together() {
     let d = deck(&["Genesis Wave", "Impact Tremors", "Ghalta, Primal Hunger"]);
     let mut g = table(&d, 3);
     let n = g.players[0].library.len();
-    g.players[0].library = vec![0; n];
+    g.players[0].library = vec![0; n].into();
     for (k, c) in [CUB, 8, CUB, 0, 9].into_iter().enumerate() {
         // The top of the library is at one end: make both ends the same five cards.
         g.players[0].library[k] = c;
@@ -1612,4 +1612,198 @@ fn baron_strucker_connives_once() {
     g.perms.iter_mut().for_each(|x| x.fired = 0);
     put(&mut g, 0, 8);
     assert_eq!(drawn(&g, 0), 2);
+}
+
+/// Thunderbolts Conspiracy: "the creature that returns is a Hero from the moment it enters. If an
+/// ability triggers whenever a Hero you control enters, that ability will trigger." Its finality
+/// counter exiles it the second time; bounced, it isn't exiled.
+#[test]
+fn a_thunderbolt_enters_as_a_hero() {
+    let d = deck(&["Thunderbolts Conspiracy", "Kingpin's Enforcers", "The Thing, Ben Grimm"]);
+    let mut g = table(&d, 0);
+    put(&mut g, 0, 7);
+    let v = put(&mut g, 0, 8);
+    g.players[0].px.hero_turn = false;
+    kill(&mut g, v);
+    settle(&mut g);
+    let i = g.perms.iter().position(|x| x.card == Some((0, 8))).expect("returned");
+    assert!(g.perms[i].subtypes.iter().any(|s| s == "hero") && g.perms[i].subtypes.iter().any(|s| s == "villain"));
+    assert!(g.players[0].px.hero_turn, "a Hero as it entered");
+    let id = g.perms[i].id;
+    kill(&mut g, id);
+    settle(&mut g);
+    assert_eq!((g.players[0].exile.as_slice(), count(&g, 0, 8)), (&[8][..], 0));
+}
+
+/// Tigra: "if she is dealt lethal damage at the same time that you gain life, she won't receive a
+/// counter in time to save her."
+#[test]
+fn tigra_isnt_saved_by_the_life_she_gains_with() {
+    let d = deck(&["Tigra, Feline Fury", "Healer's Hawk"]);
+    let mut g = table(&d, 0);
+    let (tigra, hawk) = (put(&mut g, 0, 7), put(&mut g, 0, 8));
+    let foe = put(&mut g, 1, CUB);
+    let i = at(&g, foe);
+    g.perms[i].temp_p = -1;
+    g.recalc();
+    let mut a = attack_on(&[tigra, hawk], 1);
+    a[0].blockers = vec![foe];
+    a[0].blocked = true;
+    g.damage_step(0, &a, false);
+    settle(&mut g);
+    assert_eq!((g.idx(tigra), life(&g, 0)), (None, 1), "{:?}", g.log);
+    // A hit she survives: the counter comes.
+    let mut g = table(&d, 0);
+    let (tigra, hawk) = (put(&mut g, 0, 7), put(&mut g, 0, 8));
+    g.damage_step(0, &attack_on(&[tigra, hawk], 1), false);
+    settle(&mut g);
+    assert_eq!(perm(&g, tigra).counters, 1);
+}
+
+/// Ultron: "if the token isn't a creature, it doesn't become a 2/2 until after it has entered:
+/// abilities that trigger whenever a creature you control enters won't trigger." Its own enter
+/// abilities do; a token artifact isn't copied.
+#[test]
+fn ultrons_copy_enters_as_what_it_copies() {
+    let d = deck(&["Ultron, Artificial Malevolence", "Impact Tremors", "Arcane Signet", "Machinesmith Automaton"]);
+    let mut g = table(&d, 2);
+    put(&mut g, 0, 7);
+    put(&mut g, 0, 8);
+    put(&mut g, 0, 9);
+    let signets: Vec<_> = g.perms.iter().filter(|x| x.is_token()).map(|x| (x.p, x.t, x.is_creature(), x.is(T_ARTIFACT))).collect();
+    assert_eq!((signets, life(&g, 1)), (vec![(2, 2, true, true)], 0), "{:?}", g.log);
+    g.make_item(0, "treasure");
+    settle(&mut g);
+    assert_eq!(g.perms.iter().filter(|x| x.is_token()).count(), 2, "the Treasure isn't copied");
+    put(&mut g, 0, 10);
+    assert_eq!(life(&g, 1), -2, "a creature and its copy: {:?}", g.log);
+}
+
+/// The Vision: "if all three have been chosen that turn, that instance is removed with no
+/// effect"; they are free again next turn.
+#[test]
+fn the_vision_has_three_modes_a_turn() {
+    let d = deck(&["The Vision"]);
+    let mut g = table(&d, 4);
+    g.begin_turn_extra();
+    let v = put(&mut g, 0, 7);
+    for _ in 0..5 {
+        cast(&mut g, RITE, CastOpts::default());
+    }
+    assert_eq!((drawn(&g, 0), perm(&g, v).has(DOUBLE_STRIKE), perm(&g, v).has(INDESTRUCTIBLE)), (1, true, true));
+}
+
+/// Wolverine: only the latest damage stays on him; damage dealt together counts together.
+#[test]
+fn wolverine_heals_what_came_before() {
+    let d = deck(&["Wolverine, Fierce Fighter"]);
+    let mut g = table(&d, 0);
+    let w = put(&mut g, 0, 7);
+    for n in [3, 4, 2] {
+        let i = at(&g, w);
+        g.damage_perm(i, n, false);
+        settle(&mut g);
+        assert_eq!(perm(&g, w).damage, n);
+    }
+    // Three 2/2s block together: 6 damage at once kills a 3/5.
+    let foes: Vec<u32> = (0..3).map(|_| put(&mut g, 1, CUB)).collect();
+    let mut a = attack_on(&[w], 1);
+    a[0].blockers = foes;
+    a[0].blocked = true;
+    g.damage_step(0, &a, false);
+    settle(&mut g);
+    assert!(g.idx(w).is_none(), "{:?}", g.log);
+}
+
+/// Viv Vision "triggers no matter what her power is"; if she is gone when it resolves, her power
+/// as she last existed counts. War Machine likewise.
+#[test]
+fn powers_as_they_last_existed() {
+    let d = deck(&["Viv Vision, Teen Synthezoid"]);
+    for (counters, drew) in [(0, 0), (1, 0), (2, 1)] {
+        let mut g = table(&d, 0);
+        let v = put(&mut g, 0, 7);
+        let i = at(&g, v);
+        g.perms[i].counters = counters;
+        g.recalc();
+        trigger(&mut g, v, "attacks");
+        assert_eq!(drawn(&g, 0), drew, "{counters}");
+    }
+}
+
+/// The Ten Rings: a token that leaves nothing, a hand of eleven draws nothing; "your maximum
+/// hand size is checked only during the cleanup step".
+#[test]
+fn the_ten_rings_fill_the_hand_to_ten() {
+    let d = deck(&["The Ten Rings"]);
+    for (held, after) in [(3, 10), (10, 10), (12, 12)] {
+        let mut g = table(&d, 0);
+        put(&mut g, 0, 7);
+        g.players[0].hand = vec![0; held];
+        g.phase_triggers(0, Phase::End);
+        settle(&mut g);
+        assert_eq!(g.players[0].hand.len(), after);
+    }
+}
+
+/// Wonder Man: "you'll be able to activate each power-up ability twice, his own too. This doesn't
+/// change if a new Wonder Man comes": two uses in all.
+#[test]
+fn wonder_man_allows_one_more_power_up() {
+    let d = deck(&["Wonder Man, Hollywood Hero", "Ultron Drone"]);
+    let mut g = table(&d, 9);
+    let w = put(&mut g, 0, 7);
+    let drone = put(&mut g, 0, 8);
+    for id in [w, drone] {
+        let k = ability_of(&g, id, |a| matches!(a.trig, Trig::PowerUp(_)));
+        let mut n = 0;
+        while n < 5 && g.activate(0, id, k) {
+            settle(&mut g);
+            n += 1;
+        }
+        assert_eq!((n, perm(&g, id).counters), (2, 4), "{:?}", g.log);
+    }
+    assert_eq!(tokens(&g, 0), [(2, 2), (2, 2)]);
+    kill(&mut g, w);
+    put(&mut g, 0, 7);
+    let k = ability_of(&g, drone, |a| matches!(a.trig, Trig::PowerUp(_)));
+    assert!(!g.activate(0, drone, k), "used twice already");
+}
+
+/// Super Villain Lockup, Web Up: a token exiled doesn't return; a card returns when the
+/// enchantment leaves, as a new object without its counters.
+#[test]
+fn locked_up_until_the_enchantment_leaves() {
+    let d = deck(&["Web Up", "Super Villain Lockup"]);
+    for c in [7, 8] {
+        for is_token in [true, false] {
+            let mut g = table(&d, 0);
+            let foe = if is_token { token(&mut g, 1, 3) } else { put(&mut g, 1, CUB) };
+            let i = at(&g, foe);
+            g.perms[i].tapped = true;
+            g.perms[i].counters = 2;
+            let web = put(&mut g, 0, c);
+            assert!(g.idx(foe).is_none(), "{:?}", g.log);
+            kill(&mut g, web);
+            settle(&mut g);
+            assert_eq!(count(&g, 1, CUB), !is_token as usize);
+            assert!(tokens(&g, 1).is_empty() && g.perms.iter().all(|x| x.ctrl == 0 || x.counters == 0));
+        }
+    }
+}
+
+/// "If a creature has {X} in its mana cost, X is 0 for its mana value"; a token that copies
+/// nothing has mana value 0, and zero is even (Thanos).
+#[test]
+fn thanos_counts_zero_as_even() {
+    let d = deck(&["Thanos, the Mad Titan", "Crawling Barrens"]);
+    let mut g = table(&d, 3);
+    put(&mut g, 0, 8);
+    let thanos = put(&mut g, 0, 7);
+    let even = [put(&mut g, 1, CUB), token(&mut g, 1, 3), put(&mut g, 1, CUB)];
+    let k = ability_of(&g, thanos, |a| matches!(a.trig, Trig::PowerUp(_)));
+    assert!(g.activate(0, thanos, k), "{:?}", g.log);
+    settle(&mut g);
+    assert!(even.iter().all(|&id| g.idx(id).is_none()), "{:?}", g.log);
+    assert_eq!(perm(&g, thanos).counters, 2);
 }

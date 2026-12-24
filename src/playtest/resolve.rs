@@ -9212,7 +9212,11 @@ impl<'a> Game<'a> {
                         let name = &self.players[o].cards[c as usize].name;
                         self.note(|| format!("  {} returns from the graveyard", name));
                     }
-                    if let Some(i) = self.enter_card(o, c, me, false) {
+                    // (Tapped, attached, with its counters and types - "a Hero in addition to
+                    // its other types" - as it enters: its enter triggers come after.)
+                    let outer = self.ext.arriving.replace(Vec::new());
+                    let entered = self.enter_card(o, c, me, false);
+                    if let Some(i) = entered {
                         if text.contains("tapped") {
                             self.perms[i].tapped = true;
                         }
@@ -9240,7 +9244,11 @@ impl<'a> Game<'a> {
                         }
                         // "With an additional +1/+1 counter", "with a finality counter".
                         self.reborn_details(ctx, i);
-                        let id = self.perms[i].id;
+                    }
+                    let id = entered.map(|i| self.perms[i].id);
+                    let ids = std::mem::replace(&mut self.ext.arriving, outer).unwrap_or_default();
+                    self.after_enter_together(&ids);
+                    if let Some(id) = id {
                         self.last_targets.push(id);
                         // Back by its own ability: the rest of it ("she gains haste") is
                         // about the returned permanent.
@@ -12342,7 +12350,7 @@ impl<'a> Game<'a> {
             }
         }
         for (r, model) in &models {
-            let creature = self.card(*r).is(T_CREATURE) || becomes.is_some();
+            let creature = self.card(*r).is(T_CREATURE);
             let k = if creature { k_creature } else { k_other };
             for _ in 0..k.min(10) {
                 let Some(t) = self.new_token(me, me, Some(*r), Tok::Other) else {
@@ -12364,12 +12372,6 @@ impl<'a> Game<'a> {
                 if nightmare {
                     x.subtypes.push("nightmare".into());
                 }
-                if let Some((p, t, kinds)) = becomes.as_ref().filter(|_| !x.is_creature()) {
-                    x.types |= T_CREATURE;
-                    x.base_p = *p;
-                    x.base_t = *t;
-                    x.subtypes.extend(kinds.iter().cloned());
-                }
                 x.sac_at_end = sac_at_end;
                 let id = x.id;
                 if unless_walker {
@@ -12380,6 +12382,20 @@ impl<'a> Game<'a> {
             }
         }
         self.after_enter_together(&made);
+        // "If the token isn't a creature, it becomes a 2/2 Robot Villain creature" (Ultron): once
+        // it has entered, so no creature entered.
+        if let Some((p, t, kinds)) = &becomes {
+            for &id in &made {
+                let Some(i) = self.idx(id).filter(|&i| !self.perms[i].is_creature()) else {
+                    continue;
+                };
+                let x = &mut self.perms[i];
+                x.types |= T_CREATURE;
+                (x.base_p, x.base_t) = (*p, *t);
+                x.subtypes.extend(kinds.iter().cloned());
+            }
+            self.recalc();
+        }
         for &(id, r) in &own_enters {
             {
                 // Its own enters abilities trigger too.

@@ -5562,7 +5562,12 @@ impl<'a> Game<'a> {
         }
         // "If damage would be dealt to ~, instead that damage is dealt, but all other damage
         // already dealt to him is healed" (Wolverine, Fierce Fighter).
+        // (Not what is being dealt to him at the same time.)
+        let same_time = (self.ext.defer_damaged.as_ref())
+            .is_some_and(|ids| ids.iter().any(|e| e.0 == self.perms[i].id));
+        let x = &self.perms[i];
         if x.damage > 0
+            && !same_time
             && x.card.is_some_and(|r| {
                 self.players[r.0 as usize].cards[r.1 as usize]
                     .abilities
