@@ -12,3 +12,5 @@ synergy_lab	161011	161011	synergy tests (trial, reviewer 1): all pairs	2026-12-2
 synergy_lab	161021	161025	synergy tests (trial, reviewer 1): five unmatched placebo packs	2026-12-24	SIM 88, method check only
 synergy_lab	160042	160042	synergy tests (trial, author): a pack test with its gain deck runs, 2,400 games x 6 decks	2026-12-24	SIM 88, method check only
 synergy_lab	160043	160043	synergy tests (trial, author): a placebo pack runs, 2,000 games x 4 decks	2026-12-24	SIM 88, method check only
+baseline_log_hash	7856	7857	synergy tests (reviewer 1): normal games identical to main, league (7856) and peer (7857)	2026-12-24	SIM 88, 5,000 games each
+baseline_log_hash	7860	7860	synergy tests (reviewer 1): normal games identical to main, peer field	2026-12-24	SIM 88, 3,000 games
