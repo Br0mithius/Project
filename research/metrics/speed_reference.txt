@@ -1,0 +1,5 @@
+# The fixed older commit the speed gate also times each pull request against
+# (research/tools/speed_gate.sh). The first word of the first line without a # is the full commit id.
+# Move it forward only when a speed-up lands (to that merge), or when a slowdown is accepted
+# on purpose; say which here, with the numbers.
+1a4d4abab173a1583aff4ef9f5f5093d1cbb4055 SIM 71 with PR 237 (rules text read once), 23 Dec 2026: 61.7M instructions a league game, against 88.1M at SIM 69 and 76.3M at SIM 38 (callgrind, 100 games). Before SIM 71 went in, the reviewer timed PR 237 at 4,798 -> 6,576 games a minute.

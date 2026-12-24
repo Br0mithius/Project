@@ -420,6 +420,7 @@ mod tests {
                 opts: PlayOptions::default(),
                 rules: crate::db::Rules::default(),
                 decks: pick.iter().map(|d| (d.name.clone(), d.to_text())).collect(),
+                looked: Default::default(),
             };
             seen.borrow_mut().clear();
             let s2 = seen.clone();

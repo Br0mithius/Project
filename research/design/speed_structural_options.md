@@ -140,5 +140,14 @@ On most boards the 60-odd inputs aren't looked at. A new `Cond` doesn't compile 
 `Cond::reads` classifies it, and every skipped run is still checked in tests and with
 `--features verify-recalc`. Instructions per peer game: 13% fewer (25 games, seed 2).
 
-The largest costs left are `ai::options` (option A), the runs themselves (option B) and the
-target searches.
+Play-outs got 27% cheaper with it and the target words (`copy_bench --time`, 15 peer games, before
+and after in alternating order): one round 1.9 to 1.4 ms, a whole game 15.2 to 11.0 ms.
+
+A second round (24 December, SIM 72) took another 19% of the instructions out of a one-round
+play-out (7.6 to 6.2 million each, 446 play-outs of 4 peer games), with the same play. `recalc`
+leaves out the steps no card in play needs (`SimCard::static_work`), the phrases `count_of` and
+`candidates` look for are read once per text, and the AI remembers a player's mana sources and
+one-against-one blocks while it weighs attacks on one board (`SourcesMemo`).
+
+The largest costs left are `ai::options` (option A, 20%), the runs themselves (option B, 12%) and
+payment planning (11%).

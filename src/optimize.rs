@@ -1228,7 +1228,12 @@ pub fn test_claims(
         .as_deref()
         .and_then(|c| db.get(c))
         .is_some_and(crate::analysis::cohesive_plan);
+    // A land is tried in place of a basic, so the deck keeps its land count.
+    let basic = crate::picks::most_basic(deck, db);
     let cuts_for = |add: &str| -> Vec<String> {
+        if db.get(add).is_some_and(|c| c.is_land()) {
+            return basic.iter().cloned().collect();
+        }
         weakest
             .iter()
             .filter(|cut| !guard || crate::cohesion::swap_keeps_plan(deck, db, cut, add, 1))
@@ -1242,7 +1247,7 @@ pub fn test_claims(
     for n in names {
         match db.get(n) {
             Some(c)
-                if !c.is_land()
+                if !c.is_basic()
                     && c.identity().is_subset_of(id)
                     && deck.count_of(&c.name) == 0
                     && deck.commander.as_deref() != Some(c.name.as_str()) =>

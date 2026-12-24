@@ -15,6 +15,7 @@ on:
       - "**.md"
       - research/audit/**
       - research/metrics/*.tsv
+      - research/metrics/seeds/*.tsv
   pull_request:
     paths:
       - .github/workflows/release.yml

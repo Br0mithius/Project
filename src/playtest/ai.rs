@@ -453,6 +453,11 @@ fn win_score_v2(g: &Game, o: usize, value: fn(&Game, usize) -> f32) -> f32 {
     f.iter().zip(b).map(|(x, c)| x * c).sum()
 }
 
+/// The win predictor's log-odds for `o`, up to a constant shared by the table (`search`).
+pub fn win_odds(g: &Game, o: usize) -> f32 {
+    win_score_v2(g, o, perm_value)
+}
+
 /// `win_features` without filling caches (for collecting positions to fit the predictor).
 pub fn win_features_peek(g: &Game, o: usize) -> [f32; WIN_FEATURES] {
     win_features(g, o, perm_value_peek)
@@ -2974,6 +2979,13 @@ pub mod exp {
     /// (15 Dec): Celebrate the Mountain-king was the Stone's flicker target. Measured
     /// -0.012 +- 0.004 for Thanos 75 over 16 fresh seeds: not adopted.
     pub const FLICKER_KEEP: Bits = 1 << 75;
+    /// (Off by default, the bit turns it on.) Look-ahead: in its first main phase the bot
+    /// plays its best few actions, and stopping, out on copies of the game for about a round
+    /// before it picks one (`playtest::search`). Many times slower than the ordinary bot.
+    pub const LOOKAHEAD: Bits = 1 << 77;
+    /// (Off by default, the bit turns it on.) `LOOKAHEAD` with more tries that go on for two
+    /// rounds: stronger, and about three times slower still.
+    pub const LOOKAHEAD_DEEP: Bits = 1 << 78;
     /// (Adopted: on by default, the bit turns it off.) A bot may cast its commander's
     /// Adventure from the command zone, and the Adventure of a card it may play from exile
     /// (the rules always allowed it, CR 716.3a, 903.8; the engine didn't): Gandalf, Goblins'
@@ -7150,9 +7162,7 @@ pub fn modes_worth_paying(g: &Game, p: usize, vals: &[f32], n: u32) -> usize {
 
 /// A main phase: land, then the best plan for the mana, re-planned after each action.
 pub fn main_phase(g: &mut Game, p: usize, post: bool) {
-    g.ext.at.actions = 0;
-    g.ext.at.failed.clear();
-    g.ext.at.done = false;
+    g.ext.at.new_main();
     main_phase_on(g, p, post);
 }
 
@@ -7223,15 +7233,63 @@ fn landfall_castable(g: &Game, p: usize) -> Option<Src> {
         .map(|(src, _)| src)
 }
 
+/// (`exp::LOOKAHEAD`) The action to take now, or None to end the main phase: the plan's
+/// `pick`, stopping, and the other affordable actions worth most by the bot's own numbers,
+/// each tried on copies of the game (`search::best`).
+fn look_ahead(
+    g: &mut Game,
+    p: usize,
+    opts: &[(f32, u32, Act)],
+    pick: Option<usize>,
+    cfg: super::search::Config,
+) -> Option<usize> {
+    let avail = g.mana_available(p);
+    let mut rest: Vec<usize> = (0..opts.len())
+        .filter(|&k| Some(k) != pick && opts[k].1 <= avail)
+        .collect();
+    rest.sort_by(|&a, &b| opts[b].0.partial_cmp(&opts[a].0).unwrap());
+    let mut moves = vec![pick];
+    if pick.is_some() {
+        moves.push(None);
+    }
+    moves.extend(rest.into_iter().map(Some));
+    moves.truncate(cfg.width);
+    // (One action or none: scored over 430 decisions, the search gained nothing there.)
+    if moves.len() < 3 {
+        return pick;
+    }
+    let make = |c: &mut Game, m: usize| match moves[m] {
+        Some(k) => {
+            // (Only the plan's own first action has mana set aside for what follows it.)
+            if m > 0 {
+                c.ext.reserve.set(0);
+                c.ext.follow.set(Mana::default());
+            }
+            take_act(c, p, opts[k].2);
+        }
+        None => c.end_main_phase(),
+    };
+    // (In the Play tab a game played again takes what it chose before.)
+    let best = g.looked(super::search::deal_seed(g, p, 0), || {
+        super::search::best(g, p, moves.len(), cfg, make)
+    });
+    let best = if best < moves.len() { best } else { 0 };
+    if best > 0 {
+        g.ext.reserve.set(0);
+        g.ext.follow.set(Mana::default());
+        if g.log.is_some() {
+            let name = |m: Option<usize>| m.map_or("nothing".into(), |k| act_name(g, p, &opts[k].2));
+            let (took, own) = (name(moves[best]), name(pick));
+            g.note(|| format!("AI P{} looks ahead: {} instead of {}", p, took, own));
+        }
+    }
+    moves[best]
+}
+
 fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
     // (How many actions were taken and which failed is kept in the game, for its copies.)
     while g.ext.at.actions < 30 {
-        #[cfg(feature = "verify-copy")]
-        g.swap_for_copy();
-        if g.mains.is_some() {
-            let c = g.copy();
-            g.mains.as_mut().unwrap().push(c);
-        }
+        g.keep_copy();
         g.ext.at.actions += 1;
         if !g.players[p].alive || g.alive_count() <= 1 {
             return;
@@ -7475,7 +7533,19 @@ fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
                 continue;
             }
         }
-        let Some((i, _)) = pick else {
+        let mut pick = pick.map(|(i, _)| i);
+        // (After combat the search gained nothing; a copy never searches itself.)
+        if !post && !g.ext.playout {
+            let cfg = if exp_on(g, p, exp::LOOKAHEAD_DEEP) {
+                Some(super::search::DEEP)
+            } else {
+                exp_on(g, p, exp::LOOKAHEAD).then_some(super::search::QUICK)
+            };
+            if let Some(cfg) = cfg {
+                pick = look_ahead(g, p, &opts, pick, cfg);
+            }
+        }
+        let Some(i) = pick else {
             return;
         };
         take_act(g, p, opts[i].2);
@@ -8543,7 +8613,12 @@ pub fn end_of_turn(g: &mut Game, p: usize, next: bool) {
         // Instant-speed abilities: card draw, Clues, mana sinks.
         let mut acted = false;
         for i in 0..g.perms.len() {
-            if i >= g.perms.len() || g.perms[i].ctrl as usize != p {
+            if i >= g.perms.len()
+                || g.perms[i].ctrl as usize != p
+                || !g
+                    .activatable(&g.perms[i])
+                    .any(|(_, a)| matches!(a.trig, Trig::Activated { .. } | Trig::Loyalty(_)))
+            {
                 continue;
             }
             let x = g.perms[i].clone();
@@ -9033,8 +9108,11 @@ impl Blocking<'_, '_> {
         // (attacker dies, blocker dies) when `b` alone blocks `a` (the same combat model as
         // everywhere else: combat power, double strike).
         let duel = |a: usize, b: usize| -> (bool, bool) {
-            let c = clash(g, a, &[b]);
-            (c.att_dies, c.dead.contains(&b))
+            let bits = g.duel_memo(a, b, || {
+                let c = clash(g, a, &[b]);
+                c.att_dies as u8 | (c.dead.contains(&b) as u8) << 1
+            });
+            (bits & 1 != 0, bits & 2 != 0)
         };
         for &a in atts {
             let at = &g.perms[a];
@@ -9565,6 +9643,7 @@ fn plan_blocks(
     log: bool,
     skip: Option<usize>,
 ) -> Option<(f32, BlockPlan)> {
+    let _board = g.ext.sources_memo.scope();
     let mut atts: Vec<usize> = attacks.iter().filter_map(|at| g.idx(at.attacker)).collect();
     if atts.is_empty() {
         return None;
@@ -10523,6 +10602,7 @@ fn declare_attacks_inner(
     me: usize,
     mut why: Option<&mut Vec<String>>,
 ) -> Vec<(u32, Def)> {
+    let _board = g.ext.sources_memo.scope();
     let name = |i: usize| g.perm_name(&g.perms[i]);
     let mut ready: Vec<usize> = (0..g.perms.len())
         .filter(|&i| g.perms[i].ctrl as usize == me && g.can_attack(i))

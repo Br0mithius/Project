@@ -95,7 +95,7 @@ Data dir = `data/*` + `research/s5_setup/*`. Put every new card name in one file
   `export_values.py --typical 5`) and ship
   through `builder_bench` (general) and `builder_gate` (Thanos 75, Brom pool) per METHODOLOGY 3.
 - Test the new cards for Thanos directly: `slot_test` / swap scan of each new card against the
-  Thanos 75 list on fresh seeds from `research/metrics/seed_ledger.tsv`. Report packages
+  Thanos 75 list on fresh seeds (`research/tools/scoreboard.py --seeds`). Report packages
   (archetypes, synergies) separately from single swaps.
 
 ## 7. Ratings and the web

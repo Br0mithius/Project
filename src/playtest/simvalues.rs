@@ -464,7 +464,20 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    Andrew 15.33 -> 16.16 (se 0.55), no other deck moves by more than 0.6.
 // 72: The eight league opponents rebuilt from cards each player can own (trade log and pack
 //    openings, research/opponent_decks_2026-12-23.md); no engine change.
-pub const SIM_VERSION: u32 = 72;
+// 73: Darksteel Colossus and Progenitus, on their way to a graveyard, are shuffled into their
+//    owner's library even if something else would exile them (Garruk, Veiled Butcher, a finality
+//    counter, Rest in Peace): the affected permanent's controller, or the card's owner, chooses
+//    (CR 616.1). Play tab: Biogenic Upgrade may target any creature, one whose ward can't be
+//    paid too.
+//    A token copy of one is shuffled away too, so it doesn't die; one that has lost its
+//    abilities goes to the graveyard.
+//    vs SIM 72 (07cc412): 0 of 10k league and 23 of 10k peer logs change (7001 / 7002).
+// 75: Created creature tokens have the colours their text gives them, and so has Jace (CR 111.3;
+//    token_color_tests.rs): Heraldic Banner, Linden, Knight of Grace, Terminal Criticism and
+//    protection count them. Mischievous Mystic's text was missing "creature": its Faerie is one.
+//    vs SIM 73 (b231151d): 77 of 4k league and 168 of 4k peer logs change (7001 / 7002) by
+//    colours; the Mystic's text alone makes that 643 and 459. No deck moves by more than 0.3.
+pub const SIM_VERSION: u32 = 75;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
@@ -776,6 +789,15 @@ impl SimValues {
             own
         };
         Some(combine(&use_))
+    }
+
+    /// `land_power` from `commander`'s own decks only: another deck's colours say little
+    /// about what a land is worth in this one.
+    pub fn own_land_power(&self, card: &str, commander: Option<&str>) -> Option<Power> {
+        let c = commander?;
+        let own: Vec<&Measurement> =
+            self.lands.get(card)?.iter().filter(|m| m.deck.contains(c)).collect();
+        (!own.is_empty()).then(|| combine(&own))
     }
 
     /// A card's power for a deck led by `commander`: the measurements in decks with that
