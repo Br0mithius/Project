@@ -10,8 +10,8 @@ before other spells and has "draw first" off (SIM 76). The Dec 17 list itself wi
 
 | List | Out | In | Realistic | Stress |
 |---|---|---|---|---|
-| Owned, five swaps (A5) | Stasis Snare, Beorn's Hospitality, Red Hulk, Iron Man, Political Triumph | Ravening Warg, Patient Instructor, Thor Odinson, Kree Commandos, Vigorbloom Vanguard | +7.8 ± 0.5 (+8.2 ± 0.2) | +1.3 ± 0.5 (+1.5 ± 0.2) |
-| Owned, six swaps (R6) | Stasis Snare, Extended Absence, Web Up, HULK SMASH!, Beorn's Hospitality, Red Hulk | the same five, Doc Samson | +9.3 ± 0.6 (+10.6 ± 0.3) | +1.9 ± 0.6 (+2.4 ± 0.4) |
+| Owned, five swaps, keeps more removal (A5) | Stasis Snare, Beorn's Hospitality, Red Hulk, Iron Man, Political Triumph | Ravening Warg, Patient Instructor, Thor Odinson, Kree Commandos, Vigorbloom Vanguard | +7.8 ± 0.5 (+8.2 ± 0.2) | +1.3 ± 0.5 (+1.5 ± 0.2) |
+| **Owned, six swaps (R6)** | Stasis Snare, Extended Absence, Web Up, HULK SMASH!, Beorn's Hospitality, Red Hulk | the same five, Doc Samson | +9.3 ± 0.6 (+10.6 ± 0.3) | +1.9 ± 0.6 (+2.4 ± 0.4) |
 | **With trades (N_all)** | the five of A5, Futurist Forge, a Plains | Ravening Warg, Patient Instructor, Thor Odinson, Fellwar Stone, Smaug, Exotic Orchard, Drogskol Reaver | +13.8 ± 0.6 (+13.2 ± 0.3) | +5.9 ± 0.6 (+7.1 ± 0.3) |
 | With trades, three removal cards cut (T_full) | Stasis Snare, Web Up, HULK SMASH!, Red Hulk, Futurist Forge, a Plains | Ravening Warg, Patient Instructor, Fellwar Stone, Smaug, Exotic Orchard, Drogskol Reaver | +13.5 ± 0.6 (+13.3 ± 0.2) | +8.1 ± 0.6 (+7.8 ± 0.3) |
 
@@ -24,10 +24,12 @@ point tie and the one that cuts fewer removal cards wins. All 11 lists passed. T
 trades: it cuts one removal card. T_full is the alternative, up to about 2 points better at the stress table for
 three removal cards.
 
-Without trades the rule picks R6, which cuts four removal cards. The look-ahead bot uses removal better, so
-it decides between R6 and A5 (rule added before those games: R6 only if it leads by more than one SE).
-After two reviewer seeds R6 does not lead: A5 +8.3 ± 1.8 / +0.7 ± 1.8, R6 +7.8 ± 1.9 / -0.7 ± 2.0. N_all
-gains +15.8 ± 2.0 / +8.7 ± 2.1 with that bot.
+Without trades the rule picks R6, which cuts four removal cards, so the look-ahead bot was asked to check
+R6 against A5 (rule added before those games: R6 only if it leads by more than one SE on the average of both
+tables). R6 minus A5: reviewer -0.4 ± 0.7 (1,750 games a table, seeds 33131-33135), whole-deck search
++0.8 ± 0.5 (4,800, seeds 64401-64404), pooled by games **+0.4 ± 0.4**, 1.2 SE. R6 passes, but only just: its lead
+is all at the realistic table (stress -0.6), and A5 is the choice for keeping more removal. The two runs differ
+slightly in bot version. With look-ahead N_all gains +12.2 / +9.1 (reviewer) and +10.9 / +6.5 (search).
 
 The plan changed after earlier results: under the first rule and bot the owned pick was Ravening Warg for
 Stasis Snare alone (reviewer +2.8 ± 0.3 / +1.0 ± 0.3). Each final number above comes from seeds fixed first.
