@@ -2450,7 +2450,15 @@ numbers fitted to one deck would be better for it; the shared ones hold on decks
 **The choice** (`dig::choose`): keep the cards whose finished hand is worth most on average over what
 could be drawn. It reads the number of lands left in the library, not the cards.
 
-**Check** (`examples/opening_ten ab`, fresh seeds; one seat, the same first ten cards, tables and
+**Check, the reviewer's seeds** (76104-76110; the rule for passing was written before the games, and
+the version merged was the one tested). Points the bot's choice is ahead of a typical player's / of
+the first seven cards: Thanos 75 +7.5 ± 0.4 / +10.2 at the realistic table and +3.3 ± 0.4 / +5.4 at
+the stress table (24,000 deals each); 8,000 each at league tables: Will +7.0 ± 0.5 / +4.7, Drake
++6.9 ± 0.7 / +9.2, JD +11.6 ± 0.6 / +7.2, Andrew +8.5 ± 0.6 / +4.0, Spencer +5.8 ± 0.5 / +3.3. It also
+beats a player who keeps only spells of mana value 4 or less and draws anew for the rest, by 3.6 to
+11.6 everywhere.
+
+**The author's check** (`examples/opening_ten ab`, fresh seeds; one seat, the same first ten cards, tables and
 shuffles; the other seats use the bot's choice). "Typical" keeps up to four lands, the rocks and the
 cheapest spells up to seven cards; "first seven" keeps the first seven cards drawn. Win-rate points
 the bot's choice is ahead by:
@@ -2468,3 +2476,22 @@ of rocks (it kept them in hand order, whatever their colours): a few hands choos
 
 The league pool's win rates move little between the rules (seed 7002, 10,000 games): JD +2.7, Thanos
 -2.4, the others within 2. Games are no slower. Opening-hand advice from before SIM 89 is void.
+
+**Advice for the five-swap Thanos list** (author's numbers; plan written before the runs; focus 1.3;
+realistic / stress table). The same ten cards played with different choices, the rest of each choice
+the bot's best (`opening_ten cards`, `lands`, `spells`, seeds 76121-76124).
+
+- Lands: two, three or four kept are about equal. The fifth costs 4 to 11 points at the realistic
+  table (less at stress). With a rock in the ten, a fourth costs about 3 there; at stress it doesn't.
+- Spells other than rocks: the first is worth +2.7 to +4.3 at the realistic table, the third nothing,
+  the fourth costs 2 to 11 and the fifth 7 to 15. Most of the fourth's cost at stress shows only with
+  a rock.
+- Cards, kept minus put down, the two tables averaged (± 0.9), past 3 standard errors with one sign:
+  Sol Ring +12.4, Arcane Signet +9.2, Storm +9.0, Zetalpa +6.8, Dáin +4.3, The Mind Stone +3.7,
+  Dependable Quinjet +2.7; Saheeli -5.1, Thor, God of Thunder -3.9, Lich's Relic -3.5, Extended
+  Absence -3.2, HULK SMASH! -3.0, Web Up -2.8. The bot's estimate knows types and keywords, not cards:
+  it nearly always keeps Thor, and often Saheeli.
+- One rule for a person: up to four lands (three with a rock), most colours first; every rock; Storm,
+  Zetalpa, Dáin, then Captain Marvel, Attercop, Vampire Nighthawk, Ravening Warg, Doctor Doom up to
+  three spells; the rest down, five cards on average. On fresh deals (76125, 76126, 30,000 each) it wins
+  57.9 / 28.2, a typical player 53.0 / 23.4, the bot's choice 59.4 / 26.6 (differences ± 0.3).
