@@ -117,6 +117,9 @@ pub(super) struct PlayState {
     /// The bot is playing this phase for you (round, active player, phase): its small
     /// questions there are its own to answer. Never a question of a later phase or turn.
     bot_phase: Option<(u32, usize, String)>,
+    /// You have a card out that cares about creatures becoming tapped (`cares_about_tapping`):
+    /// crewing is then a play of its own.
+    crew_pays: bool,
     /// The option last tapped in a one-card choice: a second tap confirms it.
     tapped: Option<usize>,
     /// A big notice across the table ("Your turn"), and when it was first shown.
@@ -281,7 +284,7 @@ impl PlayState {
                     && !every_step
                     && !self.opts.stop_every_window
                     && v.stack.is_empty()
-                    && (quiet_step(phase, v) || only_crew(actions, v))
+                    && (quiet_step(phase, v) || !self.crew_pays && only_crew(actions, v))
                     || !*window && !every_step && self.empty_main_2(ask, v);
                 skip.then_some(Answer::Pass)
             }
@@ -309,7 +312,7 @@ impl PlayState {
             && self.seen.as_ref().is_some_and(|s| {
                 s.round == v.round
                     && s.phase != v.phase
-                    && (!actions.iter().any(|a| (a.payable || a.auto_ok) && !is_crew(a))
+                    && (!actions.iter().any(|a| (a.payable || a.auto_ok) && (self.crew_pays || !is_crew(a)))
                         || s.phase == "Main phase 1"
                             && !can_attack(s)
                             && !land_drop_left(actions)
@@ -479,6 +482,13 @@ fn same_table(a: &GameView, b: &GameView) -> bool {
     let life = |v: &GameView| v.players.iter().map(|p| p.life).collect::<Vec<_>>();
     let hand = |v: &GameView| v.players.get(v.seat).map(|p| p.hand.clone());
     perms(a) == perms(b) && life(a) == life(b) && hand(a) == hand(b)
+}
+
+/// "Whenever a creature you control becomes tapped, ..." (Hawkeye's Bow), or a card that
+/// cares about crewing itself.
+fn cares_about_tapping(text: &str) -> bool {
+    let t = text.to_lowercase();
+    ["becomes tapped", "become tapped", "becomes crewed", "crews a vehicle"].iter().any(|k| t.contains(k))
 }
 
 /// Crewing a vehicle ("Crew Dependable Quinjet (taps creatures with power 4)").
@@ -683,6 +693,9 @@ impl GuiApp {
                     self.play.log.extend(view.new_log.iter().cloned());
                     self.play.note_changes(&view);
                     let every = self.settings.play_every_step;
+                    self.play.crew_pays = view.perms.iter().any(|x| {
+                        x.ctrl == view.seat && self.db.get(&x.name).is_some_and(|c| cares_about_tapping(&c.oracle_text))
+                    });
                     if let Some(a) = self.play.auto_answer(&ask, &view, every) {
                         self.play.set_view(*view);
                         if let Some(h) = &self.play.handle {
@@ -2373,6 +2386,11 @@ mod tests {
         let mut v = view(1, "End of P1's turn");
         assert_eq!(answer(vec![crew.clone()], &v, false), Some(Answer::Pass));
         assert_eq!(answer(vec![crew.clone()], &v, true), None, "stop at every step");
+        let ask = Ask::Act { phase: v.phase.clone(), actions: vec![crew.clone()], window: true, suggested: None };
+        let mut bow = PlayState { crew_pays: true, ..Default::default() };
+        assert_eq!(bow.auto_answer(&ask, &v, false), None, "tapping a creature does something");
+        assert!(cares_about_tapping("Whenever equipped creature becomes tapped, it deals 1 damage to each opponent."));
+        assert!(!cares_about_tapping("Flying\nCrew 4 (Tap any number of creatures you control with total power 4 or more: This Vehicle becomes an artifact creature until end of turn.)"));
         let cast = ActOption { label: "Cast Opt".into(), payable: true, ..Default::default() };
         assert_eq!(answer(vec![crew.clone(), cast], &v, false), None, "a spell too");
         v.phase = "Declare attackers step (P1's turn)".into();
@@ -2407,6 +2425,12 @@ mod tests {
             actions[0] = ActOption { label: "Crew Dependable Quinjet (taps creatures with power 4)".into(), perm: Some(3), ..actions[0].clone() };
         }
         assert_eq!(s.auto_answer(&crew, &v, false), Some(Answer::Pass), "no attack left to crew for");
+        // (With a creature out, the button in the first main phase said "To combat".)
+        let one = GameView { perms: vec![PermView { creature: true, ..Default::default() }], ..view(0, "Main phase 1") };
+        s = PlayState { seen: Some(one), crew_pays: true, ..Default::default() };
+        assert_eq!(s.auto_answer(&crew, &v, false), None, "tapping a creature does something");
+        s.crew_pays = false;
+        assert_eq!(s.auto_answer(&crew, &v, false), Some(Answer::Pass));
         // With nobody to attack with, "End turn" in the first main phase meant this one too.
         let me = |hand: &[&str]| PlayerView { hand: hand.iter().map(|h| h.to_string()).collect(), ..Default::default() };
         let bear = PermView { creature: true, ..Default::default() };
