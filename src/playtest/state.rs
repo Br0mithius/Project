@@ -2616,7 +2616,7 @@ fn token_has_abilities(tok: Tok) -> bool {
     )
 }
 
-fn token_abilities(tok: Tok) -> &'static [SimAbility] {
+pub(super) fn token_abilities(tok: Tok) -> &'static [SimAbility] {
     // (Asked for every permanent, hundreds of thousands of times a game, and most tokens -
     // Treasures, creature tokens - have no entry in the table below.)
     if !token_has_abilities(tok) {
@@ -3283,10 +3283,8 @@ impl<'a> Game<'a> {
                 x.protection = c.protection;
                 x.hexproof_from = c.hexproof_from;
                 work |= c.static_work;
-                // (A card that is a token of another kind has that token's abilities.)
-                if c.has_static && !matches!(x.tok, Tok::None | Tok::Creature | Tok::Other) {
-                    work |= WORK_EFFECTS;
-                }
+                // (A card that is a token of another kind has that token's abilities: no kind of
+                // token has a static one, `no_token_kind_has_a_static_ability`.)
             } else {
                 // Tokens have no printed ward; granted ward is re-applied below.
                 x.ward = 0;
