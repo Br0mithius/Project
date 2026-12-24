@@ -262,11 +262,13 @@ impl<'a> Game<'a> {
                 || instant(c)
                     && (pl.recast.contains(&k)
                         || c.flashback.is_some()
-                        || self.graveyard_type_free(p, c).is_some())
+                        || self.graveyard_type_free(p, c).is_some()
+                        || self.beam_cost(p, c).is_some())
         }) {
             return true;
         }
-        if self.rules[p % 8] & R_CREATURES_FROM_TOP != 0
+        if (self.rules[p % 8] & R_CREATURES_FROM_TOP != 0
+            || pl.library.last().is_some_and(|&k| self.top_artifact(p, &pl.cards[k as usize])))
             && pl.library.last().is_some_and(|&k| instant(&pl.cards[k as usize]))
         {
             return true;

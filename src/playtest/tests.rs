@@ -89,6 +89,7 @@ pub(super) fn lands(g: &mut Game, p: usize, n: usize, color: char) {
     }
 }
 
+#[track_caller]
 pub(super) fn perm<'g>(g: &'g Game, id: u32) -> &'g Perm {
     &g.perms[g.idx(id).expect("still on the battlefield")]
 }
@@ -1123,7 +1124,7 @@ fn stats_are_capped_instead_of_wrapping() {
     g.perms[i].temp_t = 0;
     g.recalc();
     assert_eq!(ai::best_fighter(&g, 0), Some(i), "the capped Bear, not the 9/9");
-    assert_eq!(ai::best_fighter_except(&g, 0, Some(giant)), Some(i));
+    assert_eq!(ai::best_of(&g, &g.own_creatures(0, Some(giant))), Some(i));
     // Damage adds up to the cap, not past it.
     g.damage_perm_kw(i, 16_000, 0);
     g.damage_perm_kw(i, 16_000, 0);
@@ -1197,6 +1198,7 @@ pub(super) fn fire(g: &mut Game, id: u32, k: usize) {
 }
 
 /// The first ability of permanent `id` that `f` picks.
+#[track_caller]
 pub(super) fn ability_of(g: &Game, id: u32, f: impl Fn(&SimAbility) -> bool) -> usize {
     let i = g.idx(id).expect("on the battlefield");
     g.abilities_of(&g.perms[i])
@@ -13606,6 +13608,7 @@ fn token_ability_table_matches_its_shortcut() {
         (Tok::Other, false),
         (Tok::Heartwood, false),
         (Tok::Lotus, false),
+        (Tok::NewPlanet, false),
         (Tok::Equip(1, 0), false),
     ];
     for (tok, has) in kinds {

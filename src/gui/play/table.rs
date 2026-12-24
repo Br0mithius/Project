@@ -12,6 +12,7 @@
 //! - Everything else (targets, yes/no, numbers, mulligans, paying) opens a panel over the
 //!   table.
 
+use std::collections::HashSet;
 use super::*;
 use crate::gui::small_btn;
 use crate::card::Card;
@@ -90,8 +91,25 @@ fn step_index(phase: &str) -> Option<usize> {
     order.iter().find(|(k, _)| p.contains(k)).map(|(_, i)| *i)
 }
 
+/// Your attack once blocks are set: "Blocks are set: 3 unblocked, for 10". `blocked` are the
+/// attackers blocked in this combat, their blockers still there or not.
+fn unblocked(v: &GameView, blocked: &HashSet<u32>) -> String {
+    let mine: Vec<&PermView> = v.perms.iter().filter(|x| x.attacking && x.ctrl == v.seat).collect();
+    let free: Vec<i32> = mine
+        .iter()
+        .filter(|a| !blocked.contains(&a.id))
+        .map(|a| a.p.max(0) as i32)
+        .collect();
+    match (mine.len(), free.len()) {
+        (0, _) => "Blocks are set".into(),
+        (1, 0) => "You're blocked".into(),
+        (_, 0) => "All blocked".into(),
+        (_, n) => format!("Blocks are set: {} unblocked, for {}", n, free.iter().sum::<i32>()),
+    }
+}
+
 /// What a chance to respond is, in plain words ("Main phase 1" and the like stay).
-fn phase_label(v: &GameView, phase: &str) -> String {
+fn phase_label(v: &GameView, phase: &str, blocked: &HashSet<u32>) -> String {
     let seat = v.seat;
     // How much is coming at you (a planeswalker of yours included).
     let hits: Vec<i32> = v
@@ -119,14 +137,14 @@ fn phase_label(v: &GameView, phase: &str) -> String {
         .and_then(|r| r.split_once("'s turn"))
     {
         return if who == format!("P{}", seat) {
-            "Blocks are set - pump or trick?".into()
+            format!("{} - pump or trick?", unblocked(v, blocked))
         } else {
             format!("{} attacked, blocks are set - respond?", who)
         };
     }
     match phase {
         "Before blockers" => coming("respond before blocking?"),
-        "After blockers (combat tricks)" => "Blocks are set - combat tricks?".into(),
+        "After blockers (combat tricks)" => format!("{} - combat tricks?", unblocked(v, blocked)),
         p => p.into(),
     }
 }
@@ -233,7 +251,7 @@ fn on_object(a: &ActOption, name: &str, perm: Option<u32>) -> bool {
 }
 
 /// The order your hand is shown in: lands, then spells by mana value (each slot once).
-fn hand_order(db: &crate::db::CardDb, hand: &[String]) -> Vec<usize> {
+pub(in crate::gui) fn hand_order(db: &crate::db::CardDb, hand: &[String]) -> Vec<usize> {
     let key = |k: usize| {
         let name = &hand[k];
         let c = db.get(name);
@@ -243,6 +261,23 @@ fn hand_order(db: &crate::db::CardDb, hand: &[String]) -> Vec<usize> {
     let mut order: Vec<usize> = (0..hand.len()).collect();
     order.sort_by_cached_key(|&k| key(k));
     order
+}
+
+/// A cost that your mana pool doesn't cover, with no untapped source left (a tax on a spell
+/// you tapped out for): `Cancel` is the only answer.
+fn cant_pay(ask: &Ask, v: &GameView) -> bool {
+    matches!(ask, Ask::Pay { prompt, auto_ok: false, .. } if prompt == "Pay a cost")
+        && v.sources.is_empty()
+}
+
+/// Why you are paying: the question you just said yes to, without its "Pay?". Only for a cost
+/// the engine has no name for, and only if the question named this cost.
+fn pay_reason(prompt: &str, cost: &str, question: &str, seat: usize) -> Option<String> {
+    if prompt != "Pay a cost" || !question.contains(cost) {
+        return None;
+    }
+    let q = recap::tidy_prompt(question, seat);
+    Some(q.trim_end_matches("Pay?").trim_end().to_string())
 }
 
 /// Which option of a choice is the card in this slot of your hand: the k-th copy in hand is
@@ -574,6 +609,7 @@ impl GuiApp {
                     Some(Ask::YesNo { .. }) | Some(Ask::Number { .. }) => Some(Answer::Auto),
                     Some(Ask::Mulligan { .. }) => Some(Answer::Yes(true)),
                     Some(Ask::Pay { auto_ok: true, .. }) => Some(Answer::Auto),
+                    Some(a) if cant_pay(a, &v) => Some(Answer::Cancel),
                     _ => None,
                 };
                 if let Some(a) = main {
@@ -603,12 +639,14 @@ impl GuiApp {
                 egui::Key::Num8,
                 egui::Key::Num9,
             ];
-            if let Some(Ask::Act { .. }) = ask.as_ref() {
-                let hand = v
-                    .players
-                    .get(v.seat)
-                    .map(|p| p.hand.clone())
-                    .unwrap_or_default();
+            // For a play, or for a choice among the cards in your hand (a discard).
+            let hand = v.players.get(v.seat).map(|p| p.hand.clone()).unwrap_or_default();
+            let keys = match ask.as_ref() {
+                Some(Ask::Act { .. }) => true,
+                Some(Ask::Pick { prompt, options, .. }) => all_in_hand(prompt, options, &hand),
+                _ => false,
+            };
+            if keys {
                 let slots = hand_order(&self.db, &hand);
                 for (k, key) in NUMS.iter().enumerate() {
                     if ctx.input(|i| i.key_pressed(*key)) {
@@ -2145,7 +2183,7 @@ impl GuiApp {
                     window,
                     ..
                 } => {
-                    ui.label(RichText::new(phase_label(v, phase)).strong());
+                    ui.label(RichText::new(phase_label(v, phase, &self.play.blocked)).strong());
                     let phone = Self::narrow(ui);
                     let playable = actions.iter().filter(|a| a.payable || a.auto_ok).count();
                     ui.label(
@@ -2401,8 +2439,19 @@ impl GuiApp {
                     ));
                 }
                 // Paying stays in the prompt, so the lands to tap are never covered.
+                // Nothing left to pay with: say so, with one button to go on.
+                Ask::Pay { prompt, missing, .. } if cant_pay(ask, v) => {
+                    // Not asked first (you couldn't pay): the last thing that happened is why.
+                    let last = self.play.log.last().map(|l| recap::tidy_line(l, v.seat).trim().to_string());
+                    ui.label(RichText::new(last.unwrap_or_else(|| recap::tidy_prompt(prompt, v.seat))).strong());
+                    ui.label(format!("You have no mana left for {}.", missing));
+                    if ui.button(RichText::new("Go on (Space)").size(16.0).strong()).clicked() {
+                        clicks.push(Click::Send(Answer::Cancel));
+                    }
+                }
                 Ask::Pay { prompt, cost, missing, auto_ok } => {
-                    ui.label(RichText::new(recap::tidy_prompt(prompt, v.seat)).strong());
+                    let what = self.play.pay_for.as_deref().and_then(|q| pay_reason(prompt, cost, q, v.seat));
+                    ui.label(RichText::new(what.unwrap_or_else(|| recap::tidy_prompt(prompt, v.seat))).strong());
                     let phone = Self::narrow(ui);
                     ui.label(if cost == missing {
                         cost.clone()
@@ -2514,6 +2563,21 @@ impl GuiApp {
                     if let Some(k) = toggled {
                         self.choose(k, *min, *max);
                     }
+                }
+                // The hand itself is in view below.
+                Ask::Mulligan { mulligans, suggest_keep, .. } if !Self::narrow(ui) => {
+                    ui.label(RichText::new("Your opening hand").strong());
+                    if ui.button(RichText::new("Keep (Space)").size(16.0).strong()).clicked() {
+                        clicks.push(Click::Send(Answer::Yes(true)));
+                    }
+                    if ui.button(RichText::new("Mulligan").size(16.0)).clicked() {
+                        clicks.push(Click::Send(Answer::Yes(false)));
+                    }
+                    let mut note = format!("The bot would {}", if *suggest_keep { "keep" } else { "mulligan" });
+                    if *mulligans > 0 {
+                        note += &format!(" · mulligans so far: {}", mulligans);
+                    }
+                    ui.label(RichText::new(note).small().weak());
                 }
                 _ => {
                     ui.label(RichText::new("Make your choice in the panel").strong());
@@ -2670,10 +2734,12 @@ impl GuiApp {
     /// a panel over the middle of the table.
     fn table_overlay(&mut self, ctx: &egui::Context, v: &GameView, ask: Option<&Ask>) {
         let Some(ask) = ask.cloned() else { return };
+        let phone = ctx.content_rect().width() < super::super::NARROW_WIDTH;
         let title = match &ask {
-            Ask::Mulligan { .. } => "Opening hand",
+            // On a computer your hand is in view already, with the buttons above it.
+            Ask::Mulligan { .. } if phone => "Opening hand",
             Ask::Pick { prompt, options, max, .. }
-                if ctx.content_rect().width() >= super::super::NARROW_WIDTH
+                if !phone
                     && !self.play.pick_list
                     && in_view(prompt, options, *max, v) =>
             {
@@ -2687,13 +2753,15 @@ impl GuiApp {
         };
         let screen = ctx.content_rect();
         let table = self.play.table_rect.unwrap_or(screen);
-        let phone = screen.width() < super::super::NARROW_WIDTH;
-        // Where it opens: the opening hand in the middle; paying over the opponents (you
+        // Where it opens: paying over the opponents (you
         // click your own lands); everything else over your hand, growing up from the
         // bottom, so the boards with the targets stay in view. On a phone: a sheet along
         // the bottom, as wide as the screen. Each kind keeps where you last dragged it.
+        // A yes or no about your hand opens above it: you need to see the cards to answer.
+        let about_hand = matches!(&ask, Ask::YesNo { prompt, .. }
+            if ["hand", "discard"].iter().any(|w| prompt.to_lowercase().contains(w)));
         let (key, pivot, pos) = match &ask {
-            Ask::Mulligan { .. } => ("table_overlay_hand", Align2::CENTER_CENTER, table.center()),
+            _ if about_hand => ("table_overlay_above", Align2::CENTER_BOTTOM, table.center_bottom()),
             Ask::Pay { .. } => (
                 "table_overlay_pay",
                 Align2::CENTER_TOP,
@@ -2708,7 +2776,10 @@ impl GuiApp {
         let mut win = egui::Window::new(title).collapsible(false).resizable(false);
         win = if phone {
             win.id(egui::Id::unique("table_overlay_phone"))
-                .anchor(Align2::CENTER_BOTTOM, vec2(0.0, -6.0))
+                .anchor(
+                    Align2::CENTER_BOTTOM,
+                    vec2(0.0, if about_hand { table.bottom() - screen.bottom() } else { -6.0 }),
+                )
                 .max_width(screen.width() - 24.0)
                 .max_height(screen.height() * 0.6)
         } else {
@@ -2737,17 +2808,16 @@ impl GuiApp {
                     return;
                 }
                 if let Ask::Mulligan { hand, mulligans, suggest_keep } = &ask {
-                    if !phone {
-                        // The whole hand on one row.
-                        ui.set_min_width((hand.len() as f32 * 100.0).min(screen.width() - 60.0).min(800.0));
-                    }
                     if *mulligans > 0 {
                         ui.label(format!("Mulligans so far: {}", mulligans));
                     }
                     ui.horizontal_wrapped(|ui| {
-                        for name in hand {
+                        // Four to a row, as big as fits.
+                        ui.spacing_mut().item_spacing.x = 4.0;
+                        let w = ((ui.available_width() - 14.0) / 4.0 - 6.0).clamp(56.0, 110.0);
+                        for name in hand_order(&self.db, hand).into_iter().map(|k| &hand[k]) {
                             let card = hand_card(&self.db, name);
-                            let r = self.table_card(ui, &card, if phone { 64.0 } else { 92.0 }, None, false);
+                            let r = self.table_card(ui, &card, w, None, false);
                             self.note_hover(&r, name);
                         }
                     });
@@ -3365,6 +3435,49 @@ mod tests {
     use super::*;
 
     #[test]
+    fn blocks_set_says_what_gets_through() {
+        let mut v = GameView::default();
+        let at = |id, p| PermView { id, p, attacking: true, attack_target: Some(1), ..Default::default() };
+        let blocker = |id, of| PermView { id, ctrl: 1, blocking: true, blocks: Some(of), ..Default::default() };
+        let mut play = PlayState::default();
+        let mut says = |v: &GameView| {
+            play.set_view(v.clone());
+            phase_label(v, "After blockers (combat tricks)", &play.blocked)
+        };
+        v.perms = vec![at(1, 4), at(2, 6)];
+        assert_eq!(says(&v), "Blocks are set: 2 unblocked, for 10 - combat tricks?");
+        v.perms.push(blocker(3, 2));
+        assert_eq!(says(&v), "Blocks are set: 1 unblocked, for 4 - combat tricks?");
+        v.perms.pop();
+        assert_eq!(says(&v), "Blocks are set: 1 unblocked, for 4 - combat tricks?", "its blocker died");
+        v.perms.push(blocker(4, 1));
+        assert_eq!(says(&v), "All blocked - combat tricks?");
+        says(&GameView::default());
+        v.perms.pop();
+        assert_eq!(says(&v), "Blocks are set: 2 unblocked, for 10 - combat tricks?", "the next combat");
+    }
+
+    #[test]
+    fn a_tax_you_cannot_pay_only_asks_to_go_on() {
+        let pay = |auto_ok| Ask::Pay {
+            prompt: "Pay a cost".into(),
+            cost: "{2}".into(),
+            missing: "{2}".into(),
+            auto_ok,
+        };
+        let mut v = GameView::default();
+        assert!(cant_pay(&pay(false), &v), "no source left");
+        assert!(!cant_pay(&pay(true), &v));
+        v.sources.push(crate::playtest::human::SourceView::default());
+        assert!(!cant_pay(&pay(false), &v), "a source left to tap by hand");
+        let q = "P1's Mana Leak counters Opt unless you pay {3}. Pay?";
+        let why = Some("P1's Mana Leak counters Opt unless you pay {3}.".to_string());
+        assert_eq!(pay_reason("Pay a cost", "{3}", q, 0), why);
+        assert_eq!(pay_reason("Pay a cost", "{2}", q, 0), None, "another cost");
+        assert_eq!(pay_reason("Pay for Opt", "{3}", q, 0), None, "it has a name");
+    }
+
+    #[test]
     fn abilities_go_to_the_permanent_by_id_cast_options_by_name() {
         let jace = ActOption { label: "Jace: [-1]: surveil 1.".into(), perm: Some(7), ..Default::default() };
         assert!(on_object(&jace, "Jace", Some(7)), "a card-less token's ability is on it");
@@ -3446,8 +3559,8 @@ mod tests {
     fn an_attack_on_you_says_how_much() {
         let hit = |p, at| PermView { ctrl: 1, p, attacking: true, attack_target: Some(at), ..Default::default() };
         let v = GameView { perms: vec![hit(3, 0), hit(2, 0), hit(9, 2)], active: 1, ..Default::default() };
-        assert_eq!(phase_label(&v, "Before blockers"), "You're attacked for 5 - respond before blocking?");
-        assert_eq!(phase_label(&v, "Declare blockers step (P1's turn)"), "P1 attacked, blocks are set - respond?");
+        assert_eq!(phase_label(&v, "Before blockers", &HashSet::new()), "You're attacked for 5 - respond before blocking?");
+        assert_eq!(phase_label(&v, "Declare blockers step (P1's turn)", &HashSet::new()), "P1 attacked, blocks are set - respond?");
     }
 
     #[test]
