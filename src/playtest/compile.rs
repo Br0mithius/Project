@@ -1053,6 +1053,8 @@ pub const FACTS: &[&str] = &[
     "attached to target creature you control",
     "attacks a player alone",
     "attacks each combat if able",
+    "can block an additional",
+    "can block any number of creatures",
     "can't be blocked by more than one creature",
     "can't become untapped",
     "card with mana value x or less",
@@ -1340,6 +1342,12 @@ impl AbText {
 
     pub fn as_str(&self) -> &str {
         &self.s
+    }
+
+    /// The same answer as `str::contains` (see `textfind`). A phrase asked about often is
+    /// better in `FACTS`.
+    pub fn contains(&self, phrase: impl AsRef<str>) -> bool {
+        super::textfind::has_phrase(&self.s, phrase.as_ref())
     }
 
     /// The trigger of a triggered ability without its effect: `trigger_part` of the text.
@@ -2134,6 +2142,19 @@ pub fn divides_damage(text: &str) -> bool {
 }
 
 pub fn targets_one_player(text: &str, e: &Effect) -> bool {
+    // (Most effects asked about are of other kinds, or name no single player.)
+    let kind = matches!(
+        e,
+        Effect::Drain { each: false, .. }
+            | Effect::Mill { .. }
+            | Effect::Draw { .. }
+            | Effect::Discard { opponents: true }
+            | Effect::Edict { each_opponent: false }
+            | Effect::Rule(_)
+    );
+    if !kind || !text.contains("target") {
+        return false;
+    }
     let body = text.split_once(": ").map_or(text, |x| x.1);
     // (What a token's quoted ability says is not this ability's: The Void "attacks each
     // combat if able".)

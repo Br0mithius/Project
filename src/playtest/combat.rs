@@ -366,17 +366,59 @@ impl<'a> Game<'a> {
             self.human_walker_attackers(a, &mut declared);
         }
         self.limit_walker_attackers(&mut declared);
+        // (Checked before costs: a creature with vigilance that taps for mana to pay the tax
+        // still attacks.)
+        declared.retain(|&(id, _)| self.idx(id).is_some_and(|i| self.can_attack(i)));
         // "Creatures can't attack you (or planeswalkers you control) unless their controller
         // pays {2} for each": what can't be paid for stays home.
         if self.rule_anywhere(R_ATTACK_TAX) {
             let mut keep = Vec::new();
             let n = declared.len();
+            // Attackers tap before costs are paid (CR 508.1f, 508.1i), so one without
+            // vigilance can't tap for mana to pay: tapped while paying, as if it had.
+            let mut tapping: Vec<u32> = declared
+                .iter()
+                .map(|&(id, _)| id)
+                .filter(|&id| self.idx(id).is_some_and(|i| !self.perms[i].has(VIGILANCE)))
+                .collect();
+            self.set_tapped(&tapping, true);
+            let mut unpaid: Vec<(u32, Def)> = Vec::new();
             for (id, def) in declared {
                 let tax = self.def_tax(def);
                 if tax == 0 || self.pay(a, &Mana::generic(tax)) {
                     keep.push((id, def));
+                } else {
+                    // It stays home, so it may tap for mana for the others.
+                    if tapping.contains(&id) {
+                        self.set_tapped(&[id], false);
+                        tapping.retain(|&t| t != id);
+                    }
+                    unpaid.push((id, def));
                 }
             }
+            // A bot tries those once more, now that others stay home.
+            if !self.is_human(a) {
+                for (id, def) in unpaid {
+                    let Some(i) = self.idx(id).filter(|&i| !self.perms[i].tapped) else {
+                        continue;
+                    };
+                    let taps = !self.perms[i].has(VIGILANCE);
+                    if taps {
+                        self.set_tapped(&[id], true);
+                    }
+                    let paid = self.pay(a, &Mana::generic(self.def_tax(def)));
+                    if paid {
+                        keep.push((id, def));
+                    }
+                    if taps && paid {
+                        // (It attacks: no mana from it for the next one either.)
+                        tapping.push(id);
+                    } else if taps {
+                        self.set_tapped(&[id], false);
+                    }
+                }
+            }
+            self.set_tapped(&tapping, false);
             let unpaid = n - keep.len();
             if unpaid > 0 {
                 self.note(|| format!("P{} {} attacker(s) stay home: attack tax unpaid", a, unpaid));
@@ -400,9 +442,6 @@ impl<'a> Game<'a> {
         let mut attacks: Vec<Attack> = Vec::new();
         for (id, def) in declared {
             let Some(i) = self.idx(id) else { continue };
-            if !self.can_attack(i) {
-                continue;
-            }
             if !self.perms[i].has(VIGILANCE) {
                 self.perms[i].tapped = true;
                 self.became_tapped(id);
@@ -890,6 +929,15 @@ impl<'a> Game<'a> {
             }
         }
         sum
+    }
+
+    /// Turn these permanents without anything seeing it ("becomes tapped" doesn't trigger).
+    fn set_tapped(&mut self, ids: &[u32], tapped: bool) {
+        for &id in ids {
+            if let Some(i) = self.idx(id) {
+                self.perms[i].tapped = tapped;
+            }
+        }
     }
 
     /// Creatures stop attacking and blocking when combat ends.

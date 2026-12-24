@@ -35,12 +35,16 @@ mod cr_tests;
 #[cfg(test)]
 mod cr_cast_tests;
 #[cfg(test)]
+mod cr_combat_tests;
+#[cfg(test)]
 mod cr_trigger_tests;
 #[cfg(test)]
 mod burst_tests;
 pub mod coverage;
 pub mod coverage_audit;
 pub mod human;
+#[cfg(test)]
+mod human_menu_tests;
 #[cfg(test)]
 mod human_tests;
 pub mod lab;
@@ -76,6 +80,8 @@ mod payment_tests;
 #[cfg(test)]
 mod pool_cards_tests;
 #[cfg(test)]
+mod rulings_gap_tests;
+#[cfg(test)]
 mod rulings_marvel_tests;
 #[cfg(test)]
 mod rulings_tests;
@@ -89,9 +95,11 @@ pub mod special;
 pub mod state;
 pub mod synergy;
 pub mod targets;
+pub mod textfind;
 #[cfg(test)]
 mod tests;
 
+use textfind::Txt;
 use crate::analysis::Rng;
 use crate::db::{CardDb, Rules};
 use crate::deck::Deck;
@@ -256,8 +264,8 @@ fn multi_block_cards(cards: &[SimCard]) -> bool {
             .iter()
             .chain(c.back.iter().flat_map(|b| b.abilities.iter()))
             .any(|a| {
-                a.text.contains("can block an additional")
-                    || a.text.contains("can block any number of creatures")
+                has!(a.text, "can block an additional")
+                    || has!(a.text, "can block any number of creatures")
             })
     })
 }
@@ -2849,6 +2857,7 @@ impl<'a> Game<'a> {
 
     /// The kinds of permanent an activated "sacrifice a ..." cost takes.
     fn sac_types(text: &str) -> u16 {
+        let text = Txt(text);
         // "Sacrifice an artifact or creature" (Kingpin's Enforcers, Gollum the Abandoned),
         // "sacrifice another creature or planeswalker" (Loot, the Anomaly): either kind.
         let either = text

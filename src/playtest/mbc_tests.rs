@@ -1426,6 +1426,26 @@ fn kuroki_casts_any_kind_of_spell() {
     }
 }
 
+/// Jabs has a stolen Kuroki's ability trigger twice: the first spell is cast while the second
+/// time still waits.
+#[test]
+fn a_stolen_kuroki_with_jabs_asks_twice() {
+    let more = vec![card("Bell", "{5}", "Artifact", "When Bell enters, target opponent loses 3 life.", None)];
+    let jabs = sets().cards.iter().find(|c| c.name.starts_with("Jabs")).unwrap().name.clone();
+    let d = deck_and(&["Kuroki, Thief of Talents", &jabs], more);
+    let mut g = table(&d, 0);
+    let k = put(&mut g, 0, 7);
+    let i = g.idx(k).unwrap();
+    g.perms[i].owner = 1;
+    put(&mut g, 0, 8);
+    library(&mut g, 1, &[0; 20]);
+    g.players[1].hand = vec![9];
+    let l = life(&g, 1);
+    phase(&mut g, 0, super::compile::Phase::End);
+    assert_eq!((life(&g, 1), counters(&g, k)), (l - 3, 2), "four cards and a Bell, then a full hand");
+    assert!(g.stack.is_empty() && g.ext.ability_targets.is_empty());
+}
+
 #[test]
 fn miss_highwater_collects_when_they_lose() {
     let more = vec![card("Rock", "{3}", "Artifact", "", None)];

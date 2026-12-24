@@ -1,4 +1,4 @@
-# Where everything stands (24 Dec 2026, SIM_VERSION 78)
+# Where everything stands (24 Dec 2026, SIM_VERSION 82)
 
 One page of what is true now. Dated evidence: `FINDINGS.md` (to 15 Dec) and the version log in
 `src/playtest/simvalues.rs` (one entry per SIM_VERSION, to today). What is left: `ROADMAP.md`.
@@ -9,9 +9,11 @@ history of the card-value campaigns to 12 Dec, is `audit/state_2026-12-11.md`.
 
 - 75-card singleton (commander included) from Session 6 on (`league_75_singleton_2026-12-11.md`).
   Session 6 was planned for 17 Dec and was not played, so no real 75-card game exists yet.
-- The owner's list: `league_data/decks/Brom - Thanos 75-card singleton (Dec 17).txt`. The 60-card
-  Session 5 and 6 lists in the same folder are history.
-- It wins about 44% of simulated games at his table mix and about 22% on the stress test (SIM 72,
+- The owner's list: `league_data/decks/Brom - Thanos 75-card singleton (Dec 24).txt`, five swaps from the
+  Dec 17 list, his choice on 24 Dec (`TRADE_TARGETS.md`: about +8 points at his table, +1 on the stress
+  test). The Dec 17 file stays as the fixed deck that tests, speed checks and the scoreboard use. The
+  60-card Session 5 and 6 lists in the same folder are history.
+- The Dec 17 list wins about 44% of simulated games at his table mix and about 22% on the stress test (SIM 72,
   `research/tools/pods/`), with the table aiming at Thanos more than at the others. Before SIM 72 it was
   about 19%, against opponents holding cards they do not own. It is not a prediction: the sim's Will is
   weaker than the real one (`opponent_decks_2026-12-23.md`).
