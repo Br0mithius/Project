@@ -2251,7 +2251,7 @@ spare cards in for Ninja of the Hand), 4,000 paired games each at five tables, S
 
 No single swap is confirmed here; the leads went to the Thanos list work.
 
-## Creatures first (24 Dec 2026, SIM 76)
+## Creatures first (24 Dec 2026, SIM 78)
 
 `exp::CREATURES_FIRST`: a creature spell from hand worth casting gets +50 in the turn's plan, so
 creatures come before every other play. With it, a power-up commander's deck no longer puts card
@@ -2269,7 +2269,11 @@ this is the replication, with the rule and seeds written down before the runs. O
 | Every seat plays it, one league seat stops (150061-150064) | -1.68 ± 0.15 | 0 of 4 |
 
 - By league deck: Andrew +4.5, John +3.9, Drake +2.0, JD +1.7, Javi +1.4, Thomas +1.3, Will +0.4,
-  **Spencer -0.9 ± 0.4**. When everyone plays it Spencer's win rate falls from 13.7% to 11.1%.
+  Spencer -0.9 ± 0.4. When everyone plays it Spencer's win rate falls from 13.7% to 11.1%, mostly
+  because the others improve: his own loss **didn't hold up** (reviewer, fresh seeds: -0.10 ± 0.18).
+- **Reviewer's fresh seeds (the headline)**: Thanos 75 +3.91 ± 0.37 realistic (8 of 8 seeds),
+  +0.92 ± 0.33 stress (6 of 8); mean of the eight league decks +1.53 ± 0.14 (8 of 8). For Thanos,
+  creatures first alone gives +1.47 and no draw-first alone +1.75. Builder gate no worse.
 - Win rates with every seat changed (10,000 league games, seed 7001) otherwise move by 1.5 points at most;
   Thanos 69.9 to 70.0.
 - A smaller bonus (2, 5, 10) or stopping after round 6 or 10 screened no better (seed 150031,
@@ -2280,3 +2284,29 @@ this is the replication, with the rule and seeds written down before the runs. O
 - The every-seat runs had that second change on too; it only matters for JD (Thanos is not in the mean).
 - Earlier "hand rules are at their ceiling" was wrong. That audit replayed one decision at a time with
   the old bot playing on; this habit pays only when it is kept up all game.
+
+## 24 Dec: which opening hands to keep (`examples/mulligan_study.rs`, SIM 72)
+
+Random hands of a deck, 192 games each, against what a mulligan is worth (24,000 games; the
+bot's rule decides from the next hand on). Thanos 75 at `brom_top_table.tsv`, focus 1.3; Will, Drake
+and JD each against Thanos and the other two, focus 1. Seeds 75001-75006. "Ceiling": the better answer
+picked on half of a hand's games and scored on the other half, minus the bot's rule.
+"Features": a linear rule on lands, rocks, colours, plays up to mana value 3 and big cards,
+scored on held-out hands (10-fold). Points of win rate per hand.
+
+| Deck, hand | Hands | Mulligan worth | Ceiling | Features |
+| --- | --- | --- | --- | --- |
+| Thanos, first (free mulligan) | 1,000 | 41.8 | +2.88 ± 0.19 | +1.00 ± 0.20 |
+| Thanos, second | 400 | 34.8 | +1.86 ± 0.28 | +0.64 ± 0.26 |
+| Thanos, third | 300 | 27.0 | +1.83 ± 0.32 | +0.92 ± 0.33 |
+| Drake, first | 300 | 19.3 | +1.26 ± 0.19 | +0.67 ± 0.19 |
+| JD, first | 300 | 9.3 | +0.74 ± 0.14 | +0.34 ± 0.15 |
+| Will, first | 300 | 6.1 | +0.55 ± 0.10 | +0.43 ± 0.10 |
+
+- The bot is not picky enough while the mulligan is free. Thanos, first hand, 3-5 lands: no mana
+  rock -2.0 ± 0.5 against a mulligan, one rock +7.5 ± 0.7, two +13.9 ± 2.0. Two lands: no rock
+  -8.1 ± 1.2, one +3.1 ± 1.3. Once a mulligan costs a card, 3-5 lands is a clear keep.
+- This does not contradict the 13 Dec audit (`ai/mulligan_audit.md`): that compared averages by
+  land count, where good and bad hands with the same lands cancel out.
+- A lead, not a rule: the features were chosen after seeing these hands. A bot rule needs
+  `policy_ab` on fresh seeds (pilot thread).

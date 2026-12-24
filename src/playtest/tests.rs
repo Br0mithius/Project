@@ -5628,6 +5628,7 @@ fn pool_review_readings() {
     let im = put(&mut g, 0, 0);
     let i = g.idx(im).unwrap();
     g.perms[i].entered_turn = false;
+    g.players[0].px.entered_types = 0;
     let k = ab_with(&g, im, "whenever ~ attacks");
     let cond = g.abilities_of(perm(&g, im))[k].cond.clone();
     assert_eq!(cond, Cond::TypeEnteredThisTurn(T_ARTIFACT));

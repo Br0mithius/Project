@@ -213,8 +213,8 @@ fn powerup_commander_waits_by_default() {
     );
 }
 
-/// Three mana for a 1/1 or for a sorcery the bot rates higher: the creature comes first, but
-/// one worth nothing doesn't, and with mana for both the plan holds both.
+/// Three mana for a 1/1 or for a sorcery the bot rates higher: the creature comes first;
+/// with mana for both the plan holds both.
 #[test]
 fn creatures_come_before_other_spells() {
     let d = prep(&[

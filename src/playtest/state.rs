@@ -373,6 +373,8 @@ struct RecalcPlayerValues {
     jace_instant: u32,
     next_uncounterable: u32,
     identity: u8,
+    entered_types: u16,
+    hero_turn: bool,
 }
 
 /// One player's part of `RecalcInputs`: the plain values and the zones, card by card.
@@ -695,6 +697,7 @@ impl RecalcInputs {
             unblocked: _,
             sneaked: _,
             enter_as_food: _,
+            arriving: _,
             block_of: _,
             must_target: _,
             full_price: _,
@@ -845,6 +848,8 @@ impl RecalcInputs {
                 jace_instant,
                 next_uncounterable,
                 identity,
+                entered_types,
+                hero_turn,
                 grave_in: _,
             } = px;
             piece!(to.values.life != *life, to.values.life = *life);
@@ -977,6 +982,11 @@ impl RecalcInputs {
                 to.values.no_max_hand != *no_max_hand,
                 to.values.no_max_hand = *no_max_hand
             );
+            piece!(
+                to.values.entered_types != *entered_types,
+                to.values.entered_types = *entered_types
+            );
+            piece!(to.values.hero_turn != *hero_turn, to.values.hero_turn = *hero_turn);
             piece!(
                 to.values.drew_from_empty != *drew_from_empty,
                 to.values.drew_from_empty = *drew_from_empty
@@ -2309,6 +2319,8 @@ pub struct GameExtra {
     /// The card entering now is a Food artifact as it enters (Supper for Spiders), so it
     /// never enters as a creature (CR 614.12).
     pub enter_as_food: bool,
+    /// Cards an effect is putting onto the battlefield at once (`Game::enter_together`).
+    pub arriving: Option<Vec<u32>>,
     /// This combat's blocks: (blocker, the attacker it blocks), for the Play tab's arrows.
     pub block_of: Vec<(u32, u32)>,
     /// A spell cast for less because "it targets a tapped creature" (1) / "an attacking
@@ -2459,6 +2471,11 @@ pub struct PlayerExtra {
     pub next_uncounterable: u32,
     /// The commanders' colour identity (Command Tower's colours).
     pub identity: u8,
+    /// The card types (`T_*`) of the permanents that entered under this player's control this
+    /// turn, gone or not ("if an artifact entered ... this turn": Iron Man).
+    pub entered_types: u16,
+    /// A Hero entered under their control or attacked for them this turn (Avengers Assemble!).
+    pub hero_turn: bool,
 }
 
 /// Creature types the league's cards care about (what a changeling counts as).
@@ -2616,7 +2633,7 @@ fn token_has_abilities(tok: Tok) -> bool {
     )
 }
 
-fn token_abilities(tok: Tok) -> &'static [SimAbility] {
+pub(super) fn token_abilities(tok: Tok) -> &'static [SimAbility] {
     // (Asked for every permanent, hundreds of thousands of times a game, and most tokens -
     // Treasures, creature tokens - have no entry in the table below.)
     if !token_has_abilities(tok) {
@@ -3283,10 +3300,8 @@ impl<'a> Game<'a> {
                 x.protection = c.protection;
                 x.hexproof_from = c.hexproof_from;
                 work |= c.static_work;
-                // (A card that is a token of another kind has that token's abilities.)
-                if c.has_static && !matches!(x.tok, Tok::None | Tok::Creature | Tok::Other) {
-                    work |= WORK_EFFECTS;
-                }
+                // (A card that is a token of another kind has that token's abilities: no kind of
+                // token has a static one, `no_token_kind_has_a_static_ability`.)
             } else {
                 // Tokens have no printed ward; granted ward is re-applied below.
                 x.ward = 0;
@@ -4110,11 +4125,14 @@ impl<'a> Game<'a> {
             Cond::SourceNeverHit => src.is_some_and(|s| !self.perms[s].ever_hit),
             Cond::Scried => pl.scried_turn,
             Cond::AttacksAlone => mine().filter(|x| x.attacking).count() == 1,
+            // (Whether or not it is still there, still theirs or still a Hero.)
             Cond::AttackedOrEntered(w) => {
-                mine().any(|x| x.subtypes.contains(w) && (x.attacked_turn || x.entered_turn))
+                w == "hero" && pl.px.hero_turn
+                    || mine().any(|x| x.subtypes.contains(w) && (x.attacked_turn || x.entered_turn))
             }
             Cond::AttackersAtLeast(n) => mine().filter(|x| x.attacking).count() >= *n as usize,
-            Cond::TypeEnteredThisTurn(types) => mine().any(|x| x.entered_turn && x.is(*types)),
+            // (Whether or not it is still there: a Treasure already spent counts.)
+            Cond::TypeEnteredThisTurn(types) => pl.px.entered_types & types != 0,
             Cond::AttackerSubtype(w) => mine().any(|x| x.attacking && x.subtypes.contains(w)),
             Cond::AttackingPower(n) => {
                 mine()
@@ -5553,7 +5571,20 @@ impl<'a> Game<'a> {
                 announced.push(id);
             }
         }
-        for &id in ids {
+        // What exiles the dying (Head of the Hunt, Necrodominance) still does for those that die
+        // with it: it goes last.
+        let exiler = |g: &Self, id: u32| {
+            g.idx(id).is_some_and(|i| {
+                let x = &g.perms[i];
+                g.perm_rules(x) & R_OPP_DIE_EXILE != 0
+                    || x.card.is_some_and(|r| g.card(r).gy_exile != 0)
+            })
+        };
+        let mut order = ids.to_vec();
+        if ids.len() > 1 && ids.iter().any(|&id| exiler(self, id)) {
+            order.sort_by_key(|&id| exiler(self, id));
+        }
+        for id in order {
             if let Some(i) = self.idx(id) {
                 self.ext.deaths_announced = announced.contains(&id);
                 each(self, i);
@@ -5670,7 +5701,12 @@ impl<'a> Game<'a> {
         }
         // "If damage would be dealt to ~, instead that damage is dealt, but all other damage
         // already dealt to him is healed" (Wolverine, Fierce Fighter).
+        // (Not what is being dealt to him at the same time.)
+        let same_time = (self.ext.defer_damaged.as_ref())
+            .is_some_and(|ids| ids.iter().any(|e| e.0 == self.perms[i].id));
+        let x = &self.perms[i];
         if x.damage > 0
+            && !same_time
             && x.card.is_some_and(|r| {
                 self.players[r.0 as usize].cards[r.1 as usize]
                     .abilities
@@ -6192,10 +6228,21 @@ impl<'a> Game<'a> {
             }
             self.recalc();
         }
-        if let Some(i) = self.idx(id) {
+        if let Some(together) = &mut self.ext.arriving {
+            together.push(id);
+        } else if let Some(i) = self.idx(id) {
             self.after_enter(i);
         }
         self.idx(id)
+    }
+
+    /// Whatever `f` puts onto the battlefield (`enter_card`) enters at the same time: each
+    /// sees the others (CR 603.6a: Genesis Wave, Supper for Spiders).
+    pub fn enter_together(&mut self, f: impl FnOnce(&mut Self)) {
+        let outer = self.ext.arriving.replace(Vec::new());
+        f(self);
+        let ids = std::mem::replace(&mut self.ext.arriving, outer).unwrap_or_default();
+        self.after_enter_together(&ids);
     }
 
     /// Enters-the-battlefield bookkeeping: triggers, Sagas, living weapon, Auras, legend rule.
@@ -6236,6 +6283,9 @@ impl<'a> Game<'a> {
         let Some(i) = self.idx(id) else { return };
         let ctrl = self.perms[i].ctrl as usize;
         let snap = self.perms[i].clone();
+        let px = &mut self.players[ctrl].px;
+        px.entered_types |= snap.types;
+        px.hero_turn |= snap.subtypes.iter().any(|s| s == "hero");
         // "Artifacts and creatures entering the battlefield don't cause abilities to
         // trigger" (Karn, Argent Defender; it counts as it enters itself).
         let hushed = snap.is(T_ARTIFACT | T_CREATURE)
@@ -6675,14 +6725,7 @@ impl<'a> Game<'a> {
                 // "Whenever an opponent casts a spell with mana value of the chosen quality"
                 // (Gollum, Riddle Master): odd or even, as chosen when this entered.
                 if ev == Ev::Cast && has!(a.text, "mana value of the chosen quality") {
-                    let mv = self.casting.map(|(r, back)| {
-                        let c = self.card(r);
-                        let base = match (&c.back, back) {
-                            (Some(b), true) => b.cost.total() as i32,
-                            _ => c.mv as i32,
-                        };
-                        base + self.cur_x.unwrap_or(0).max(0)
-                    });
+                    let mv = subject.map(|s| s.mv);
                     let odd = self
                         .ext
                         .parity_chosen
@@ -6952,7 +6995,7 @@ impl<'a> Game<'a> {
                     from_graveyard: false,
                     kicked: false,
                     overloaded: false,
-                    x: None,
+                    x: self.cast_number(ev, &a.text, subject),
                     cast: false,
                     that_player: None,
                     reflexive: false,
@@ -7252,6 +7295,24 @@ impl<'a> Game<'a> {
         self.ext.cast_watch = Some(watch);
     }
 
+    /// The mana value of the spell being cast, with the X chosen for it (CR 202.3e).
+    fn cast_mv(&self) -> Option<u8> {
+        let (r, back) = self.casting?;
+        Some(self.card(r).face_mv(back) + self.cur_x.unwrap_or(0).clamp(0, 100) as u8)
+    }
+
+    /// What a cast trigger asks about its spell ("that spell's mana value"), noted as it
+    /// triggers: by the time it resolves another spell may have been cast.
+    fn cast_number(&self, ev: Ev, text: &str, spell: Option<&Perm>) -> Option<i32> {
+        if ev != Ev::Cast || !super::compile::asks_about_the_cast(text) {
+            return None;
+        }
+        if text.contains("mana spent to cast that spell") {
+            return Some(self.ext.mana_spent_cast);
+        }
+        spell.map(|s| s.mv as i32)
+    }
+
     /// Fires the spell-cast triggers: "whenever you cast", prowess, extort.
     pub fn on_cast(&mut self, p: usize, card: &SimCard) {
         self.players[p].spells_this_turn = self.players[p].spells_this_turn.saturating_add(1);
@@ -7267,7 +7328,7 @@ impl<'a> Game<'a> {
             types: card.types,
             subtypes: card.subtypes.clone(),
             colors: card.colors,
-            mv: card.mv,
+            mv: self.cast_mv().unwrap_or(card.mv),
             ..self.probe()
         };
         self.ext.cast_probe = Some(probe.clone());
@@ -7419,11 +7480,14 @@ impl<'a> Game<'a> {
             let pend = &self.pending[k];
             let key = (pend.source, pend.card, pend.ability);
             // (Only events about permanents: "whenever a player discards one or more cards"
-            // triggers once per player, and those events don't say which player.)
-            let batch = pend.subject.is_some()
-                && self
-                    .pending_ability(pend)
-                    .is_some_and(|a| trig_has!(a.text, "one or more"));
+            // triggers once per player, and those events don't say which player. "Whenever one
+            // or more creature cards are put into your graveyard from anywhere" is about one
+            // player's cards: once for all that go there together, Robot Domination.)
+            let batch = self.pending_ability(pend).is_some_and(|a| {
+                trig_has!(a.text, "one or more")
+                    && (pend.subject.is_some()
+                        || matches!(&a.trig, Trig::Event(Ev::ToGraveyard, _)))
+            });
             if batch && seen.contains(&key) {
                 self.pending.remove(k);
                 continue;
@@ -8153,6 +8217,8 @@ impl<'a> Game<'a> {
             pl.px.noncombat_damaged_last_turn = pl.px.noncombat_damaged_turn;
             pl.px.noncombat_damaged_turn = false;
             pl.px.milled_turn = 0;
+            pl.px.entered_types = 0;
+            pl.px.hero_turn = false;
             pl.px.gy_start = pl.graveyard.clone();
         }
         if self.perms.iter().any(|x| x.countered_turn) {

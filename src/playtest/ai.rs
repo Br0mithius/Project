@@ -2057,8 +2057,15 @@ pub(crate) fn keepable(g: &Game, p: usize, attempt: u8) -> bool {
 
 /// London mulligan (CR 103.5), with the first mulligan free as in multiplayer Commander.
 pub fn mulligan(g: &mut Game, p: usize) {
-    for attempt in 0..3u8 {
-        if attempt > 0 {
+    mulligan_from(g, p, 0);
+}
+
+/// `mulligan` from hand number `first` (0: the opening hand) on: a seat that already took
+/// `first` mulligans. The third hand, or a later first one, is kept whatever it is.
+pub(crate) fn mulligan_from(g: &mut Game, p: usize, first: u8) {
+    let last = first.max(2);
+    for attempt in first..=last {
+        if attempt > first {
             let hand = std::mem::take(&mut g.players[p].hand);
             g.players[p].library.extend(hand);
             let mut lib = std::mem::take(&mut g.players[p].library);
@@ -2094,7 +2101,7 @@ pub fn mulligan(g: &mut Game, p: usize) {
                 .collect();
             let verdict = if keep {
                 "keepable"
-            } else if attempt == 2 {
+            } else if attempt == last {
                 "not keepable, kept anyway (third hand)"
             } else {
                 "not keepable (needs 3-5 lands, 6 after a mulligan, or 2 with a mana rock and a \
@@ -2112,19 +2119,8 @@ pub fn mulligan(g: &mut Game, p: usize) {
                 )
             });
         }
-        if keep || attempt == 2 {
-            // Bottom one card per mulligan after the free one.
-            let bottom = attempt.saturating_sub(1);
-            for _ in 0..bottom {
-                if let Some(h) = discard_choice(g, p) {
-                    let c = g.players[p].hand.remove(h);
-                    if g.log.is_some() {
-                        let name = g.players[p].cards[c as usize].name.clone();
-                        g.note(|| format!("P{} puts {} on the bottom", p, name));
-                    }
-                    g.players[p].library.insert(0, c);
-                }
-            }
+        if keep || attempt == last {
+            bottom_cards(g, p, attempt);
             let kept = g.players[p].hand.len() as u8;
             if let Some(s) = g.stats.as_mut() {
                 s.players[p].mulligans = attempt;
@@ -2134,6 +2130,24 @@ pub fn mulligan(g: &mut Game, p: usize) {
             return;
         }
     }
+}
+
+/// One card to the bottom per mulligan after the free one: the worst for the hand. Returns
+/// the cards put there.
+pub(crate) fn bottom_cards(g: &mut Game, p: usize, mulligans: u8) -> Vec<u16> {
+    let mut out = Vec::new();
+    for _ in 0..mulligans.saturating_sub(1) {
+        if let Some(h) = discard_choice(g, p) {
+            let c = g.players[p].hand.remove(h);
+            if g.log.is_some() {
+                let name = g.players[p].cards[c as usize].name.clone();
+                g.note(|| format!("P{} puts {} on the bottom", p, name));
+            }
+            g.players[p].library.insert(0, c);
+            out.push(c);
+        }
+    }
+    out
 }
 
 // ------------------------------------------------------------ spell analysis
@@ -2469,7 +2483,7 @@ pub mod exp {
         | LETHAL_KW
         | CREATURES_FIRST
         | NO_POWERUP_DRAW;
-    // CREATURES_FIRST adopted at SIM_VERSION 76 (24 Dec; look-ahead training thread, first
+    // CREATURES_FIRST adopted at SIM_VERSION 78 (24 Dec; look-ahead training thread, first
     // seen by the play guide thread), and with it NO_POWERUP_DRAW: a power-up commander's deck
     // no longer draws first through round 6. One seat, both changes: Thanos 75 +3.79 +- 0.17
     // at the realistic table (8 of 8 seeds, 150002-150009) and +0.88 +- 0.37 at the stress
@@ -2580,7 +2594,7 @@ pub mod exp {
     /// with the wipe weight at 3 as well +2.51 +/- 0.41 and +1.73 +/- 0.40, and with every
     /// seat playing both, a Thanos seat that goes back loses 3.12 +/- 0.41 / 2.15 +/- 0.40.
     pub const NO_POWERUP_WAIT: Bits = 1 << 27;
-    /// Turns OFF "a power-up commander's deck draws first" (ADOPTED at SIM 76 with
+    /// Turns OFF "a power-up commander's deck draws first" (ADOPTED at SIM 78 with
     /// `CREATURES_FIRST`: the bit now brings that rule back; the rule was the default from
     /// 2026-11-30): through round 6, a deck whose commander has a power-up rates its
     /// card-drawing plays first (as DRAW_FIRST does for every deck). The commander is
@@ -7721,6 +7735,11 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
         spell.types
     };
     let spell_colors = spell.colors;
+    // (The X chosen for the spell counts in its mana value: CR 202.3e.)
+    let countered_x = g
+        .cur_x
+        .filter(|_| g.casting == Some((card, back)))
+        .map_or(0, |x| x.clamp(0, 100) as u8);
     for k in 1..n {
         let o = (caster + k) % n;
         if !g.players[o].alive {
@@ -7897,14 +7916,7 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
         g.players[o].hand.remove(h);
         g.spell_to_graveyard(o, counter_idx);
         // "If that spell's mana value was 2 or less, recruit" (Sound the Trumpets).
-        g.ext.countered_mv = Some(if back {
-            spell
-                .back
-                .as_ref()
-                .map_or(spell.mv, |b| b.cost.total() as u8)
-        } else {
-            spell.mv
-        });
+        g.ext.countered_mv = Some(spell.face_mv(back) + countered_x);
         g.ext.counter_how = if text.starts_with("return target spell to its owner's hand") {
             Some((1, o as u8))
         } else if text.contains("if a permanent spell is countered this way, exile it instead") {
@@ -7915,7 +7927,12 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
         // "Its controller creates two Treasure tokens" (An Offer You Can't Refuse).
         g.ext.countered_caster = Some(caster as u8);
         g.ext.casting_from_hand = true;
+        // (What it is and what was paid for it, for the triggers that ask.)
+        let outer = (g.casting, g.cur_x, g.ext.mana_spent_cast);
+        (g.casting, g.cur_x, g.ext.mana_spent_cast) =
+            (Some(((o as u8, counter_idx), false)), None, cost.total() as i32);
         g.on_cast(o, counter);
+        (g.casting, g.cur_x, g.ext.mana_spent_cast) = outer;
         g.ext.casting_from_hand = false;
         // Other effects on the counterspell (draw a card, etc.).
         for (k2, a) in counter.abilities.iter().enumerate() {

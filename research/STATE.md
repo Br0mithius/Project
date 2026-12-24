@@ -1,4 +1,4 @@
-# Where everything stands (24 Dec 2026, SIM_VERSION 76)
+# Where everything stands (24 Dec 2026, SIM_VERSION 78)
 
 One page of what is true now. Dated evidence: `FINDINGS.md` (to 15 Dec) and the version log in
 `src/playtest/simvalues.rs` (one entry per SIM_VERSION, to today). What is left: `ROADMAP.md`.
@@ -15,7 +15,7 @@ history of the card-value campaigns to 12 Dec, is `audit/state_2026-12-11.md`.
   `research/tools/pods/`), with the table aiming at Thanos more than at the others. Before SIM 72 it was
   about 19%, against opponents holding cards they do not own. It is not a prediction: the sim's Will is
   weaker than the real one (`opponent_decks_2026-12-23.md`).
-- Trade advice: `TRADE_TARGETS.md`, top section (14 Dec).
+- Trade advice: `TRADE_TARGETS.md`, top section (24 Dec).
 - Real results: 8 logged games, the last on 10 Dec (`league_data/real_games.tsv`). All are
   60-card games the simulator was fitted to, so it is unchecked on games it hasn't seen.
 
