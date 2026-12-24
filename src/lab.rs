@@ -1981,14 +1981,16 @@ mod tests {
         d
     }
 
+    /// Every stage, on as few games as still give a combination to confirm: these tests check
+    /// the report, not how strong a card is.
     const TINY: Effort = Effort {
         name: "test",
-        screen: 60,
-        additions: 60,
+        screen: 24,
+        additions: 24,
         bench: 3,
         cut_slots: 2,
-        confirm: 150,
-        colors: 60,
+        confirm: 60,
+        colors: 24,
         max_swaps: 3,
     };
 
@@ -2238,16 +2240,7 @@ mod tests {
         let rules = Rules::sixty();
         let gauntlet = opponents(&db, &coll, &rules);
         let boss = db.get("Boss").unwrap().clone();
-        let effort = Effort {
-            name: "test",
-            screen: 60,
-            additions: 60,
-            bench: 3,
-            cut_slots: 2,
-            confirm: 150,
-            colors: 60,
-            max_swaps: 3,
-        };
+        let effort = TINY;
         // An empty deck: the lab tests what auto-build makes.
         let mut empty = Deck::new("empty");
         empty.commander = Some("Boss".into());
@@ -2267,7 +2260,7 @@ mod tests {
                 .windows(2)
                 .all(|w| w[0].worth.gain >= w[1].worth.gain)
         );
-        assert!(r.worth.iter().all(|w| w.worth.games == 60));
+        assert!(r.worth.iter().all(|w| w.worth.games == effort.screen));
         assert!(!r.additions.is_empty());
         assert!(
             r.additions
