@@ -553,7 +553,10 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    tapped unless" lands judged as the table stands. One seat: Thanos 75 +1.6 at the realistic
 //    and +0.8 at the stress table. With the bit off the games are SIM 89's. (90 is kept for the
 //    next network.)
-pub const SIM_VERSION: u32 = 91;
+// 92: Two mistakes in 91's land choice (found by its review): a creature with a power-up was counted
+//    alone and with it, both at once, among what more mana does; "enters tapped unless you control
+//    two or more other lands" read as tapped with exactly two lands out.
+pub const SIM_VERSION: u32 = 92;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

@@ -4815,6 +4815,33 @@ fn ai_saves_the_untapped_land_when_its_mana_does_nothing() {
 }
 
 #[test]
+fn ai_counts_a_power_up_creature_once_and_the_land_itself() {
+    let db = db();
+    let d = prep(&[
+        Card::basic_land("Forest", 'G'),
+        db.get("Blossoming Sands").unwrap().clone(),
+        db.get("Overgrown Farmland").unwrap().clone(),
+        db.get("Serpent Specialist").unwrap().clone(),
+        card("Bear", "{2}{G}", "Creature — Bear", "", Some(("3", "3"))),
+    ]);
+    let played = |lands_out: usize, hand: Vec<u16>| {
+        let mut g = game(&[&d, &d]);
+        lands(&mut g, 0, lands_out, 'G');
+        g.players[0].hand = hand;
+        ai::main_phase(&mut g, 0, true);
+        g
+    };
+    let out = |g: &Game, c: u16| g.perms.iter().any(|x| x.card == Some((0, c)));
+    // A fifth mana does nothing for the Specialist: it can't be cast alone and with its
+    // power-up as well.
+    let g = played(4, vec![0, 1, 3]);
+    assert!(out(&g, 1), "Blossoming Sands, not the Forest");
+    // With two lands out the Farmland enters untapped: the third mana casts the Bear.
+    let g = played(2, vec![1, 2, 4]);
+    assert!(out(&g, 2) && out(&g, 4), "Overgrown Farmland, then the Bear");
+}
+
+#[test]
 fn ai_casts_with_its_mana_creature_instead_of_attacking() {
     let db = db();
     let d = prep(&[
