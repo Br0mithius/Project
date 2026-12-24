@@ -121,6 +121,7 @@ pub fn trig_name(t: &Trig) -> (String, &'static str) {
         Trig::Loyalty(_) => ("loyalty ability".into(), "exact"),
         Trig::Chapter(_) => ("Saga chapter".into(), "exact"),
         Trig::Reflexive => ("reflexive (\"when you do\")".into(), "exact"),
+        Trig::Then => ("the next step of the ability before it".into(), "exact"),
         Trig::Static => ("static".into(), "exact"),
     }
 }

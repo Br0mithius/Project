@@ -61,11 +61,23 @@ mod rule_label_tests;
 #[cfg(test)]
 mod league_cards_tests;
 #[cfg(test)]
+mod trk_tests;
+#[cfg(test)]
+mod trk_card_tests;
+#[cfg(test)]
+mod trk_limit_tests;
+#[cfg(test)]
+mod trk_simple_tests;
+#[cfg(test)]
+mod trk_mech_tests;
+#[cfg(test)]
 mod token_color_tests;
 #[cfg(test)]
 mod payment_tests;
 #[cfg(test)]
 mod pool_cards_tests;
+#[cfg(test)]
+mod rulings_marvel_tests;
 #[cfg(test)]
 mod rulings_tests;
 #[cfg(test)]
@@ -73,6 +85,8 @@ mod speed_tests;
 pub mod review;
 pub mod search;
 pub mod simvalues;
+pub mod later;
+pub mod special;
 pub mod state;
 pub mod synergy;
 pub mod targets;
@@ -414,6 +428,7 @@ impl<'a> Game<'a> {
                 s.players[p].commander = d.commanders_names().join(" + ");
             }
         }
+        g.later_on();
         for p in 0..g.players.len() {
             g.players[p].px.chosen_type = g.most_common_type(p);
             // (`lab::unseen_swap` checks what this start reads of the whole deck itself.)
@@ -500,9 +515,10 @@ impl<'a> Game<'a> {
             Src::Top => {
                 let &c = pl.library.last()?;
                 let card = &pl.cards[c as usize];
-                if self.rules[p % 8] & R_CREATURES_FROM_TOP == 0
+                if (self.rules[p % 8] & R_CREATURES_FROM_TOP == 0
                     || !card.is(T_CREATURE)
-                    || card.is(T_LAND)
+                    || card.is(T_LAND))
+                    && !self.top_artifact(p, card)
                 {
                     return None;
                 }
@@ -537,6 +553,13 @@ impl<'a> Game<'a> {
     /// The permanent type Muldrotha would use to cast card `c` from the graveyard this
     /// turn (a type bit not used yet), if she lets `p` cast it.
     pub fn graveyard_type_free(&self, p: usize, c: &SimCard) -> Option<u16> {
+        // (No type is used up: `cast_with_finality`.)
+        if self.finality_permit(p, c).is_some() {
+            return Some(0);
+        }
+        if c.is_permanent() && !c.is(T_LAND) && self.holodeck(p).is_some() {
+            return Some(0);
+        }
         if self.active != p
             || self.rules[p % 8] & R_PERMANENTS_FROM_GY == 0
             || c.is(T_LAND)
@@ -548,6 +571,56 @@ impl<'a> Game<'a> {
         [T_CREATURE, T_ARTIFACT, T_ENCHANTMENT, T_PLANESWALKER]
             .into_iter()
             .find(|&t| c.is(t) && used & t == 0)
+    }
+
+    /// Can `p` cast card `c` from their graveyard for a beam me up cost (CR 702.196), its own
+    /// or the one Scotty gives: that cost, and a creature they could return for it. (The
+    /// `bool`: Scotty's, for which he can't be the one returned.)
+    #[inline]
+    pub fn beam_cost(&self, p: usize, c: &SimCard) -> Option<(Mana, bool)> {
+        if !self.ext.later.on || c.is_permanent() {
+            return None;
+        }
+        self.beam_cost_now(p, c)
+    }
+
+    fn beam_cost_now(&self, p: usize, c: &SimCard) -> Option<(Mana, bool)> {
+        let own = c.beam.map(|m| (m, false));
+        // "During your main phase, each card in your graveyard has beam me up. The beam me
+        // up cost is equal to that spell's mana cost."
+        let main = self.active == p
+            && matches!(self.ext.step, priority::Step::Setup | priority::Step::Main1 | priority::Step::Main2);
+        let scotty = main
+            && self.perms.iter().any(|x| {
+                x.ctrl as usize == p
+                    && !x.blank
+                    && !x.no_abilities
+                    && x.card.is_some_and(|r| self.card(r).beam_rule == 2)
+            });
+        let given = scotty.then_some((c.cost, true));
+        [own, given]
+            .into_iter()
+            .flatten()
+            .filter(|&(_, s)| !self.beamable(p, s).is_empty())
+            .min_by_key(|(m, _)| m.total())
+    }
+
+    /// The creatures `p` can return to their owners' hands for a beam me up cost (`given`:
+    /// one Scotty gave).
+    pub(crate) fn beamable(&self, p: usize, given: bool) -> Vec<usize> {
+        (0..self.perms.len())
+            .filter(|&i| {
+                let x = &self.perms[i];
+                let rule = |y: &Perm| match y.card {
+                    Some(r) if !y.blank && !y.no_abilities => self.card(r).beam_rule,
+                    _ => 0,
+                };
+                x.ctrl as usize == p
+                    && x.is_creature()
+                    && !(given && rule(x) == 2)
+                    && !self.perms.iter().any(|y| y.attached == Some(x.id) && rule(y) == 1)
+            })
+            .collect()
     }
 
     /// What casting from `src` costs right now (tax, reductions, extras), if it's allowed.
@@ -667,7 +740,11 @@ impl<'a> Game<'a> {
             && c.flashback.is_none()
             && self.graveyard_type_free(p, c).is_some();
         if let Src::Graveyard(_) = src {
-            if !self.players[p].recast.contains(&idx) && c.flashback.is_none() && !muldrotha {
+            if !self.players[p].recast.contains(&idx)
+                && c.flashback.is_none()
+                && !muldrotha
+                && self.beam_cost(p, c).is_none()
+            {
                 return None;
             }
             // "Flashback—{1}{U/R}{U/R}, Discard a card".
@@ -690,6 +767,13 @@ impl<'a> Game<'a> {
             muldrotha,
         ) {
             (fb, c.types, &c.subtypes)
+        } else if let (Src::Graveyard(_), Some((m, _)), false, false) = (
+            src,
+            self.beam_cost(p, c).filter(|_| c.flashback.is_none()),
+            self.players[p].recast.contains(&idx),
+            muldrotha,
+        ) {
+            (m, c.types, &c.subtypes)
         } else if opts.overload && c.overload.is_some() {
             (c.overload.unwrap(), c.types, &c.subtypes)
         } else if opts.sneak && c.sneak.is_some() && self.sneak_window(p) {
@@ -868,7 +952,12 @@ impl<'a> Game<'a> {
             if let Some((n, f)) = &card.cost_reduction {
                 // "{X} less, where X is ~'s power" (The Scarlet Witch).
                 let n = if card.reduction_by_power {
-                    y.p.max(0) as u32
+                    match y.attached {
+                        Some(on) if y.is(T_EQUIPMENT) => {
+                            self.idx(on).map_or(0, |i| self.perms[i].p.max(0) as u32)
+                        }
+                        _ => y.p.max(0) as u32,
+                    }
                 } else {
                     *n as u32
                 };
@@ -902,7 +991,7 @@ impl<'a> Game<'a> {
         let extra = if back {
             c.back.as_ref().and_then(|b| b.extra_cost.as_ref())
         } else {
-            c.extra_cost.as_ref()
+            c.extra_cost.as_ref().or(c.kick_extra.as_deref().filter(|_| opts.kicker))
         };
         let mut pay = None;
         if let Some(e) = extra {
@@ -919,6 +1008,9 @@ impl<'a> Game<'a> {
         // Summoner's exiled card).
         if exiled.is_some_and(|x| x.own_turn || x.needs_src.is_some()) {
             cost = Mana::generic(cost.total());
+        }
+        if let Some(x) = exiled.filter(|_| self.ext.later.on) {
+            cost = self.exile_cost(x.card, cost);
         }
         // Vizier of the Menagerie: any mana pays for creature spells.
         if !back && c.is(T_CREATURE) && self.rules[p % 8] & R_ANY_MANA_CREATURES != 0 {
@@ -1029,6 +1121,11 @@ impl<'a> Game<'a> {
         effects: &[crate::abilities::Effect],
     ) -> bool {
         use crate::abilities::Effect as E;
+        if let Some(slots) = special::slot_of(effects) {
+            return slots
+                .into_iter()
+                .all(|slot| self.special_target_exists(p, c, src, a, text, effects, slot));
+        }
         let words = a.target_words(text);
         if !words.target || words.first_optional {
             return true;
@@ -1267,6 +1364,8 @@ impl<'a> Game<'a> {
                 let helps = x.ctrl as usize == p
                     && !x.tapped
                     && (creature || improvise && x.is(T_ARTIFACT))
+                    // (A Sculpture Treasure is a creature: it may convoke while summoning sick,
+                    // and is a source of mana after that.)
                     && x.tok != Tok::Treasure
                     && !sources.contains(&i);
                 helps.then_some((x.id, if creature { x.colors & 0x1f } else { 0 }))
@@ -1472,6 +1571,11 @@ impl<'a> Game<'a> {
         let by_flashback = matches!(src, Src::Graveyard(_))
             && !self.players[p].recast.contains(&idx)
             && gy_type.is_none();
+        // Beam me up: whose cost is paid (Scotty's or its own).
+        let beam = (by_flashback && c.flashback.is_none())
+            .then(|| self.beam_cost(p, c))
+            .flatten()
+            .map(|b| b.1);
         // X paid (for "enters with X counters" and the spell's own X).
         let x_paid = x;
         // Pyromancer's Goggles: its mana casting a red instant or sorcery copies it.
@@ -1543,7 +1647,7 @@ impl<'a> Game<'a> {
         let treasures = |g: &Game| {
             g.perms
                 .iter()
-                .filter(|x| x.ctrl as usize == p && x.tok == Tok::Treasure)
+                .filter(|x| x.ctrl as usize == p && x.is_treasure())
                 .count()
         };
         let treasures_before = treasures(self);
@@ -1641,6 +1745,17 @@ impl<'a> Game<'a> {
         } else {
             None
         };
+        // Beam me up: a creature returns to its owner's hand as part of the cost (CR
+        // 702.196a).
+        if let Some(given) = beam {
+            if let Some(i) = self.h_beam_returns(p, given) {
+                if self.log.is_some() {
+                    let d = self.perm_desc(&self.perms[i]);
+                    self.note(|| format!("  P{} beams up {}", p, d));
+                }
+                self.leave(i, Zone::Hand, false);
+            }
+        }
         if let Src::Exile(k) = src {
             if self.players[p].playable[k].pay_life {
                 self.lose_life(p, c.face_mv(back) as i32);
@@ -1686,6 +1801,9 @@ impl<'a> Game<'a> {
                 }
                 if let Some(t) = gy_type {
                     self.players[p].gy_types_used |= t;
+                    if t == 0 {
+                        self.cast_with_finality(p, (list as u8, idx));
+                    }
                 }
                 self.emit(Ev::LeavesGraveyard, p, None);
             }
@@ -1719,6 +1837,10 @@ impl<'a> Game<'a> {
                 }
             }
             Src::Top => {
+                let c = &self.players[p].cards[idx as usize];
+                if !(c.is(T_CREATURE) && self.rules[p % 8] & R_CREATURES_FROM_TOP != 0) {
+                    self.ext.later.cast_top |= 1 << (p % 8);
+                }
                 self.players[p].library.pop();
             }
             Src::Prepared(id) => {
@@ -1736,7 +1858,7 @@ impl<'a> Game<'a> {
                     let types = match if back {
                         c.back.as_ref().and_then(|b| b.extra_cost.as_ref())
                     } else {
-                        c.extra_cost.as_ref()
+                        c.extra_cost.as_ref().or(c.kick_extra.as_deref())
                     } {
                         Some(ExtraCost::Sacrifice(t) | ExtraCost::SacrificeOrPay(t, _)) => *t,
                         _ => 0,
@@ -2406,6 +2528,13 @@ impl<'a> Game<'a> {
             };
             self.ext.entering_cast = false;
             self.ext.entering_from_hand = false;
+            if let Some(i) = entered {
+                let r = (list as u8, idx);
+                if matches!(src, Src::Graveyard(_)) && self.ext.later.finality_cast.contains(&r) {
+                    self.perms[i].finality = true;
+                }
+                self.ext.later.finality_cast.retain(|x| *x != r);
+            }
             self.ext.last_cast_perm = entered.map(|i| self.perms[i].id);
             let Some(i) = entered else {
                 self.run_pending();
@@ -2859,19 +2988,28 @@ impl<'a> Game<'a> {
         let mut c: Vec<&Perm> = self
             .perms
             .iter()
-            .filter(|x| {
-                x.ctrl as usize == p
-                    && x.id != src_id
-                    && !x.tapped
-                    && (x.is(e.tap_types) || e.tap_types & T_CREATURE != 0 && x.is_creature())
-                    && e.tap_subtype
-                        .as_ref()
-                        .is_none_or(|s| x.subtypes.iter().any(|t| t == s))
-            })
+            .filter(|x| x.ctrl as usize == p && Self::taps_for(x, src_id, e))
             .collect();
+        if e.station {
+            // (0 power adds nothing, but may be tapped for it.)
+            let best = ai::station_pick(self, p, src_id).map(|(_, id)| id);
+            let least = || c.iter().max_by_key(|x| x.p.max(0)).map(|x| x.id);
+            return best.or_else(least).into_iter().collect();
+        }
         // Spare the mana makers and the biggest attackers.
         c.sort_by_key(|x| (x.card.is_some_and(|r| self.card(r).mana_ability), x.p + x.t));
         c.iter().take(e.tap_others as usize).map(|x| x.id).collect()
+    }
+
+    /// May `x` be tapped for the cost `e` of an ability of `src_id`?
+    fn taps_for(x: &Perm, src_id: u32, e: &ActCost) -> bool {
+        (x.id != src_id || e.tap_source_too)
+            && !x.tapped
+            && (x.is(e.tap_types) || e.tap_types & T_CREATURE != 0 && x.is_creature())
+            && (!e.tap_artifact_creatures || x.is(T_ARTIFACT))
+            && e.tap_subtype
+                .as_ref()
+                .is_none_or(|s| x.subtypes.iter().any(|t| t == s))
     }
 
     /// `tap_helpers`, or the permanents the player at the table taps for the cost.
@@ -2881,16 +3019,7 @@ impl<'a> Game<'a> {
             return bot;
         }
         let cands: Vec<usize> = (0..self.perms.len())
-            .filter(|&i| {
-                let x = &self.perms[i];
-                x.ctrl as usize == p
-                    && x.id != src_id
-                    && !x.tapped
-                    && (x.is(e.tap_types) || e.tap_types & T_CREATURE != 0 && x.is_creature())
-                    && e.tap_subtype
-                        .as_ref()
-                        .is_none_or(|s| x.subtypes.iter().any(|t| t == s))
-            })
+            .filter(|&i| self.perms[i].ctrl as usize == p && Self::taps_for(&self.perms[i], src_id, e))
             .collect();
         if cands.len() <= bot.len() {
             return bot;
@@ -3123,7 +3252,7 @@ impl<'a> Game<'a> {
                 }
                 // No limit in the rules: a loop guard only. Abilities that cost mana or a tap
                 // limit themselves; free ones stop at 3 a turn.
-                let free = !*tap && cost.total() == 0 && extra.x == 0;
+                let free = !*tap && cost.total() == 0 && extra.x == 0 && !extra.station;
                 if x.activations >= if free { 3 } else { 20 } {
                     return None;
                 }
@@ -3136,6 +3265,9 @@ impl<'a> Game<'a> {
                     if have < extra.remove as i16 {
                         return None;
                     }
+                }
+                if extra.remove_among > 0 && self.counters_among_creatures(p) < extra.remove_among as i32 {
+                    return None;
                 }
                 if extra.tap_others > 0
                     && self.tap_helpers(p, x.id, extra).len() < extra.tap_others as usize
@@ -3191,6 +3323,14 @@ impl<'a> Game<'a> {
                     .and_then(|what| self.count_of(p, Some(x.id), what))
                 {
                     cost = cost.minus_generic(n.max(0) as u32);
+                }
+                // "This ability costs {X} less to activate, where X is the number of ..."
+                // (Suus Mahna Practitioner).
+                if has!(ab.text, "this ability costs {x} less to activate, where x is ") {
+                    let what = ab.text.split("less to activate, where x is ").nth(1).unwrap_or("");
+                    if let Some(n) = self.count_of(p, Some(x.id), what) {
+                        cost = cost.minus_generic(n.max(0) as u32);
+                    }
                 }
                 // "This ability costs {1} less to activate if it targets a creature with
                 // power 3 or less" (Raft Security Officer): the target is chosen as it
@@ -3341,6 +3481,7 @@ impl<'a> Game<'a> {
 
     fn activate_inner(&mut self, p: usize, id: u32, k: usize, host: Option<u32>) -> bool {
         let Some(i) = self.idx(id) else { return false };
+        let mut klingon = false;
         let Some((cost, x_paid)) = self.activation_plan(p, i, k) else {
             return false;
         };
@@ -3384,6 +3525,8 @@ impl<'a> Game<'a> {
         let lent = (k >= BORROW_BASE).then(|| self.borrowed(&x).get(k - BORROW_BASE).copied()).flatten();
         let Some(ab) = self.ability_at(&x, k) else { return false };
         let mut snapshot = None;
+        // The creature tapped to station, and its power for when it's gone as this resolves.
+        let mut stationed: Option<(u32, i32)> = None;
         match &ab.trig {
             Trig::Activated {
                 tap,
@@ -3423,6 +3566,7 @@ impl<'a> Game<'a> {
                         y.other_counters = stat_add(y.other_counters, -(n as i32));
                     }
                 }
+                self.remove_among_creatures(p, extra.remove_among as i32);
                 match extra.add_counter {
                     1 => self.perms[i].stun += 1,
                     2 => self.add_other_counters(i, 1),
@@ -3430,6 +3574,9 @@ impl<'a> Game<'a> {
                 }
                 for t in self.h_tap_helpers(p, id, extra) {
                     if let Some(j) = self.idx(t) {
+                        if extra.station {
+                            stationed = Some((t, self.perms[j].p as i32));
+                        }
                         self.perms[j].tapped = true;
                         self.became_tapped(t);
                     }
@@ -3479,6 +3626,9 @@ impl<'a> Game<'a> {
                     }
                     if *sac_other {
                         if let Some(f) = self.h_sac_cost(p, id, &ab.text) {
+                            // ("If you sacrificed a Klingon this way": Gowron.)
+                            klingon = self.perms[f].subtypes.iter().any(|s| s == "klingon")
+                                && ab.text.contains("if you sacrificed a klingon this way");
                             self.sacrifice(f);
                         }
                     }
@@ -3570,13 +3720,13 @@ impl<'a> Game<'a> {
             back: false,
             ability: k as u16,
             snapshot,
-            subject: None,
+            subject: stationed.map(|s| s.0),
             teamwork: false,
             gift: false,
             from_graveyard: false,
             kicked: false,
             overloaded: false,
-            x: x_paid,
+            x: stationed.map(|s| s.1).or(x_paid).or(klingon.then_some(1)),
             cast: false,
             that_player: None,
             reflexive: false,
@@ -3685,6 +3835,12 @@ impl<'a> Game<'a> {
             slots.push(gk);
         }
         self.exile_from_graveyard(p, slots);
+        if extra.to_library {
+            if let Some(k) = self.players[p].exile.iter().rposition(|&c| c == idx) {
+                self.players[p].exile.remove(k);
+                self.players[p].library.insert(0, idx);
+            }
+        }
         self.note(|| format!("P{} activates {} from the graveyard", p, c.name));
         self.pending.push(Pending {
             ctrl: p as u8,
@@ -4049,6 +4205,7 @@ impl<'a> Game<'a> {
         } else if gy {
             let c = self.players[p].graveyard.remove(k);
             self.players[p].gy_types_used |= T_LAND;
+            self.land_from_graveyard(p);
             self.emit(Ev::LeavesGraveyard, p, None);
             c
         } else {
@@ -4092,6 +4249,7 @@ impl<'a> Game<'a> {
     /// Triggers of "at the beginning of" a phase for the active player `a`.
     fn phase_triggers(&mut self, a: usize, phase: Phase) {
         self.run_delayed(phase);
+        self.later_phase(a, phase);
         let mut add = Vec::new();
         for x in &self.perms {
             for (k, ab) in self.abilities_of(x).iter().enumerate() {
@@ -4266,6 +4424,10 @@ impl<'a> Game<'a> {
                     })
                     // "Can't become untapped for as long as you control ~" (Spider-Woman).
                     || !self.ext.while_on.is_empty() && self.cant_become_untapped(x.id)
+                    // "You may choose not to untap ~" (Lwaxana Troi): while what she chose is
+                    // there.
+                    || self.ext.later.twice.iter().any(|t| t.0 == x.id && self.idx(t.1).is_some())
+                        && self.h_yes(a, "Leave Lwaxana Troi tapped?", true)
             })
             .map(|x| x.id)
             .collect();
@@ -4525,6 +4687,7 @@ impl<'a> Game<'a> {
                 return;
             }
             self.players[a].extra_turns -= 1;
+            self.ext.later.extra_turn |= 1 << (a % 8);
             self.players[a].no_powerups = true;
             self.take_turn(a, false);
             self.players[a].no_powerups = false;
@@ -4558,6 +4721,7 @@ impl<'a> Game<'a> {
         self.ext.hand_power.clear();
         self.ext.attack_plains_pumps.clear();
         self.ext.eot_hit_triggers.clear();
+        self.later_cleanup();
         self.ext.sac_on_combat_damage.clear();
         for id in std::mem::take(&mut self.ext.temp_artifacts) {
             if let Some(i) = self.idx(id) {
@@ -4609,8 +4773,12 @@ impl<'a> Game<'a> {
                 x.temp_creature = false;
                 // "Becomes a Dinosaur Hero ... until end of turn": the types it gained go.
                 x.types &= !std::mem::take(&mut x.temp_types);
+                // (And the ones it lost for the turn come back: `Perm::lose_types_eot`.)
                 for s in std::mem::take(&mut x.temp_subtypes) {
-                    x.subtypes.retain(|t| *t != s);
+                    match s.strip_prefix('-') {
+                        Some(lost) => x.subtypes.push(lost.to_string()),
+                        None => x.subtypes.retain(|t| *t != s),
+                    }
                 }
                 x.temp_blank = false;
                 x.returns_on_death = 0;

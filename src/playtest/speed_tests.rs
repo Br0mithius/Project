@@ -53,6 +53,7 @@ fn no_token_kind_has_a_static_ability() {
         Other,
         Heartwood,
         Lotus,
+        NewPlanet,
         Equip(1, 0),
     ] {
         assert!(
@@ -62,7 +63,7 @@ fn no_token_kind_has_a_static_ability() {
         // (A new kind doesn't compile until it is listed here: add it above too.)
         match t {
             None | Creature | Treasure | Food | Clue | Map | Blood | Jace | Army | Germ | Other
-            | Heartwood | Lotus | Equip(..) => {}
+            | Heartwood | Lotus | NewPlanet | Equip(..) => {}
         }
     }
 }

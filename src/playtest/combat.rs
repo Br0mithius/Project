@@ -78,6 +78,8 @@ impl<'a> Game<'a> {
             && !defender
             && !x.locked
             && !barred
+            // "They can't attack this turn" (Peace in Our Time).
+            && self.players[x.ctrl as usize].px.no_attack_turn != self.ext.turn_no + 1
     }
 
     /// Permanent `i`'s own static abilities, each with whether its condition holds.
@@ -421,6 +423,13 @@ impl<'a> Game<'a> {
             }
             declared = keep;
         }
+        // "This creature can't attack alone" (Pet Sehlat).
+        if let [(id, _)] = declared[..] {
+            let alone = self.idx(id).is_some_and(|i| self.statics_of(i).any(|(a, _)| has!(a.text, "~ can't attack alone")));
+            if alone {
+                declared.clear();
+            }
+        }
         if declared.is_empty() {
             // (No attackers: the declare attackers step still gives priority; the blockers
             // and damage steps are skipped, CR 508.8.)
@@ -519,6 +528,10 @@ impl<'a> Game<'a> {
             .iter()
             .filter_map(|at| self.def_player(at.def).map(|d| (at.attacker, d as u8)))
             .collect();
+        if self.ext.later.on {
+            let walkers = attacks.iter().filter(|at| matches!(at.def, Def::Walker(_)));
+            self.ext.later.at_walker = walkers.map(|at| at.attacker).collect();
+        }
         for at in &attacks {
             let bonus = self.attack_bonus_for(at.def);
             // Jace: attackers of this player (or their planeswalkers) get -5/-0.
@@ -1355,7 +1368,8 @@ impl<'a> Game<'a> {
             };
             // A player who left the game is dealt no damage (CR 800.4a): no commander damage,
             // lifelink or "deals combat damage to a player" either.
-            if kw & (NO_COMBAT_DAMAGE_BY | NO_DAMAGE_BY) != 0 || !self.players[p].alive {
+            let prevented = self.ext.later.shielded & 1 << (p % 8) != 0;
+            if kw & (NO_COMBAT_DAMAGE_BY | NO_DAMAGE_BY) != 0 || !self.players[p].alive || prevented {
                 continue;
             }
             let n = n * self.damage_times(ctrl as usize, Some(src), p);
@@ -1435,6 +1449,7 @@ impl<'a> Game<'a> {
             let k0 = self.pending.len();
             self.emit_about(Ev::CombatDamageAny, x.ctrl as usize, &x);
             self.that_many(k0, totals.get(&id).copied().unwrap_or(0));
+            self.later_hit(x.id, x.hit_amount as i32);
             for (k, ab) in self.abilities_of(&x).iter().enumerate() {
                 // "Until end of turn, whenever ~ deals combat damage to a player, ..."
                 // activated this turn (Lyra): once per activation.

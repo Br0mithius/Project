@@ -494,7 +494,17 @@ fn report(
         "| | Cards |\n|---|---|\n| Read in full, each part played exactly | {} |\n| Partly played | {} |\n| Not played at all | {} |\n| Already in the league database | {} |\n| Total | {} |\n\n",
         groups[0].len(), groups[1].len(), groups[2].len(), groups[3].len(), cards.len()
     );
-    out += "\"Read in full\" is the parser's own verdict. Each card still needs a test against its printed text\nbefore it counts as exact.\n\n## New mechanics, most cards first\n\n";
+    out += "\"Read in full\" is the parser's own verdict. Each card still needs a test against its printed text\nbefore it counts as exact.\n\n";
+    // Each card's verdict against its printed text, kept by hand.
+    let verdicts = format!("{}_verdicts.tsv", info.code);
+    if let Ok(list) = std::fs::read_to_string(Path::new("research/sets").join(&verdicts)) {
+        let n = |v: &str| list.lines().skip(1).filter(|l| l.split('\t').nth(1) == Some(v)).count();
+        out += &format!(
+            "Checked card by card (`{verdicts}`): {} exact, each named by a test in play; {} partial; {} missing.\n\n",
+            n("exact"), n("partial"), n("missing")
+        );
+    }
+    out += "## New mechanics, most cards first\n\n";
     let users = ranked(users);
     if users.is_empty() {
         out += "None.\n";

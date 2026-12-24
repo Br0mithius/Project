@@ -500,11 +500,20 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    improvise, pays once, not twice. Our own creature that can't be targeted (Progenitus)
 //    isn't chosen to fight, to bite, or for Equipment or counters.
 //    vs SIM 73 (b231151): 0 of 10k league and 10k peer logs change (7001 / 7002).
+// 80: Second batch of rulings (rulings_marvel_tests.rs) and card texts brought up to Scryfall's:
+//    Vraska's Sculpture Treasures make mana (curly quotes hid it); Glóin the Mighty and
+//    Glamdring, Foe-hammer added; deathtouch damage counts only the first time it is looked at
+//    (CR 704.5h); Reptil's new creature types replace Human (CR 205.1a); "enters tapped unless"
+//    lands don't count lands entering with them.
+//    vs SIM 76: no league deck's result changes (7001, 5k games, the logs differ only by Clash of
+//    Elements' words); 1,402 of 5k peer logs change (7002), no deck by more than 0.8; Thanos 75 as
+//    hero 26.41 -> 26.16 (9603, 10k paired, league and peer decks, se 0.44).
 // 81: Attackers tap before an attack tax is paid (CR 508.1f, 508.1i: Propaganda, Dáin), so an
 //    attacking mana creature doesn't pay for it; one with vigilance that does still attacks.
 //    Play tab: teamwork, convoke and improvise offered only with something to tap for them;
 //    choices and attack targets name their permanents (`Ask::Pick::perms`).
-//    vs SIM 79: 133 of 10k league and 364 of 10k peer logs change (7001 / 7002).
+//    vs SIM 80 (22553852): 133 of 10k league and 363 of 10k peer logs change (7001 / 7002); no
+//    league deck moves by more than 0.11.
 pub const SIM_VERSION: u32 = 81;
 
 pub const FILE: &str = "sim_card_values.tsv";

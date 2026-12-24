@@ -89,6 +89,7 @@ pub(super) fn lands(g: &mut Game, p: usize, n: usize, color: char) {
     }
 }
 
+#[track_caller]
 pub(super) fn perm<'g>(g: &'g Game, id: u32) -> &'g Perm {
     &g.perms[g.idx(id).expect("still on the battlefield")]
 }
@@ -1197,6 +1198,7 @@ pub(super) fn fire(g: &mut Game, id: u32, k: usize) {
 }
 
 /// The first ability of permanent `id` that `f` picks.
+#[track_caller]
 pub(super) fn ability_of(g: &Game, id: u32, f: impl Fn(&SimAbility) -> bool) -> usize {
     let i = g.idx(id).expect("on the battlefield");
     g.abilities_of(&g.perms[i])
@@ -13606,6 +13608,7 @@ fn token_ability_table_matches_its_shortcut() {
         (Tok::Other, false),
         (Tok::Heartwood, false),
         (Tok::Lotus, false),
+        (Tok::NewPlanet, false),
         (Tok::Equip(1, 0), false),
     ];
     for (tok, has) in kinds {

@@ -372,6 +372,7 @@ impl<'a> Game<'a> {
                 format!("{} token", s)
             }
             (Tok::Equip(..), _) => "Equipment token".into(),
+            (Tok::NewPlanet, _) => "New Planet".into(),
             (t, _) => format!("{:?}", t),
         }
     }
