@@ -2330,6 +2330,9 @@ league decks at league tables. Seeds and plan: `metrics/seeds/2026-12-24-removal
   (+12.4 with, +10.7 without, each ± 0.7; 6,000 games).
 - Never wiping costs Thanos 3.9 ± 0.4 (stress 1.5 ± 0.4). Never countering costs Drake 1.8 ± 0.5 and
   Andrew 1.6 ± 0.3.
+- **Headline (reviewer's fresh seeds, 125008-125015, both rules against neither): +0.21 ± 0.05 over
+  nine decks, 8 of 8 seeds; Thanos +0.59 ± 0.18 realistic, +0.23 ± 0.29 stress.** The author's
+  numbers below ran higher, as a rule picked from 18 habits does.
 - **Adopted: removal last, at the leader** (`REMOVAL_LAST`). Eight pre-stated seeds, 4,000 games a
   deck: mean of nine decks +0.32 ± 0.03, 8 of 8. Thanos +0.91 ± 0.19 realistic, +0.20 ± 0.21 stress;
   Andrew +0.72, Javi +0.39, Spencer +0.31, Will +0.27, John +0.19, JD +0.15, Thomas +0.10,

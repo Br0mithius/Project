@@ -223,6 +223,7 @@ fn describe(ask: &Ask, ans: Option<&Answer>) -> String {
             attackers,
             defenders,
             suggested,
+            ..
         } => {
             let v: Vec<(u32, usize)> = match ans {
                 None => suggested.clone(),

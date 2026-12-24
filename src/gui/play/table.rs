@@ -2500,7 +2500,7 @@ impl GuiApp {
                     }
                 }
                 // Targets on the table: pointed at there, with your board and hand in view.
-                Ask::Pick { prompt, options, min, max, suggested }
+                Ask::Pick { prompt, options, min, max, suggested, .. }
                     if !Self::narrow(ui) && !self.play.pick_list && in_view(prompt, options, *max, v) =>
                 {
                     if self.play.picks.len() != options.len() {
@@ -2834,7 +2834,7 @@ impl GuiApp {
                 }
                 // A choice among cards (surveil, discard, tutor, a graveyard target): the
                 // cards themselves, click to choose.
-                if let Ask::Pick { prompt, options, min, max, suggested } = &ask {
+                if let Ask::Pick { prompt, options, min, max, suggested, .. } = &ask {
                     let names: Vec<Option<String>> = options
                         .iter()
                         .map(|o| {
