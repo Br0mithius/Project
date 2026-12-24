@@ -1,0 +1,35 @@
+T	sld/2931	Treasure	Token Artifact — Treasure				
+T	tblb/25	Otter	Token Creature — Otter	1	1	RU	Prowess
+T	tbro/7	Powerstone	Token Artifact — Powerstone				
+T	tdsk/11	Gremlin	Token Creature — Gremlin	1	1	R	
+T	tfdc/4	Phyrexian Germ	Token Creature — Phyrexian Germ	0	0	B	
+T	tfrc/3	Soldier	Token Creature — Soldier	1	1	W	
+T	tm3c/19	Forest Dryad	Token Land Creature — Forest Dryad	1	1	G	
+T	tmdd/10	Zombie	Token Creature — Zombie	2	2	B	
+T	tmsh/24	Merfolk	Token Creature — Merfolk	1	1	U	
+T	tneo/5	Rat Rogue	Token Creature — Rat Rogue	1	1	B	
+T	totj/7	Bird	Token Creature — Bird	1	1	U	Flying
+T	trvr/9	Goblin	Token Creature — Goblin	2	1	R	Haste
+T	ttrc/8	Copy	Token				
+T	ttrk/22	Clue	Token Artifact — Clue				
+T	ttrk/23	Food	Token Artifact — Food				
+C	Feroz, Ulgrotha's Warden	totj/7
+C	Autumn Willow, Harmony	tm3c/19
+C	Miss Highwater	ttrc/8
+C	Chief Magistrate of Mercadia	ttrc/8
+C	Elda, Conjurer of Spectacle	ttrc/8
+C	Uugguu, the Omniplasm	ttrc/8
+C	Flitwing, Lyev Detective	ttrk/22
+C	Ekthi, Contaminator Priest	tfdc/4
+C	Thomil, the Destroyer	tmdd/10
+C	Boss Uramon, Shadow's Reach	tneo/5
+C	Chief Magistrate of Mercadia	trvr/9
+C	Grandmother Goby	tmsh/24
+C	Grizzlegom, Hurloon Hero	tfrc/3
+C	Chira, All In	sld/2931
+C	Dyfed, the Guiding Hand	tbro/7
+C	The Unluckiest Planeswalker	tdsk/11
+C	Meatsqueak, Hoard Lord	ttrk/23
+C	Jandor, Fortuned Traveler	ttrk/23
+C	Overcooked	ttrk/23
+C	Tolabow, Loch Rascal	tblb/25
