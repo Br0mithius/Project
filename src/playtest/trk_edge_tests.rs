@@ -335,3 +335,34 @@ fn created_copies_enter_as_the_card_would() {
         assert_eq!(life(&g, 0) - before, if c == 4 { 4 } else { 0 });
     }
 }
+
+/// CR 614.12a: tokens created together don't count one another as they enter.
+#[test]
+fn copies_created_together_dont_see_one_another() {
+    let d = prep(&[
+        card("Forest", "", "Basic Land — Forest", "", None),
+        card("Speaker", "{2}{G}{U}", "Creature — Merfolk", "This creature enters with X +1/+1 counters on it, where X is the greatest power among other creatures you control.", Some(("1", "1"))),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("4", "4"))),
+        card("Rite", "{2}{U}{U}", "Sorcery", "Create five tokens that are copies of target creature.", None),
+    ]);
+    let mut g = table(&d, 0);
+    put(&mut g, 0, 2);
+    let first = put(&mut g, 0, 1);
+    assert_eq!(perm(&g, first).counters, 4);
+    // (The first one is 1/1 again: the Bear's 4 is the greatest power.)
+    set(&mut g, first, |x| x.counters = 0);
+    let i = g.idx(first).unwrap();
+    g.perms[i].damage = 0;
+    g.players[0].hand = vec![3];
+    let _asks = super::human_tests::human(&mut g, |a, _| match a {
+        super::human::Ask::Pick { options, .. } => {
+            super::human::Answer::Pick(options.iter().position(|o| o.contains("Speaker")).into_iter().collect())
+        }
+        _ => super::human::Answer::Auto,
+    });
+    g.cast(0, Src::Hand(0), CastOpts { free: true, ..plain() });
+    g.run_pending();
+    g.sba();
+    let made: Vec<i16> = g.perms.iter().filter(|x| x.is_token()).map(|x| x.counters).collect();
+    assert_eq!(made, [4; 5], "{:?}", g.log);
+}

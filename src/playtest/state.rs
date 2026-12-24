@@ -6255,6 +6255,26 @@ impl<'a> Game<'a> {
         self.idx(id)
     }
 
+    /// What `look` finds as the permanent `i` enters: those entering with it aren't on the
+    /// battlefield yet (CR 614.12a), so nobody controls them for this look.
+    fn before_the_others<T>(&mut self, i: usize, look: impl FnOnce(&Self) -> T) -> T {
+        let with: Vec<(usize, u8)> = match &self.ext.arriving {
+            Some(ids) => (0..self.perms.len())
+                .filter(|&k| k != i && ids.contains(&self.perms[k].id))
+                .map(|k| (k, self.perms[k].ctrl))
+                .collect(),
+            None => Vec::new(),
+        };
+        for &(k, _) in &with {
+            self.perms[k].ctrl = u8::MAX;
+        }
+        let seen = look(self);
+        for &(k, c) in &with {
+            self.perms[k].ctrl = c;
+        }
+        seen
+    }
+
     /// How the permanent `i` with card `r` enters: tapped or not, with what counters, and
     /// what is chosen for it (CR 614.1c-d). Not what happens because of it: `after_enter`.
     pub(crate) fn as_it_enters(&mut self, i: usize, ctrl: usize, r: CardRef) {
@@ -6267,23 +6287,8 @@ impl<'a> Game<'a> {
             self.perms[i].tapped = true;
         }
         if let Some(cond) = &c.enters_tapped_unless {
-            // Permanents entering with it aren't counted: they aren't on the battlefield yet
-            // (CR 614.12a; Deserted Beach's ruling). Nobody controls them for this look.
-            let with: Vec<(usize, u8)> = match &self.ext.arriving {
-                Some(ids) => (0..self.perms.len())
-                    .filter(|&k| k != i && ids.contains(&self.perms[k].id))
-                    .map(|k| (k, self.perms[k].ctrl))
-                    .collect(),
-                None => Vec::new(),
-            };
-            for &(k, _) in &with {
-                self.perms[k].ctrl = u8::MAX;
-            }
-            let untapped = self.cond_holds(cond, ctrl, Some(i));
-            for &(k, c) in &with {
-                self.perms[k].ctrl = c;
-            }
-            if !untapped {
+            // (Deserted Beach's ruling.)
+            if !self.before_the_others(i, |g| g.cond_holds(cond, ctrl, Some(i))) {
                 self.perms[i].tapped = true;
             }
         }
@@ -6445,14 +6450,17 @@ impl<'a> Game<'a> {
             let k = match n {
                 EntersCounters::Fixed(k) => *k as i32,
                 EntersCounters::X => x.unwrap_or(0),
-                EntersCounters::Count(what) => self.count_of(ctrl, Some(id), what).unwrap_or(0),
-                EntersCounters::GreatestOtherPower => self
-                    .perms
-                    .iter()
-                    .filter(|o| o.ctrl as usize == ctrl && o.id != id && o.is_creature())
-                    .map(|o| o.p as i32)
-                    .max()
-                    .unwrap_or(0),
+                EntersCounters::Count(what) => {
+                    self.before_the_others(i, |g| g.count_of(ctrl, Some(id), what)).unwrap_or(0)
+                }
+                EntersCounters::GreatestOtherPower => self.before_the_others(i, |g| {
+                    g.perms
+                        .iter()
+                        .filter(|o| o.ctrl as usize == ctrl && o.id != id && o.is_creature())
+                        .map(|o| o.p as i32)
+                        .max()
+                        .unwrap_or(0)
+                }),
             };
             if k <= 0 {
                 continue;

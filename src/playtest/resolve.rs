@@ -12921,10 +12921,13 @@ impl<'a> Game<'a> {
                 if unless_walker {
                     self.ext.sac_unless_walker.push(id);
                 }
+                // (With its counters, tapped, its choices made: CR 707.5. The other tokens
+                // enter with it.)
+                let outer = self.ext.arriving.replace(made.clone());
+                self.as_it_enters(t, me, *r);
+                self.ext.arriving = outer;
                 made.push(id);
                 own_enters.push((id, *r));
-                // (With its counters, tapped, its choices made: CR 707.5.)
-                self.as_it_enters(t, me, *r);
             }
         }
         self.after_enter_together(&made);
