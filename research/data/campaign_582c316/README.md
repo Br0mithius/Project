@@ -252,3 +252,15 @@ export, as planned. The measurements stay in `results.tsv` for later use.
   and nobody checked how much.
 - For a next try, on fresh seeds and with its own rule written first: leave the league decks' rows out of the export (their
   commanders then use the values pooled over the other decks, or keep main's rows), and nothing else.
+
+### The Thanos draft from N against Brom's list (exploratory, after the verdict)
+`tests/ex_5690*.txt`: 20,000 games a deck and seed, focus 1.3, SIM 82, card data N30 for all three decks. Points against the Dec 24 list:
+
+| table mix | seed | Dec 24 list wins | N's draft | main's draft |
+|---|---|---|---|---|
+| brom_top_table | 56905 | 60.57% | +2.39 ± 0.39 | -8.73 ± 0.41 |
+| brom_top_table | 56906 | 60.61% | +2.36 ± 0.39 | -9.32 ± 0.41 |
+| stress_table | 56907 | 27.68% | -0.27 ± 0.38 | -1.98 ± 0.39 |
+| stress_table | 56908 | 27.52% | +0.14 ± 0.38 | -1.16 ± 0.39 |
+
+So N's draft is ahead at the realistic tables and level at the stress tables. A lead for the Thanos list, not a recommendation.

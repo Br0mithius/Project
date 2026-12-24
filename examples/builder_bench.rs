@@ -59,7 +59,11 @@ fn main() {
         r.attach_ratings(std::path::Path::new(&d));
         r
     });
-    let referee = msh_deckbuilder::optimize::Opponents::standard(&dir, ref_db.as_ref().unwrap_or(&db), &rules);
+    let referee = msh_deckbuilder::optimize::Opponents::standard(
+        &dir,
+        ref_db.as_ref().unwrap_or(&db),
+        &rules,
+    );
     // `BENCH_SEED=<n>`: other pools and other games (to confirm a result on fresh ones).
     let bench_seed: u64 = std::env::var("BENCH_SEED")
         .ok()
