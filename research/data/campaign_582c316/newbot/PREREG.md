@@ -5,6 +5,8 @@ the old bot. This decides whether it goes on or starts over on the new one.
 - **Bots:** campaign commit 582c316a plus the play guide's rule (bit 109: a castable creature spell worth more
   than 0.3 gets +50). Old = no flags. New = every seat with bits 109 and 1024 (`MSH_AI_EXP`), as SIM 76 will be.
   One binary for both.
+- **Amended 01:48 UTC**, no new-bot game played yet: SIM 76 will also drop the commander's wait for its power-up (bit 27), so
+  New = bits 109, 1024 and 27. The last two only touch decks whose commander has a power-up.
 - **Cards:** 40 per deck, drawn at random by kind (seed 20261224; rules text sorts them): 14 creatures, 10 removal
   spells, 10 card draw spells, 6 mana rocks (`cards.tsv`). Decks: Brom's list, King T'Challa (WU), Elenda (WB).
 - **Games:** `measure_commander`, campaign inputs and options, 6,000 games per card (half table, half peers), seed 104,
