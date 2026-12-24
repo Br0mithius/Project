@@ -247,6 +247,8 @@ pub(crate) fn cand(g: &Game, ch: &Choice, k: Option<usize>, own: bool) -> [f32; 
                 g.idx(e).is_some_and(|i| g.perms[i].attached.is_some()),
             );
         }
+        // (Newer than the training: only its value and cost are known.)
+        Act::CopyExiled(_) => {}
         Act::Cycle(h) => {
             f[16] = 1.0;
             card = Some(&g.players[p].cards[g.players[p].hand[h] as usize]);

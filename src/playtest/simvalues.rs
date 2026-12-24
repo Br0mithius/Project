@@ -521,7 +521,11 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    (`exp::ADOPTED`).
 //    vs the same build with both switched off: 8,949 of 9k league and peer logs change
 //    (110151-110153; the logs also show the changed worths).
-pub const SIM_VERSION: u32 = 82;
+// 85: A small network trained on the look-ahead's choices picks every bot's play before combat
+//    (`exp::LEARNED`, learned.rs, research/ai/learned-pilot.md). One seat: Thanos 75 +2.3 at the
+//    realistic and +2.4 at the stress table, the league decks +1.7 on average (`exp::ADOPTED`).
+//    vs the same build with it switched off: nearly every game changes.
+pub const SIM_VERSION: u32 = 85;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
