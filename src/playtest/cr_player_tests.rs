@@ -459,6 +459,19 @@ fn a_creature_we_own_can_be_chosen_from_an_opponent() {
         assert_eq!((back.ctrl, back.owner), (0, 0), "under our control");
     }
 }
+/// The bot's one choice for the Eagles: the creature an opponent holds, not its own cheaper
+/// one; the best of two they hold.
+#[test]
+fn the_eagles_fetch_the_taken_creature_first() {
+    let d = owned_deck();
+    let mut g = table(&d, 4, 0);
+    let own = put(&mut g, 0, 3);
+    let elk = taken(&mut g, 0, 3, 2);
+    let ox = taken(&mut g, 0, 2, 1);
+    assert!(cast_owned(&mut g, 0, false));
+    assert!(g.idx(ox).is_none(), "the Ox comes back");
+    assert!(g.idx(own).is_some() && g.idx(elk).is_some());
+}
 /// A creature with hexproof that an opponent controls can't be targeted, ours or not.
 #[test]
 fn an_opponents_hexproof_protects_a_creature_we_own() {
