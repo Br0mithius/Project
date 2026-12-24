@@ -111,7 +111,7 @@ fn defenders_name_their_planeswalkers_by_id() {
     g.active = 0;
     let ape = put(&mut g, 0, 0);
     let sages = [0; 2].map(|_| {
-        let i = g.enter_card(1, 1, 0, false).unwrap();
+        let i = g.enter_card(1, 1, 1, false).unwrap();
         g.perms[i].loyalty = 5;
         g.perms[i].id
     });
