@@ -4631,6 +4631,8 @@ fn rule_now(g: &Game, p: usize, label: &str, src: Option<u32>) -> f32 {
             then - now
         }
         "extra turn" => 6.0,
+        // (Never what alone keeps it from losing: Georgiou, at 0 life or less.)
+        super::later::PHASE_OUT if kept_alive_by(g, p, |x| x.is(T_ARTIFACT) || x.is_creature()) => -1000.0,
         // (Two turns or so without them: an opponent's board on average, less our own.)
         super::later::PHASE_OUT => {
             let mut worth = [0.0f32; 8];
@@ -5118,7 +5120,12 @@ fn pay_price(g: &Game, p: usize, src_id: Option<u32>, pc: &PayCost) -> Option<Op
 
 /// What casting a spell is worth to `p` right now.
 pub(crate) fn spell_value(g: &Game, p: usize, idx: u16, back: bool, commander: bool) -> f32 {
-    let c = &g.players[p].cards[idx as usize];
+    spell_value_of(g, p, (p as u8, idx), back, commander)
+}
+
+/// `spell_value` of a card in anyone's list (a stolen creature's prepare spell).
+fn spell_value_of(g: &Game, p: usize, card: CardRef, back: bool, commander: bool) -> f32 {
+    let c = g.card(card);
     if is_reactive_only(c) && !back {
         return 0.0;
     }
@@ -5237,11 +5244,11 @@ pub(crate) fn spell_value(g: &Game, p: usize, idx: u16, back: bool, commander: b
             v += if has_creature { 1.0 } else { 0.3 };
         }
         if c.is(T_AURA) {
-            if aura_target(g, p, (p as u8, idx)).is_none() {
+            if aura_target(g, p, card).is_none() {
                 return 0.0;
             }
             if c.harmful_aura {
-                if let Some(t) = aura_target(g, p, (p as u8, idx)) {
+                if let Some(t) = aura_target(g, p, card) {
                     v += if steals_attached(c).is_some() {
                         // Theirs becomes ours: as a lasting `GainControl` is valued.
                         perm_value(g, t) * weight(g, p, g.perms[t].ctrl as usize) * 0.8 * 1.6
@@ -5283,7 +5290,7 @@ pub(crate) fn spell_value(g: &Game, p: usize, idx: u16, back: bool, commander: b
                     None => a,
                 };
                 // (What its text counts includes the card itself, once it has entered.)
-                let outer = g.ext.value_card.replace(Some((p as u8, idx)));
+                let outer = g.ext.value_card.replace(Some(card));
                 let now = ability_now(g, p, a, None);
                 g.ext.value_card.set(outer);
                 // A cost paid as it resolves: counted only if it would be paid.
@@ -5542,7 +5549,10 @@ fn saga_value(g: &Game, p: usize, abilities: &[SimAbility], done: i16) -> f32 {
         })
         .map(|(n, a)| {
             if n == 1 {
-                ability_now(g, p, a, None).max(0.0)
+                // (The chapter happens whether it helps or not. Everything phasing out, our
+                // own first of all, is the one chapter that can cost this much.)
+                let phases = a.effects.iter().any(|e| matches!(e, Effect::Rule(l) if l == super::later::PHASE_OUT));
+                ability_now(g, p, a, None).max(if phases { f32::MIN } else { 0.0 })
             } else {
                 let e: f32 = a.effects.iter().map(effect_value).sum();
                 e * 0.8f32.powi(n as i32 - 1 - done as i32)
@@ -6333,7 +6343,7 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
                     };
                     if g.can_pay_for(p, &cost, why) {
                         out.push((
-                            spell_value(g, p, r.1, true, false),
+                            spell_value_of(g, p, r, true, false),
                             cost.total(),
                             Act::Cast(
                                 src,
@@ -7811,6 +7821,20 @@ fn cast_instant(g: &mut Game, p: usize, h: usize, focus: Option<u32>, why: &str)
     let ok = g.cast(p, Src::Hand(h), CastOpts::default());
     g.focus = None;
     ok
+}
+
+/// Would `p` lose the game at once without the permanents that `gone` tells? (0 life or less,
+/// ten poison counters or 21 commander damage, and something that holds the loss off.)
+fn kept_alive_by(g: &Game, p: usize, gone: impl Fn(&super::state::Perm) -> bool) -> bool {
+    let pl = &g.players[p];
+    let stays = |f: &dyn Fn(&super::state::Perm) -> bool| g.perms.iter().any(|x| x.ctrl as usize == p && !gone(x) && f(x));
+    let never = |x: &super::state::Perm| g.perm_rules(x) & super::compile::R_CANT_LOSE != 0;
+    let no_life = |x: &super::state::Perm| {
+        let says = |a: &SimAbility| matches!(a.trig, Trig::Static) && a.text.contains("you don't lose the game for having 0 or less life");
+        g.abilities_of(x).iter().any(says)
+    };
+    let out = pl.poison >= 10 || pl.cmd_damage.iter().flatten().any(|&d| d >= 21);
+    !stays(&never) && (out || pl.life <= 0 && !stays(&no_life))
 }
 
 /// The noncreature spell `p` would cast for free (Brazen Bluff), the best in hand.

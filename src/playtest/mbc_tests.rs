@@ -2466,7 +2466,7 @@ fn dragons_smile_is_kept_for_a_later_spell() {
     // The person at the table is offered both ways, until one was free.
     picks(&mut g, &[]);
     let ways = |g: &Game, what: &str| {
-        let all = g.human_labels(0);
+        let all = g.menu(0);
         (all.iter().filter(|l| l.contains(what)).count(), all.iter().filter(|l| l.contains(what) && l.contains("for its mana cost")).count())
     };
     assert_eq!((ways(&g, "Elk"), ways(&g, "Ox").1 <= 1), ((2, 1), true));
