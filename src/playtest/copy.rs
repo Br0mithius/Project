@@ -171,6 +171,7 @@ fn copy_extra(to: &mut GameExtra, from: &GameExtra) {
         prev_targets,
         blocked_only_by_haste,
         exile_at_end,
+        later,
         last_tokens,
         must_be_blocked,
         discard_seen,

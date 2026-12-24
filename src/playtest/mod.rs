@@ -61,6 +61,7 @@ mod payment_tests;
 mod pool_cards_tests;
 pub mod review;
 pub mod simvalues;
+pub mod later;
 pub mod special;
 pub mod state;
 pub mod synergy;
@@ -390,6 +391,7 @@ impl<'a> Game<'a> {
                 s.players[p].commander = d.commanders_names().join(" + ");
             }
         }
+        g.later_on();
         for p in 0..g.players.len() {
             g.players[p].px.chosen_type = g.most_common_type(p);
             // (`lab::unseen_swap` checks what this start reads of the whole deck itself.)
@@ -1055,8 +1057,10 @@ impl<'a> Game<'a> {
         effects: &[crate::abilities::Effect],
     ) -> bool {
         use crate::abilities::Effect as E;
-        if let Some(slot) = special::slot_of(effects) {
-            return self.special_target_exists(p, c, src, a, text, effects, slot);
+        if let Some(slots) = special::slot_of(effects) {
+            return slots
+                .into_iter()
+                .all(|slot| self.special_target_exists(p, c, src, a, text, effects, slot));
         }
         let words = a.target_words(text);
         if !words.target || words.first_optional {
@@ -4097,6 +4101,7 @@ impl<'a> Game<'a> {
     /// Triggers of "at the beginning of" a phase for the active player `a`.
     fn phase_triggers(&mut self, a: usize, phase: Phase) {
         self.run_delayed(phase);
+        self.later_phase(a, phase);
         let mut add = Vec::new();
         for x in &self.perms {
             for (k, ab) in self.abilities_of(x).iter().enumerate() {
@@ -4522,6 +4527,7 @@ impl<'a> Game<'a> {
                 return;
             }
             self.players[a].extra_turns -= 1;
+            self.ext.later.extra_turn |= 1 << (a % 8);
             self.players[a].no_powerups = true;
             self.take_turn(a, false);
             self.players[a].no_powerups = false;
@@ -4555,6 +4561,7 @@ impl<'a> Game<'a> {
         self.ext.hand_power.clear();
         self.ext.attack_plains_pumps.clear();
         self.ext.eot_hit_triggers.clear();
+        self.later_cleanup();
         self.ext.sac_on_combat_damage.clear();
         for id in std::mem::take(&mut self.ext.temp_artifacts) {
             if let Some(i) = self.idx(id) {

@@ -2815,6 +2815,7 @@ fn parse_face(text: &str, card: &Card) -> Parsed {
     let lines: Vec<String> = t
         .lines()
         .map(|l| station_line(l.trim()).unwrap_or_else(|| l.trim().to_string()))
+        .flat_map(crate::restate::split)
         .filter(|l| !l.is_empty())
         .collect();
     let mut i = 0;
@@ -2870,6 +2871,9 @@ fn parse_face(text: &str, card: &Card) -> Parsed {
             let header = line[..choose_at].trim().trim_end_matches(',').to_string();
             let header_line = if header.is_empty() {
                 "choose".to_string()
+            } else if header.ends_with(':') {
+                // ("{2}, {T}, Sacrifice ~: Choose one —".)
+                format!("{} choose", header)
             } else {
                 format!("{}, choose", header)
             };
@@ -3461,16 +3465,23 @@ fn read_line(line: &str, card: &Card, is_spell: bool) -> Option<Ability> {
                 .collect::<Option<Vec<u32>>>()
                 .unwrap_or_default();
             if !chapters.is_empty() {
-                let mut effects: Vec<Effect> = sentences(rest)
-                    .iter()
-                    .flat_map(|s| read_effects(s))
-                    .collect();
-                body_effects(rest, &mut effects);
+                let special = crate::playtest::special::find(rest);
+                let effects = match special {
+                    Some(s) => vec![Effect::Rule(s.label.to_string())],
+                    None => {
+                        let mut effects: Vec<Effect> = sentences(rest)
+                            .iter()
+                            .flat_map(|s| read_effects(s))
+                            .collect();
+                        body_effects(rest, &mut effects);
+                        effects
+                    }
+                };
                 return Some(Ability {
                     when: chapters.into_iter().map(When::Chapter).collect(),
                     effects,
-                    optional: rest.contains("you may"),
-                    conditional: rest.starts_with("if ") || rest.contains(" if "),
+                    optional: special.is_none() && rest.contains("you may"),
+                    conditional: special.is_none() && (rest.starts_with("if ") || rest.contains(" if ")),
                     once: false,
                     modal: false,
                     instead: false,

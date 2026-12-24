@@ -3076,8 +3076,13 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     }
     // (An effect with code of its own says what it targets.)
     if let Some(s) = super::special::slot_of(&ab.effects) {
-        let (kind, target, harmful) = s.ok_or(G::NoEffect)?;
-        return Ok(vec![Slot { effect: 0, target, harmful, kind }]);
+        if s.is_empty() {
+            return Err(G::NoEffect);
+        }
+        return Ok(s
+            .into_iter()
+            .map(|(kind, target, harmful)| Slot { effect: 0, target, harmful, kind })
+            .collect());
     }
     // "Whenever ~ attacks, you may pay {R}. If you do, target creature can't block this
     // turn" (Frenzied Goblin): the target is chosen as the trigger goes on the stack (CR
@@ -4303,6 +4308,8 @@ pub struct SimCard {
     pub shuffles_from_graveyard: bool,
     /// "As ~ enters, choose a color" (Heraldic Banner, Uncharted Haven).
     pub chooses_color: bool,
+    /// Has an effect of `special`: the game keeps what such cards ask for (`later`).
+    pub special: bool,
     pub cant_be_countered: bool,
     /// An Aura that hurts what it enchants (cast on an opponent's creature).
     pub harmful_aura: bool,
@@ -7684,6 +7691,9 @@ pub fn compile(card: &Card) -> SimCard {
             }),
         shuffles_from_graveyard: own_text.contains("would be put into a graveyard from anywhere")
             && own_text.contains("shuffle it into its owner's library instead"),
+        special: abilities.iter().any(|a| {
+            a.effects.iter().any(|e| matches!(e, Effect::Rule(l) if super::special::is(l)))
+        }),
         chooses_color: own_text.contains("enters, choose a color"),
         cant_be_countered: own_text.contains("~ can't be countered"),
         harmful_aura,

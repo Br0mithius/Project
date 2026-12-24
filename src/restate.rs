@@ -47,7 +47,44 @@ const STEPS: &[(&str, &str)] = &[
         "all creatures get -x/-x until end of turn, where x is the number of differently named lands you control. if x is 6 or more, create two 2/1 red klingon warrior creature tokens with haste.",
         "all creatures get -x/-x until end of turn, where x is the number of differently named lands you control.⟫if you control six or more differently named lands, create two 2/1 red klingon warrior creature tokens with haste.",
     ),
+    (
+        "target creature gets +2/+0 until end of turn. when that creature dies this turn, you draw a card.",
+        "target creature gets +2/+0 until end of turn.⟫when that creature dies this turn, you draw a card.",
+    ),
+    (
+        "draw a card. if you control a whale and haven't begun an extra turn this game, take an extra turn after this one.",
+        "draw a card.⟫if you control a whale and haven't begun an extra turn this game, take an extra turn after this one.",
+    ),
+    (
+        "put a permanent card from among them into your hand. if ~ is the first spell you've cast this game, you gain 2 life.",
+        "put a permanent card from among them into your hand.⟫if ~ is the first spell you've cast this game, you gain 2 life.",
+    ),
+    (
+        "put a +1/+1 counter on ~, then add an amount of {g} equal to the number of counters on her.",
+        "put a +1/+1 counter on ~.⟫add an amount of {g} equal to the number of counters on ~.",
+    ),
+    // (Whole, as `special` plays them: "if" doesn't split them.)
+    (
+        "mill three cards. then return a land card from your graveyard to your hand. if you can't, create a treasure token.",
+        "mill three cards. then return a land card from your graveyard to your hand. if you can't, create a treasure token.",
+    ),
+    (
+        "~ deals twice x damage to target creature. if that creature would die this turn, exile it instead.",
+        "~ deals twice x damage to target creature. if that creature would die this turn, exile it instead.",
+    ),
 ];
+
+/// One line that is two abilities, as two lines: "when ~ enters and at the beginning of your
+/// upkeep, ...".
+pub fn split(line: String) -> Vec<String> {
+    match line.strip_prefix("when ~ enters and at the beginning of your upkeep, ") {
+        Some(rest) => vec![
+            format!("when ~ enters, {rest}"),
+            format!("at the beginning of your upkeep, {rest}"),
+        ],
+        None => vec![line],
+    }
+}
 
 /// The steps `line` (lower case, the card's name as "~") is read as, each a whole line with
 /// its trigger or cost; `None` when it is read as it is.

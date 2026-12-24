@@ -4,6 +4,8 @@
 
 use super::ai;
 use super::compile::*;
+use super::human;
+use super::later::On;
 use super::resolve::Ctx;
 use super::state::*;
 use crate::abilities::{Kind, Target, Whose};
@@ -18,8 +20,12 @@ pub enum Aim {
     /// A permanent: what it may be ("creature an opponent controls"), and whether it's done
     /// to an opponent's.
     Perm(&'static str, bool),
+    /// An opponent, and a permanent.
+    PlayerAnd(&'static str, bool),
     /// A card in a graveyard.
     Card,
+    /// Up to two of them.
+    Cards,
 }
 
 pub struct Special {
@@ -82,12 +88,270 @@ pub const SPECIALS: &[Special] = &[
         Aim::Perm("spacecraft", false),
         0.8,
     ),
+    sp(
+        "exile target creature or spacecraft. its controller may search their library for a basic land card, reveal it, put it into their hand, then shuffle",
+        "special: exile it for a basic land",
+        Aim::Perm("creature or spacecraft", true),
+        3.0,
+    ),
+    sp(
+        "when that creature dies this turn, you draw a card",
+        "special: a card when it dies this turn",
+        Aim::None,
+        0.6,
+    ),
+    sp(
+        "choose up to one other target creature. when it dies this turn, return that card to the battlefield under its owner's control with a +1/+1 counter on it at the beginning of the next end step",
+        "special: back with a counter if it dies this turn",
+        Aim::Perm("other creature", false),
+        1.0,
+    ),
+    sp(
+        "draw two cards, then exile a card from your hand",
+        "special: draw two, exile one with it",
+        Aim::None,
+        1.5,
+    ),
+    sp(
+        "if all cards exiled with ~ share a card type, you gain 10 life",
+        "special: 10 life if the exiled cards share a type",
+        Aim::None,
+        1.0,
+    ),
+    sp(
+        "reveal the top x cards of your library, where x is the number of differently named lands you control. put all permanent cards revealed this way onto the battlefield tapped and the rest on the bottom of your library in a random order",
+        "special: permanents off the top, one card for each land name",
+        Aim::None,
+        8.0,
+    ),
+    sp(
+        "exile the top five cards of your library. you may cast any number of spells with mana value less than or equal to the number of officers you control from among those cards without paying their mana costs",
+        "special: free spells for your officers",
+        Aim::None,
+        5.0,
+    ),
+    sp("that creature explores", "special: it explores", Aim::None, 0.8),
+    sp("investigate twice", "special: two clues", Aim::None, 1.2),
+    sp(
+        "choose a counter on target enchantment you control. put another counter of that kind on it",
+        "special: another counter on an enchantment",
+        Aim::Perm("enchantment you control", false),
+        1.0,
+    ),
+    sp(
+        "exile the top four cards of your library. put all permanent cards exiled this way onto the battlefield",
+        "special: permanents among the top four",
+        Aim::None,
+        7.0,
+    ),
+    sp(
+        "draw x cards, where x is the number of differently named lands you control. you have no maximum hand size until your next turn",
+        "special: a card for each land name, and any hand size",
+        Aim::None,
+        5.0,
+    ),
+    sp(
+        "double your life total. draw cards equal to the number of cards in your hand. you have no maximum hand size until your next turn",
+        "special: double your life and your hand",
+        Aim::None,
+        5.0,
+    ),
+    sp(
+        "each opponent exiles the top x cards of their library, where x is the number of differently named lands you control. for each opponent, choose a land card that player owns exiled this way. you may play the chosen cards for as long as they remain exiled",
+        "special: a land from each opponent's library",
+        Aim::None,
+        2.0,
+    ),
+    sp(
+        "if ~ is the first spell you've cast this game, you gain 2 life",
+        "special: 2 life for your first spell",
+        Aim::None,
+        0.1,
+    ),
+    sp(
+        "sacrifice any number of lands you control, then search your library for up to that many land cards, put them onto the battlefield tapped, then shuffle",
+        "special: trade lands",
+        Aim::None,
+        1.5,
+    ),
+    sp(
+        "if you control a whale and haven't begun an extra turn this game, take an extra turn after this one",
+        "special: one extra turn with a whale",
+        Aim::None,
+        2.0,
+    ),
+    sp(
+        "exile target instant or sorcery card from your graveyard. copy that card x times, where x is the number of creature types among non-borg creatures you control. you may cast the copies without paying their mana costs. exile ~",
+        "special: cast copies of an instant or sorcery",
+        Aim::Card,
+        6.0,
+    ),
+    sp(
+        "~ deals twice x damage to target creature. if that creature would die this turn, exile it instead",
+        "special: twice x damage",
+        Aim::Perm("creature", true),
+        3.0,
+    ),
+    sp(
+        "~ deals 2 damage to target creature. ~ deals 4 damage to that creature instead if a creature died this turn",
+        "special: 2 damage, or 4 after a death",
+        Aim::Perm("creature", true),
+        1.8,
+    ),
+    sp(
+        "gain control of target nonland permanent an opponent controls. that opponent draws three cards",
+        "special: buy a permanent for three cards",
+        Aim::Perm("nonland permanent an opponent controls", true),
+        3.0,
+    ),
+    sp(
+        "target opponent gains control of target nonland permanent you control. if they do, you draw three cards",
+        "special: sell a permanent for three cards",
+        Aim::PlayerAnd("nonland permanent you control", false),
+        2.0,
+    ),
+    sp(
+        "look at target opponent's hand. you may choose a nonland card from it. if you do, that player exiles that card, then draws a card",
+        "special: swap a card of an opponent's hand",
+        Aim::Player,
+        1.0,
+    ),
+    sp(
+        "draw a card for every five creature types among non-borg creatures you control. if you draw three or more cards this way, put two +1/+1 counters on each creature you control",
+        "special: a card for every five creature types",
+        Aim::None,
+        2.0,
+    ),
+    sp(
+        "you may pay {1} and exile a card from your graveyard. when you do, put a +1/+1 counter on target creature",
+        "special: a graveyard card for a counter",
+        Aim::None,
+        0.7,
+    ),
+    sp(
+        "if ~ attacked this turn, sacrifice a nonland permanent",
+        "special: a nonland permanent for attacking",
+        Aim::None,
+        -1.5,
+    ),
+    sp(
+        "mill three cards. then return a land card from your graveyard to your hand. if you can't, create a treasure token",
+        "special: a land back, or a treasure",
+        Aim::None,
+        1.0,
+    ),
+    sp("discover 5", "special: discover 5", Aim::None, 3.5),
+    sp(
+        "look at target opponent's hand, then draw a card",
+        "special: see a hand, draw a card",
+        Aim::Player,
+        1.0,
+    ),
+    sp(
+        "creatures your opponents control get -1/-0 until your next turn",
+        "special: opponents' creatures get -1/-0",
+        Aim::None,
+        0.8,
+    ),
+    sp(
+        "reveal cards from the top of your library until you reveal two land cards. put those land cards onto the battlefield and the rest on the bottom of your library in a random order. sacrifice those lands at the beginning of your next end step",
+        "special: two lands for the turn",
+        Aim::None,
+        2.0,
+    ),
+    sp(
+        "you may search your library for any number of cards named ~, reveal them, put them into your hand, then shuffle",
+        "special: every card of this name",
+        Aim::None,
+        0.5,
+    ),
+    sp(
+        "each opponent sacrifices a nontoken artifact or enchantment of their choice",
+        "special: opponents sacrifice an artifact or enchantment",
+        Aim::None,
+        1.5,
+    ),
+    sp(
+        "each opponent sacrifices a nontoken permanent of their choice",
+        "special: opponents sacrifice a nontoken permanent",
+        Aim::None,
+        1.0,
+    ),
+    sp(
+        "exile up to one target nontoken artifact or creature",
+        "special: exile an artifact or creature with it",
+        Aim::Perm("nontoken artifact or creature", true),
+        2.0,
+    ),
+    sp(
+        "return the exiled card to the battlefield under its owner's control. you gain 2 life",
+        "special: the exiled card back",
+        Aim::None,
+        0.3,
+    ),
+    sp(
+        "search your library for a basic mountain card, put it onto the battlefield tapped, then shuffle",
+        "special: a basic mountain",
+        Aim::None,
+        1.5,
+    ),
+    sp(
+        "whenever a creature you control enters this turn, put a +1/+1 counter on it and it gains haste until end of turn",
+        "special: counters and haste this turn",
+        Aim::None,
+        0.8,
+    ),
+    sp("sacrifice a land", "special: sacrifice a land", Aim::None, -1.0),
+    sp(
+        "~ deals 4 damage to target creature an opponent controls. at the beginning of the next combat this turn, gain control of that creature until end of turn. untap it. it gains haste until end of turn",
+        "special: 4 damage, then take it",
+        Aim::Perm("creature an opponent controls", true),
+        2.5,
+    ),
+    sp(
+        "you may exile a card from your hand. if you do, draw a card",
+        "special: exile a card for a card",
+        Aim::None,
+        0.4,
+    ),
+    sp(
+        "choose target creature. whenever it deals combat damage to a player this turn, you draw that many cards",
+        "special: cards for its combat damage",
+        Aim::Perm("creature", false),
+        1.5,
+    ),
+    sp(
+        "choose up to two target cards in graveyards. the owners of those cards shuffle them into their libraries",
+        "special: shuffle two graveyard cards away",
+        Aim::Cards,
+        0.3,
+    ),
+    sp(
+        "you may put a land card from your hand onto the battlefield. if you do, return a land you control to its owner's hand at the beginning of the next end step",
+        "special: a land for the turn",
+        Aim::None,
+        1.0,
+    ),
+    sp(
+        "add an amount of {g} equal to the number of counters on ~",
+        "special: mana for its counters",
+        Aim::None,
+        1.5,
+    ),
+    sp(
+        "each opponent loses life equal to the life that player lost this turn. you gain life equal to the life lost this way",
+        "special: the life they lost again",
+        Aim::None,
+        2.0,
+    ),
 ];
 
 /// Lines that change a rule for as long as the permanent is on the battlefield, asked for by
 /// their words where the rule applies (`Game::controls_static`).
 const STATICS: &[&str] = &[
     "lands you control enter untapped",
+    "other creatures you control enter with an additional +1/+1 counter on them",
+    "you don't lose the game for having 0 or less life",
 ];
 const STATIC: Special = Special {
     text: "",
@@ -100,6 +364,11 @@ const STATIC: Special = Special {
 /// The special effect worded `body`.
 pub fn find(body: &str) -> Option<&'static Special> {
     let body = body.trim();
+    // (A mode's name: "follow the 3rd rule — gain control ...".)
+    let body = match body.split_once(" — ") {
+        Some((name, rest)) if !name.contains(['.', ':']) => rest,
+        _ => body,
+    };
     let body = body.strip_suffix(" activate only as a sorcery.").unwrap_or(body);
     let body = body.trim_end_matches('.');
     if STATICS.contains(&body) {
@@ -121,9 +390,8 @@ pub fn value(label: &str) -> f32 {
     get(label).map_or(0.2, |s| s.value)
 }
 
-/// What an ability with this one effect targets, if it is a special one: `Some(None)` for
-/// one that targets nothing.
-pub(crate) fn slot_of(effects: &[crate::abilities::Effect]) -> Option<Option<(SlotKind, &'static Target, bool)>> {
+/// What an ability with this one effect targets, if it is a special one (nothing: empty).
+pub(crate) fn slot_of(effects: &[crate::abilities::Effect]) -> Option<Vec<(SlotKind, &'static Target, bool)>> {
     let [crate::abilities::Effect::Rule(label)] = effects else {
         return None;
     };
@@ -132,33 +400,38 @@ pub(crate) fn slot_of(effects: &[crate::abilities::Effect]) -> Option<Option<(Sl
     }
     static HELD: std::sync::OnceLock<Vec<Target>> = std::sync::OnceLock::new();
     if label == STATIC.label {
-        return Some(None);
+        return Some(Vec::new());
     }
     let k = SPECIALS.iter().position(|s| s.label == label)?;
     let held = HELD.get_or_init(|| {
         SPECIALS
             .iter()
             .map(|s| match s.aim {
-                Aim::Perm(t, _) => crate::abilities::read_target(t, false),
+                Aim::Perm(t, _) | Aim::PlayerAnd(t, _) => crate::abilities::read_target(t, false),
                 _ => target(Kind::Player, Whose::Any),
             })
             .collect()
     });
     Some(match SPECIALS[k].aim {
-        Aim::None => None,
-        Aim::Player => Some((SlotKind::Player, &held[k], true)),
-        Aim::Perm(_, harmful) => Some((SlotKind::Perm, &held[k], harmful)),
-        Aim::Card => Some((SlotKind::Card, &held[k], false)),
+        Aim::None => Vec::new(),
+        Aim::Player => vec![(SlotKind::Player, &held[k], true)],
+        Aim::PlayerAnd(_, harmful) => {
+            static WHO: std::sync::OnceLock<Target> = std::sync::OnceLock::new();
+            let who = WHO.get_or_init(|| target(Kind::Player, Whose::Any));
+            vec![(SlotKind::Player, who, true), (SlotKind::Perm, &held[k], harmful)]
+        }
+        Aim::Perm(_, harmful) => vec![(SlotKind::Perm, &held[k], harmful)],
+        Aim::Card | Aim::Cards => vec![(SlotKind::Card, &held[k], false)],
     })
 }
 
 /// What the special effect `label` targets on the battlefield, and whether it's harmful.
 fn held_target(label: &str) -> Option<(&'static Target, bool)> {
     let effect = [crate::abilities::Effect::Rule(label.to_string())];
-    match slot_of(&effect)?? {
-        (SlotKind::Perm, t, harmful) => Some((t, harmful)),
-        _ => None,
-    }
+    slot_of(&effect)?
+        .into_iter()
+        .find(|s| matches!(s.0, SlotKind::Perm))
+        .map(|(_, t, harmful)| (t, harmful))
 }
 
 /// "Target <kind> <whose>".
@@ -184,12 +457,9 @@ impl<'a> Game<'a> {
         src: Option<u32>,
         a: &SimAbility,
         text: &str,
-        _effects: &[crate::abilities::Effect],
-        slot: Option<(SlotKind, &'static Target, bool)>,
+        effects: &[crate::abilities::Effect],
+        (kind, t, _): (SlotKind, &'static Target, bool),
     ) -> bool {
-        let Some((kind, t, _)) = slot else {
-            return true;
-        };
         if text.contains("up to one target") {
             return true;
         }
@@ -199,7 +469,7 @@ impl<'a> Game<'a> {
                 let ctx = self.target_ctx(p, c, src, a, text);
                 [true, false].iter().any(|&h| !self.candidates(&ctx, t, h).is_empty())
             }
-            SlotKind::Card => !self.special_cards(p, &a.effects).is_empty(),
+            SlotKind::Card => !self.special_cards(p, effects).is_empty(),
             _ => true,
         }
     }
@@ -215,6 +485,8 @@ impl<'a> Game<'a> {
     fn special_card_choices(&self, me: usize, label: &str) -> Vec<(usize, usize)> {
         let ok = |o: usize, c: &SimCard| match label {
             "special: a hasty copy from the graveyard" => o == me && c.is(T_CREATURE) && c.mv <= 3,
+            "special: cast copies of an instant or sorcery" => o == me && c.is(T_INSTANT | T_SORCERY),
+            "special: shuffle two graveyard cards away" => true,
             _ => false,
         };
         (0..self.players.len())
@@ -245,6 +517,93 @@ impl<'a> Game<'a> {
             }
             g.h_pick(me, &cands, prompt, best, false)
         })
+    }
+
+    /// "Differently named lands you control": how many of player `p`'s.
+    fn land_names(&self, p: usize) -> usize {
+        self.count_of(p, None, "differently named lands you control").unwrap_or(0).max(0) as usize
+    }
+
+    /// The top `n` cards of player `p`'s library, taken off it, the top one first.
+    fn take_top(&mut self, p: usize, n: usize) -> Vec<u16> {
+        (0..n).map_while(|_| self.players[p].library.pop()).collect()
+    }
+
+    /// Cards on the bottom of player `p`'s library in a random order.
+    fn to_bottom_shuffled(&mut self, p: usize, mut cards: Vec<u16>) {
+        self.rng.shuffle(&mut cards);
+        for c in cards {
+            self.players[p].library.insert(0, c);
+        }
+    }
+
+    fn shuffle_library(&mut self, p: usize) {
+        let mut lib = std::mem::take(&mut self.players[p].library);
+        lib.shuffle(&mut self.rng);
+        self.players[p].library = lib;
+    }
+
+    /// The permanent cards among `cards` (off the top of player `p`'s library) enter
+    /// together; the rest go to the bottom of it at random, or to exile.
+    fn permanents_enter(&mut self, p: usize, cards: Vec<u16>, tapped: bool, bottom: bool) {
+        let (go, mut rest): (Vec<u16>, Vec<u16>) =
+            cards.into_iter().partition(|&c| self.players[p].cards[c as usize].is_permanent());
+        let (_, left) = self.enter_all(p, &go, tapped);
+        rest.extend(left);
+        if bottom {
+            self.to_bottom_shuffled(p, rest);
+        } else {
+            self.players[p].exile.extend(rest);
+        }
+    }
+
+    /// Permanent `id` explores for player `p` (CR 701.44): the top card, revealed, goes to the
+    /// hand if it's a land; otherwise a +1/+1 counter, and the card stays or goes to the
+    /// graveyard. (If it has left the battlefield, it still explores, without the counter.)
+    pub(crate) fn explore(&mut self, p: usize, id: u32) {
+        let Some(&c) = self.players[p].library.last() else {
+            if let Some(i) = self.idx(id) {
+                self.add_counters(i, 1);
+            }
+            return;
+        };
+        let card = &self.players[p].cards[c as usize];
+        let name = &card.name;
+        self.note(|| format!("  P{p} explores: {name}"));
+        if card.is(T_LAND) {
+            self.players[p].library.pop();
+            self.players[p].hand.push(c);
+            return;
+        }
+        if let Some(i) = self.idx(id) {
+            self.add_counters(i, 1);
+        }
+        // (A bot keeps what it can cast soon, as it does when it surveils.)
+        let lands = self.perms.iter().filter(|x| x.ctrl as usize == p && x.is(T_LAND)).count();
+        let bin = card.mv as usize > lands + 2;
+        if self.h_yes(p, &format!("Put {name} into your graveyard? (Otherwise it stays on top.)"), bin) {
+            self.players[p].library.pop();
+            self.put_in_graveyard(p, c);
+        }
+    }
+
+    /// Each of `players` sacrifices one of their permanents `ok` allows, of their choice, all
+    /// at once (chosen in turn order, CR 101.4).
+    fn each_sacrifices(&mut self, players: &[usize], ok: impl Fn(&Perm) -> bool) {
+        let mut going = Vec::new();
+        for &p in players {
+            let cands: Vec<usize> = (0..self.perms.len())
+                .filter(|&i| self.perms[i].ctrl as usize == p && ok(&self.perms[i]))
+                .collect();
+            let least = cands
+                .iter()
+                .copied()
+                .min_by(|&a, &b| ai::perm_value(self, a).total_cmp(&ai::perm_value(self, b)));
+            if let Some(i) = self.h_pick(p, &cands, "Sacrifice which permanent?", least, false) {
+                going.push(self.perms[i].id);
+            }
+        }
+        self.sacrifice_all(&going);
     }
 
     /// Card `r` goes to its owner's exile, and player `p` may play it until then
@@ -393,6 +752,581 @@ impl<'a> Game<'a> {
                 if let Some(i) = self.special_perm(ctx, label, "Two charge counters on which Spacecraft?") {
                     self.put_other_counters(i, me, 2);
                 }
+            }
+            // 70,000 Light-Years from Home.
+            "special: exile it for a basic land" => {
+                if let Some(i) = self.special_perm(ctx, label, "Exile which creature or Spacecraft?") {
+                    let p = self.perms[i].ctrl as usize;
+                    self.leave(i, Zone::Exile, false);
+                    if self.h_yes(p, "Search your library for a basic land card?", true) {
+                        self.fetch_land(p, false, false, true);
+                    }
+                }
+            }
+            // A Good Day to Die.
+            "special: a card when it dies this turn" => {
+                let who = self.last_targets.clone();
+                self.watch(ctx, On::Dies, who, "draw a card", true);
+            }
+            // Dr. Leonard "Bones" McCoy.
+            "special: back with a counter if it dies this turn" => {
+                if let Some(i) = self.special_perm(ctx, label, "Bring which creature back if it dies this turn?") {
+                    let id = self.perms[i].id;
+                    self.watch(ctx, On::Dies, vec![id], "return that card at the next end step", true);
+                }
+            }
+            // All Good Things...
+            "special: draw two, exile one with it" => {
+                self.draw(me, 2);
+                if let Some(h) = self.h_discard(me) {
+                    let c = self.players[me].hand.remove(h);
+                    self.players[me].exile.push(c);
+                    if let Some(id) = ctx.src {
+                        self.ext.later.exiled.push((id, (me as u8, c)));
+                    }
+                    let name = &self.players[me].cards[c as usize].name;
+                    self.note(|| format!("  P{me} exiles {name} from their hand"));
+                }
+            }
+            "special: 10 life if the exiled cards share a type" => {
+                let kinds = T_CREATURE | T_ARTIFACT | T_ENCHANTMENT | T_PLANESWALKER | T_LAND | T_INSTANT | T_SORCERY;
+                let mut shared = None;
+                for e in self.ext.later.exiled.iter().filter(|e| Some(e.0) == ctx.src) {
+                    shared = Some(shared.unwrap_or(kinds) & self.card(e.1).types);
+                }
+                if shared.is_some_and(|t| t != 0) {
+                    self.gain_life(me, 10);
+                }
+            }
+            // Branching Timeline.
+            "special: permanents off the top, one card for each land name" => {
+                let n = self.land_names(me);
+                let top = self.take_top(me, n);
+                self.permanents_enter(me, top, true, true);
+            }
+            // Deep Space 9.
+            "special: permanents among the top four" => {
+                let top = self.take_top(me, 4);
+                self.permanents_enter(me, top, false, false);
+            }
+            // Captain Benjamin Sisko.
+            "special: free spells for your officers" => {
+                let mut top = self.take_top(me, 5);
+                loop {
+                    let officers = self
+                        .perms
+                        .iter()
+                        .filter(|x| x.ctrl as usize == me && x.subtypes.iter().any(|s| s == "officer"))
+                        .count();
+                    let can: Vec<usize> = (0..top.len())
+                        .filter(|&k| {
+                            let r = (me as u8, top[k]);
+                            let c = self.card(r);
+                            !c.is(T_LAND) && c.mv as usize <= officers && self.free_cast_legal(me, r)
+                        })
+                        .collect();
+                    let best = can
+                        .iter()
+                        .copied()
+                        .filter(|&k| self.free_cast_useful(me, (me as u8, top[k])))
+                        .max_by_key(|&k| self.card((me as u8, top[k])).mv);
+                    let names = || can.iter().map(|&k| self.card((me as u8, top[k])).name.clone()).collect();
+                    let at = best.and_then(|b| can.iter().position(|&k| k == b));
+                    let Some(k) = self.h_choose(me, "Cast which card for free?", names, at, true) else {
+                        break;
+                    };
+                    let c = top.remove(can[k]);
+                    self.cast_foreign(me, (me as u8, c), false);
+                    if !self.players[me].alive {
+                        return;
+                    }
+                }
+                self.players[me].exile.extend(top);
+            }
+            // Captain Kathryn Janeway: the creature that entered.
+            "special: it explores" => {
+                if let Some(id) = ctx.subject {
+                    self.explore(me, id);
+                }
+            }
+            // Constable Odo.
+            "special: two clues" => {
+                self.make_item(me, "clue");
+                self.make_item(me, "clue");
+            }
+            // Dathon, His Heart Open. (A Saga's lore counter tells its next chapter.)
+            "special: another counter on an enchantment" => {
+                if let Some(i) = self.special_perm(ctx, label, "Another counter on which enchantment?") {
+                    let x = &self.perms[i];
+                    let (plus, other) = (x.counters > 0, x.other_counters > 0);
+                    if plus && (!other || self.h_yes(me, "Another +1/+1 counter?", true)) {
+                        self.add_counters(i, 1);
+                    } else if other {
+                        let n = self.counters_put(me, false, CounterKind::Other, 1);
+                        self.add_other_counters(i, n as i16);
+                    }
+                }
+            }
+            // Deep Space Scan, Live Long and Prosper.
+            "special: a card for each land name, and any hand size" => {
+                let n = self.land_names(me);
+                self.draw(me, n as u32);
+                self.ext.later.any_hand |= 1 << (me % 8);
+            }
+            "special: double your life and your hand" => {
+                let life = self.players[me].life;
+                self.gain_life(me, life);
+                self.lose_life(me, -life);
+                self.draw(me, self.players[me].hand.len() as u32);
+                self.ext.later.any_hand |= 1 << (me % 8);
+            }
+            // Ensign Pavel Chekov.
+            "special: a land from each opponent's library" => {
+                let n = self.land_names(me);
+                for o in self.opponents(me) {
+                    let mut top = self.take_top(o, n);
+                    let lands: Vec<usize> =
+                        (0..top.len()).filter(|&k| self.players[o].cards[top[k] as usize].is(T_LAND)).collect();
+                    let worth = |k: usize| self.players[o].cards[top[k] as usize].value;
+                    let best = (0..lands.len()).max_by(|&a, &b| worth(lands[a]).total_cmp(&worth(lands[b])));
+                    let names = || lands.iter().map(|&k| self.players[o].cards[top[k] as usize].name.clone()).collect();
+                    if let Some(k) = self.h_choose(me, "You may play which of these lands?", names, best, false) {
+                        let c = top.remove(lands[k]);
+                        self.may_play_exiled(me, (o as u8, c), self.play_until(me, false, true));
+                    }
+                    self.players[o].exile.extend(top);
+                }
+            }
+            // First Contact.
+            "special: 2 life for your first spell" => {
+                if self.ext.later.spells[me % 8] == 1 {
+                    self.gain_life(me, 2);
+                }
+            }
+            // Genesis Device. (A bot gives up lands it has tapped, one for each land name it
+            // can find that it doesn't have yet.)
+            "special: trade lands" => {
+                let mine: Vec<usize> = (0..self.perms.len())
+                    .filter(|&i| self.perms[i].ctrl as usize == me && self.perms[i].is(T_LAND))
+                    .collect();
+                let mut new: Vec<&str> = Vec::new();
+                for &c in self.players[me].library.iter() {
+                    let c = &self.players[me].cards[c as usize];
+                    let have = mine.iter().any(|&i| self.perms[i].card.is_some_and(|r| self.card(r).name == c.name));
+                    if c.is(T_LAND) && !have && !new.contains(&c.name.as_str()) {
+                        new.push(&c.name);
+                    }
+                }
+                let n = new.len();
+                let bot: Vec<usize> = mine.iter().copied().filter(|&i| self.perms[i].tapped).take(n).collect();
+                let gone = self.h_pick_n(me, &mine, "Sacrifice any number of lands", &bot, 0, mine.len());
+                let ids: Vec<u32> = gone.iter().map(|&i| self.perms[i].id).collect();
+                self.sacrifice_all(&ids);
+                let mut found = Vec::new();
+                for _ in 0..ids.len() {
+                    let have = |g: &Self, c: u16| {
+                        let name = &g.players[me].cards[c as usize].name;
+                        found.iter().any(|&f: &u16| &g.players[me].cards[f as usize].name == name)
+                            || g.perms.iter().any(|x| {
+                                x.ctrl as usize == me && x.card.is_some_and(|r| &g.card(r).name == name)
+                            })
+                    };
+                    let lib = &self.players[me].library;
+                    let cands: Vec<usize> =
+                        (0..lib.len()).filter(|&k| self.players[me].cards[lib[k] as usize].is(T_LAND)).collect();
+                    let best = cands.iter().copied().max_by_key(|&k| !have(self, lib[k]));
+                    let Some(k) = self.h_card(me, me, human::Pile::Library, &cands, "Put which land onto the battlefield?", best, true)
+                    else {
+                        break;
+                    };
+                    found.push(self.players[me].library.remove(k));
+                }
+                self.shuffle_library(me);
+                self.enter_all(me, &found, true);
+            }
+            // H.M.S. Bounty, Unlikely Timeship.
+            "special: one extra turn with a whale" => {
+                let whale = self
+                    .perms
+                    .iter()
+                    .any(|x| x.ctrl as usize == me && x.subtypes.iter().any(|s| s == "whale"));
+                if whale && self.ext.later.extra_turn & 1 << (me % 8) == 0 {
+                    self.players[me].extra_turns += 1;
+                    self.note(|| format!("  P{me} takes an extra turn after this one"));
+                }
+            }
+            // Infinite Diversity. (It goes to exile as it finishes resolving: "exile ~".)
+            "special: cast copies of an instant or sorcery" => {
+                let Some((o, k)) = self.special_card(ctx, label, "Copy which instant or sorcery card?") else {
+                    return;
+                };
+                let c = self.players[o].graveyard.remove(k);
+                self.players[o].exile.push(c);
+                self.emit(Ev::LeavesGraveyard, o, None);
+                let r = (o as u8, c);
+                let n = self.count_of(me, ctx.src, "creature types among non-borg creatures you control").unwrap_or(0);
+                for _ in 0..n {
+                    let useful = self.free_cast_useful(me, r);
+                    let prompt = format!("Cast a copy of {} for free?", self.card(r).name);
+                    if !self.players[me].alive || !self.free_cast_legal(me, r) || !self.h_yes(me, &prompt, useful) {
+                        break;
+                    }
+                    self.cast_foreign(me, r, true);
+                }
+            }
+            // Khaaaaaaaaaaaannn!, Planetary Bombardment.
+            "special: twice x damage" => {
+                if let Some(i) = self.special_perm(ctx, label, "Damage which creature?") {
+                    let id = self.perms[i].id;
+                    self.exile_if_dies_this_turn(i);
+                    self.hurt(ctx, id, 2 * ctx.x.or(self.cur_x).unwrap_or(0));
+                }
+            }
+            "special: 2 damage, or 4 after a death" => {
+                if let Some(i) = self.special_perm(ctx, label, "Damage which creature?") {
+                    let id = self.perms[i].id;
+                    self.hurt(ctx, id, if self.died_this_turn > 0 { 4 } else { 2 });
+                }
+            }
+            // Rules of Acquisition.
+            "special: buy a permanent for three cards" => {
+                if let Some(i) = self.special_perm(ctx, label, "Gain control of which permanent?") {
+                    let o = self.perms[i].ctrl as usize;
+                    self.gain_control(i, me as u8, ControlEnds::Never);
+                    self.draw(o, 3);
+                }
+            }
+            "special: sell a permanent for three cards" => {
+                let o = self.player_target(ctx, |g| g.h_choose_opponent(me, 0, true));
+                let i = self.special_perm(ctx, label, "Give away which permanent?");
+                if let (Some(o), Some(i)) = (o, i) {
+                    self.gain_control(i, o as u8, ControlEnds::Never);
+                    self.draw(me, 3);
+                }
+            }
+            // Salt Vampire.
+            "special: swap a card of an opponent's hand" => {
+                let Some(o) = self.player_target(ctx, |g| g.h_choose_opponent(me, 0, true)) else {
+                    return;
+                };
+                let pl = &self.players[o];
+                let cands: Vec<usize> =
+                    (0..pl.hand.len()).filter(|&h| !pl.cards[pl.hand[h] as usize].is(T_LAND)).collect();
+                let worth = |h: usize| pl.cards[pl.hand[h] as usize].value;
+                let best = cands.iter().copied().max_by(|&a, &b| worth(a).total_cmp(&worth(b)));
+                // (Not a card worse than the one drawn for it.)
+                let best = best.filter(|&h| worth(h) >= 1.5);
+                if let Some(h) = self.h_card(me, o, human::Pile::Hand, &cands, "Exile which card?", best, true) {
+                    let c = self.players[o].hand.remove(h);
+                    self.players[o].exile.push(c);
+                    let name = &self.players[o].cards[c as usize].name;
+                    self.note(|| format!("  P{o} exiles {name} from their hand"));
+                    self.draw(o, 1);
+                }
+            }
+            // V'Ger, the Intruder.
+            "special: see a hand, draw a card" => {
+                if self.player_target(ctx, |g| g.h_choose_opponent(me, 0, true)).is_some() {
+                    self.draw(me, 1);
+                }
+            }
+            "special: opponents' creatures get -1/-0" => {
+                for i in 0..self.perms.len() {
+                    if self.perms[i].ctrl as usize != me && self.perms[i].is_creature() {
+                        self.until_next_turn(i, -1, 0, me);
+                    }
+                }
+            }
+            // Sarek, Federation Ambassador.
+            "special: a card for every five creature types" => {
+                let n = self.count_of(me, ctx.src, "creature types among non-borg creatures you control").unwrap_or(0);
+                let before = self.players[me].drawn_this_turn;
+                self.draw(me, (n / 5).max(0) as u32);
+                if self.players[me].drawn_this_turn - before >= 3 {
+                    let mine: Vec<u32> = self
+                        .perms
+                        .iter()
+                        .filter(|x| x.ctrl as usize == me && x.is_creature())
+                        .map(|x| x.id)
+                        .collect();
+                    for id in mine {
+                        if let Some(i) = self.idx(id) {
+                            self.add_counters(i, 2);
+                        }
+                    }
+                }
+            }
+            // Sylvia Tilly, Joy of Discovery.
+            "special: a graveyard card for a counter" => {
+                let cost = Mana::generic(1);
+                let mine = (0..self.perms.len())
+                    .filter(|&i| self.perms[i].ctrl as usize == me && self.perms[i].is_creature())
+                    .max_by(|&a, &b| ai::perm_value(self, a).total_cmp(&ai::perm_value(self, b)));
+                let yard: Vec<usize> = (0..self.players[me].graveyard.len()).collect();
+                if yard.is_empty() || !self.can_pay(me, &cost) {
+                    return;
+                }
+                let worth = |k: usize| self.players[me].cards[self.players[me].graveyard[k] as usize].value;
+                let least = yard.iter().copied().min_by(|&a, &b| worth(a).total_cmp(&worth(b)));
+                let bot = least.filter(|_| mine.is_some());
+                let Some(k) =
+                    self.h_card(me, me, human::Pile::Graveyard, &yard, "Pay {1} and exile which card?", bot, true)
+                else {
+                    return;
+                };
+                if !self.pay(me, &cost) {
+                    return;
+                }
+                let c = self.players[me].graveyard.remove(k);
+                self.players[me].exile.push(c);
+                self.emit(Ev::LeavesGraveyard, me, None);
+                // (Its target is chosen as that ability goes on the stack: now.)
+                let t = crate::abilities::read_target("creature", false);
+                let mut cands = self.candidates(ctx, &t, false);
+                let mine = mine.filter(|i| cands.contains(i)).or(cands.first().copied());
+                let more = self.other_legal_targets(ctx, &t, &cands);
+                cands.extend(more);
+                if let Some(i) = self.h_pick(me, &cands, "A +1/+1 counter on which creature?", mine, false) {
+                    let id = self.perms[i].id;
+                    self.when_you_do(ctx, "a +1/+1 counter on that creature", Some(id));
+                }
+            }
+            // Targ Wrangler, The Naked Time.
+            "special: a nonland permanent for attacking" => {
+                if src.is_some_and(|i| self.perms[i].attacked_turn) {
+                    self.each_sacrifices(&[me], |x| !x.is(T_LAND));
+                }
+            }
+            "special: sacrifice a land" => self.each_sacrifices(&[me], |x| x.is(T_LAND)),
+            // Dathon and Picard at El-Adrel, The Wrath of Khan.
+            "special: opponents sacrifice an artifact or enchantment" => {
+                let all = self.opponents(me);
+                self.each_sacrifices(&all, |x| !x.is_token() && x.is(T_ARTIFACT | T_ENCHANTMENT));
+            }
+            "special: opponents sacrifice a nontoken permanent" => {
+                let all = self.opponents(me);
+                self.each_sacrifices(&all, |x| !x.is_token());
+            }
+            // Temporal Conqueror.
+            "special: a land back, or a treasure" => {
+                self.mill(me, 3);
+                let pl = &self.players[me];
+                let lands: Vec<usize> = (0..pl.graveyard.len())
+                    .filter(|&k| pl.cards[pl.graveyard[k] as usize].is(T_LAND))
+                    .collect();
+                let worth = |k: usize| pl.cards[pl.graveyard[k] as usize].value;
+                let best = lands.iter().copied().max_by(|&a, &b| worth(a).total_cmp(&worth(b)));
+                match self.h_card(me, me, human::Pile::Graveyard, &lands, "Return which land card?", best, false) {
+                    Some(k) => {
+                        let c = self.players[me].graveyard.remove(k);
+                        self.players[me].hand.push(c);
+                        self.emit(Ev::LeavesGraveyard, me, None);
+                    }
+                    None => {
+                        self.make_item(me, "treasure");
+                    }
+                }
+            }
+            // U.S.S. Discovery, at Black Alert (CR 701.57).
+            "special: discover 5" => {
+                let mut away = Vec::new();
+                let mut hit = None;
+                while let Some(c) = self.players[me].library.pop() {
+                    let card = &self.players[me].cards[c as usize];
+                    if !card.is(T_LAND) && card.mv <= 5 {
+                        hit = Some(c);
+                        break;
+                    }
+                    away.push(c);
+                }
+                if let Some(c) = hit {
+                    let r = (me as u8, c);
+                    let name = &self.card(r).name;
+                    self.note(|| format!("  P{me} discovers {name}"));
+                    if self.free_cast_legal(me, r)
+                        && self.h_yes(me, &format!("Cast {name} for free? (Or put it into your hand.)"), self.free_cast_useful(me, r))
+                    {
+                        self.cast_foreign(me, r, false);
+                    } else {
+                        self.players[me].hand.push(c);
+                    }
+                }
+                self.to_bottom_shuffled(me, away);
+            }
+            // Will Riker, First in the Field.
+            "special: two lands for the turn" => {
+                let (mut lands, mut rest) = (Vec::new(), Vec::new());
+                while lands.len() < 2 {
+                    let Some(c) = self.players[me].library.pop() else { break };
+                    let land = self.players[me].cards[c as usize].is(T_LAND);
+                    if land { lands.push(c) } else { rest.push(c) }
+                }
+                let (ids, _) = self.enter_all(me, &lands, false);
+                self.to_bottom_shuffled(me, rest);
+                if let Some(&first) = ids.first() {
+                    self.ext.later.lands.push((first, ids.clone()));
+                    self.watch(ctx, On::YourEndStep, ids, "sacrifice those lands", false);
+                }
+            }
+            // Andromedan Automatons.
+            "special: every card of this name" => {
+                let Some(name) = ctx.card.map(|c| c.name.clone()) else { return };
+                let pl = &self.players[me];
+                let mut all: Vec<u16> = Vec::new();
+                for k in (0..pl.library.len()).rev() {
+                    if pl.cards[pl.library[k] as usize].name == name {
+                        all.push(pl.library[k]);
+                    }
+                }
+                if !self.h_yes(me, &format!("Search your library for {name}? ({} there)", all.len()), !all.is_empty()) {
+                    return;
+                }
+                for c in all {
+                    if let Some(k) = self.players[me].library.iter().position(|&x| x == c) {
+                        self.players[me].library.remove(k);
+                        self.players[me].hand.push(c);
+                    }
+                }
+                self.shuffle_library(me);
+            }
+            // The Measure of a Man.
+            "special: exile an artifact or creature with it" => {
+                if let Some(i) = self.special_perm(ctx, label, "Exile which artifact or creature?") {
+                    let x = &self.perms[i];
+                    let card = x.copy_back.as_ref().map_or(x.card, |b| b.card);
+                    self.leave(i, Zone::Exile, false);
+                    if let (Some(id), Some(r)) = (ctx.src, card) {
+                        self.ext.later.exiled.push((id, r));
+                    }
+                }
+            }
+            "special: the exiled card back" => {
+                let held = std::mem::take(&mut self.ext.later.exiled);
+                let (back, rest): (Vec<_>, Vec<_>) = held.into_iter().partition(|e| Some(e.0) == ctx.src);
+                self.ext.later.exiled = rest;
+                for (_, r) in back {
+                    self.return_from_exile(r.0 as usize, r.1, r.0 as usize);
+                }
+                self.gain_life(me, 2);
+            }
+            // The Naked Time.
+            "special: a basic mountain" => {
+                let pl = &self.players[me];
+                let k = (0..pl.library.len()).find(|&k| {
+                    let c = &pl.cards[pl.library[k] as usize];
+                    c.is(T_BASIC) && c.has_subtype("mountain")
+                });
+                if let Some(k) = k {
+                    let c = self.players[me].library.remove(k);
+                    self.enter_all(me, &[c], true);
+                }
+                self.shuffle_library(me);
+            }
+            "special: counters and haste this turn" => {
+                self.watch(ctx, On::CreatureEnters, Vec::new(), "a +1/+1 counter and haste", true);
+            }
+            // The Wrath of Khan.
+            "special: 4 damage, then take it" => {
+                if let Some(i) = self.special_perm(ctx, label, "4 damage to which creature?") {
+                    let id = self.perms[i].id;
+                    self.hurt(ctx, id, 4);
+                    self.watch(ctx, On::Combat, vec![id], "take that creature for the turn", true);
+                }
+            }
+            "special: exile a card for a card" => {
+                let all: Vec<usize> = (0..self.players[me].hand.len()).collect();
+                let bot = ai::discard_choice(self, me).filter(|_| self.players[me].library.len() > 5);
+                if let Some(h) = self.h_card(me, me, human::Pile::Hand, &all, "Exile which card to draw one?", bot, true) {
+                    let c = self.players[me].hand.remove(h);
+                    self.players[me].exile.push(c);
+                    self.draw(me, 1);
+                }
+            }
+            // The Inner Light.
+            "special: cards for its combat damage" => {
+                if let Some(i) = self.special_perm(ctx, label, "Draw cards for which creature's combat damage?") {
+                    let id = self.perms[i].id;
+                    self.watch(ctx, On::HitsPlayer, vec![id], "draw that many cards", true);
+                }
+            }
+            // Those Old Scientists. (A bot shuffles back its own two best cards.)
+            "special: shuffle two graveyard cards away" => {
+                let all = self.special_card_choices(me, label);
+                let ids = if !self.ext.announcing && self.ext.stored_targets.is_some() {
+                    self.take_stored_slot().unwrap_or_default()
+                } else {
+                    let worth = |&(o, k): &(usize, usize)| {
+                        let pl = &self.players[o];
+                        if o == me { pl.cards[pl.graveyard[k] as usize].value } else { -1.0 }
+                    };
+                    let mut best: Vec<usize> = (0..all.len()).filter(|&n| all[n].0 == me).collect();
+                    best.sort_by(|&a, &b| worth(&all[b]).total_cmp(&worth(&all[a])));
+                    best.truncate(2);
+                    let names = all
+                        .iter()
+                        .map(|&(o, k)| {
+                            let pl = &self.players[o];
+                            format!("{} (P{o}'s graveyard)", pl.cards[pl.graveyard[k] as usize].name)
+                        })
+                        .collect();
+                    self.h_choose_n(me, "Shuffle up to two cards into their owners' libraries", names, &best, 0, 2)
+                        .into_iter()
+                        .map(|n| {
+                            let (o, k) = all[n];
+                            let c = self.players[o].graveyard[k];
+                            card_subject(o, c, self.players[o].grave_stamp(c))
+                        })
+                        .collect()
+                };
+                if self.ext.announcing {
+                    self.ext.announce_out.extend(ids);
+                    return;
+                }
+                let mut owners = Vec::new();
+                for id in ids {
+                    if let Some((o, k)) = self.card_target_now(id) {
+                        let c = self.players[o].graveyard.remove(k);
+                        self.players[o].library.push(c);
+                        self.emit(Ev::LeavesGraveyard, o, None);
+                        if !owners.contains(&o) {
+                            owners.push(o);
+                        }
+                    }
+                }
+                for o in owners {
+                    self.shuffle_library(o);
+                }
+            }
+            // Erica Ortegas, Plucky Pilot.
+            "special: a land for the turn" => {
+                let pl = &self.players[me];
+                let lands: Vec<usize> =
+                    (0..pl.hand.len()).filter(|&h| pl.cards[pl.hand[h] as usize].is(T_LAND)).collect();
+                let bot = lands.first().copied();
+                if let Some(h) = self.h_card(me, me, human::Pile::Hand, &lands, "Put which land onto the battlefield?", bot, true) {
+                    let c = self.players[me].hand.remove(h);
+                    self.enter_all(me, &[c], false);
+                    self.watch(ctx, On::EndStep, Vec::new(), "return a land to its owner's hand", false);
+                }
+            }
+            // Jadzia Dax, Living Legacy.
+            "special: mana for its counters" => {
+                if let Some(i) = src {
+                    let x = &self.perms[i];
+                    let n = x.counters.max(0) as i32 + x.other_counters.max(0) as i32 + x.shield as i32 + x.stun as i32;
+                    self.players[me].pool += n.clamp(0, 200) as u8;
+                    self.note(|| format!("  P{me} adds {n} mana"));
+                }
+            }
+            // Gul Dukat, Colonial Prefect.
+            "special: the life they lost again" => {
+                let mut lost = 0;
+                for o in self.opponents(me) {
+                    let n = self.ext.later.life_lost[o % 8];
+                    self.lose_life(o, n);
+                    lost += n;
+                }
+                self.gain_life(me, lost);
             }
             "special: static" => {}
             _ => debug_assert!(false, "no code for {label}"),

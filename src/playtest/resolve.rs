@@ -2481,7 +2481,7 @@ impl<'a> Game<'a> {
     /// The next announced target of the ability resolving now, if it has announced
     /// targets: one entry per target it asks for, in order. Once they are used up,
     /// whatever else it chooses, it chooses as it resolves.
-    fn take_stored_slot(&mut self) -> Option<Vec<u32>> {
+    pub(crate) fn take_stored_slot(&mut self) -> Option<Vec<u32>> {
         if self.ext.announcing {
             return None;
         }
@@ -4747,6 +4747,11 @@ impl<'a> Game<'a> {
                 self.sba();
                 continue;
             }
+            if pend.ability >= super::later::LATER_BASE {
+                self.resolve_later(&pend);
+                self.sba();
+                continue;
+            }
             let ended = self.end_turn;
             // Bifur: the Dwarf's ability triggered an additional time.
             if self.triggers_twice(&pend) {
@@ -5643,7 +5648,7 @@ impl<'a> Game<'a> {
     }
 
     /// Fetches a land from the library (one adding a colour the hand needs).
-    fn fetch_land(&mut self, p: usize, to_battlefield: bool, tapped: bool, basic_only: bool) {
+    pub(crate) fn fetch_land(&mut self, p: usize, to_battlefield: bool, tapped: bool, basic_only: bool) {
         let Some(k) = self.h_land_to_fetch(p, basic_only) else {
             return;
         };

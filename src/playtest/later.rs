@@ -1,0 +1,369 @@
+//! What the cards of `special` leave behind for later: "when it dies this turn, ...",
+//! "whenever a creature you control enters this turn, ...", "at the beginning of the next end
+//! step, ...", and what they count over a turn or the game. Nothing here is touched in a
+//! game without such a card (`Later::on`).
+
+use super::compile::*;
+use super::resolve::Ctx;
+use super::state::*;
+
+/// The event a delayed trigger waits for (CR 603.7).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum On {
+    /// One of the watched permanents dies.
+    Dies,
+    /// One of them deals combat damage to a player; the effect knows how much.
+    HitsPlayer,
+    /// A creature enters under the watcher's control.
+    CreatureEnters,
+    /// The next beginning of combat.
+    Combat,
+    /// The beginning of the next end step.
+    EndStep,
+    /// ... of the watcher's own next end step.
+    YourEndStep,
+}
+
+/// A delayed triggered ability: whose, what it watches and what it does.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Watch {
+    pub ctrl: u8,
+    /// The card that made it.
+    pub card: CardRef,
+    pub source: Option<u32>,
+    pub on: On,
+    /// The permanents (or cards, `card_subject`) it is about.
+    pub who: Vec<u32>,
+    /// What happens: its place in `LATERS`.
+    pub does: u16,
+    /// Only this turn (`GameExtra::turn_no`): gone at its cleanup step.
+    pub this_turn: bool,
+}
+
+/// `Pending::ability` of these triggers: this plus the place in `LATERS`.
+pub const LATER_BASE: u16 = 0x7000;
+
+/// What a delayed (or reflexive) trigger does, played by `Game::resolve_later`.
+pub const LATERS: &[&str] = &[
+    "draw a card",
+    "return that card at the next end step",
+    "return that card with a +1/+1 counter",
+    "draw that many cards",
+    "a +1/+1 counter and haste",
+    "take that creature for the turn",
+    "return a land to its owner's hand",
+    "sacrifice those lands",
+    "a +1/+1 counter on that creature",
+];
+
+pub fn later_index(what: &str) -> u16 {
+    LATERS.iter().position(|l| *l == what).expect("in LATERS") as u16
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Later {
+    /// A card of the kind `special` plays is in some player's list: the hooks look further.
+    pub on: bool,
+    pub watches: Vec<Watch>,
+    /// Permanents entering together (`Game::enter_all`): kept until all are there.
+    pub together: Option<Vec<u32>>,
+    /// Cards exiled by a permanent that asks about them later ("the exiled card").
+    pub exiled: Vec<(u32, CardRef)>,
+    /// "You have no maximum hand size until your next turn": a bit for each player.
+    pub any_hand: u8,
+    /// Who has begun an extra turn this game.
+    pub extra_turn: u8,
+    /// How many spells each player has cast this game.
+    pub spells: [u16; 8],
+    /// Life each player lost this turn.
+    pub life_lost: [i32; 8],
+    /// Lands put onto the battlefield until an end step (the first one's id, all of them).
+    pub lands: Vec<(u32, Vec<u32>)>,
+    /// The next card entering does so with an additional +1/+1 counter.
+    pub extra_counter: bool,
+}
+
+impl<'a> Game<'a> {
+    /// Does `special` have work in this game? (Set once, as it starts.)
+    pub(crate) fn later_on(&mut self) {
+        self.ext.later.on = self.players.iter().any(|p| p.cards.iter().any(|c| c.special));
+    }
+
+    pub(crate) fn watch(&mut self, ctx: &Ctx, on: On, who: Vec<u32>, what: &str, this_turn: bool) {
+        self.ext.later.watches.push(Watch {
+            ctrl: ctx.ctrl as u8,
+            card: ctx.card_ref.unwrap_or((ctx.ctrl as u8, NO_CARD)),
+            source: ctx.src,
+            on,
+            who,
+            does: later_index(what),
+            this_turn,
+        });
+    }
+
+    /// Puts what `w` does on the stack, about `subject`.
+    fn fire(&mut self, w: &Watch, subject: Option<u32>, x: Option<i32>) {
+        self.pending.push(Pending {
+            ctrl: w.ctrl,
+            source: w.source,
+            card: w.card,
+            back: false,
+            ability: LATER_BASE + w.does,
+            snapshot: None,
+            subject,
+            teamwork: false,
+            gift: false,
+            from_graveyard: false,
+            kicked: false,
+            overloaded: false,
+            x,
+            cast: false,
+            that_player: None,
+            reflexive: false,
+        });
+    }
+
+    /// A trigger of the ability `ctx` made as it resolves ("when you do, ..."), about
+    /// `subject`.
+    pub(crate) fn when_you_do(&mut self, ctx: &Ctx, what: &str, subject: Option<u32>) {
+        let w = Watch {
+            ctrl: ctx.ctrl as u8,
+            card: ctx.card_ref.unwrap_or((ctx.ctrl as u8, NO_CARD)),
+            source: ctx.src,
+            on: On::Dies,
+            who: Vec::new(),
+            does: later_index(what),
+            this_turn: true,
+        };
+        self.fire(&w, subject, None);
+    }
+
+    /// The watches `f` says go off, each about a permanent; those that go off once are done.
+    fn go_off(&mut self, mut f: impl FnMut(&Watch) -> Option<Option<u32>>, x: Option<i32>) {
+        let all = std::mem::take(&mut self.ext.later.watches);
+        for w in all {
+            match f(&w) {
+                Some(about) => {
+                    self.fire(&w, about, x);
+                    if matches!(w.on, On::HitsPlayer | On::CreatureEnters) {
+                        self.ext.later.watches.push(w);
+                    }
+                }
+                None => self.ext.later.watches.push(w),
+            }
+        }
+    }
+
+    /// Permanent `id` is entering (its counters are part of that: CR 614.1c).
+    pub(crate) fn later_entering(&mut self, id: u32) {
+        if !self.ext.later.on {
+            return;
+        }
+        let Some(i) = self.idx(id) else { return };
+        let me = self.perms[i].ctrl as usize;
+        let mut plus = i32::from(std::mem::take(&mut self.ext.later.extra_counter));
+        let creature = self.perms[i].is_creature();
+        if creature {
+            plus += self.statics(me, Some(id), "other creatures you control enter with an additional +1/+1 counter");
+        }
+        if plus > 0 {
+            let k = self.counters_put_by(me, me, creature, CounterKind::Plus, plus);
+            self.perms[i].counters = stat_add(self.perms[i].counters, k);
+            self.perms[i].countered_turn = true;
+            let snap = self.perms[i].clone();
+            self.ext.counters_by = me as u8;
+            self.ext.counters_plus = true;
+            self.ext.counters_entering = true;
+            self.emit_about(Ev::Counters, me, &snap);
+            self.ext.counters_entering = false;
+        }
+    }
+
+    /// How many permanents of player `p` (other than `not`) have the static ability `text`.
+    pub(crate) fn statics(&self, p: usize, not: Option<u32>, text: &str) -> i32 {
+        if !self.ext.later.on {
+            return 0;
+        }
+        self.perms
+            .iter()
+            .filter(|x| x.ctrl as usize == p && Some(x.id) != not)
+            .filter(|x| {
+                self.abilities_of(x)
+                    .iter()
+                    .any(|a| matches!(a.trig, Trig::Static) && a.text.contains(text))
+            })
+            .count() as i32
+    }
+
+    /// Cards of player `p`'s list enter under their control at the same time, tapped if
+    /// `tapped`: each sees the others (CR 603.6a). (An Aura with nothing to enchant isn't
+    /// put there, CR 303.4g: those are returned.)
+    pub(crate) fn enter_all(&mut self, p: usize, cards: &[u16], tapped: bool) -> (Vec<u32>, Vec<u16>) {
+        let outer = self.ext.later.together.replace(Vec::new());
+        let mut left = Vec::new();
+        for &c in cards {
+            let Some(host) = self.aura_host_on_entering(p, (p as u8, c)) else {
+                left.push(c);
+                continue;
+            };
+            if let Some(i) = self.enter_card(p, c, p, false) {
+                if tapped && !self.lands_enter_untapped(i) {
+                    self.perms[i].tapped = true;
+                }
+                if let Some(h) = host {
+                    self.attach_to(i, h);
+                }
+            }
+        }
+        let ids = std::mem::replace(&mut self.ext.later.together, outer).unwrap_or_default();
+        self.after_enter_together(&ids);
+        (ids, left)
+    }
+
+    pub(crate) fn later_died(&mut self, x: &Perm) {
+        if self.ext.later.watches.is_empty() {
+            return;
+        }
+        // (The card it became in its owner's graveyard is what "return that card" finds.)
+        let id = x.id;
+        self.go_off(|w| (w.on == On::Dies && w.who.contains(&id)).then_some(Some(id)), None);
+    }
+
+    /// Creature `id` dealt `n` combat damage to a player.
+    pub(crate) fn later_hit(&mut self, id: u32, n: i32) {
+        if self.ext.later.watches.is_empty() {
+            return;
+        }
+        self.go_off(|w| (w.on == On::HitsPlayer && w.who.contains(&id)).then_some(Some(id)), Some(n));
+    }
+
+    pub(crate) fn later_entered(&mut self, x: &Perm) {
+        if self.ext.later.watches.is_empty() || !x.is_creature() {
+            return;
+        }
+        let (id, p) = (x.id, x.ctrl);
+        self.go_off(|w| (w.on == On::CreatureEnters && w.ctrl == p).then_some(Some(id)), None);
+    }
+
+    pub(crate) fn later_phase(&mut self, a: usize, phase: Phase) {
+        if self.ext.later.watches.is_empty() {
+            return;
+        }
+        self.go_off(
+            |w| {
+                let now = match w.on {
+                    On::Combat => phase == Phase::Combat,
+                    On::EndStep => phase == Phase::End,
+                    On::YourEndStep => phase == Phase::End && w.ctrl as usize == a,
+                    _ => false,
+                };
+                now.then_some(w.who.first().copied())
+            },
+            None,
+        );
+    }
+
+    /// The cleanup step: what lasted "this turn" is over.
+    pub(crate) fn later_cleanup(&mut self) {
+        self.ext.later.watches.retain(|w| !w.this_turn);
+    }
+
+    pub(crate) fn resolve_later(&mut self, pend: &Pending) {
+        let me = pend.ctrl as usize;
+        if !self.players[me].alive {
+            return;
+        }
+        let what = LATERS[(pend.ability - LATER_BASE) as usize];
+        self.note(|| format!("P{me} resolves a delayed trigger: {what}"));
+        let ctx = Ctx {
+            ctrl: me,
+            src: pend.source,
+            snap: None,
+            card: (pend.card.1 != NO_CARD).then(|| self.card(pend.card)),
+            card_ref: (pend.card.1 != NO_CARD).then_some(pend.card),
+            subject: pend.subject,
+            text: "",
+            until_eot: false,
+            overload: false,
+            card_restr: Default::default(),
+            x: pend.x,
+            paid: None,
+            teamwork: false,
+            about: None,
+        };
+        let about = pend.subject;
+        let on_field = about.and_then(|id| self.idx(id));
+        match what {
+            "draw a card" => self.draw(me, 1),
+            "draw that many cards" => self.draw(me, pend.x.unwrap_or(0).max(0) as u32),
+            // Bones: only the card of the creature that died, if it is still there.
+            "return that card at the next end step" => {
+                let died = self.dead.iter().rev().find(|x| Some(x.id) == about);
+                let Some((o, c)) = died.filter(|x| !x.is_token()).and_then(|x| x.card) else {
+                    return;
+                };
+                let stamp = self.players[o as usize].grave_stamp(c);
+                if self.players[o as usize].graveyard.contains(&c) {
+                    let card = card_subject(o as usize, c, stamp);
+                    self.watch(&ctx, On::EndStep, vec![card], "return that card with a +1/+1 counter", false);
+                }
+            }
+            "return that card with a +1/+1 counter" => {
+                let Some((o, k)) = about.and_then(|id| self.card_target_now(id)) else {
+                    return;
+                };
+                let c = self.players[o].graveyard.remove(k);
+                self.emit(Ev::LeavesGraveyard, o, None);
+                self.ext.later.extra_counter = true;
+                self.enter_card(o, c, o, false);
+                self.ext.later.extra_counter = false;
+            }
+            "a +1/+1 counter and haste" => {
+                if let Some(i) = on_field {
+                    self.perms[i].temp_kw |= HASTE;
+                    self.add_counters(i, 1);
+                }
+            }
+            "a +1/+1 counter on that creature" => {
+                if let Some(i) = on_field {
+                    self.add_counters(i, 1);
+                }
+            }
+            "take that creature for the turn" => {
+                if let Some(i) = on_field {
+                    self.gain_control(i, me as u8, ControlEnds::Cleanup { player: None, skip: false });
+                }
+                if let Some(i) = about.and_then(|id| self.idx(id)) {
+                    self.perms[i].tapped = false;
+                    self.perms[i].temp_kw |= HASTE;
+                }
+            }
+            "return a land to its owner's hand" => {
+                let lands: Vec<usize> = (0..self.perms.len())
+                    .filter(|&i| self.perms[i].ctrl as usize == me && self.perms[i].is(T_LAND))
+                    .collect();
+                // (The bot: a tapped one, a token last - it wouldn't come back.)
+                let best = lands
+                    .iter()
+                    .copied()
+                    .max_by_key(|&i| (!self.perms[i].is_token(), self.perms[i].tapped, i));
+                if let Some(i) = self.h_pick(me, &lands, "Return which land to its owner's hand?", best, false) {
+                    self.leave(i, Zone::Hand, false);
+                }
+            }
+            "sacrifice those lands" => {
+                let all = std::mem::take(&mut self.ext.later.lands);
+                let (now, rest): (Vec<_>, Vec<_>) = all.into_iter().partition(|e| Some(e.0) == about);
+                self.ext.later.lands = rest;
+                let mine: Vec<u32> = now
+                    .into_iter()
+                    .flat_map(|e| e.1)
+                    .filter(|&id| self.idx(id).is_some_and(|i| self.perms[i].ctrl as usize == me))
+                    .collect();
+                self.sacrifice_all(&mine);
+            }
+            _ => debug_assert!(false, "no code for {what}"),
+        }
+        self.recalc();
+    }
+}

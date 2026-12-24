@@ -1387,6 +1387,7 @@ impl<'a> Game<'a> {
             let k0 = self.pending.len();
             self.emit_about(Ev::CombatDamageAny, x.ctrl as usize, &x);
             self.that_many(k0, totals.get(&id).copied().unwrap_or(0));
+            self.later_hit(x.id, x.hit_amount as i32);
             for (k, ab) in self.abilities_of(&x).iter().enumerate() {
                 // "Until end of turn, whenever ~ deals combat damage to a player, ..."
                 // activated this turn (Lyra): once per activation.

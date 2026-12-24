@@ -611,6 +611,7 @@ impl RecalcInputs {
             prev_targets: _,
             blocked_only_by_haste: _,
             exile_at_end: _,
+            later: _,
             end_step_mark: _,
             last_tokens: _,
             must_be_blocked: _,
@@ -2124,6 +2125,8 @@ pub struct GameExtra {
     pub blocked_only_by_haste: Vec<u32>,
     /// Permanents exiled at the beginning of the next end step (Vindictive Triumph).
     pub exile_at_end: Vec<u32>,
+    /// Delayed triggers and counts of the cards `special` plays.
+    pub later: super::later::Later,
     /// While an ability resolves whose tokens go at the next end step: the first id it could
     /// give one, and whether they are exiled rather than sacrificed.
     pub end_step_mark: Option<(u32, bool)>,
@@ -4975,6 +4978,7 @@ impl<'a> Game<'a> {
             self.audit_life(p, before, false);
         }
         self.players[p].lost_life_turn = true;
+        self.ext.later.life_lost[p % 8] += n;
         // The triggers know who lost how much ("that player mills that many cards").
         let from = self.pending.len();
         self.emit(Ev::LoseLife, p, None);
@@ -5154,6 +5158,7 @@ impl<'a> Game<'a> {
             // (A wide board of tokens can lose more than 255.)
             self.died_this_turn = self.died_this_turn.saturating_add(1);
             self.dead.push(perm.clone());
+            self.later_died(&perm);
         }
         // Dies / leaves triggers of the permanent itself - a token copy of a card too: it
         // has the card's abilities (CR 707.2).
@@ -6112,6 +6117,11 @@ impl<'a> Game<'a> {
             self.audit_enter(i);
         }
         let id = self.perms[i].id;
+        self.later_entering(id);
+        if let Some(all) = self.ext.later.together.as_mut() {
+            all.push(id);
+            return;
+        }
         // As it is on the battlefield - anthems, lords' keywords (CR 603.6a, 613): what
         // "whenever a creature with power 4 or greater enters" looks at.
         self.recalc();
@@ -6238,6 +6248,7 @@ impl<'a> Game<'a> {
             self.emit(Ev::Landfall, ctrl, Some(id));
         }
         if !hushed {
+            self.later_entered(&snap);
             self.emit_about(Ev::OtherEnters, ctrl, &snap);
             if snap.is_token() {
                 self.emit(Ev::Tokens, ctrl, Some(id));
@@ -7141,6 +7152,7 @@ impl<'a> Game<'a> {
 
     /// Fires the spell-cast triggers: "whenever you cast", prowess, extort.
     pub fn on_cast(&mut self, p: usize, card: &SimCard) {
+        self.ext.later.spells[p % 8] += 1;
         self.players[p].spells_this_turn = self.players[p].spells_this_turn.saturating_add(1);
         if card.is(T_CREATURE) {
             self.players[p].creature_spells_turn = self.players[p].creature_spells_turn.saturating_add(1);
@@ -7990,6 +8002,9 @@ impl<'a> Game<'a> {
                 best = Some((ts, size));
             }
         };
+        if self.ext.later.any_hand & 1 << (p % 8) != 0 {
+            take(u32::MAX, usize::MAX);
+        }
         if self.players[p].px.no_max_hand != 0 {
             take(self.players[p].px.no_max_hand, usize::MAX);
         }
@@ -8022,6 +8037,8 @@ impl<'a> Game<'a> {
         self.ext.effect_serial = self.ext.effect_serial.wrapping_add(1);
         self.ext.discard_seen.clear();
         self.ext.unresolved.clear();
+        self.ext.later.life_lost = [0; 8];
+        self.ext.later.any_hand &= !(1 << (self.active % 8));
         // Echo copies an ability on the stack: at most one that resolved this turn, never
         // one from an earlier turn.
         for pl in self.players.iter_mut() {
