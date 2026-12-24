@@ -1,0 +1,2 @@
+purpose	first	last	used_by	date	note
+fuzz	790	790	instant Adventure stops (author): checked human_fuzz 1000 --random 60, nine league decks	2026-12-24	0 failures
