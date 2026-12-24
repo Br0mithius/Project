@@ -1439,7 +1439,6 @@ impl Perm {
         self.tok == Tok::Treasure
             || self.tok == Tok::Creature
                 && self.is(T_ARTIFACT)
-                && !self.no_abilities
                 && self.subtypes.iter().any(|s| s == "treasure")
     }
 
@@ -4462,7 +4461,10 @@ impl<'a> Game<'a> {
                 continue;
             }
             match x.tok {
-                Tok::Treasure | Tok::Creature if x.is_treasure() => {
+                // (One that lost its abilities is still a Treasure, but makes no mana.)
+                Tok::Treasure | Tok::Creature
+                    if x.is_treasure() && !x.no_abilities && !x.blank =>
+                {
                     if keeps_treasures {
                         continue;
                     }
