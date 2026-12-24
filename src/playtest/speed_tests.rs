@@ -147,3 +147,172 @@ fn every_target_wording_is_found() {
     let plan = aim_words("exile up to one other target nonland permanent.");
     assert!(plan & aim::ONE_OTHER != 0);
 }
+
+/// `may_have` says yes to an upkeep ability on the back face only, and the ability triggers.
+#[test]
+fn a_back_faces_upkeep_ability_is_looked_for() {
+    let d = prep(&[
+        card(
+            "Clerk",
+            "{1}{W}",
+            "Creature — Human",
+            "{3}: Transform ~.\n// Back face: Captain\nCreature — Human Hero 3/3\nAt the beginning of your upkeep, you gain 2 life.",
+            Some(("1", "1")),
+        ),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+    ]);
+    assert_eq!(d.cards[0].scans, SCAN_PHASE);
+    assert_eq!(d.cards[1].scans, 0);
+    let mut g = game(&[&d, &d]);
+    let clerk = put(&mut g, 0, 0);
+    let bear = put(&mut g, 0, 1);
+    let i = g.idx(clerk).unwrap();
+    assert!(g.may_have(&g.perms[i], SCAN_PHASE) && !g.may_have(perm(&g, bear), SCAN_PHASE));
+    g.perms[i].transformed = true;
+    g.recalc();
+    g.active = 0;
+    let life = g.players[0].life;
+    g.phase_triggers(0, Phase::Upkeep);
+    assert_eq!(g.players[0].life, life + 2);
+}
+
+/// The one number generic mana sources are ordered by puts them where the five separate
+/// questions would.
+#[test]
+fn sources_are_spent_in_the_same_order() {
+    let reserve = 0b00100;
+    let mut all = Vec::new();
+    for colors in [0u8, 0b00001, 0b00100, 0b00110, 0b11111, 0b111111] {
+        for amount in [0u8, 1, 2, 5, 255] {
+            for sacrificed in [false, true] {
+                for multi in [false, true] {
+                    all.push(((0, colors, amount, sacrificed), multi));
+                }
+            }
+        }
+    }
+    let key = |(s, multi): &((usize, u8, u8, bool), bool)| {
+        (s.3, s.1 & reserve != 0, *multi, s.2, s.1.count_ones())
+    };
+    for a in &all {
+        let one = super::state::spend_order(&a.0, reserve, a.1);
+        assert_eq!(one & 0xffff, 0, "the low bits are the place in the list");
+        for b in &all {
+            let other = super::state::spend_order(&b.0, reserve, b.1);
+            assert_eq!(one.cmp(&other), key(a).cmp(&key(b)), "{a:?} {b:?}");
+        }
+    }
+}
+
+/// `weight` scores all opponents from one look at the battlefield; `weight_peek` one by one.
+#[test]
+fn a_seats_weights_are_the_same_from_one_look() {
+    let d = prep(&[
+        card("Mountain", "", "Basic Land — Mountain", "", None),
+        card("Bear", "{1}{G}", "Creature — Bear", "", Some(("2", "2"))),
+        card(
+            "Angel",
+            "{3}{W}{W}",
+            "Creature — Angel",
+            "Flying, vigilance",
+            Some(("4", "4")),
+        ),
+        card("Rock", "{1}", "Artifact", "{T}: Add {C}{C}.", None),
+    ]);
+    let mut g = game(&[&d, &d, &d, &d]);
+    for (p, cards) in [(0, &[0u16, 1][..]), (1, &[2, 2, 0]), (2, &[3, 1]), (3, &[])] {
+        for &c in cards {
+            put(&mut g, p, c);
+        }
+    }
+    g.players[1].life = 7;
+    g.recalc();
+    let look =
+        |g: &Game| -> Vec<f32> { (0..16).map(|k| ai::weight_peek(g, k / 4, k % 4)).collect() };
+    let before = look(&g);
+    let filled: Vec<f32> = (0..16).map(|k| ai::weight(&g, k / 4, k % 4)).collect();
+    assert_eq!(before, filled);
+    // (Not all alike, or the test says nothing.)
+    assert!(before[1] != before[2] && before[2] != before[3]);
+    g.players[2].alive = false;
+    g.recalc();
+    let before = look(&g);
+    let filled: Vec<f32> = (0..16).map(|k| ai::weight(&g, k / 4, k % 4)).collect();
+    assert_eq!(before, filled);
+}
+
+/// The mana sources remembered while a turn is planned are each player's own.
+#[test]
+fn remembered_mana_is_each_players_own() {
+    let d = prep(&[card("Mountain", "", "Basic Land — Mountain", "", None)]);
+    let mut g = game(&[&d, &d]);
+    for (p, n) in [(0, 3), (1, 1)] {
+        for _ in 0..n {
+            put(&mut g, p, 0);
+        }
+    }
+    g.recalc();
+    let _on = g.ext.sources_memo.scope();
+    for _ in 0..2 {
+        assert!(g.can_pay(0, &Mana::generic(3)) && !g.can_pay(0, &Mana::generic(4)));
+        assert!(g.can_pay(1, &Mana::generic(1)) && !g.can_pay(1, &Mana::generic(2)));
+    }
+}
+
+/// Two creatures with different wards: each is a target only if its own amount can be paid.
+#[test]
+fn each_ward_is_paid_at_its_own_amount() {
+    let d = prep(&[
+        card("Mountain", "", "Basic Land — Mountain", "", None),
+        card(
+            "Small Ward",
+            "{1}{G}",
+            "Creature — Bear",
+            "Ward {1}",
+            Some(("2", "2")),
+        ),
+        card(
+            "Big Ward",
+            "{1}{G}",
+            "Creature — Bear",
+            "Ward {3}",
+            Some(("2", "2")),
+        ),
+    ]);
+    let mut g = game(&[&d, &d]);
+    put(&mut g, 0, 0);
+    put(&mut g, 0, 0);
+    let theirs = [1, 2, 1].map(|c| put(&mut g, 1, c));
+    g.recalc();
+    let ctx = resolve::Ctx {
+        ctrl: 0,
+        src: None,
+        snap: None,
+        card: None,
+        card_ref: None,
+        subject: None,
+        text: "destroy target creature.",
+        until_eot: false,
+        overload: false,
+        card_restr: Default::default(),
+        x: None,
+        paid: None,
+        teamwork: false,
+        about: None,
+    };
+    let any_creature = crate::abilities::Target {
+        kind: crate::abilities::Kind::Creature,
+        whose: crate::abilities::Whose::Any,
+        mass: false,
+        other: false,
+        restricted: false,
+        count: 1,
+        restr: Default::default(),
+    };
+    let ids: Vec<u32> = g
+        .candidates(&ctx, &any_creature, true)
+        .iter()
+        .map(|&i| g.perms[i].id)
+        .collect();
+    assert_eq!(ids, [theirs[0], theirs[2]]);
+}
