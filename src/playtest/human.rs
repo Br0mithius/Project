@@ -427,6 +427,26 @@ impl HumanIo for SharedIo {
     }
 }
 
+/// The answers up to a question (`inspect_at`). There the game has shown what it was played
+/// for: it is over at the end of the turn, without unwinding, which a browser can't do.
+struct UpToIo {
+    answers: RefCell<VecDeque<Answer>>,
+    there: Cell<bool>,
+}
+
+impl HumanIo for UpToIo {
+    fn send(&self, _: FromEngine) {}
+    fn recv(&self) -> ToEngine {
+        ToEngine::Answer(self.answers.borrow_mut().pop_front().unwrap_or_else(|| {
+            self.there.set(true);
+            Answer::Auto
+        }))
+    }
+    fn finished(&self) -> bool {
+        self.there.get()
+    }
+}
+
 /// Answers from a function of the question and the game (tests and fuzzing).
 pub struct FnIo {
     pub f: RefCell<Box<dyn FnMut(&Ask, &GameView) -> Answer>>,
@@ -517,7 +537,7 @@ impl HumanLink {
 
 /// What the human chose to do.
 #[derive(Debug, Clone, Copy)]
-enum HAct {
+pub(super) enum HAct {
     Land(usize),
     LandFrom((bool, usize)),
     Cast(Src, CastOpts),
@@ -1395,7 +1415,7 @@ impl<'a> Game<'a> {
     }
 
     /// Everything the human may do now: in a main phase (`main`) or at instant speed.
-    fn human_actions(&self, p: usize, main: bool) -> Vec<(ActOption, HAct)> {
+    pub(super) fn human_actions(&self, p: usize, main: bool) -> Vec<(ActOption, HAct)> {
         let mut out: Vec<(ActOption, HAct)> = Vec::new();
         let pl = &self.players[p];
         let instant_ok = |c: &SimCard, back: bool| {
@@ -1848,14 +1868,6 @@ impl<'a> Game<'a> {
     fn human_do(&mut self, p: usize, act: HAct, auto: bool) -> bool {
         self.link().auto_pay.set(auto);
         let ok = match act {
-            HAct::Land(h) => {
-                self.play_land(p, h);
-                true
-            }
-            HAct::LandFrom(k) => {
-                self.play_land_from(p, k);
-                true
-            }
             HAct::Cast(src, mut opts) => {
                 let x_spell = self
                     .spell_card(p, src, opts)
@@ -1904,6 +1916,30 @@ impl<'a> Game<'a> {
                 self.link().sac_pref.set(None);
                 ok
             }
+            act => self.do_act(p, act),
+        };
+        self.link().auto_pay.set(false);
+        self.run_pending();
+        self.sba();
+        if !ok {
+            self.note(|| "  (that couldn't be done: not paid, or no longer legal)".into());
+        }
+        ok
+    }
+
+    /// Carries out one of `human_actions` as a bot would: with no person at the table every
+    /// choice on the way is the bot's.
+    fn do_act(&mut self, p: usize, act: HAct) -> bool {
+        match act {
+            HAct::Land(h) => {
+                self.play_land(p, h);
+                true
+            }
+            HAct::LandFrom(k) => {
+                self.play_land_from(p, k);
+                true
+            }
+            HAct::Cast(src, opts) => self.cast(p, src, opts),
             HAct::Activate(id, k) => self.activate(p, id, k),
             HAct::ActivateVia(id, k, host) => self.activate_via(p, id, k, Some(host)),
             HAct::ActivateGy(gk, k) => self.activate_from_graveyard(p, gk, k),
@@ -1914,13 +1950,15 @@ impl<'a> Game<'a> {
             HAct::Crew(v) => self.crew(p, v),
             HAct::Saddle(id) => self.saddle(p, id),
             HAct::TurnUp(id) => self.turn_up(p, id),
-        };
-        self.link().auto_pay.set(false);
+        }
+    }
+
+    /// Does `act` on a copy that plays on without its person (the play hint). False if it
+    /// couldn't be done.
+    pub(super) fn try_act(&mut self, p: usize, act: HAct) -> bool {
+        let ok = self.do_act(p, act);
         self.run_pending();
         self.sba();
-        if !ok {
-            self.note(|| "  (that couldn't be done: not paid, or no longer legal)".into());
-        }
         ok
     }
 
@@ -4311,12 +4349,11 @@ pub fn inspect_at(
         .collect();
     let prepared = seats(setup, &decks, db);
     let refs: Vec<&Prepared> = prepared.iter().collect();
-    let io = std::rc::Rc::new(ScriptIo {
+    let io = UpToIo {
         answers: RefCell::new(answers[..k.min(answers.len())].to_vec().into()),
-        stop_when_done: true,
-        ..Default::default()
-    });
-    let mut link = HumanLink::new(setup.seat, setup.opts.clone(), Box::new(SharedIo(io)));
+        there: Cell::new(false),
+    };
+    let mut link = HumanLink::new(setup.seat, setup.opts.clone(), Box::new(io));
     link.looked = setup.looked.clone();
     *link.probe.borrow_mut() = Some((k, f));
     let mut g = Game::new_human(&refs, &setup.rules, Rng::new(setup.seed), link);

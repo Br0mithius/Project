@@ -93,6 +93,7 @@ mod rulings_marvel_tests;
 mod rulings_tests;
 #[cfg(test)]
 mod speed_tests;
+pub mod play_hint;
 pub mod review;
 pub mod search;
 pub mod simvalues;

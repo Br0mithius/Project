@@ -9,6 +9,7 @@ use eframe::egui;
 use egui::{Color32, Panel, RichText, ScrollArea, Ui};
 use std::sync::mpsc::Receiver;
 
+mod hint;
 mod recap;
 mod table;
 pub(super) use table::hand_order;
@@ -145,6 +146,8 @@ pub(super) struct PlayState {
     autoplay_seed: Option<u64>,
     /// The deep hint at the pending question (opt-in, `review::deep_hint`).
     hint: Option<HintRun>,
+    /// The main phase's "What should I play?".
+    play_hint: Option<hint::PlayHint>,
 }
 
 /// Deep hint: each option of the pending question played out with the bots, time-boxed.
@@ -592,6 +595,7 @@ impl GuiApp {
 
     /// Reads what the engine sent.
     fn play_poll(&mut self, ctx: &egui::Context) {
+        self.play_hint_poll(ctx);
         if let Some(h) = self.play.hint.as_mut() {
             if let Some(rx) = &h.rx {
                 if let Ok(r) = rx.try_recv() {
@@ -679,11 +683,15 @@ impl GuiApp {
                     self.play.menu = None;
                     self.play.inspect = None;
                     self.play.hint = None;
+                    self.play.play_hint = None;
                     self.play.reset_controls();
                 }
                 FromEngine::Dump { text, answers } => {
                     if self.play.hint.as_ref().is_some_and(|h| h.wait_dump) {
                         self.start_hint(answers.clone());
+                    }
+                    if self.play.play_hint.as_ref().is_some_and(|h| h.wait_dump) {
+                        self.start_play_hint(answers.clone());
                     }
                     if self.play.report_wait {
                         self.play.report_wait = false;
@@ -1061,6 +1069,7 @@ impl GuiApp {
                     .auto_shrink([false, false])
                     .show(ui, |ui| self.play_board(ui));
             });
+            self.play_hint_window(&ctx, ctx.content_rect());
         } else {
             self.play_table(ui);
         }
@@ -1506,6 +1515,7 @@ impl GuiApp {
                     if ui.button(bot).clicked() {
                         chosen = Some(Answer::Auto);
                     }
+                    self.play_hint_button(ui, "What should I play?");
                     // Conceding ends the game: a second tap confirms (on a phone the button is
                     // finger-sized and sits next to the bot button).
                     if self.play.concede_armed {
