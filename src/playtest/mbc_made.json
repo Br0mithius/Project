@@ -299,5 +299,6 @@
   "color_identity": [],
   "set": "tmbc",
   "collector_number": ""
- }
+ },
+{"name": "Manifested Creature", "mana_cost": "", "cmc": 0.0, "type_line": "Creature", "oracle_text": "", "power": "2", "toughness": "2", "rarity": "token", "color_identity": [], "set": "tmbc", "collector_number": ""}
 ]

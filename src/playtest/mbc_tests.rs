@@ -1797,3 +1797,265 @@ fn sahir_grows_from_a_single_point() {
     g.run_pending();
     assert_eq!(life(&g, 0), -1, "your upkeep");
 }
+
+#[test]
+fn the_unluckiest_planeswalker_loves_auras() {
+    let aura = card("Strap", "{1}{G}", "Enchantment — Aura", "Enchant creature\nEnchanted creature gets +1/+1.", None);
+    let d = deck_and(&["The Unluckiest Planeswalker", "Selenia, the Cursed Heart"], vec![aura]);
+    let mut g = table(&d, 0);
+    let w = put(&mut g, 0, 7);
+    let c = put(&mut g, 0, CUB);
+    loyalty(&mut g, w, 4);
+    act(&mut g, w, "add one mana of any color");
+    assert_eq!((perm(&g, w).loyalty, g.players[0].pool), (5, 1));
+    put(&mut g, 0, 0);
+    cast(&mut g, 9, plain());
+    assert_eq!(tokens(&g, 0), [(1, 1)]);
+    assert!(toks(&g, 0)[0].subtypes == ["gremlin"] && toks(&g, 0)[0].colors == 8 && pt(&g, c) == (3, 3));
+    // Another spell: none.
+    loyalty(&mut g, w, 4);
+    act(&mut g, w, "add one mana of any color");
+    put(&mut g, 0, 0);
+    cast(&mut g, CUB, plain());
+    assert_eq!(g.players[0].pool, 0);
+    put(&mut g, 0, 0);
+    put(&mut g, 0, 0);
+    cast(&mut g, 9, plain());
+    assert_eq!(tokens(&g, 0).len(), 1);
+    // [-3]: a hand for the Auras you control, and a curse passed on.
+    let s = put(&mut g, 1, 8);
+    kill(&mut g, s);
+    let curse = called(&g, 1, "Selenia's Curse")[0].id;
+    assert_eq!(g.ext.mbc.curses, [(curse, 0)]);
+    g.players[0].hand = vec![CUB; 3];
+    loyalty(&mut g, w, 4);
+    act(&mut g, w, "discard your hand");
+    let p = &g.players[0];
+    assert_eq!((p.hand.len(), p.graveyard.iter().filter(|&&c| c == CUB).count()), (4, 3), "two Auras");
+    assert_eq!(g.ext.mbc.curses, [(curse, 1)]);
+}
+
+#[test]
+fn glava_makes_x_five() {
+    let more = vec![
+        card("Hydra", "{X}{G}", "Creature — Hydra", "Hydra enters with X +1/+1 counters on it.", Some(("0", "1"))),
+        card("Well", "{0}", "Artifact", "{X}, {T}: You gain X life.", None),
+        card("Boon", "{X}{G}", "Sorcery", "You gain X life.", None),
+    ];
+    let d = deck_and(&["Glava, Five-Advents Mage"], more);
+    let mut g = table(&d, 1);
+    put(&mut g, 0, 7);
+    let x = |n| CastOpts { x: Some(n), ..plain() };
+    cast(&mut g, 10, x(1));
+    assert_eq!(life(&g, 0), 1, "not a permanent spell");
+    untap(&mut g);
+    cast(&mut g, 8, x(1));
+    assert_eq!(counters(&g, named(&g, 0, 8)[0].id), 5);
+    untap(&mut g);
+    cast(&mut g, 8, x(1));
+    assert_eq!(counters(&g, named(&g, 0, 8)[1].id), 1, "once a turn");
+    g.mbc_cleanup();
+    let w = put(&mut g, 0, 9);
+    untap(&mut g);
+    for i in 0..2 {
+        g.perms[i].tapped = true;
+    }
+    act(&mut g, w, "you gain x life");
+    assert_eq!(life(&g, 0), 6, "from 3");
+}
+
+#[test]
+fn the_madcap_jester_plays_what_was_exiled() {
+    let more = vec![
+        card("Peek", "{1}", "Sorcery", "Exile the top card of your library. You may play it this turn.", None),
+        bear("Angel", "{W}{W}", "Creature — Angel"),
+    ];
+    let d = deck_and(&["The Madcap Jester"], more);
+    let mut g = table(&d, 0);
+    for _ in 0..3 {
+        put(&mut g, 0, 4);
+    }
+    let j = put(&mut g, 0, 7);
+    library(&mut g, 1, &[CUB, 9]);
+    trigger(&mut g, j, "whenever ~ attacks");
+    assert_eq!((g.players[1].exile.clone(), g.players[1].library.len()), (vec![9], 1));
+    let p = &g.players[0].playable;
+    assert_eq!((p.len(), p[0].card, p[0].until), (1, (1, 9), g.play_until(0, true, false)));
+    assert!(g.can_cast(0, Src::Exile(0), plain()), "red mana for {{W}}{{W}}");
+    // Your own library doesn't count.
+    library(&mut g, 0, &[0, 0, 0]);
+    cast(&mut g, 8, plain());
+    assert_eq!(g.players[0].playable.len(), 2, "only by the spell itself");
+}
+
+#[test]
+fn jeweled_amulet_keeps_a_mana() {
+    let d = deck(&["Jeweled Amulet"]);
+    let mut g = table(&d, 0);
+    let a = put(&mut g, 0, 7);
+    assert_eq!(g.mana_available(0), 0);
+    let l = put(&mut g, 0, 4);
+    act(&mut g, a, "charge ~");
+    assert!(perm(&g, l).tapped && perm(&g, a).tapped && perm(&g, a).other_counters == 1);
+    assert_eq!(g.mana_available(0), 0, "tapped");
+    untap(&mut g);
+    let k = ability_of(&g, a, |x| x.text.contains("charge ~"));
+    assert!(g.activation_cost(0, g.idx(a).unwrap(), k).is_none(), "it has a counter");
+    assert_eq!(g.mana_available(0), 2);
+    gone(&mut g, l);
+    assert!(g.can_pay(0, &Mana::parse("{R}")) && !g.can_pay(0, &Mana::parse("{G}")), "red was spent");
+    assert!(g.pay(0, &Mana::parse("{R}")));
+    assert!(perm(&g, a).tapped && perm(&g, a).other_counters == 0);
+    untap(&mut g);
+    assert_eq!(g.mana_available(0), 0);
+}
+
+#[test]
+fn chira_likes_a_gamble() {
+    let d = deck(&["Chira, All In", "Curse-Marred Demon"]);
+    let mut g = table(&d, 0);
+    let c = put(&mut g, 0, 7);
+    g.players[0].hand = vec![CUB, CUB];
+    g.discard(0);
+    g.run_pending();
+    assert_eq!(counters(&g, c), 0, "chosen");
+    cast(&mut g, 8, CastOpts { free: true, ..plain() });
+    assert_eq!(counters(&g, c), 1);
+    let t = toks(&g, 0);
+    assert!(t.len() == 1 && t[0].tok == Tok::Treasure && t[0].tapped);
+}
+
+#[test]
+fn yume_shares_the_first_spell() {
+    let d = deck(&["Yume, Chronicler of Valor"]);
+    let mut g = table(&d, 1);
+    put(&mut g, 0, 7);
+    for _ in 0..2 {
+        put(&mut g, 1, 1);
+    }
+    let hands = |g: &Game| [g.players[0].hand.len(), g.players[1].hand.len()];
+    cast(&mut g, CUB, plain());
+    assert_eq!((hands(&g), g.mana_available(0), g.mana_available(1)), ([1, 1], 4, 1), "they paid the {{1}}");
+    untap(&mut g);
+    cast(&mut g, CUB, plain());
+    assert_eq!((hands(&g), g.mana_available(1)), ([1, 1], 2), "the second spell");
+    // Alone, or with nobody to pay: no cards.
+    let mut g = table(&d, 1);
+    put(&mut g, 0, 7);
+    cast(&mut g, CUB, plain());
+    assert_eq!(hands(&g), [0, 0]);
+    // Not in another player's turn.
+    let flash = card("Pounce", "{1}{G}", "Creature — Cat", "Flash", Some(("2", "2")));
+    let d = deck_and(&["Yume, Chronicler of Valor"], vec![flash]);
+    let mut g = table(&d, 1);
+    put(&mut g, 0, 7);
+    put(&mut g, 1, 1);
+    put(&mut g, 1, 1);
+    g.active = 1;
+    cast(&mut g, 8, plain());
+    assert_eq!(hands(&g), [0, 0]);
+}
+
+#[test]
+fn flitwing_makes_clues_instead() {
+    let more = vec![
+        card("Snack", "{1}", "Sorcery", "Create two Food tokens.", None),
+        card("Muster", "{1}", "Sorcery", "Create two 2/2 white Knight creature tokens.", None),
+    ];
+    let d = deck_and(&["Flitwing, Lyev Detective"], more);
+    let mut g = table(&d, 1);
+    let kinds = |g: &Game| toks(g, 0).iter().map(|x| x.tok.clone()).collect::<Vec<_>>();
+    cast(&mut g, 8, plain());
+    assert_eq!(kinds(&g), [Tok::Food, Tok::Food]);
+    let f = put(&mut g, 0, 7);
+    assert!(perm(&g, f).has(FLYING));
+    cast(&mut g, 8, plain());
+    assert_eq!(kinds(&g)[2..], [Tok::Clue, Tok::Clue]);
+    cast(&mut g, 9, plain());
+    assert_eq!(tokens(&g, 0).iter().filter(|t| **t == (2, 2)).count(), 2, "a bot keeps its Knights");
+    // ... but it may have Clues for them: said yes to for this effect.
+    g.ext.effect_serial += 1;
+    let n = g.mbc_tokens(0, 2, &Tok::Food);
+    assert_eq!((n, kinds(&g).iter().filter(|k| **k == Tok::Clue).count()), (0, 4));
+    assert_eq!(g.mbc_tokens(1, 2, &Tok::Food), 2, "another player's");
+}
+
+#[test]
+fn jandor_saddles_beasts() {
+    let more = vec![bear("Mare", "{1}{G}", "Creature — Horse"), bear("Page", "{G}", "Creature — Human")];
+    let d = deck_and(&["Jandor, Fortuned Traveler"], more);
+    let mut g = table(&d, 0);
+    let j = put(&mut g, 0, 7);
+    let (mare, page) = (put(&mut g, 0, 8), put(&mut g, 0, 9));
+    untap(&mut g);
+    assert!(g.saddlers(0, page).is_empty(), "a Human is no Mount");
+    assert!(g.saddle(0, mare));
+    let tapped = [j, page].map(|id| perm(&g, id).tapped);
+    assert_eq!(tapped.iter().filter(|t| **t).count(), 1, "power 2 is enough");
+    g.mbc_cleanup();
+    untap(&mut g);
+    g.players[1].life = 30;
+    for id in [j, page] {
+        let i = g.idx(id).unwrap();
+        g.perms[i].sick = true;
+    }
+    g.combat(0);
+    assert_eq!((life(&g, 1), g.players[0].hand.len()), (-4, 1), "the bot saddled it: 4/4 and a card");
+    assert!(toks(&g, 0).iter().any(|x| x.tok == Tok::Food));
+    g.mbc_cleanup();
+    assert!(g.ext.mbc.saddled.is_empty());
+    untap(&mut g);
+    g.active = 1;
+    assert!(g.saddlers(0, mare).is_empty(), "only as a sorcery");
+}
+
+#[test]
+fn sash_and_waistcoat_manifest_for_everyone() {
+    let more = vec![card("Titan", "{1}{G}", "Creature — Giant", "When Titan enters, you gain 9 life.", Some(("6", "6")))];
+    let d = deck_and(&["Sash and Waistcoat, Unmen"], more);
+    let mut g = table(&d, 1);
+    let s = put(&mut g, 0, 7);
+    library(&mut g, 0, &[0, RITE, 8]);
+    act(&mut g, s, "manifest the top card");
+    let down = |g: &Game, p: usize| g.perms.iter().filter(|x| x.ctrl as usize == p && g.face_down(x)).map(|x| x.id).collect::<Vec<_>>();
+    let t = down(&g, 0)[0];
+    let x = perm(&g, t);
+    assert!((x.p, x.t, x.colors, x.is_token()) == (2, 2, 0, false) && x.subtypes.is_empty() && !x.is(T_LEGENDARY));
+    assert_eq!(life(&g, 0), 0);
+    // Face up for its mana cost.
+    untap(&mut g);
+    assert!(g.turn_up(0, t));
+    let titan = perm(&g, t);
+    assert_eq!((titan.p, titan.t, titan.card, life(&g, 0), g.mana_available(0)), (6, 6, Some((0, 8)), 0, 3), "it didn't enter");
+    // A sorcery stays down; it goes to the graveyard as itself.
+    untap(&mut g);
+    act(&mut g, s, "manifest the top card");
+    let r = down(&g, 0)[0];
+    untap(&mut g);
+    assert!(!g.turn_up(0, r));
+    // Unblockable against your opponents, whoever attacks with it.
+    let wall = put(&mut g, 1, CUB);
+    for x in g.perms.iter_mut() {
+        x.sick = false;
+        x.tapped = x.id != r && x.id != wall;
+    }
+    let i = g.idx(r).unwrap();
+    g.perms[i].goad = 0b10;
+    g.combat(0);
+    assert_eq!(life(&g, 1), -2);
+    let i = g.idx(r).unwrap();
+    g.leave(i, Zone::Graveyard, false);
+    assert_eq!(g.players[0].graveyard, [RITE]);
+    // An opponent's bot manifests with it in its second main phase.
+    for _ in 0..3 {
+        put(&mut g, 1, 1);
+    }
+    untap(&mut g);
+    library(&mut g, 1, &[8; 20]);
+    let k = ability_of(&g, s, |a| a.text.contains("manifest the top card"));
+    assert!(!g.activate(1, s, k), "not in your turn");
+    g.active = 1;
+    g.ext.step = super::priority::Step::Main2;
+    g.mbc_after_main(1, true);
+    assert_eq!((down(&g, 1).len(), g.players[1].library.len(), g.mana_available(1)), (1, 19, 0));
+}

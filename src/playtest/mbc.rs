@@ -75,6 +75,14 @@ pub const SPECIALS: &[Special] = &[
     sp("exile up to one target instant or sorcery card with mana value 1 from your graveyard. if a card is exiled this way, that creature gains \"whenever ~ deals combat damage to a player, copy the exiled card. you may cast the copy without paying its mana cost.\"", "special: exiles a one-mana spell for a creature", Aim::Card, 1.5),
     sp("you become the monarch", "special: you become the monarch", Aim::None, 2.0),
     sp("create a 2/1 red goblin creature token with haste. then if you're the monarch, for each creature token you control, create a token that's a copy of it", "special: a goblin, and the monarch's tokens copied", Aim::None, 4.0),
+    sp("add one mana of any color. when you spend this mana to cast an aura spell this turn, create a 1/1 red gremlin creature token", "special: a mana, and a gremlin for an aura", Aim::None, 1.0),
+    sp("discard your hand, then draw cards equal to twice the number of auras you control. for each aura attached to you, attach it to an opponent of your choice", "special: a new hand by the auras", Aim::None, 1.0),
+    sp("you may have the value of x become 5. do this only once each turn", "special: x becomes 5", Aim::None, 2.0),
+    sp("each opponent exiles the top card of their library", "special: their top cards exiled", Aim::None, 0.3),
+    sp("you may play those cards until the end of your next turn. mana of any type can be spent to cast spells this way", "special: play what was exiled from a library", Aim::None, 2.0),
+    sp("charge ~ with the mana spent", "special: a charge of the mana spent", Aim::None, 0.4),
+    sp("manifest the top card of your library", "special: manifests the top card", Aim::None, 1.6),
+    sp("it can't be blocked this combat", "special: can't be blocked this combat", Aim::None, 1.0),
     // ---- Nauctis
     sp(
         "you may search your library for up to two creature cards with power 2 or less, reveal them, put them into your hand, then shuffle",
@@ -128,6 +136,9 @@ pub const SPECIALS: &[Special] = &[
     ),
 ];
 
+/// A face-down permanent, as what a manifested card becomes a copy of (CR 708.2a).
+const FACE_DOWN: &str = "Manifested Creature";
+
 const POWER_NINE: &[&str] = &[
     "Black Lotus", "Mox Pearl", "Mox Sapphire", "Mox Jet", "Mox Ruby", "Mox Emerald", "Ancestral Recall", "Time Walk", "Timetwister",
 ];
@@ -155,6 +166,7 @@ const MAKES: &[(&str, &[&str])] = &[
     ("tapped powerstone tokens", &["Powerstone"]),
     ("land token named sanctum", &["Sanctum"]),
     ("named ~'s curse", &["Selenia's Curse"]),
+    ("manifest the top card", &[FACE_DOWN]),
 ];
 
 pub fn makes_of(text: &str) -> Vec<&'static str> {
@@ -208,6 +220,10 @@ pub fn add_made(cards: &mut Vec<SimCard>) {
 
 /// See `special::STATICS`.
 pub const STATICS: &[&str] = &[
+    YUME,
+    FLITWING,
+    JANDOR,
+    OPEN,
     SMILE,
     JABS,
     ENGINES,
@@ -228,6 +244,14 @@ pub const STATICS: &[&str] = &[
     "~ costs {1} less to cast for each permanent card in your graveyard",
 ];
 
+/// Yume (assist, CR 702.132).
+const YUME: &str = "the first spell you cast during each of your turns has assist, and another player who helps to cast it draws a card with you";
+const FLITWING: &str = "if you would create one or more tokens, you may create that many clue tokens instead";
+/// Jandor: Mounts and saddle (CR 702.171).
+const JANDOR: &str = "each beast, camel, horse, elephant, and wolf creature you control is a mount in addition to its other types and has saddle 2";
+const MOUNTS: &[&str] = &["beast", "camel", "horse", "elephant", "wolf"];
+/// Sash and Waistcoat.
+const OPEN: &str = "any player may activate ~'s ability";
 /// Dragon's Smile.
 const SMILE: &str = "once during each of your turns, you may pay {0} rather than pay the mana cost for a spell you cast from exile";
 /// Jabs.
@@ -251,8 +275,10 @@ const MUCKSLINGERS: &str = "each other creature you control gets +3/+3 as long a
 const MONOCOLORED: &str = "nephilim you control can't be blocked by monocolored creatures";
 
 /// See `later::LATERS`.
-pub const LATERS: &[&str] = &["put that exiled land onto the battlefield tapped", "conjure a chitterspitter", ODOR, MASSIMO];
+pub const LATERS: &[&str] = &["put that exiled land onto the battlefield tapped", "conjure a chitterspitter", ODOR, MASSIMO, ASSISTED, GREMLIN];
 /// Olinda's creatures say so.
+const ASSISTED: &str = "you and that player each draw a card";
+const GREMLIN: &str = "create a 1/1 red gremlin";
 const MASSIMO: &str = "cast a copy of the exiled card";
 const ODOR: &str = "you lose 2 life for the odor";
 
@@ -273,6 +299,18 @@ pub const STEPS: &[(&str, &str)] = &[
     // (Whole, as `special` plays them.)
     (GOBLINS, GOBLINS),
     (
+        "add one mana of any color. when you spend this mana to cast an aura spell this turn, create a 1/1 red gremlin creature token.",
+        "add one mana of any color. when you spend this mana to cast an aura spell this turn, create a 1/1 red gremlin creature token.",
+    ),
+    (
+        "discard your hand, then draw cards equal to twice the number of auras you control. for each aura attached to you, attach it to an opponent of your choice.",
+        "discard your hand, then draw cards equal to twice the number of auras you control. for each aura attached to you, attach it to an opponent of your choice.",
+    ),
+    (
+        "you may play those cards until the end of your next turn. mana of any type can be spent to cast spells this way.",
+        "you may play those cards until the end of your next turn. mana of any type can be spent to cast spells this way.",
+    ),
+    (
         "draw a card. if it entered from your library or was cast from your library, draw two cards instead.",
         "draw a card. if it entered from your library or was cast from your library, draw two cards instead.",
     ),
@@ -286,6 +324,9 @@ pub const STEPS: &[(&str, &str)] = &[
 const GOBLINS: &str = "create a 2/1 red goblin creature token with haste. then if you're the monarch, for each creature token you control, create a token that's a copy of it.";
 /// Triggers for `Game::fire_text`: how their lines start.
 const BLOCKED: &str = "whenever a creature you control becomes blocked";
+const JESTER: &str = "whenever a spell or ability you control causes one or more cards to be exiled from an opponent's library";
+const GLAVA: &str = "whenever you cast a permanent spell with {x} in its mana cost";
+const CHIRA: &str = "whenever you discard one or more cards at random";
 const MATOC: &str = "whenever a source you control deals exactly 2 damage";
 const SAHIR: &str = "whenever a source you control deals exactly 1 damage to you and whenever";
 const DEMONSTRATE: &str = "whenever you cast your first nonlegendary creature spell each turn";
@@ -295,8 +336,12 @@ const ARTIFACT_GONE: &str = "whenever an artifact is put into a graveyard from t
 /// Triggers the reader takes for something else: how the line starts, and what it is.
 pub fn trigger_of(t: &str) -> Option<Trig> {
     let any = Filter::default();
-    if [BLOCKED, ARTIFACT_GONE, MATOC, SAHIR].iter().any(|s| t.starts_with(s)) {
+    if [BLOCKED, ARTIFACT_GONE, MATOC, SAHIR, JESTER, GLAVA, CHIRA].iter().any(|s| t.starts_with(s)) {
         return Some(Trig::Event(Ev::Other, any));
+    }
+    // (Whoever's creature it is: `Game::mbc_event`.)
+    if t.starts_with("whenever a face-down creature attacks one of your opponents") {
+        return Some(Trig::Event(Ev::EachAttacker, Filter { types: T_CREATURE, ..any }));
     }
     if t.starts_with("when ~ becomes the target of a spell, shuffle") {
         return Some(Trig::Event(Ev::Targeted, any));
@@ -365,6 +410,15 @@ pub fn split(line: &str) -> Option<Vec<String>> {
             "as long as you have max speed, other creatures you control have first strike.".into(),
         ]);
     }
+    if line.starts_with("the first spell you cast during each of your turns has assist.") {
+        return Some(vec![format!("{YUME}.")]);
+    }
+    if line == "{3}: manifest the top card of your library. any player may activate this ability but only as a sorcery." {
+        return Some(vec!["{3}: manifest the top card of your library. activate only as a sorcery.".into(), format!("{OPEN}.")]);
+    }
+    if line.starts_with("{1}, {t}: put a charge counter on ~. note the type of mana spent") {
+        return Some(vec!["{1}, {t}: charge ~ with the mana spent.".into()]);
+    }
     if line == "shadow" {
         return Some(vec!["~ has shadow.".into()]);
     }
@@ -384,7 +438,7 @@ pub fn split(line: &str) -> Option<Vec<String>> {
 /// Cards without a special effect whose words are still read here (`Later::on`).
 pub fn needs(text: &str) -> bool {
     ["tapped cats and/or zombies", "200 or more cards in your starting deck",
-        "deals exactly 1 damage to you", "dealt exactly 2 of that damage"].iter().any(|w| text.contains(w))
+        "discard one or more cards at random, select", "deals exactly 1 damage to you", "dealt exactly 2 of that damage"].iter().any(|w| text.contains(w))
 }
 
 /// "You may ... If you do, ...", asked and paid by `special_mbc` itself.
@@ -473,6 +527,18 @@ pub struct Mbc {
     pub event: u32,
     /// Triggers of exact amounts of damage already set off: in which event, by which source.
     pub exact: Vec<(u32, u32, u8)>,
+    /// Mana of each player's pool that makes a Gremlin when spent on an Aura spell.
+    pub aura_mana: [u8; 8],
+    /// Cards exiled from opponents' libraries at once (The Madcap Jester).
+    pub jested: Vec<(u32, Vec<CardRef>)>,
+    /// The type of mana last spent on each Jeweled Amulet: a bit of `Source`'s colours.
+    pub noted: Vec<(u32, u8)>,
+    /// The next token isn't created: a copy of a spell becomes it (CR 608.3f).
+    pub becomes: bool,
+    /// Clues instead of the tokens of this effect: whose, and what they said (Flitwing).
+    pub clues: Option<(u32, u8, bool)>,
+    /// Mounts that are saddled this turn.
+    pub saddled: Vec<u32>,
 }
 
 /// "Max speed".
@@ -488,6 +554,8 @@ impl<'a> Game<'a> {
         self.ext.mbc.plain_creatures = [0; 8];
         self.ext.mbc.smiled = [0; 8];
         self.ext.mbc.sped = 0;
+        self.ext.mbc.saddled.clear();
+        self.ext.mbc.jested.clear();
         self.ext.mbc.exact.clear();
         let a = self.active as u8;
         self.ext.mbc.truces.retain(|t| t.0 != a);
@@ -957,6 +1025,13 @@ impl<'a> Game<'a> {
         if ev == Ev::Cast && a.text.starts_with("whenever you cast your first spell during each opponent's turn") {
             return self.active != me && self.players[me].spells_this_turn == 1;
         }
+        if ev == Ev::EachAttacker && a.text.starts_with("whenever a face-down creature attacks one of your opponents") {
+            let at = subject.and_then(|s| self.ext.attack_def.iter().find(|d| d.0 == s.id));
+            return subject.is_some_and(|s| self.face_down(s)) && at.is_some_and(|d| d.1 as usize != me);
+        }
+        if ev == Ev::EachAttacker && a.text.starts_with("whenever a saddled creature you control attacks") {
+            return subject.is_some_and(|s| self.ext.mbc.saddled.contains(&s.id));
+        }
         if ev == Ev::CombatDamageAny && a.text.starts_with("whenever a creature you control with shadow deals") {
             return subject.and_then(|s| self.idx(s.id)).is_some_and(|i| self.shadow(i));
         }
@@ -1184,6 +1259,7 @@ impl<'a> Game<'a> {
             // Salinae, the Ocean Mother: the copy resolves first, as a token (CR 707.10f).
             "special: a fish copy of the spell" => {
                 let Some((r, false)) = self.casting else { return };
+                self.ext.mbc.becomes = true;
                 self.token_of(me, r, |x| {
                     x.types |= T_CREATURE;
                     x.base_p = 1;
@@ -1874,6 +1950,86 @@ impl<'a> Game<'a> {
                     self.ext.mbc.taught.extend(id.map(|id| (id, (o as u8, c))));
                 }
             }
+            // The Unluckiest Planeswalker.
+            "special: a mana, and a gremlin for an aura" => {
+                self.players[me].pool = self.players[me].pool.saturating_add(1);
+                self.ext.mbc.aura_mana[me % 8] += 1;
+            }
+            "special: a new hand by the auras" => {
+                for c in std::mem::take(&mut self.players[me].hand) {
+                    self.put_discarded(me, c);
+                }
+                let n = self.mine(me, |x| x.is(T_AURA)).len() as u32;
+                self.draw(me, 2 * n);
+                for k in 0..self.ext.mbc.curses.len() {
+                    let (id, p) = self.ext.mbc.curses[k];
+                    if p as usize == me && self.idx(id).is_some() {
+                        if let Some(o) = self.h_choose_opponent(me, 0, false) {
+                            self.ext.mbc.curses[k].1 = o as u8;
+                        }
+                    }
+                }
+            }
+            // Glava: of the spell or ability that triggered it, still on the stack.
+            "special: x becomes 5" => {
+                if self.mbc_done(ctx, "x") {
+                    return;
+                }
+                let at = self.stack.iter().rposition(|s| match &s.kind {
+                    StackKind::Spell(_) => ctx.x == Some(s.id as i32),
+                    StackKind::Ability(q) => ctx.x.is_none() && q.source.is_some() && q.source == ctx.subject && q.x.is_some(),
+                });
+                let Some(at) = at else { return };
+                let now = match &self.stack[at].kind {
+                    StackKind::Spell(s) => s.x.unwrap_or(0),
+                    StackKind::Ability(q) => q.x.unwrap_or(0),
+                };
+                if !self.h_yes(me, &format!("X is {now}. Have it become 5? (Only once this turn.)"), now < 5) {
+                    return;
+                }
+                self.mbc_once(ctx, "x");
+                match &mut self.stack[at].kind {
+                    StackKind::Spell(s) => (s.x, s.x_paid) = (Some(5), Some(5)),
+                    StackKind::Ability(q) => q.x = Some(5),
+                }
+                if ctx.x.is_some() {
+                    self.cur_x = Some(5);
+                }
+            }
+            // The Madcap Jester.
+            "special: their top cards exiled" => {
+                for o in self.opponents(me) {
+                    let cards = self.take_top(o, 1);
+                    self.players[o].exile.extend(cards);
+                }
+            }
+            "special: play what was exiled from a library" => {
+                let Some(cards) = ctx.x.and_then(|k| self.ext.mbc.jested.get(k as usize)).map(|e| e.1.clone()) else { return };
+                let until = self.play_until(me, true, false);
+                for r in cards {
+                    if self.unexile(r.0 as usize, r.1) {
+                        self.may_play_exiled(me, r, until);
+                        self.ext.later.any_mana.push(r);
+                    }
+                }
+            }
+            // Jeweled Amulet: what was noted as it was paid for (`Game::note_mana`).
+            "special: a charge of the mana spent" => {
+                if let Some(i) = src {
+                    self.put_other_counters(i, me, 1);
+                }
+            }
+            // Sash and Waistcoat.
+            "special: manifests the top card" => {
+                self.manifest(me);
+            }
+            "special: can't be blocked this combat" => {
+                if let Some(i) = ctx.subject.and_then(|id| self.idx(id)) {
+                    let ts = self.stamp();
+                    self.perms[i].grant_eot(UNBLOCKABLE, ts);
+                    self.recalc();
+                }
+            }
             // The Chief Magistrate.
             "special: you become the monarch" => self.crown(me),
             "special: a goblin, and the monarch's tokens copied" => {
@@ -1906,6 +2062,15 @@ impl<'a> Game<'a> {
                 }
             }
             ODOR => self.lose_life(me, 2),
+            ASSISTED => {
+                self.draw(me, 1);
+                if let Some(o) = ctx.x.map(|o| o as usize).filter(|&o| self.players[o].alive) {
+                    self.draw(o, 1);
+                }
+            }
+            GREMLIN => {
+                self.creatures(me, 1, (1, 1), 0, &["gremlin"], 1 << 3, false);
+            }
             MASSIMO => {
                 let Some(r) = ctx.card_ref.filter(|r| self.players[r.0 as usize].exile.contains(&r.1)) else { return };
                 let name = &self.card(r).name;
@@ -1919,6 +2084,316 @@ impl<'a> Game<'a> {
                 }
             }
             _ => debug_assert!(false, "no code for {what}"),
+        }
+    }
+
+    /// "If you would create one or more tokens, you may create that many Clue tokens instead"
+    /// (Flitwing): does player `p`, about to create a `tok` token? Asked once an effect. (A bot
+    /// changes Food, Blood and Map tokens.)
+    fn clue_instead(&mut self, p: usize, tok: &Tok) -> bool {
+        if *tok == Tok::Clue || self.statics(p, None, FLITWING) == 0 {
+            return false;
+        }
+        let now = self.ext.effect_serial;
+        if let Some((at, q, said)) = self.ext.mbc.clues {
+            if (at, q as usize) == (now, p) {
+                return said;
+            }
+        }
+        let yes = self.h_yes(p, "Create Clue tokens instead of those tokens?", matches!(tok, Tok::Food | Tok::Blood | Tok::Map));
+        self.ext.mbc.clues = Some((now, p as u8, yes));
+        yes
+    }
+
+    /// Does player `p` get a Clue instead of the `tok` token they are about to create?
+    pub(crate) fn mbc_token(&mut self, p: usize, tok: &Tok) -> bool {
+        if std::mem::take(&mut self.ext.mbc.becomes) || !self.clue_instead(p, tok) {
+            return false;
+        }
+        self.make_item(p, "clue");
+        true
+    }
+
+    /// ... or that many instead of `n` of them: how many are still to be made.
+    pub(crate) fn mbc_tokens(&mut self, p: usize, n: i32, tok: &Tok) -> i32 {
+        if !self.ext.later.on || n <= 0 || !self.clue_instead(p, tok) {
+            return n;
+        }
+        for _ in 0..n {
+            self.make_item(p, "clue");
+        }
+        0
+    }
+
+    /// Player `p` discarded a card, or chose a target or mode, at random, flipped a coin or
+    /// rolled a die (Chira). (Discarding is all the cards here do of these.)
+    pub(crate) fn mbc_random(&mut self, p: usize) {
+        if self.ext.later.on {
+            self.fire_text(CHIRA, |x| x.ctrl as usize == p, None, None);
+        }
+    }
+
+    /// The first spell of player `p`'s turn has assist (Yume): how much of the generic mana
+    /// `cost` another player pays, and who. (A bot pays {1}, for the card it draws, when it
+    /// has more mana than that.)
+    pub(crate) fn assist(&mut self, p: usize, cost: &Mana) -> Option<(usize, u32)> {
+        if !self.ext.later.on
+            || self.active != p
+            || cost.generic == 0
+            || self.players[p].spells_this_turn > 0
+            || self.statics(p, None, YUME) == 0
+        {
+            return None;
+        }
+        let most = |g: &Self, o: usize| g.mana_available(o).min(cost.generic as u32);
+        let who: Vec<usize> = self.opponents(p).into_iter().filter(|&o| most(self, o) > 0).collect();
+        let bot = (0..who.len()).max_by_key(|&k| self.mana_available(who[k]));
+        let o = who[self.h_choose(p, "Ask which player to help pay (assist)?", || who.iter().map(|o| format!("P{o}")).collect(), bot, true)?];
+        let bot = usize::from(self.mana_available(o) >= 2 && !self.players[o].library.is_empty());
+        let max = most(self, o);
+        let list = || (0..=max).map(|k| format!("{{{k}}}")).collect();
+        let n = self.h_choose(o, &format!("Pay how much for P{p}'s spell? (If any, you and P{p} each draw a card.)"), list, Some(bot), false)? as u32;
+        if n == 0 || !self.pay(o, &Mana::generic(n)) {
+            return None;
+        }
+        self.note(|| format!("  P{o} pays {{{n}}} of it"));
+        Some((o, n))
+    }
+
+    /// Player `p` cast a spell player `o` helped to pay for.
+    pub(crate) fn assisted(&mut self, p: usize, o: usize) {
+        for _ in 0..self.statics(p, None, YUME) {
+            let mut q = self.pending_of(p, (p as u8, NO_CARD), super::later::LATER_BASE + super::later::later_index(ASSISTED));
+            q.x = Some(o as i32);
+            self.pending.push(q);
+        }
+    }
+
+    /// Player `p` paid for a spell; their pool held `before` then. Mana of The Unluckiest
+    /// Planeswalker spent on an Aura makes a Gremlin.
+    pub(crate) fn mbc_paid(&mut self, p: usize, before: u8, aura: bool) {
+        let have = self.ext.mbc.aura_mana[p % 8].min(before);
+        let now = self.players[p].pool;
+        let used = if aura { have.min(before.saturating_sub(now)) } else { have.saturating_sub(now) };
+        self.ext.mbc.aura_mana[p % 8] = have - used;
+        for _ in 0..if aura { used } else { 0 } {
+            let q = self.pending_of(p, (p as u8, NO_CARD), super::later::LATER_BASE + super::later::later_index(GREMLIN));
+            self.pending.push(q);
+        }
+    }
+
+    /// Player `p` cast a permanent spell with {X} in its cost (`spell`: on the stack), or
+    /// activated such an ability of `source`.
+    pub(crate) fn mbc_x(&mut self, p: usize, spell: Option<u32>, source: Option<u32>) {
+        self.fire_text(GLAVA, |x| x.ctrl as usize == p, source, spell.map(|k| k as i32));
+    }
+
+    /// The libraries and exiles of player `p`'s opponents, if The Madcap Jester watches them.
+    pub(crate) fn jester_watches(&self, p: usize) -> Option<Vec<(usize, Vec<u16>, Vec<u16>)>> {
+        if !self.ext.later.on || !self.perms.iter().any(|x| x.ctrl as usize == p && self.abilities_of(x).iter().any(|a| a.text.starts_with(JESTER))) {
+            return None;
+        }
+        let sorted = |mut v: Vec<u16>| {
+            v.sort_unstable();
+            v
+        };
+        let of = |o: usize| (o, sorted(self.players[o].library.iter().copied().collect()), sorted(self.players[o].exile.clone()));
+        Some(self.opponents(p).into_iter().map(of).collect())
+    }
+
+    /// What player `p`'s ability exiled from those libraries triggers.
+    pub(crate) fn jester_saw(&mut self, p: usize, before: Vec<(usize, Vec<u16>, Vec<u16>)>) {
+        let mut cards: Vec<CardRef> = Vec::new();
+        for (o, library, exile) in before {
+            let count = |v: &[u16], c: u16| v.iter().filter(|&&x| x == c).count();
+            let pl = &self.players[o];
+            let left: Vec<u16> = pl.library.iter().copied().collect();
+            let mut seen: Vec<u16> = Vec::new();
+            for &c in &pl.exile {
+                if !seen.contains(&c) {
+                    seen.push(c);
+                    let new = count(&pl.exile, c).saturating_sub(count(&exile, c));
+                    let gone = count(&library, c).saturating_sub(count(&left, c));
+                    cards.extend(std::iter::repeat_n((o as u8, c), new.min(gone)));
+                }
+            }
+        }
+        if !cards.is_empty() {
+            let key = self.ext.mbc.jested.len() as u32;
+            self.ext.mbc.jested.push((key, cards));
+            self.fire_text(JESTER, |x| x.ctrl as usize == p, None, Some(key as i32));
+        }
+    }
+
+    /// Is permanent `x` a Jeweled Amulet: what it makes now (0: nothing).
+    pub(crate) fn amulet(&self, x: &Perm) -> Option<u8> {
+        if !self.ext.later.on || !x.is(T_ARTIFACT) || !self.abilities_of(x).iter().any(|a| a.text.contains("add one mana of ~'s last noted type")) {
+            return None;
+        }
+        let noted = self.ext.mbc.noted.iter().rev().find(|n| n.0 == x.id);
+        Some(noted.filter(|_| x.other_counters > 0).map_or(0, |n| n.1))
+    }
+
+    /// Permanent `i` is tapped for mana: the Amulet's counter goes.
+    pub(crate) fn mbc_tapped_for_mana(&mut self, i: usize) {
+        if self.amulet(&self.perms[i]).is_some() {
+            self.perms[i].other_counters = 0;
+        }
+    }
+
+    /// Notes the type of mana spent on the Amulet `id`: `before`, the sources and the floating
+    /// mana there were. (Mana of several types: its controller says which it was.)
+    pub(crate) fn note_mana(&mut self, p: usize, id: u32, before: &[(u32, u8)], pool: [u8; 6]) {
+        let used = before.iter().find(|s| self.idx(s.0).is_none_or(|i| self.perms[i].tapped));
+        let now = if self.is_human(p) { self.pool_get() } else { pool };
+        let mut mask = match (0..6).find(|&c| now[c] < pool[c]) {
+            Some(c) => 1 << c,
+            None => used.map_or(COLORLESS, |s| s.1),
+        };
+        if mask.count_ones() > 1 {
+            let names = ["{W}", "{U}", "{B}", "{R}", "{G}", "{C}"];
+            let all: Vec<usize> = (0..6).filter(|&c| mask >> c & 1 == 1).collect();
+            // (A bot: the colour its cards ask for most.)
+            let pl = &self.players[p];
+            let asks = |c: usize| if c < 5 { pl.cards.iter().map(|x| x.cost.pips[c] as u32).sum() } else { 0u32 };
+            let bot = (0..all.len()).max_by_key(|&k| (asks(all[k]), 9 - k));
+            let k = self.h_choose(p, "Which type of mana was spent?", || all.iter().map(|&c| names[c].into()).collect(), bot, false).unwrap_or(0);
+            mask = 1 << all[k];
+        }
+        self.ext.mbc.noted.retain(|n| n.0 != id);
+        self.ext.mbc.noted.push((id, mask));
+    }
+
+    /// Is `x` a Mount (Jandor)?
+    fn mount(&self, x: &Perm) -> bool {
+        x.is_creature() && x.subtypes.iter().any(|s| MOUNTS.contains(&s.as_str())) && self.statics(x.ctrl as usize, None, JANDOR) > 0
+    }
+
+    /// Can player `p` saddle creature `id` now: the creatures a bot would tap (power 2 or more).
+    pub(crate) fn saddlers(&self, p: usize, id: u32) -> Vec<u32> {
+        let ok = self.ext.later.on
+            && self.sorcery_timing(p)
+            && self.idx(id).is_some_and(|i| self.perms[i].ctrl as usize == p && self.mount(&self.perms[i]));
+        if ok { ai::crew_tappers(self, p, 2, id) } else { Vec::new() }
+    }
+
+    /// Player `p` saddles `id`, tapping other creatures with total power 2 or more.
+    pub(crate) fn saddle(&mut self, p: usize, id: u32) -> bool {
+        let mut by = self.saddlers(p, id);
+        if by.is_empty() {
+            return false;
+        }
+        if self.is_human(p) {
+            let cands = self.mine(p, |x| x.is_creature() && !x.tapped && x.id != id);
+            let bot: Vec<usize> = by.iter().filter_map(|&k| self.idx(k)).collect();
+            let prompt = format!("Saddle {}: tap creatures with total power 2 or more", self.id_desc(id));
+            let picks = self.h_pick_n(p, &cands, &prompt, &bot, 0, cands.len());
+            if picks.iter().map(|&i| self.perms[i].p.max(0)).sum::<i16>() < 2 {
+                return false;
+            }
+            by = picks.iter().map(|&i| self.perms[i].id).collect();
+        }
+        for k in by {
+            if let Some(i) = self.idx(k) {
+                self.perms[i].tapped = true;
+                self.became_tapped(k);
+            }
+        }
+        let d = self.id_desc(id);
+        self.note(|| format!("P{p} saddles {d}"));
+        self.ext.mbc.saddled.push(id);
+        true
+    }
+
+    /// A bot about to attack saddles the Mounts that can, with creatures that can't or that
+    /// are smaller.
+    pub(crate) fn saddle_up(&mut self, p: usize) {
+        if !self.ext.later.on || self.statics(p, None, JANDOR) == 0 {
+            return;
+        }
+        let ready = self.mine(p, |x| self.mount(x) && !x.tapped && !(x.sick && !x.has(HASTE)) && !x.has(DEFENDER) && x.p > 0);
+        let mut ids: Vec<(i16, u32)> = ready.iter().map(|&i| (self.perms[i].p, self.perms[i].id)).collect();
+        ids.sort_by_key(|e| std::cmp::Reverse(e.0));
+        for (power, id) in ids {
+            let there = self.idx(id).is_some_and(|i| !self.perms[i].tapped) && !self.ext.mbc.saddled.contains(&id);
+            let by = self.saddlers(p, id);
+            let given: i16 = by.iter().filter_map(|&k| self.idx(k)).filter(|&i| !self.perms[i].sick).map(|i| self.perms[i].p).sum();
+            if there && !by.is_empty() && given <= power + 1 {
+                self.saddle(p, id);
+            }
+        }
+    }
+
+    /// Is `x` face down (a manifested card)?
+    pub(crate) fn face_down(&self, x: &Perm) -> bool {
+        x.copy_back.is_some() && x.card.is_some_and(|r| self.card(r).made && self.card(r).name == FACE_DOWN)
+    }
+
+    /// Player `p` manifests the top card of their library (CR 701.40).
+    pub(crate) fn manifest(&mut self, p: usize) -> Option<u32> {
+        let model = self.made_ref(p, FACE_DOWN)?;
+        let c = self.players[p].library.pop()?;
+        let i = self.new_perm(p, p, Some((p as u8, c)), Tok::None);
+        self.become_copy(i, model, false, CopyEnds::Never, false);
+        let id = self.perms[i].id;
+        self.note(|| format!("  P{p} manifests a card"));
+        self.after_enter(i);
+        Some(id)
+    }
+
+    /// What turning the face-down permanent `i` up costs: its mana cost, if it is a creature
+    /// card (CR 701.40b).
+    pub(crate) fn turn_up_cost(&self, p: usize, i: usize) -> Option<Mana> {
+        let x = &self.perms[i];
+        if !self.ext.later.on || x.ctrl as usize != p || !self.face_down(x) {
+            return None;
+        }
+        let c = self.card(x.own_card()?);
+        (c.is(T_CREATURE) && (c.cost.total() > 0 || c.mv == 0)).then_some(c.cost)
+    }
+
+    pub(crate) fn turn_up(&mut self, p: usize, id: u32) -> bool {
+        let Some(i) = self.idx(id) else { return false };
+        let Some(cost) = self.turn_up_cost(p, i) else { return false };
+        if !self.pay_for(p, &cost, super::Purpose::Any) {
+            return false;
+        }
+        if let Some(i) = self.idx(id) {
+            self.end_copy(i);
+            let d = self.id_desc(id);
+            self.note(|| format!("P{p} turns {d} face up"));
+        }
+        self.sba();
+        true
+    }
+
+    /// May any player activate this permanent's ability?
+    pub(crate) fn open_to_all(&self, x: &Perm) -> bool {
+        self.ext.later.on && self.abilities_of(x).iter().any(|a| a.text.starts_with(OPEN))
+    }
+
+    /// The end of bot `p`'s main phase: the mana it has left turns creatures up, and in the
+    /// second one manifests with an opponent's Sash and Waistcoat.
+    pub(crate) fn mbc_after_main(&mut self, p: usize, second: bool) {
+        if !self.ext.later.on {
+            return;
+        }
+        let down: Vec<u32> = self.perms.iter().filter(|x| x.ctrl as usize == p && self.face_down(x)).map(|x| x.id).collect();
+        for id in down {
+            let cost = self.idx(id).and_then(|i| self.turn_up_cost(p, i));
+            if cost.is_some_and(|m| self.can_pay(p, &m)) {
+                self.turn_up(p, id);
+            }
+        }
+        for _ in 0..if second { 5 } else { 0 } {
+            let theirs = self.perms.iter().filter(|x| x.ctrl as usize != p && self.open_to_all(x)).find_map(|x| {
+                let k = self.abilities_of(x).iter().position(|a| a.text.contains("manifest the top card of your library"))?;
+                Some((x.id, k))
+            });
+            let Some((id, k)) = theirs.filter(|_| self.players[p].library.len() > 12) else { break };
+            if !self.activate(p, id, k) {
+                break;
+            }
         }
     }
 

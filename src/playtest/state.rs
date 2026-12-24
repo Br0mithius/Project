@@ -4470,6 +4470,12 @@ impl<'a> Game<'a> {
                 add(Some((i, COLORLESS, 2, false)), None);
                 continue;
             }
+            if let Some(makes) = self.amulet(x) {
+                if makes != 0 {
+                    add(Some((i, makes, 1, false)), None);
+                }
+                continue;
+            }
             let c = self.card(r);
             // Thranduil, the Elvenking: a mana ability of an Elf card in the graveyard (the
             // one making the most; each is "{T}: Add ...", and it taps once).
@@ -5023,6 +5029,7 @@ impl<'a> Game<'a> {
                 self.perms[i].fired |= COUNTER_MANA_USED;
             } else {
                 self.perms[i].tapped = true;
+                self.mbc_tapped_for_mana(i);
                 if self.perms[i].is_creature() {
                     let id = self.perms[i].id;
                     self.became_tapped(id);

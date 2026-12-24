@@ -1570,6 +1570,8 @@ impl<'a> Game<'a> {
             card: (self.spell_list(p, src) as u8, idx),
             from_hand: matches!(src, Src::Hand(_)),
         };
+        let pool_before = self.players[p].pool;
+        let mut helper = None;
         // Convoke / improvise: tap helpers first (the cost already counts them).
         if opts.convoke && (c.convoke || self.improvises(p, c)) {
             let tappers = self.convoke_tappers(p, c);
@@ -1597,11 +1599,19 @@ impl<'a> Game<'a> {
                 return false;
             }
             self.ext.mana_spent_cast = base.total() as i32;
-        } else if !self.pay_for(p, &cost, why) {
-            return false;
         } else {
             // ("X is the amount of mana spent to cast that spell": Uncover the Moon-Letters.)
-            self.ext.mana_spent_cast = cost.total() as i32;
+            let spent = cost.total() as i32;
+            let mut cost = cost;
+            helper = self.assist(p, &cost);
+            cost.generic -= helper.map_or(0, |h| h.1 as u8);
+            if !self.pay_for(p, &cost, why) {
+                return false;
+            }
+            self.ext.mana_spent_cast = spent;
+        }
+        if self.ext.mbc.aura_mana[p % 8] > 0 {
+            self.mbc_paid(p, pool_before, !back && c.is(T_AURA));
         }
         if self.ext.later.on && c.is(T_SORCERY) && c.is(T_LEGENDARY) {
             let r = (list as u8, idx);
@@ -1854,6 +1864,9 @@ impl<'a> Game<'a> {
         self.ext.casting_from_hand = matches!(src, Src::Hand(_));
         self.ext.casting_prepared = matches!(src, Src::Prepared(_));
         self.on_cast(p, &probe_card);
+        if let Some((o, _)) = helper {
+            self.assisted(p, o);
+        }
         self.ext.casting_from_hand = false;
         self.ext.casting_prepared = false;
         // "When you cast this spell, ..." on a permanent spell (Emrakul, the Exigent Doom:
@@ -1942,6 +1955,9 @@ impl<'a> Game<'a> {
             })),
         });
         self.announce_spell(on_stack);
+        if self.ext.later.on && !back && c.cost.x && c.is_permanent() {
+            self.mbc_x(p, Some(on_stack), None);
+        }
         self.run_pending();
         self.sba();
         // A ward trigger above it may have countered it (CR 702.21a).
@@ -3088,10 +3104,14 @@ impl<'a> Game<'a> {
     /// activated: a cost can't be paid, it's used up, or its "activate only if" fails).
     pub fn activation_plan(&self, p: usize, i: usize, k: usize) -> Option<(Mana, Option<i32>)> {
         let x = &self.perms[i];
-        if x.ctrl as usize != p {
+        if x.ctrl as usize != p && !self.open_to_all(x) {
             return None;
         }
         let ab = self.ability_at(x, k)?;
+        // (Jeweled Amulet: "activate only if there are no charge counters on ~".)
+        if x.other_counters > 0 && self.ext.later.on && ab.text.contains(": charge ~ with the mana spent") {
+            return None;
+        }
         if ab.from_graveyard {
             return None; // used from the graveyard only
         }
@@ -3426,11 +3446,20 @@ impl<'a> Game<'a> {
         if taps {
             self.perms[i].tapped = true;
         }
+        // (Jeweled Amulet notes the type of mana spent.)
+        let notes = self.ext.later.on && self.ability_at(&self.perms[i], k).is_some_and(|a| a.text.contains(": charge ~ with the mana spent"));
+        let there = notes.then(|| {
+            let all: Vec<(u32, u8)> = self.sources(p).iter().map(|s| (self.perms[s.0].id, s.1)).collect();
+            (all, if self.is_human(p) { self.pool_get() } else { [0; 6] })
+        });
         if !self.pay_for(p, &cost, Purpose::Ability { src: id }) {
             if let Some(i) = self.idx(id) {
                 self.perms[i].tapped = was_tapped;
             }
             return false;
+        }
+        if let Some((all, pool)) = there {
+            self.note_mana(p, id, &all, pool);
         }
         if taps {
             // (Tapped below, as the cost is paid.)
@@ -3662,6 +3691,9 @@ impl<'a> Game<'a> {
             that_player: None,
             reflexive: false,
         });
+        if self.ext.later.on && x_paid.is_some() && ab.text.split(": ").next().is_some_and(|c| c.contains("{x}")) {
+            self.mbc_x(p, None, Some(id));
+        }
         self.run_pending();
         self.sba();
         true
@@ -4504,6 +4536,7 @@ impl<'a> Game<'a> {
                 self.human_main(a, false);
             } else {
                 ai::main_phase(self, a, false);
+                self.mbc_after_main(a, false);
             }
             self.after_main(a);
         }
@@ -4599,6 +4632,7 @@ impl<'a> Game<'a> {
             self.human_main(a, true);
         } else {
             ai::main_phase(self, a, true);
+            self.mbc_after_main(a, true);
         }
         self.empty_pools();
     }
@@ -4606,6 +4640,7 @@ impl<'a> Game<'a> {
     /// Mana empties from every player's pool at the end of each step and phase (CR 500.5):
     /// also what a bot floated answering on another player's turn.
     pub(crate) fn empty_pools(&mut self) {
+        self.ext.mbc.aura_mana = [0; 8];
         self.empty_pool();
         for pl in self.players.iter_mut() {
             pl.pool = 0;

@@ -341,6 +341,7 @@ impl<'a> Game<'a> {
     pub fn combat(&mut self, a: usize) {
         if !self.is_human(a) {
             ai::crew_for_combat(self, a);
+            self.saddle_up(a);
         }
         self.enter_step(Step::DeclareAttackers);
         let mut declared = if self.is_human(a) {

@@ -3586,10 +3586,15 @@ impl<'a> Game<'a> {
             }
         }
         let steps = self.steps_after(&pend);
+        let me = pend.ctrl as usize;
+        let watched = self.jester_watches(me);
         if steps == 0 {
             self.resolve_pending_inner(pend);
         } else {
             self.resolve_steps(pend, steps);
+        }
+        if let Some(before) = watched {
+            self.jester_saw(me, before);
         }
         self.ext.resolving_depth -= 1;
         self.ext.that_player = outer_that;
@@ -5191,6 +5196,9 @@ impl<'a> Game<'a> {
     /// A token for `ctrl` (`new_perm`), or None at the cap (`TOKEN_CAP`): every token is
     /// created through here, `make_token` or `make_item`.
     pub fn new_token(&mut self, ctrl: usize, owner: usize, card: Option<CardRef>, tok: Tok) -> Option<usize> {
+        if self.ext.later.on && self.mbc_token(ctrl, &tok) {
+            return None;
+        }
         self.token_room(ctrl).then(|| self.new_perm(ctrl, owner, card, tok))
     }
 
@@ -5385,6 +5393,7 @@ impl<'a> Game<'a> {
     /// its enter triggers queued.
     pub(crate) fn enter_token_copy(&mut self, me: usize, r: CardRef) -> Option<usize> {
         let c = self.card(r);
+        self.ext.mbc.becomes = self.ext.later.on;
         let t = self.new_token(me, me, Some(r), Tok::Other)?;
         let id = self.perms[t].id;
         self.after_enter(t);
@@ -5537,6 +5546,7 @@ impl<'a> Game<'a> {
                     }
                     let n = self.tokens_made(ctrl as usize, n as i32, true);
                     let angels = self.tokens_become(ctrl as usize, false, true);
+                    let n = self.mbc_tokens(ctrl as usize, n, &Tok::Creature);
                     for _ in 0..n.min(20) {
                         let (p, t, kw, subs, colors) = angels.clone().unwrap_or((
                             p as i32,
@@ -8443,6 +8453,7 @@ impl<'a> Game<'a> {
                     return;
                 }
                 n = self.tokens_made(me, n, true);
+                n = self.mbc_tokens(me, n, &Tok::Creature);
                 let mut made = Vec::new();
                 let artifact = text.contains("artifact creature token");
                 // Verdant Kraken's Forest Tentacles: lands too, that tap for mana (`sources`).
@@ -8561,6 +8572,14 @@ impl<'a> Game<'a> {
                 // be tapped for mana until their controller's next untap step.
                 let tapped = text.contains(&format!("tapped {}", kind));
                 let mut made = Vec::new();
+                let tok = match kind.as_str() {
+                    "food" => Tok::Food,
+                    "blood" => Tok::Blood,
+                    "map" => Tok::Map,
+                    "clue" => Tok::Clue,
+                    _ => Tok::Other,
+                };
+                let n = self.mbc_tokens(to, n, &tok);
                 for _ in 0..n.min(10) {
                     made.extend(self.make_item_tapped(to, &kind, tapped));
                 }
@@ -10976,6 +10995,7 @@ impl<'a> Game<'a> {
                             let h = self.rand(n);
                             let c = self.players[me].hand.remove(h);
                             self.put_discarded(me, c);
+                            self.mbc_random(me);
                         }
                     }
                 }
@@ -12718,6 +12738,13 @@ impl<'a> Game<'a> {
         // many each model makes depends only on whether it's a creature (`tokens_made`).
         let (k_creature, k_other) = (self.tokens_made(me, n, true), self.tokens_made(me, n, false));
         let mut own_enters: Vec<(u32, CardRef)> = Vec::new();
+        // (Clues instead: Flitwing.)
+        let is = |c: bool| if c { k_creature } else { k_other };
+        let total: i32 = token_models.iter().map(|m| is(m.is(T_CREATURE))).sum::<i32>()
+            + models.iter().map(|m| is(self.card(m.0).is(T_CREATURE) || becomes.is_some())).sum::<i32>();
+        if self.mbc_tokens(me, total, &Tok::Other) < total {
+            return;
+        }
         for m in &token_models {
             let k = if m.is(T_CREATURE) { k_creature } else { k_other };
             for _ in 0..k.min(10) {
