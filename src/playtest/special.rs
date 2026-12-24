@@ -44,6 +44,7 @@ const fn sp(text: &'static str, label: &'static str, aim: Aim, value: f32) -> Sp
 }
 
 pub const SPECIALS: &[Special] = &[
+    sp("copy ~", "special: a copy of this permanent spell", Aim::None, 2.0),
     sp(
         "~ gains trample until end of turn. if you sacrificed a klingon this way, you draw a card and lose 1 life",
         "special: trample, and a card for a klingon",
@@ -1581,9 +1582,16 @@ impl<'a> Game<'a> {
                         let x = &mut self.perms[i];
                         x.tapped = false;
                         x.grant_eot(HASTE, ts);
+                        x.add_types_eot(0, &["warrior".into()]);
                     }
                 }
                 self.recalc();
+            }
+            // Combadge: the copy of a permanent spell enters as a token (CR 608.3f).
+            "special: a copy of this permanent spell" => {
+                if let Some(r) = ctx.card_ref {
+                    self.enter_token_copy(me, r);
+                }
             }
             // Replicator.
             "special: another of a token" => {

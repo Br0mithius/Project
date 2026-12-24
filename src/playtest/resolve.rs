@@ -1065,6 +1065,11 @@ impl<'a> Game<'a> {
         if pc!("in your hand") {
             return Some(cards_matching(&pl.hand, pl.cards, type_words(p)));
         }
+        // (Ravenous Cosmozoan.)
+        if p == "noncreature" && phrase.starts_with("noncreature, nonland card in your graveyard") {
+            let other = |&&c: &&u16| !pl.cards[c as usize].is(T_CREATURE | T_LAND);
+            return Some(pl.graveyard.iter().filter(other).count() as i32);
+        }
         if pc!("in your graveyard") {
             return Some(cards_matching(&pl.graveyard, pl.cards, type_words(p)));
         }

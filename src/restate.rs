@@ -47,10 +47,8 @@ const STEPS: &[(&str, &str)] = &[
         "all creatures get -x/-x until end of turn, where x is the number of differently named lands you control. if x is 6 or more, create two 2/1 red klingon warrior creature tokens with haste.",
         "all creatures get -x/-x until end of turn, where x is the number of differently named lands you control.⟫if you control six or more differently named lands, create two 2/1 red klingon warrior creature tokens with haste.",
     ),
-    (
-        "draw a card. if you control a whale and haven't begun an extra turn this game, take an extra turn after this one.",
-        "draw a card.⟫if you control a whale and haven't begun an extra turn this game, take an extra turn after this one.",
-    ),
+    // (A permanent spell copied: Combadge.)
+    ("when you cast ~, copy it.", "when you cast ~, copy ~."),
     (
         "mill four cards. you may put a permanent card from among them into your hand. if ~ is the first spell you've cast this game, you gain 2 life.",
         "mill four cards. you may put a permanent card from among them into your hand.⟫if ~ is the first spell you've cast this game, you gain 2 life.",

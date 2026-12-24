@@ -1566,6 +1566,9 @@ fn equipment_and_the_graveyard() {
                 put(&mut g, 1, n("Mugato"));
             }
             untap(&mut g);
+            for c in [a, b] {
+                set(&mut g, c, |x| x.goad = 0b10); // (made to attack)
+            }
             g.players[1].life = 3;
             g.combat(0);
             assert_eq!(g.players[1].life < 3, both, "{:?}", g.log);
@@ -1650,7 +1653,7 @@ fn equipment_and_the_graveyard() {
         assert!(!g.activate(0, p, ability(&d, n("Picard"), "another target creature")), "only as a sorcery");
     });
     cards.check("Rutherford", || {
-        let mut g = table(&d, 1);
+        let mut g = table(&d, 2);
         library(&mut g, 0, &[RITE, CUB, 0, n("Combadge"), CUB, RITE, 0]);
         let r = put(&mut g, 0, n("Ruther"));
         assert_eq!((g.players[0].hand.clone(), g.players[0].library.len()), (vec![n("Combadge")], 6));
