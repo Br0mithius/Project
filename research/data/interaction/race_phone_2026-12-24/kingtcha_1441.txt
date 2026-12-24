@@ -1,0 +1,103 @@
+refine stage: 387 s, changed the auto-build
+== King T'Challa round 1 (262 s)
+240 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 9.18 with pairs (gamma 0.3, lambda 0.2277409903695789), 9.55 cards only, 19.15 predicting 0, noise floor 8.26
+Held-out test (48 variants set aside before fitting; mean squared error of the paired gain): pairs model 11.71, cards-only model 11.35, builder's scores 9.69 (rescaled 9.64), predicting 0 33.00. Pairs - cards +0.36 [95% -1.00, +1.65]; cards - builder +1.71 [95% -1.41, +5.04]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Swords to Plowshares +0.81; Surveillance Phantasm +0.56; Traxos, Academy Guardian +0.41; The Wondrous Wasp +0.36; Geist of Saint Thalia +0.29; Opt +0.25
+  weakest deck cards (model): Plunder the Trollshaws -1.19; Hedron Archive -0.91; Self-Reflection -0.85; Theorist's Proxy -0.77; Fblthp, Impossibly Lost -0.60; Bilbo Baggins, Burglar -0.53
+  pair -0.18: out The Lord of the Eagles + in Surveillance Phantasm
+  pair +0.18: out Kindred Judgment + out Valkyrie's Call
+  pair -0.17: out Kindred Judgment + in Curator of Destinies
+  pair +0.16: out Theorist's Proxy + in Prayer of Binding
+  pair +0.16: out Master's Councillors + out Plains
+  pair +0.16: out Master's Councillors + in Island
+  pair +0.16: out The Lord of the Eagles + out Theorist's Proxy
+  pair -0.16: out Austere Command + in Dazzling Angel
+optimiser took 649 s
+race small took 401 s
+Deck optimiser - King T'Challa (401 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.1 ± 1.0 pts  out Kindred Judgment, Theorist's Proxy, Bilbo Baggins, Burglar, Pym Particles, Villainous Hideout, Tranquil Cove, Avengers Tower | in Arcane Signet, Ravenhill Flock, Captain America, Super-Soldier, Swords to Plowshares, Cryptic Caves, Command Beacon, Rogue's Passage
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +0.3 ± 0.7 pts  (your table -0.2 ± 0.8 pts, peer field +0.5 ± 0.9 pts)
+Better on these games, but within noise: the gain may be small or none.
+
+Note: Stage 1: out Kindred Judgment, Theorist's Proxy, Bilbo Baggins, Burglar, Pym Particles, Villainous Hideout, Tranquil Cove, Avengers Tower | in Arcane Signet, Ravenhill Flock, Captain America, Super-Soldier, Swords to Plowshares, Cryptic Caves, Command Beacon, Rogue's Passage: expected +6.39, measured +2.63 ± 0.84, kept
+Note: Stage 2: out Fatehold Annex, Command Beacon | in Island, Plains: expected +0.72, measured +0.27 ± 0.46, not kept
+Note: Stage 3: out Fatehold Annex, Rogue's Passage | in Island, Plains: expected +0.23, measured +0.45 ± 0.46, not kept
+Note: Weakest cards left in: Plunder the Trollshaws -0.12; Swords to Plowshares +0.04; Master's Councillors +0.08; Arcane Signet +0.14; Captain America's Shield +0.16; Fellwar Stone +0.16
+Note: Best cards left out: Bilbo Baggins, Burglar -0.12; Pym Particles -0.18; Counterspell -0.18; The Wondrous Wasp -0.21; Traxos, Academy Guardian -0.21; Way of the Mentor -0.24
+judged [search opponents] optimised vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [search opponents] race small vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [search opponents] auto-build vs start: -2.24 ± 0.44 (table -3.30 ± 0.49, league -1.79 ± 0.60; 8000 games per set)
+judged [held-out peer half] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] race small vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] auto-build vs start: +0.47 ± 0.58 (table -, league +0.47 ± 0.58; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -0.57 ± 0.55 (table -, league -0.57 ± 0.55; 8000 games per set)
+final deck (King T'Challa):
+1 Austere Command
+1 Avengers Hangar
+1 Avengers Tower
+1 Azorius Guildgate
+1 Basilisk Collar
+1 Baxter Building
+1 Bilbo Baggins, Burglar
+1 Captain America's Shield
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Cloudblazer
+1 Command Tower
+1 Confiscate
+1 Crystal Barricade
+1 Drogskol Reaver
+1 Dáin, Lord of the Iron Hills
+1 Emrakul, the Exigent Doom
+1 Exotic Orchard
+1 Fatehold Annex
+1 Fblthp, Impossibly Lost
+1 Felidar Retreat
+1 Fellwar Stone
+1 Futurist Forge
+1 Ghalta the Immovable
+1 Gleaming Bastion
+1 Gleaming Splendor
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Herald of Eternal Dawn
+1 Hero in Training
+1 Inspiring Overseer
+7 Island
+1 Kang the Conqueror
+1 Kindred Judgment
+1 Lake-town
+1 Lunar Insight
+1 Master's Councillors
+1 Mind Stone
+1 Origin of the Avengers
+1 Path of Ancestry
+8 Plains
+1 Plunder the Trollshaws
+1 Political Triumph
+1 Propaganda
+1 Pym Particles
+1 River's Rebuke
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Self-Reflection
+1 Sol Ring
+1 Super-Adaptoid
+1 Surveillance Room
+1 Temple of Enlightenment
+1 The Lord of the Eagles
+1 Theorist's Proxy
+1 Theorist's Sanctum
+1 Thought Vessel
+1 Tranquil Cove
+1 Valkyrie's Call
+1 Villainous Hideout
+1 Zetalpa, Primal Dawn
+
