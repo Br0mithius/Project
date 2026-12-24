@@ -1,0 +1,114 @@
+refine stage: 194 s, no change
+== King T'Challa round 1 (683 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 7.22 with pairs (gamma 0.1, lambda 0.5715120368761107), 7.24 cards only, 14.50 predicting 0, noise floor 5.27
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 8.35, cards-only model 8.35, builder's scores 8.79 (rescaled 8.87), predicting 0 27.99. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -0.52 [95% -2.57, +1.51]
+Proposal (predicted +7.18 ± 1.80): out Bilbo Baggins, Burglar, Master's Councillors, Plunder the Trollshaws, Protege's Awakening, Rite of Replication, Scrawling Crawler, Plains | in Archive Arbiter, Ravenhill Flock, Ancestor Dragon, Traxos, Academy Guardian, Dazzling Angel, Memory Trap, Island
+Confirmed on fresh games: +3.22 ± 0.55 -> kept
+  best bench cards (model): Ravenhill Flock +0.34; Dazzling Angel +0.28; Ancestor Dragon +0.27; Traxos, Academy Guardian +0.27; Geist of Saint Thalia +0.20; Memory Trap +0.16
+  weakest deck cards (model): Plunder the Trollshaws -1.15; Protege's Awakening -1.13; Master's Councillors -0.85; Scrawling Crawler -0.80; The Ten Rings -0.72; Cloudblazer -0.67
+  pair -0.06: in Archive Arbiter + in Negate
+  pair -0.06: out Herald of Eternal Dawn + out Kang the Conqueror
+  pair -0.06: out Herald of Eternal Dawn + in Spectral Sailor
+  pair -0.05: in Quick Study + in Dazzling Angel
+  pair -0.05: out Austere Command + in Thalia, the Survivor
+  pair -0.05: in Thalia, the Survivor + in Arcane Signet
+  pair -0.05: in Thalia, the Survivor + out Island
+  pair -0.05: in Thalia, the Survivor + in Plains
+== King T'Challa round 2 (623 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 6.25 with pairs (gamma 0.1, lambda 0.658151951074393), 6.25 cards only, 13.23 predicting 0, noise floor 5.25
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.60, cards-only model 5.60, builder's scores 7.01 (rescaled 6.94), predicting 0 25.29. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -1.34 [95% -3.50, +0.51]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): The Lord of the Eagles +0.52; Swords to Plowshares +0.44; Surgical Precision +0.34; Secret Invasion +0.17; Surveillance Phantasm +0.16; Murdock's Crusade +0.13
+  weakest deck cards (model): Mind Stone -0.55; Ravenhill Flock -0.53; Cloudblazer -0.52; Hero in Training -0.42; Inspiring Overseer -0.39; Self-Reflection -0.27
+  pair +0.05: out Pym Particles + in Prayer of Binding
+  pair -0.05: in Arcane Signet + in Mister Fantastic, Reed Richards
+  pair -0.05: in Master's Councillors + in Prayer of Binding
+  pair +0.04: out Herald of Eternal Dawn + out Pym Particles
+  pair -0.04: out Herald of Eternal Dawn + in Arcane Signet
+  pair -0.04: out Kang the Conqueror + in Murdock's Crusade
+  pair -0.04: out Zetalpa, Primal Dawn + in Precise Redaction
+  pair -0.04: in Thalia, the Survivor + in Sphinx's Approach
+optimiser took 1499 s
+race full took 1195 s
+Deck optimiser - King T'Challa (1195 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.8 ± 0.7 pts  out Protege's Awakening, The Ten Rings, Mind Stone, Plunder the Trollshaws, Fatehold Annex, Temple of Enlightenment, Villainous Hideout | in Murdock's Crusade, Surveillance Phantasm, Ms. Marvel, Kamala Khan, Refute Destiny, Plains, Cryptic Caves, Rogue's Passage
+  +1.1 ± 0.6 pts  out Refute Destiny, Rogue's Passage, Cryptic Caves | in Eaten by Piranhas, Plains, Island
+  +1.4 ± 0.6 pts  out Thought Vessel, Ms. Marvel, Kamala Khan | in Memory Trap, Geist of Saint Thalia
+  +0.8 ± 0.5 pts  out Lake-town, Secluded Courtyard, Azorius Guildgate | in Cryptic Caves, Island, Plains
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +4.4 ± 0.6 pts  (your table +5.1 ± 0.7 pts, peer field +4.1 ± 0.8 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Cryptic Caves
+  + 1 Eaten by Piranhas
+  + 1 Geist of Saint Thalia
+  + 2 Island
+  + 1 Memory Trap
+  + 1 Murdock's Crusade
+  + 3 Plains
+  + 1 Surveillance Phantasm
+  - 1 Azorius Guildgate
+  - 1 Fatehold Annex
+  - 1 Lake-town
+  - 1 Mind Stone
+  - 1 Plunder the Trollshaws
+  - 1 Protege's Awakening
+  - 1 Secluded Courtyard
+  - 1 Temple of Enlightenment
+  - 1 The Ten Rings
+  - 1 Thought Vessel
+  - 1 Villainous Hideout
+
+Note: Stage 1: out Protege's Awakening, The Ten Rings, Mind Stone, Plunder the Trollshaws, Fatehold Annex, Temple of Enlightenment, Villainous Hideout | in Murdock's Crusade, Surveillance Phantasm, Ms. Marvel, Kamala Khan, Refute Destiny, Plains, Cryptic Caves, Rogue's Passage: expected +5.57, measured +2.65 ± 0.59, kept
+Note: Stage 2: out Refute Destiny, Rogue's Passage, Cryptic Caves | in Eaten by Piranhas, Plains, Island: expected +0.83, measured +1.20 ± 0.48, kept
+Note: Stage 3: out Thought Vessel, Ms. Marvel, Kamala Khan | in Memory Trap, Geist of Saint Thalia: expected +0.70, measured +1.66 ± 0.47, kept
+Note: Stage 4: out Eaten by Piranhas, Hero in Training | in Clinquant Skymage, Arcane Epiphany: expected +0.66, measured +0.20 ± 0.46, not kept
+Note: Stage 5: out Lake-town, Secluded Courtyard, Azorius Guildgate | in Cryptic Caves, Island, Plains: expected +0.31, measured +0.93 ± 0.41, kept
+Note: Weakest cards left in: Eaten by Piranhas -0.05; Theorist's Proxy -0.03; Hero in Training +0.00; Kykar, Zephyr Awakener +0.03; Fellwar Stone +0.14; Memory Trap +0.30
+Note: Best cards left out: Arcane Epiphany +0.20; Ravenhill Flock -0.02; Dazzling Angel -0.06; Felidar Cub -0.08; Archive Arbiter -0.09; Clinquant Skymage -0.11
+race small took 354 s
+Deck optimiser - King T'Challa (354 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.9 ± 1.0 pts  out The Ten Rings, Protege's Awakening, Confiscate, Plunder the Trollshaws, Ajani, Caller of the Pride, Inspiring Overseer, Mind Stone, Master's Councillors | in Murdock's Crusade, Stasis Snare, Quick Study, Memory Trap, Geist of Saint Thalia, Fíli the Pathfinder, Prayer of Binding, Surveillance Phantasm
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +1.8 ± 0.7 pts  (your table +5.1 ± 0.8 pts, peer field +0.4 ± 0.9 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Fíli the Pathfinder
+  + 1 Geist of Saint Thalia
+  + 1 Memory Trap
+  + 1 Murdock's Crusade
+  + 1 Prayer of Binding
+  + 1 Quick Study
+  + 1 Stasis Snare
+  + 1 Surveillance Phantasm
+  - 1 Ajani, Caller of the Pride
+  - 1 Confiscate
+  - 1 Inspiring Overseer
+  - 1 Master's Councillors
+  - 1 Mind Stone
+  - 1 Plunder the Trollshaws
+  - 1 Protege's Awakening
+  - 1 The Ten Rings
+
+Note: Stage 1: out The Ten Rings, Protege's Awakening, Confiscate, Plunder the Trollshaws, Ajani, Caller of the Pride, Inspiring Overseer, Mind Stone, Master's Councillors | in Murdock's Crusade, Stasis Snare, Quick Study, Memory Trap, Geist of Saint Thalia, Fíli the Pathfinder, Prayer of Binding, Surveillance Phantasm: expected +2.72, measured +2.10 ± 0.83, kept
+Note: Stage 2: out Stasis Snare | in Mischievous Mystic: expected +0.37, measured +0.24 ± 0.54, not kept
+Note: Stage 3: out Cloudblazer, Fatehold Annex | in Master's Councillors, Plains: expected +0.71, measured -0.63 ± 0.70, not kept
+Note: Weakest cards left in: Prayer of Binding +0.06; Quick Study +0.07; Stasis Snare +0.07; Futurist Forge +0.11; Thought Vessel +0.15; Theorist's Proxy +0.16
+Note: Best cards left out: Mischievous Mystic +0.12; Mind Stone +0.12; Ajani, Caller of the Pride +0.11; Inspiring Overseer +0.09; Youthful Valkyrie +0.05; Plunder the Trollshaws +0.05
+judged [search opponents] optimised vs start: +2.60 ± 0.49 (table +3.14 ± 0.56, league +2.36 ± 0.65; 8000 games per set)
+judged [search opponents] race full vs start: +3.06 ± 0.50 (table +4.92 ± 0.60, league +2.26 ± 0.67; 8000 games per set)
+judged [search opponents] race small vs start: +1.53 ± 0.48 (table +3.27 ± 0.57, league +0.79 ± 0.64; 8000 games per set)
+judged [held-out peer half] optimised vs start: +2.26 ± 0.60 (table -, league +2.26 ± 0.60; 8000 games per set)
+judged [held-out peer half] race full vs start: +2.70 ± 0.62 (table -, league +2.70 ± 0.62; 8000 games per set)
+judged [held-out peer half] race small vs start: +1.31 ± 0.60 (table -, league +1.31 ± 0.60; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +2.24 ± 0.63 (table -, league +2.24 ± 0.63; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +3.03 ± 0.67 (table -, league +3.03 ± 0.67; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +1.16 ± 0.64 (table -, league +1.16 ± 0.64; 8000 games per set)

@@ -2430,6 +2430,29 @@ lower), but it stays out, a choice made after seeing the numbers: on the new bot
 longer clear of zero, and with every seat using it nothing shows. That is too little for a new
 simulator version. For a person playing Thanos the advice on the Opening hands page still stands.
 
+## 24 Dec: Deep optimise races one-card swaps (`src/race.rs`): +1.3 points over the old search
+
+The old search modelled 480 many-swap versions of a deck. The new one plays one-card swaps on paired
+games, keeps one joint belief about every card's worth and gives the next games to the swaps that
+could still be best (Thompson sampling). Each stage checks its proposal in several sizes on fresh
+games. Plan, rule and every number: `interaction/RACE_PLAN.md`.
+
+Win-rate points on opponents neither search saw, seven commanders, starting from the app's refined
+auto-build:
+
+| Run | Seeds | New minus old | New over start | Old over start | Minutes a deck, new / old |
+|---|---|---|---|---|---|
+| Reviewer (headline), SIM 82 | 4 | **+1.07 ± 0.17** | +4.16 | +3.08 | 26.6 / 33.7 |
+| Author, SIM 78 | 4 | +1.48 ± 0.26 | +4.42 | +2.94 | 25.8 / 31.7 |
+| Both | 8 | +1.28 ± 0.16 | +4.29 | +3.01 | 26.2 / 32.7 |
+| Check with the learned bot, SIM 87 | 2 | +1.37 | +4.14 | +2.77 | 27.4 / 34.1 |
+| Phone plans, SIM 87 | 2 | +1.02 | +1.67 | +0.65 | 6.5 / 10.6 |
+
+- Eight swaps together gain 4 to 8 points less than their one-card gains add up to; two to four add
+  up. That is why each stage checks small, medium and large sets of its swaps.
+- The result depends on the start: two weakened Thanos lists ended in different decks.
+- The search climbs in one-card steps, so it can miss a theme that pays only once most of it is in.
+
 ## The league's opening draw (24 Dec 2026, SIM 89)
 
 Brom: "we have a mulligan rule where you draw 10, can put any number of cards to the bottom of your

@@ -1,0 +1,110 @@
+refine stage: 242 s, no change
+== Thor Odinson round 1 (863 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 2.69 with pairs (gamma 0.3, lambda 0.4149728640863735), 2.76 cards only, 4.44 predicting 0, noise floor 2.57
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 3.63, cards-only model 3.71, builder's scores 5.01 (rescaled 4.64), predicting 0 10.54. Pairs - cards -0.09 [95% -0.16, -0.02]; cards - builder -0.93 [95% -2.23, +0.28]
+Proposal (predicted +4.44 ± 1.68): out Crystal Barricade, Etali, Primal Storm, Fateshaper Aspirant, Helpful Hunter, Leyline Axe, Way of the Mentor | in Exemplar of Light, Monica Rambeau, Roads Go Ever, Ever On, Drakuseth, Maw of Flames, Artifist Acumen, Web Up
+Confirmed on fresh games: +1.25 ± 0.40 -> kept
+  best bench cards (model): Drakuseth, Maw of Flames +0.61; Roads Go Ever, Ever On +0.24; Monica Rambeau +0.22; Artifist Acumen +0.19; Hinterland Sanctifier +0.08; Web Up +0.03
+  weakest deck cards (model): Crystal Barricade -0.58; Fateshaper Aspirant -0.58; Etali, Primal Storm -0.37; Leyline Axe -0.32; Way of the Mentor -0.30; Helpful Hunter -0.27
+  pair -0.11: out The Ten Rings + in Stasis Snare
+  pair -0.11: out Twinflame Tyrant + out Way of the Mentor
+  pair +0.10: out Fumigate + in Exemplar of Light
+  pair +0.10: out Austere Command + out Kiora of Fire and Ashes
+  pair -0.10: out H.E.R.B.I.E. Scout Unit + in Drakuseth, Maw of Flames
+  pair -0.09: in Monica Rambeau + out Mountain
+  pair -0.09: in Monica Rambeau + in Plains
+  pair +0.09: in Stasis Snare + out Plains
+== Thor Odinson round 2 (866 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 2.86 with pairs (gamma 0.3, lambda 1.4725453814775458), 2.87 cards only, 4.52 predicting 0, noise floor 2.69
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 2.50, cards-only model 2.51, builder's scores 5.37 (rescaled 5.31), predicting 0 8.42. Pairs - cards -0.00 [95% -0.02, +0.01]; cards - builder -2.80 [95% -4.26, -1.51]
+Proposal (predicted +3.41 ± 1.14): out Archive Arbiter, Fumigate, Ghalta the Immovable, Glóin the Mighty, Solemn Simulacrum, White Widow, Free Agent | in Etali, Primal Storm, Leyline Axe, Prayer of Binding, Murdock's Crusade, Taurean Mauler, Stasis Snare
+Confirmed on fresh games: +2.09 ± 0.41 -> kept
+  best bench cards (model): Murdock's Crusade +0.31; Prayer of Binding +0.25; Taurean Mauler +0.18; Leyline Axe +0.06; Stasis Snare +0.02; Etali, Primal Storm -0.01
+  weakest deck cards (model): Glóin the Mighty -0.52; Archive Arbiter -0.47; Ghalta the Immovable -0.36; Fumigate -0.36; White Widow, Free Agent -0.31; Solemn Simulacrum -0.27
+  pair -0.05: out Twinflame Tyrant + in Stone by Sunlight
+  pair +0.05: in Prayer of Binding + out Mountain
+  pair +0.05: in Prayer of Binding + in Plains
+  pair -0.05: in Fateshaper Aspirant + out Mountain
+  pair -0.05: in Fateshaper Aspirant + in Plains
+  pair -0.04: in Crusader of Odric + in Blasphemous Act
+  pair -0.04: in Liliana the Faultless + in Stone by Sunlight
+  pair -0.04: out Take Up the Shield + in Charming Prince
+optimiser took 1972 s
+race full took 1429 s
+Deck optimiser - Thor Odinson (1429 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +0.8 ± 0.5 pts  out Archive Arbiter, Ghalta the Immovable, Iron Hills | in Drakuseth, Maw of Flames, Roads Go Ever, Ever On, Cryptic Caves
+  +1.2 ± 0.5 pts  out Dazzling Angel, Kiora of Fire and Ashes, White Widow, Free Agent, Cryptic Caves, Avengers Tower | in Chandra, Torch of Defiance, Mind Stone, Seize the Spoils, Plains, Mountain
+  +0.5 ± 0.6 pts  out Seize the Spoils, Solemn Simulacrum, Roads Go Ever, Ever On, Secluded Courtyard, Boros Guildgate | in Taurean Mauler, Super-Soldier Serum, Hoarding Dragon, Mountain, Plains
+  +0.1 ± 0.5 pts  out Hoarding Dragon, Surveillance Room | in Blasphemous Act, Plains
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +3.4 ± 0.4 pts  (your table +4.1 ± 0.8 pts, peer field +3.1 ± 0.5 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Blasphemous Act
+  + 1 Chandra, Torch of Defiance
+  + 1 Drakuseth, Maw of Flames
+  + 1 Mind Stone
+  + 2 Mountain
+  + 3 Plains
+  + 1 Super-Soldier Serum
+  + 1 Taurean Mauler
+  - 1 Archive Arbiter
+  - 1 Avengers Tower
+  - 1 Boros Guildgate
+  - 1 Dazzling Angel
+  - 1 Ghalta the Immovable
+  - 1 Iron Hills
+  - 1 Kiora of Fire and Ashes
+  - 1 Secluded Courtyard
+  - 1 Solemn Simulacrum
+  - 1 Surveillance Room
+  - 1 White Widow, Free Agent
+
+Note: Stage 1: out Archive Arbiter, Ghalta the Immovable, Iron Hills | in Drakuseth, Maw of Flames, Roads Go Ever, Ever On, Cryptic Caves: expected +2.07, measured +0.63 ± 0.40, kept
+Note: Stage 2: out Boros Guildgate, Wind-Scarred Crag | in Plains, Mountain: expected +0.26, measured -0.10 ± 0.27, not kept
+Note: Stage 3: out Dazzling Angel, Kiora of Fire and Ashes, White Widow, Free Agent, Cryptic Caves, Avengers Tower | in Chandra, Torch of Defiance, Mind Stone, Seize the Spoils, Plains, Mountain: expected +1.42, measured +1.44 ± 0.42, kept
+Note: Stage 4: out Seize the Spoils, Solemn Simulacrum, Roads Go Ever, Ever On, Secluded Courtyard, Boros Guildgate | in Taurean Mauler, Super-Soldier Serum, Hoarding Dragon, Mountain, Plains: expected +1.11, measured +0.53 ± 0.46, kept
+Note: Stage 5: out Hoarding Dragon, Surveillance Room | in Blasphemous Act, Plains: expected +0.87, measured +0.47 ± 0.38, kept
+Note: Weakest cards left in: Glóin the Mighty -0.12; Taurean Mauler -0.08; Crystal Barricade -0.06; Scrawling Crawler -0.01; Hero in Training +0.03; Fellwar Stone +0.04
+Note: Best cards left out: Ghalta the Immovable -0.06; Way of the Pyromancer -0.07; Stone by Sunlight -0.09; Valorous Stance -0.11; Lyra, Archangel of Dawn -0.12; Liliana the Faultless -0.12
+race small took 383 s
+Deck optimiser - Thor Odinson (383 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.5 ± 0.7 pts  out Kiora of Fire and Ashes, Wind-Scarred Crag, Boros Guildgate | in Drakuseth, Maw of Flames, Plains, Mountain
+  +1.5 ± 0.7 pts  out Archive Arbiter, Temple of Triumph, Villainous Hideout | in Chandra, Torch of Defiance, Mountain, Plains
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +3.0 ± 0.5 pts  (your table +2.9 ± 0.8 pts, peer field +3.0 ± 0.6 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Chandra, Torch of Defiance
+  + 1 Drakuseth, Maw of Flames
+  + 2 Mountain
+  + 2 Plains
+  - 1 Archive Arbiter
+  - 1 Boros Guildgate
+  - 1 Kiora of Fire and Ashes
+  - 1 Temple of Triumph
+  - 1 Villainous Hideout
+  - 1 Wind-Scarred Crag
+
+Note: Stage 1: out Kiora of Fire and Ashes, Wind-Scarred Crag, Boros Guildgate | in Drakuseth, Maw of Flames, Plains, Mountain: expected +1.01, measured +1.35 ± 0.54, kept
+Note: Stage 2: out Archive Arbiter, Temple of Triumph, Villainous Hideout | in Chandra, Torch of Defiance, Mountain, Plains: expected +1.35, measured +1.65 ± 0.54, kept
+Note: Stage 3: out Crystal Barricade, Secluded Courtyard | in Kargan Dragonrider, Mountain: expected +0.63, measured +0.29 ± 0.49, not kept
+Note: Weakest cards left in: Crystal Barricade -0.41; Ghalta the Immovable -0.27; Way of the Mentor -0.27; Arcane Signet -0.16; Political Triumph -0.05; Fumigate -0.03
+Note: Best cards left out: A.I.M. Synthoids -0.32; Roads Go Ever, Ever On -0.34; Hinterland Sanctifier -0.35; Swords to Plowshares -0.36; Scorching Dragonfire -0.37; HULK SMASH! -0.40
+judged [search opponents] optimised vs start: +4.49 ± 0.38 (table +3.30 ± 0.65, league +5.00 ± 0.47; 8000 games per set)
+judged [search opponents] race full vs start: +2.69 ± 0.38 (table +2.59 ± 0.66, league +2.74 ± 0.46; 8000 games per set)
+judged [search opponents] race small vs start: +2.15 ± 0.35 (table +2.14 ± 0.58, league +2.15 ± 0.43; 8000 games per set)
+judged [held-out peer half] optimised vs start: +2.95 ± 0.41 (table -, league +2.95 ± 0.41; 8000 games per set)
+judged [held-out peer half] race full vs start: +1.59 ± 0.39 (table -, league +1.59 ± 0.39; 8000 games per set)
+judged [held-out peer half] race small vs start: +0.94 ± 0.36 (table -, league +0.94 ± 0.36; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +1.21 ± 0.65 (table -, league +1.21 ± 0.65; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +3.74 ± 0.66 (table -, league +3.74 ± 0.66; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +1.50 ± 0.59 (table -, league +1.50 ± 0.59; 8000 games per set)

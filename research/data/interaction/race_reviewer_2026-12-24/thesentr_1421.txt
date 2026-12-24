@@ -1,0 +1,136 @@
+refine stage: 349 s, changed the auto-build
+== The Sentry, Golden Guardian round 1 (607 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 5.76 with pairs (gamma 0.3, lambda 2.296629617979293), 5.76 cards only, 9.85 predicting 0, noise floor 4.27
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.08, cards-only model 4.98, builder's scores 10.26 (rescaled 5.94), predicting 0 25.66. Pairs - cards +0.10 [95% -0.11, +0.32]; cards - builder -0.96 [95% -2.21, +0.24]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Roads Go Ever, Ever On +0.06; Exemplar of Light +0.03; Web Up +0.00; Prayer of Binding -0.01; Mind Stone -0.04; Surgical Precision -0.05
+  weakest deck cards (model): Captain America's Shield -0.51; Crystal Barricade -0.36; Fíli the Pathfinder -0.25; Valkyrie's Call -0.24; Ancestor Dragon -0.23; H.E.R.B.I.E. Scout Unit -0.05
+  pair -0.07: in Super-Soldier Serum + in Thalia, the Survivor
+  pair -0.05: out Fumigate + out The Vision
+  pair +0.05: out Lyra Dawnbringer + in Banishing Light
+  pair -0.05: out Generous Revival + in Hinterland Sanctifier
+  pair -0.05: out Felidar Retreat + in Crusader of Odric
+  pair -0.05: out Super-Adaptoid + in Super-Soldier Serum
+  pair -0.05: in Hinterland Sanctifier + in Soul-Guide Lantern
+  pair +0.05: out Political Triumph + out Valkyrie's Call
+optimiser took 956 s
+race full took 1116 s
+Deck optimiser - The Sentry, Golden Guardian (1116 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +0.3 ± 0.4 pts  out Fateshaper Aspirant | in Swiftfoot Boots
+  +1.5 ± 0.5 pts  out Crystal Barricade, Captain America's Shield | in Thalia, the Survivor, Day of Judgment
+  +0.4 ± 0.3 pts  out Castle Doom | in Plains
+  +0.8 ± 0.5 pts  out Gilded Lotus, Plains | in Roads Go Ever, Ever On, Cryptic Caves
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +3.4 ± 0.5 pts  (your table +1.9 ± 0.5 pts, peer field +4.0 ± 0.7 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Cryptic Caves
+  + 1 Day of Judgment
+  + 1 Roads Go Ever, Ever On
+  + 1 Swiftfoot Boots
+  + 1 Thalia, the Survivor
+  - 1 Captain America's Shield
+  - 1 Castle Doom
+  - 1 Crystal Barricade
+  - 1 Fateshaper Aspirant
+  - 1 Gilded Lotus
+
+Note: Stage 1: out Fateshaper Aspirant | in Swiftfoot Boots: expected +0.34, measured +0.61 ± 0.32, kept
+Note: Stage 2: out Crystal Barricade, Captain America's Shield | in Thalia, the Survivor, Day of Judgment: expected +0.63, measured +1.01 ± 0.42, kept
+Note: Stage 3: out Surveillance Room | in Plains: expected +0.11, measured -0.48 ± 0.19, not kept
+Note: Stage 4: out Castle Doom | in Plains: expected +0.09, measured +0.43 ± 0.26, kept
+Note: Stage 5: out Gilded Lotus, Plains | in Roads Go Ever, Ever On, Cryptic Caves: expected +0.26, measured +0.64 ± 0.43, kept
+Note: Weakest cards left in: Fíli the Pathfinder -0.35; H.E.R.B.I.E. Scout Unit -0.25; Thalia, the Survivor -0.16; Roads Go Ever, Ever On -0.15; Fellwar Stone -0.08; Take Up the Shield -0.05
+Note: Best cards left out: Surgical Precision -0.25; Crystal Barricade -0.40; Gilded Lotus -0.41; Fateshaper Aspirant -0.43; Stasis Snare -0.48; Devout Decree -0.54
+race small took 360 s
+Deck optimiser - The Sentry, Golden Guardian (360 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.3 ± 0.6 pts  out Captain America's Shield | in Banishing Light
+  +0.7 ± 0.6 pts  out Fateshaper Aspirant | in Day of Judgment
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +2.2 ± 0.5 pts  (your table +2.0 ± 0.5 pts, peer field +2.3 ± 0.7 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Banishing Light
+  + 1 Day of Judgment
+  - 1 Captain America's Shield
+  - 1 Fateshaper Aspirant
+
+Note: Stage 1: out Captain America's Shield | in Bilbo's Gambit: expected +0.08, measured -0.38 ± 0.47, not kept
+Note: Stage 2: out Captain America's Shield | in Banishing Light: expected +0.53, measured +1.61 ± 0.46, kept
+Note: Stage 3: out Fateshaper Aspirant | in Day of Judgment: expected +0.14, measured +0.48 ± 0.47, kept
+Note: Weakest cards left in: Hedron Archive -0.13; Day of Judgment -0.12; Hero in Training -0.10; Archive Arbiter -0.06; H.E.R.B.I.E. Scout Unit -0.06; Fíli the Pathfinder +0.01
+Note: Best cards left out: Fateshaper Aspirant -0.28; Swiftfoot Boots -0.28; Charming Prince -0.33; Prayer of Binding -0.34; Solemn Simulacrum -0.37; Divine Resilience -0.42
+judged [search opponents] optimised vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [search opponents] race full vs start: +3.03 ± 0.45 (table +1.23 ± 0.46, league +3.80 ± 0.61; 8000 games per set)
+judged [search opponents] race small vs start: +1.98 ± 0.35 (table +0.95 ± 0.35, league +2.43 ± 0.48; 8000 games per set)
+judged [search opponents] auto-build vs start: -2.96 ± 0.27 (table -1.51 ± 0.25, league -3.58 ± 0.36; 8000 games per set)
+judged [held-out peer half] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] race full vs start: +2.95 ± 0.58 (table -, league +2.95 ± 0.58; 8000 games per set)
+judged [held-out peer half] race small vs start: +1.65 ± 0.45 (table -, league +1.65 ± 0.45; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -2.72 ± 0.36 (table -, league -2.72 ± 0.36; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +0.54 ± 0.57 (table -, league +0.54 ± 0.57; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +1.31 ± 0.43 (table -, league +1.31 ± 0.43; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -1.46 ± 0.30 (table -, league -1.46 ± 0.30; 8000 games per set)
+final deck (The Sentry, Golden Guardian):
+1 Ajani, Caller of the Pride
+1 Ancestor Dragon
+1 Arcane Signet
+1 Archive Arbiter
+1 Austere Command
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Captain America's Shield
+1 Captain America, Super-Soldier
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Crystal Barricade
+1 Dáin, Lord of the Iron Hills
+1 Exotic Orchard
+1 Fateshaper Aspirant
+1 Felidar Retreat
+1 Fellwar Stone
+1 Fumigate
+1 Fíli the Pathfinder
+1 Generous Revival
+1 Ghalta the Immovable
+1 Gilded Lotus
+1 Gleaming Splendor
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Helpful Hunter
+1 Herald of Eternal Dawn
+1 Hero in Training
+1 Inspiring Overseer
+1 Kindred Judgment
+1 Leyline Axe
+1 Lyra Dawnbringer
+1 Mazemind Tome
+1 Origin of the Avengers
+1 Path of Ancestry
+23 Plains
+1 Political Triumph
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sol Ring
+1 Super-Adaptoid
+1 Surveillance Room
+1 Take Up the Shield
+1 The Arkenstone
+1 The Mind Stone
+1 The Vision
+1 Valkyrie's Call
+1 Villainous Hideout
+1 Way of the Mentor
+1 Zetalpa, Primal Dawn
+

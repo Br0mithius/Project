@@ -1,0 +1,4 @@
+ 16.50%  +0.00 ± 0.00 vs the first  /tmp/l/base.txt
+ 13.28%  -3.22 ± 0.59 vs the first  /tmp/w/p2/race full.txt
+ 14.73%  -1.77 ± 0.57 vs the first  /tmp/w/q2/race full.txt
+ 15.60%  -0.90 ± 0.58 vs the first  /tmp/w/q2/race 600000.txt

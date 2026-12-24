@@ -1,0 +1,129 @@
+refine stage: 542 s, changed the auto-build
+optimiser took 542 s
+race full took 2074 s
+Deck optimiser - Storm, Windrider (2074 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.1 ± 0.6 pts  out White Widow, Free Agent, Ghalta the Immovable, Secluded Courtyard | in Mind Stone, Dazzling Angel, Plains
+  +1.7 ± 0.5 pts  out Ruric Thar, Magecrusher, Dancing from Dark to Dawn | in Ghalta the Immovable, Cultivate
+  +1.1 ± 0.7 pts  out Dazzling Angel, Archive Arbiter, Lull, Avengers Tower, Villainous Hideout, Selesnya Guildgate | in Arcane Signet, Stone by Sunlight, Enlightened Confidant, Plains, Forest, Demolition Field
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +3.1 ± 0.6 pts  (your table +3.6 ± 0.7 pts, peer field +2.8 ± 0.8 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Arcane Signet
+  + 1 Cultivate
+  + 1 Demolition Field
+  + 1 Enlightened Confidant
+  + 1 Forest
+  + 1 Mind Stone
+  + 2 Plains
+  + 1 Stone by Sunlight
+  - 1 Archive Arbiter
+  - 1 Avengers Tower
+  - 1 Dancing from Dark to Dawn
+  - 1 Lull
+  - 1 Ruric Thar, Magecrusher
+  - 1 Secluded Courtyard
+  - 1 Selesnya Guildgate
+  - 1 Villainous Hideout
+  - 1 White Widow, Free Agent
+
+Note: Stage 1: out White Widow, Free Agent, Ghalta the Immovable, Secluded Courtyard | in Mind Stone, Dazzling Angel, Plains: expected +2.32, measured +1.29 ± 0.49, kept
+Note: Stage 2: out Ruric Thar, Magecrusher, Dancing from Dark to Dawn | in Ghalta the Immovable, Cultivate: expected +0.27, measured +1.79 ± 0.39, kept
+Note: Stage 3: out Villainous Hideout, Overgrown Farmland, Surveillance Room | in Plains, Forest, Demolition Field: expected +1.70, measured -0.03 ± 0.40, not kept
+Note: Stage 4: out Lull, Villainous Hideout, Selesnya Guildgate, Roiling Canopy | in Blossom-Blessed Angel, Plains, Forest, Demolition Field: expected +1.62, measured +0.39 ± 0.49, not kept
+Note: Stage 5: out Dazzling Angel, Archive Arbiter, Lull, Avengers Tower, Villainous Hideout, Selesnya Guildgate | in Arcane Signet, Stone by Sunlight, Enlightened Confidant, Plains, Forest, Demolition Field: expected +1.82, measured +1.02 ± 0.57, kept
+Note: Weakest cards left in: Stone by Sunlight -0.21; Scavenging Ooze -0.17; Arcane Signet -0.15; Ancestor Dragon -0.11; Enlightened Confidant +0.02; Mind Stone +0.12
+Note: Best cards left out: Sun-Blessed Healer +0.03; Cat Collector +0.02; Serpent Specialist -0.06; Fellwar Stone -0.13; Dazzling Angel -0.14; Archive Arbiter -0.16
+race small took 761 s
+Deck optimiser - Storm, Windrider (761 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +0.8 ± 0.5 pts  out Dancing from Dark to Dawn | in Soul-Guide Lantern
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +0.5 ± 0.4 pts  (your table -0.0 ± 0.4 pts, peer field +0.7 ± 0.5 pts)
+Better on these games, but within noise: the gain may be small or none.
+
+Note: Stage 1: out Secluded Courtyard, Blossoming Sands, Villainous Hideout | in Demolition Field, Plains, Evolving Wilds: expected +1.78, measured -0.19 ± 0.62, not kept
+Note: Stage 2: out White Widow, Free Agent, Selesnya Guildgate | in Soul-Guide Lantern, Plains: expected +0.63, measured +0.47 ± 0.54, not kept
+Note: Stage 3: out Dancing from Dark to Dawn | in Soul-Guide Lantern: expected +0.84, measured +0.89 ± 0.44, kept
+Note: Weakest cards left in: Celebrate the Mountain-king -0.03; White Widow, Free Agent -0.01; Old Fat Spider +0.09; Fierce Empath +0.13; Scavenging Ooze +0.13; Ancestor Dragon +0.13
+Note: Best cards left out: Mister Hyde, Monster Within -0.08; Felidar Cub -0.13; Brave Brawler -0.13; Arcane Signet -0.15; Felidar Savior -0.17; Mind Stone -0.19
+judged [search opponents] optimised vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [search opponents] race full vs start: +3.61 ± 0.51 (table +4.65 ± 0.59, league +3.16 ± 0.68; 8000 games per set)
+judged [search opponents] race small vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [search opponents] auto-build vs start: -2.74 ± 0.33 (table -0.84 ± 0.36, league -3.56 ± 0.44; 8000 games per set)
+judged [held-out peer half] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] race full vs start: +3.20 ± 0.65 (table -, league +3.20 ± 0.65; 8000 games per set)
+judged [held-out peer half] race small vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -3.91 ± 0.43 (table -, league -3.91 ± 0.43; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +4.20 ± 0.63 (table -, league +4.20 ± 0.63; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -2.21 ± 0.38 (table -, league -2.21 ± 0.38; 8000 games per set)
+final deck (Storm, Windrider):
+1 Ancestor Dragon
+1 Archive Arbiter
+1 Avengers Tower
+1 Baxter Building
+1 Birnin Zana Plaza
+1 Blossoming Sands
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Dancing from Dark to Dawn
+1 Dáin, Lord of the Iron Hills
+1 Emrakul, the Exigent Doom
+1 Exotic Orchard
+1 Fierce Empath
+9 Forest
+1 Fumigate
+1 Gathering Place
+1 Ghalta the Immovable
+1 Greenhouse Propagator
+1 Inspiring Overseer
+1 Kindred Judgment
+1 Kwia Vigorbloom
+1 Lull
+1 Mazemind Tome
+1 Old Fat Spider
+1 Origin of the Avengers
+1 Overgrown Farmland
+1 Path of Ancestry
+1 Pelakka Wurm
+7 Plains
+1 Primeval Bounty
+1 Quilled Greatwurm
+1 Restore with Empathy
+1 Return to the Light Realms
+1 Roads Go Ever, Ever On
+1 Roiling Canopy
+1 Ruric Thar, Magecrusher
+1 Scavenging Ooze
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Selesnya Guildgate
+1 Simulacrum Shaper
+1 Sol Ring
+1 Solarium Sentry
+1 Surveillance Room
+1 Sylvan Scavenging
+1 Thalia, the Survivor
+1 The Arkenstone
+1 The Sentry, Golden Guardian
+1 The Vision
+1 Thornweald Archer
+1 Treetop Snarespinner
+1 Verdant Kraken
+1 Vigorbloom Annex
+1 Villainous Hideout
+1 Vivien Reid
+1 Way of the Mentor
+1 Way of the Paradox
+1 White Widow, Free Agent
+1 Zetalpa, Primal Dawn
+

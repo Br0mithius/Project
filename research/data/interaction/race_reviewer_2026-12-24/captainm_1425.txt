@@ -1,0 +1,159 @@
+refine stage: 372 s, changed the auto-build
+== Captain Marvel, Earth's Protector round 1 (749 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 5.48 with pairs (gamma 0.3, lambda 0.4747830831627082), 5.56 cards only, 14.17 predicting 0, noise floor 4.56
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.42, cards-only model 5.41, builder's scores 12.88 (rescaled 6.13), predicting 0 33.16. Pairs - cards +0.01 [95% -0.28, +0.30]; cards - builder -0.72 [95% -2.63, +0.85]
+Proposal (predicted +3.68 ± 1.34): out Basilisk Collar, Lyra Dawnbringer, The Prismatic Piper | in Exemplar of Light, Thought Vessel, Roads Go Ever, Ever On
+Confirmed on fresh games: +2.32 ± 0.49 -> kept
+  best bench cards (model): Exemplar of Light +0.41; Surgical Precision +0.01; Thought Vessel -0.01; Soul-Guide Lantern -0.13; Roads Go Ever, Ever On -0.14; Solemn Simulacrum -0.17
+  weakest deck cards (model): The Prismatic Piper -1.42; Ancestor Dragon -0.80; Basilisk Collar -0.77; Lyra Dawnbringer -0.72; Dazzling Angel -0.29; Fíli the Pathfinder -0.26
+  pair -0.19: out The Sentry, Golden Guardian + in Take Up the Shield
+  pair -0.18: out The Sentry, Golden Guardian + out Zetalpa, Primal Dawn
+  pair -0.18: out Dazzling Angel + in Skyknight Squire
+  pair -0.17: out Captain America, Super-Soldier + out Hedron Archive
+  pair +0.17: out Mazemind Tome + in Prayer of Binding
+  pair -0.16: out Zetalpa, Primal Dawn + in Worn Powerstone
+  pair -0.15: out Generous Revival + in Leyline Axe
+  pair +0.15: in Surgical Precision + in Stone by Sunlight
+== Captain Marvel, Earth's Protector round 2 (698 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 5.33 with pairs (gamma 0.3, lambda 0.5058039522750502), 5.42 cards only, 13.93 predicting 0, noise floor 4.68
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 6.27, cards-only model 6.03, builder's scores 15.67 (rescaled 6.40), predicting 0 37.76. Pairs - cards +0.24 [95% -0.32, +0.78]; cards - builder -0.38 [95% -2.67, +1.66]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Lyra Dawnbringer +0.57; Hinterland Sanctifier +0.21; Leyline Axe -0.16; Surgical Precision -0.17; Solemn Simulacrum -0.18; Stone by Sunlight -0.22
+  weakest deck cards (model): Crystal Barricade -0.60; Mazemind Tome -0.59; Valkyrie's Call -0.52; Thought Vessel -0.49; Roads Go Ever, Ever On -0.39; Celebrate the Mountain-king -0.31
+  pair -0.17: out The Sentry, Golden Guardian + in Day of Judgment
+  pair -0.17: out Sol Ring + in Web Up
+  pair -0.16: out The Mind Stone + out The Vision
+  pair -0.15: out H.E.R.B.I.E. Scout Unit + in Memory Trap
+  pair +0.15: in Gilded Lotus + in Day of Judgment
+  pair -0.15: out The Sentry, Golden Guardian + in Mind Stone
+  pair -0.14: out Ancestor Dragon + out Zetalpa, Primal Dawn
+  pair +0.14: in Monologue Tax + in Web Up
+optimiser took 1819 s
+race full took 1336 s
+Deck optimiser - Captain Marvel, Earth's Protector (1336 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +2.5 ± 0.6 pts  out The Prismatic Piper, Arcane Signet, Villainous Hideout | in Charming Prince, Day of Judgment, Plains
+  +0.8 ± 0.6 pts  out Fíli the Pathfinder, Ancestor Dragon, Castle Doom | in Solemn Simulacrum, Commander's Sphere, Plains
+  +0.9 ± 0.4 pts  out Basilisk Collar | in Gilded Lotus
+  +0.8 ± 0.4 pts  out Commander's Sphere | in Soul-Guide Lantern
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +3.4 ± 0.6 pts  (your table +2.4 ± 0.6 pts, peer field +3.8 ± 0.7 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Charming Prince
+  + 1 Day of Judgment
+  + 1 Gilded Lotus
+  + 2 Plains
+  + 1 Solemn Simulacrum
+  + 1 Soul-Guide Lantern
+  - 1 Ancestor Dragon
+  - 1 Arcane Signet
+  - 1 Basilisk Collar
+  - 1 Castle Doom
+  - 1 Fíli the Pathfinder
+  - 1 The Prismatic Piper
+  - 1 Villainous Hideout
+
+Note: Stage 1: out The Prismatic Piper, Arcane Signet, Villainous Hideout | in Charming Prince, Day of Judgment, Plains: expected +0.71, measured +2.48 ± 0.49, kept
+Note: Stage 2: out Fíli the Pathfinder, Ancestor Dragon, Castle Doom | in Solemn Simulacrum, Commander's Sphere, Plains: expected +2.44, measured +1.02 ± 0.51, kept
+Note: Stage 3: out Basilisk Collar | in Gilded Lotus: expected +0.74, measured +0.62 ± 0.32, kept
+Note: Stage 4: out Commander's Sphere | in Soul-Guide Lantern: expected +0.17, measured +0.75 ± 0.30, kept
+Note: Stage 5: out Charming Prince | in Refute Destiny: expected +0.53, measured +0.25 ± 0.35, not kept
+Note: Weakest cards left in: Charming Prince -0.52; Captain America's Shield -0.26; Soul-Guide Lantern -0.15; Dazzling Angel -0.13; Gilded Lotus -0.11; Crystal Barricade -0.09
+Note: Best cards left out: Exemplar of Light -0.16; Refute Destiny -0.22; S.H.I.E.L.D. Spy Kit -0.28; Mind Stone -0.33; Stone by Sunlight -0.44; Angelic Edict -0.46
+race small took 405 s
+Deck optimiser - Captain Marvel, Earth's Protector (405 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.7 ± 0.8 pts  out The Prismatic Piper, Arcane Signet, Castle Doom | in Serra Angel, Day of Judgment, Plains
+  +1.1 ± 0.8 pts  out Fíli the Pathfinder, Serra Angel, Exotic Orchard | in Angelic Edict, Roads Go Ever, Ever On, Plains
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +3.1 ± 0.6 pts  (your table -0.1 ± 0.7 pts, peer field +4.5 ± 0.9 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Angelic Edict
+  + 1 Day of Judgment
+  + 2 Plains
+  + 1 Roads Go Ever, Ever On
+  - 1 Arcane Signet
+  - 1 Castle Doom
+  - 1 Exotic Orchard
+  - 1 Fíli the Pathfinder
+  - 1 The Prismatic Piper
+
+Note: Stage 1: out The Prismatic Piper, Arcane Signet, Castle Doom | in Serra Angel, Day of Judgment, Plains: expected +2.26, measured +1.97 ± 0.69, kept
+Note: Stage 2: out Captain America's Shield, Crystal Barricade, Secluded Courtyard | in Vow to Erebor, Charming Prince, Plains: expected +0.86, measured -0.86 ± 0.68, not kept
+Note: Stage 3: out Fíli the Pathfinder, Serra Angel, Exotic Orchard | in Angelic Edict, Roads Go Ever, Ever On, Plains: expected +1.86, measured +0.71 ± 0.64, kept
+Note: Weakest cards left in: H.E.R.B.I.E. Scout Unit -0.25; Captain America's Shield -0.23; Valkyrie's Call -0.23; Angelic Edict -0.19; Roads Go Ever, Ever On -0.18; Basilisk Collar -0.09
+Note: Best cards left out: Leyline Axe -0.08; Exemplar of Light -0.12; Bilbo's Gambit -0.15; Banishing Light -0.15; Twinblade Blessing -0.16; The Echoverse Fulcrum -0.18
+judged [search opponents] optimised vs start: +2.77 ± 0.42 (table -0.10 ± 0.44, league +4.00 ± 0.57; 8000 games per set)
+judged [search opponents] race full vs start: +4.82 ± 0.49 (table +2.19 ± 0.55, league +5.95 ± 0.66; 8000 games per set)
+judged [search opponents] race small vs start: +2.65 ± 0.45 (table -0.12 ± 0.48, league +3.84 ± 0.61; 8000 games per set)
+judged [search opponents] auto-build vs start: -1.35 ± 0.35 (table -0.80 ± 0.35, league -1.59 ± 0.48; 8000 games per set)
+judged [held-out peer half] optimised vs start: +2.70 ± 0.55 (table -, league +2.70 ± 0.55; 8000 games per set)
+judged [held-out peer half] race full vs start: +2.98 ± 0.63 (table -, league +2.98 ± 0.63; 8000 games per set)
+judged [held-out peer half] race small vs start: +1.29 ± 0.58 (table -, league +1.29 ± 0.58; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -1.08 ± 0.48 (table -, league -1.08 ± 0.48; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.76 ± 0.49 (table -, league +0.76 ± 0.49; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +2.40 ± 0.62 (table -, league +2.40 ± 0.62; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: -0.43 ± 0.54 (table -, league -0.43 ± 0.54; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -0.95 ± 0.41 (table -, league -0.95 ± 0.41; 8000 games per set)
+final deck (Captain Marvel, Earth's Protector):
+1 Ajani, Caller of the Pride
+1 Ancestor Dragon
+1 Arcane Signet
+1 Archive Arbiter
+1 Austere Command
+1 Avengers Tower
+1 Baxter Building
+1 Captain America's Shield
+1 Captain America, Super-Soldier
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Cosmic Cube
+1 Crystal Barricade
+1 Dazzling Angel
+1 Dáin, Lord of the Iron Hills
+1 Emrakul, the Exigent Doom
+1 Exemplar of Light
+1 Exotic Orchard
+1 Felidar Retreat
+1 Fumigate
+1 Fíli the Pathfinder
+1 Generous Revival
+1 Ghalta the Immovable
+1 Gleaming Splendor
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Helpful Hunter
+1 Herald of Eternal Dawn
+1 Hero in Training
+1 Inspiring Overseer
+1 Kindred Judgment
+1 Mazemind Tome
+1 Origin of the Avengers
+1 Path of Ancestry
+23 Plains
+1 Political Triumph
+1 Return to the Light Realms
+1 Roads Go Ever, Ever On
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sol Ring
+1 Super-Adaptoid
+1 Surveillance Room
+1 The Mind Stone
+1 The Sentry, Golden Guardian
+1 The Vision
+1 Thought Vessel
+1 Valkyrie's Call
+1 Villainous Hideout
+1 Way of the Mentor
+1 Zetalpa, Primal Dawn
+

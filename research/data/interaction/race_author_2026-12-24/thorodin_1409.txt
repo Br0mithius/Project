@@ -1,0 +1,92 @@
+refine stage: 207 s, no change
+== Thor Odinson round 1 (706 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 3.38 with pairs (gamma 0.3, lambda 0.7915406731480381), 3.43 cards only, 5.97 predicting 0, noise floor 2.64
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 3.50, cards-only model 3.51, builder's scores 4.71 (rescaled 4.23), predicting 0 10.50. Pairs - cards -0.01 [95% -0.13, +0.10]; cards - builder -0.72 [95% -1.69, +0.20]
+Proposal (predicted +4.58 ± 1.61): out Archive Arbiter, Fateshaper Aspirant, Hedron Archive, Surgical Precision, Valkyrie's Call, Way of the Pyromancer, Plains | in Monica Rambeau, Hinterland Sanctifier, Taurean Mauler, Thalia, the Survivor, Healer's Hawk, Blasphemous Act, Mountain
+Confirmed on fresh games: +2.12 ± 0.42 -> kept
+  best bench cards (model): Taurean Mauler +0.58; Monica Rambeau +0.43; Healer's Hawk +0.35; Thalia, the Survivor +0.30; Hinterland Sanctifier +0.25; Blasphemous Act +0.23
+  weakest deck cards (model): Surgical Precision -0.42; Fateshaper Aspirant -0.33; Way of the Pyromancer -0.32; Valkyrie's Call -0.32; Hedron Archive -0.22; Take Up the Shield -0.19
+  pair -0.09: in Murdock's Crusade + out Mountain
+  pair -0.09: in Murdock's Crusade + in Plains
+  pair -0.08: out Hero in Training + in Red Hulk
+  pair -0.08: out Hero in Training + in Long-Bodied Grey Dog
+  pair -0.07: out Emrakul, the Exigent Doom + out Political Triumph
+  pair +0.07: out Ghalta the Immovable + in Monica Rambeau
+  pair -0.07: in Memory Trap + in Web Up
+  pair +0.07: out Ancestor Dragon + in Worn Powerstone
+== Thor Odinson round 2 (631 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 4.03 with pairs (gamma 0.3, lambda 1.9011266978440249), 4.05 cards only, 6.91 predicting 0, noise floor 2.68
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.58, cards-only model 4.55, builder's scores 6.56 (rescaled 5.91), predicting 0 12.84. Pairs - cards +0.03 [95% -0.05, +0.11]; cards - builder -1.36 [95% -2.76, -0.17]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Leyline Axe +0.20; Liliana the Faultless +0.11; Long-Bodied Grey Dog +0.05; Murdock's Crusade +0.01; Dazzling Angel -0.04; Plains -0.05
+  weakest deck cards (model): Crystal Barricade -0.41; Helpful Hunter -0.24; Take Up the Shield -0.23; Arcane Signet -0.20; Austere Command -0.19; Ancestor Dragon -0.09
+  pair -0.05: out Fumigate + out Plains
+  pair -0.05: out Fumigate + in Mountain
+  pair +0.05: out Political Triumph + out Mountain
+  pair +0.05: out Political Triumph + in Plains
+  pair -0.05: out Super-Adaptoid + in Hedron Archive
+  pair +0.05: out Take Up the Shield + out Plains
+  pair +0.05: out Take Up the Shield + in Mountain
+  pair -0.05: in Prayer of Binding + in Web Up
+optimiser took 1544 s
+race full took 1076 s
+Deck optimiser - Thor Odinson (1076 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +0.9 ± 0.5 pts  out Crystal Barricade, Archive Arbiter, Iron Hills | in Gilded Lotus, Healer's Hawk, Cryptic Caves
+  +0.8 ± 0.6 pts  out Valkyrie's Call, Surgical Precision, Gilded Lotus, Fateshaper Aspirant, Secluded Courtyard, Villainous Hideout, Path of Ancestry | in Regal Caracal, Artifist Acumen, Web Up, Dazzling Angel, Evolving Wilds, Plains, Mountain
+  +1.4 ± 0.5 pts  out Artifist Acumen, Cryptic Caves | in Taurean Mauler, Path of Ancestry
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +3.0 ± 0.4 pts  (your table +6.1 ± 0.7 pts, peer field +1.7 ± 0.5 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Dazzling Angel
+  + 1 Evolving Wilds
+  + 1 Healer's Hawk
+  + 1 Mountain
+  + 1 Plains
+  + 1 Regal Caracal
+  + 1 Taurean Mauler
+  + 1 Web Up
+  - 1 Archive Arbiter
+  - 1 Crystal Barricade
+  - 1 Fateshaper Aspirant
+  - 1 Iron Hills
+  - 1 Secluded Courtyard
+  - 1 Surgical Precision
+  - 1 Valkyrie's Call
+  - 1 Villainous Hideout
+
+Note: Stage 1: out Crystal Barricade, Archive Arbiter, Iron Hills | in Gilded Lotus, Healer's Hawk, Cryptic Caves: expected +1.66, measured +0.89 ± 0.39, kept
+Note: Stage 2: out Valkyrie's Call, Surgical Precision, Gilded Lotus, Fateshaper Aspirant, Secluded Courtyard, Villainous Hideout, Path of Ancestry | in Regal Caracal, Artifist Acumen, Web Up, Dazzling Angel, Evolving Wilds, Plains, Mountain: expected +3.39, measured +0.88 ± 0.48, kept
+Note: Stage 3: out Artifist Acumen, Cryptic Caves | in Taurean Mauler, Path of Ancestry: expected +1.21, measured +1.44 ± 0.37, kept
+Note: Stage 4: out Austere Command, Avengers Tower | in Archive Arbiter, Soulstone Sanctuary: expected +1.14, measured -0.10 ± 0.31, not kept
+Note: Stage 5: out Web Up, Hedron Archive | in Thalia, the Survivor, Wrath of the Bloodmane: expected +1.09, measured +0.28 ± 0.34, not kept
+Note: Weakest cards left in: Web Up -0.47; Take Up the Shield -0.46; Hedron Archive -0.45; Austere Command -0.44; Way of the Mentor -0.34; Way of the Pyromancer -0.16
+Note: Best cards left out: Blasphemous Act -0.12; Esgaroth Garrison -0.15; Monica Rambeau -0.16; Iron Hills Stalwart -0.17; Red Hulk -0.17; Angel of Vitality -0.22
+race small took 293 s
+Deck optimiser - Thor Odinson (293 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +0.6 ± 0.6 pts  out White Widow, Free Agent, Surgical Precision | in Gilded Lotus, Agent 13, Sharon Carter
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +0.7 ± 0.4 pts  (your table +0.7 ± 0.6 pts, peer field +0.8 ± 0.5 pts)
+Better on these games, but within noise: the gain may be small or none.
+
+Note: Stage 1: out Take Up the Shield | in Keeper of the Quiet Hour: expected +0.53, measured +0.07 ± 0.36, not kept
+Note: Stage 2: out Fateshaper Aspirant, Surgical Precision | in Keeper of the Quiet Hour, Angel of Vitality: expected +0.83, measured -0.55 ± 0.47, not kept
+Note: Stage 3: out White Widow, Free Agent, Surgical Precision | in Gilded Lotus, Agent 13, Sharon Carter: expected +0.62, measured +0.72 ± 0.47, kept
+Note: Weakest cards left in: Mazemind Tome -0.25; Crystal Barricade -0.21; Agent 13, Sharon Carter -0.15; Take Up the Shield -0.15; Fateshaper Aspirant -0.14; Hedron Archive -0.06
+Note: Best cards left out: Dazzling Angel -0.20; Pia, Determined Rebuilder -0.24; Prideful Parent -0.30; Keeper of the Quiet Hour -0.32; Blasphemous Act -0.34; The Mountain-king's Return -0.35
+judged [search opponents] optimised vs start: +2.64 ± 0.37 (table +6.07 ± 0.62, league +1.16 ± 0.46; 8000 games per set)
+judged [search opponents] race full vs start: +2.88 ± 0.38 (table +6.66 ± 0.63, league +1.26 ± 0.46; 8000 games per set)
+judged [search opponents] race small vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] optimised vs start: -0.45 ± 0.43 (table -, league -0.45 ± 0.43; 8000 games per set)
+judged [held-out peer half] race full vs start: +0.43 ± 0.45 (table -, league +0.43 ± 0.45; 8000 games per set)
+judged [held-out peer half] race small vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +3.14 ± 0.61 (table -, league +3.14 ± 0.61; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +1.05 ± 0.62 (table -, league +1.05 ± 0.62; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)

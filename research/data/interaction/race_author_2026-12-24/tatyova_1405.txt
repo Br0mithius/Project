@@ -1,0 +1,121 @@
+refine stage: 449 s, changed the auto-build
+== Tatyova, Benthic Druid round 1 (862 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 4.53 with pairs (gamma 0, lambda 0.719928193433479), 4.53 cards only, 11.44 predicting 0, noise floor 4.79
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.64, cards-only model 4.65, builder's scores 12.88 (rescaled 12.90), predicting 0 18.91. Pairs - cards -0.01 [95% -0.07, +0.05]; cards - builder -8.25 [95% -12.27, -4.87]
+Proposal (predicted +8.93 ± 1.00): out Garruk, Curse Breaker, Loot, Exuberant Explorer, Mister Fantastic, Reed Richards, Multiversal Incursion, Self-Reflection, Spinner of Souls, Island | in Surveillance Phantasm, Ruric Thar, Magecrusher, Long-Bodied Grey Dog, The Wondrous Wasp, Magnigoth Sentry, Scrawling Crawler, Forest
+Confirmed on fresh games: +5.36 ± 0.56 -> kept
+  best bench cards (model): The Wondrous Wasp +1.18; Scrawling Crawler +0.76; Surveillance Phantasm +0.63; Long-Bodied Grey Dog +0.46; Llanowar Elves +0.15; Ruric Thar, Magecrusher +0.14
+  weakest deck cards (model): Garruk, Curse Breaker -1.20; Multiversal Incursion -0.98; Self-Reflection -0.96; Mister Fantastic, Reed Richards -0.92; Spinner of Souls -0.90; Loot, Exuberant Explorer -0.69
+== Tatyova, Benthic Druid round 2 (870 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.81 with pairs (gamma 0.1, lambda 0.46528637629844294), 5.84 cards only, 15.13 predicting 0, noise floor 4.80
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 6.62, cards-only model 6.60, builder's scores 19.96 (rescaled 15.49), predicting 0 31.28. Pairs - cards +0.02 [95% -0.31, +0.35]; cards - builder -8.89 [95% -16.07, -2.99]
+Proposal (predicted +6.77 ± 1.77): out Cultivate, Finale of Revelation, Ghalta, Primal Hunger, Gigantic Big Bear, Thought Vessel, Worn Powerstone | in Multiversal Incursion, She-Hulk, Jade Defender, Traxos, Academy Guardian, Extravagant Replication, Plunder the Trollshaws, Pym Particles
+Confirmed on fresh games: +2.09 ± 0.54 -> kept
+  best bench cards (model): Multiversal Incursion +1.07; Traxos, Academy Guardian +0.56; Pym Particles +0.25; Plunder the Trollshaws +0.24; Extravagant Replication +0.17; She-Hulk, Jade Defender +0.14
+  weakest deck cards (model): Ghalta, Primal Hunger -1.05; Gigantic Big Bear -0.85; Thought Vessel -0.79; Finale of Revelation -0.64; Worn Powerstone -0.48; Grow from the Ashes -0.42
+  pair -0.08: in Something Worth Saving + out Island
+  pair -0.08: in Something Worth Saving + in Forest
+  pair -0.07: out Treetop Snarespinner + in Sylvan Scavenging
+  pair +0.07: out H.E.R.B.I.E. Scout Unit + out Forest
+  pair +0.07: out H.E.R.B.I.E. Scout Unit + in Island
+  pair -0.07: in Ruric Thar, Biomagus + out Island
+  pair -0.07: in Ruric Thar, Biomagus + in Forest
+  pair +0.06: out Vivien Reid + in Down in the Valley
+optimiser took 2182 s
+race full took 1567 s
+Deck optimiser - Tatyova, Benthic Druid (1567 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.7 ± 0.6 pts  out Self-Reflection, Avengers Tower, Castle Doom | in Long-Bodied Grey Dog, Forest, Island
+  +1.9 ± 0.6 pts  out Multiversal Incursion, Mister Fantastic, Reed Richards | in Radagast of Rhosgobel, Reclamation Sage
+  +3.5 ± 0.7 pts  out Cultivate, Gigantic Big Bear, Worn Powerstone, Villainous Hideout, Path of Ancestry, Temple of Mystery | in Heroic Feast, Mold Adder, Geist of Saint Thalia, Island, Forest, Elven Passage
+  +1.2 ± 0.5 pts  out Spinner of Souls | in The Wondrous Wasp
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +8.7 ± 0.6 pts  (your table +12.6 ± 0.8 pts, peer field +7.0 ± 0.7 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Elven Passage
+  + 2 Forest
+  + 1 Geist of Saint Thalia
+  + 1 Heroic Feast
+  + 2 Island
+  + 1 Long-Bodied Grey Dog
+  + 1 Mold Adder
+  + 1 Radagast of Rhosgobel
+  + 1 Reclamation Sage
+  + 1 The Wondrous Wasp
+  - 1 Avengers Tower
+  - 1 Castle Doom
+  - 1 Cultivate
+  - 1 Gigantic Big Bear
+  - 1 Mister Fantastic, Reed Richards
+  - 1 Multiversal Incursion
+  - 1 Path of Ancestry
+  - 1 Self-Reflection
+  - 1 Spinner of Souls
+  - 1 Temple of Mystery
+  - 1 Villainous Hideout
+  - 1 Worn Powerstone
+
+Note: Stage 1: out Self-Reflection, Avengers Tower, Castle Doom | in Long-Bodied Grey Dog, Forest, Island: expected +1.45, measured +1.57 ± 0.48, kept
+Note: Stage 2: out Multiversal Incursion, Mister Fantastic, Reed Richards | in Radagast of Rhosgobel, Reclamation Sage: expected +2.13, measured +2.27 ± 0.50, kept
+Note: Stage 3: out Cultivate, Gigantic Big Bear, Worn Powerstone, Villainous Hideout, Path of Ancestry, Temple of Mystery | in Heroic Feast, Mold Adder, Geist of Saint Thalia, Island, Forest, Elven Passage: expected +2.09, measured +3.05 ± 0.58, kept
+Note: Stage 4: out Spinner of Souls | in The Wondrous Wasp: expected +0.54, measured +1.40 ± 0.41, kept
+Note: Stage 5: out Elven Passage | in Forest: expected +0.19, measured +0.15 ± 0.36, not kept
+Note: Weakest cards left in: Long-Bodied Grey Dog -0.20; Greenhouse Propagator -0.07; H.E.R.B.I.E. Scout Unit -0.04; Radagast of Rhosgobel -0.03; Solemn Simulacrum -0.02; Mold Adder -0.01
+Note: Best cards left out: Restore with Empathy -0.22; Trickster's Stratagem -0.23; Snakeskin Veil -0.24; Ka-Zar of the Savage Land -0.24; Surveillance Phantasm -0.24; Plunder the Trollshaws -0.27
+race small took 480 s
+Deck optimiser - Tatyova, Benthic Druid (480 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.5 ± 0.7 pts  out Castle Doom, Avengers Tower, Secluded Courtyard | in Forest, Island, Maze's End
+  +3.1 ± 1.0 pts  out Circuitous Route, Worn Powerstone, Greenhouse Propagator, Solemn Simulacrum, Temple of Mystery, Command Tower, Villainous Hideout | in Sureshot Sower, Serpent Specialist, The Wondrous Wasp, Long-Bodied Grey Dog, Cryptic Caves, Hobbit Hole, Hexhaven Dueling Arena
+  +2.0 ± 0.7 pts  out Way of the Paradox | in Scrawling Crawler
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +2.6 ± 0.7 pts  (your table +3.4 ± 1.0 pts, peer field +2.3 ± 0.9 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Cryptic Caves
+  + 1 Forest
+  + 1 Hexhaven Dueling Arena
+  + 1 Hobbit Hole
+  + 1 Island
+  + 1 Long-Bodied Grey Dog
+  + 1 Maze's End
+  + 1 Scrawling Crawler
+  + 1 Serpent Specialist
+  + 1 Sureshot Sower
+  + 1 The Wondrous Wasp
+  - 1 Avengers Tower
+  - 1 Castle Doom
+  - 1 Circuitous Route
+  - 1 Command Tower
+  - 1 Greenhouse Propagator
+  - 1 Secluded Courtyard
+  - 1 Solemn Simulacrum
+  - 1 Temple of Mystery
+  - 1 Villainous Hideout
+  - 1 Way of the Paradox
+  - 1 Worn Powerstone
+
+Note: Stage 1: out Castle Doom, Avengers Tower, Secluded Courtyard | in Forest, Island, Maze's End: expected +1.04, measured +1.15 ± 0.61, kept
+Note: Stage 2: out Circuitous Route, Worn Powerstone, Greenhouse Propagator, Solemn Simulacrum, Temple of Mystery, Command Tower, Villainous Hideout | in Sureshot Sower, Serpent Specialist, The Wondrous Wasp, Long-Bodied Grey Dog, Cryptic Caves, Hobbit Hole, Hexhaven Dueling Arena: expected +3.66, measured +4.21 ± 0.83, kept
+Note: Stage 3: out Way of the Paradox | in Scrawling Crawler: expected +0.40, measured +1.96 ± 0.58, kept
+Note: Weakest cards left in: Restorative Technique +0.08; Self-Reflection +0.12; Long-Bodied Grey Dog +0.17; Grow from the Ashes +0.18; The Wondrous Wasp +0.20; Vivien Reid +0.21
+Note: Best cards left out: Old Thrush +0.01; Wargling -0.02; Lunar Insight -0.02; She-Hulk, Jade Defender -0.03; Curator of Destinies -0.04; Elvish Regrower -0.04
+judged [search opponents] optimised vs start: +7.73 ± 0.50 (table +10.30 ± 0.67, league +6.62 ± 0.66; 8000 games per set)
+judged [search opponents] race full vs start: +7.75 ± 0.49 (table +10.60 ± 0.68, league +6.53 ± 0.64; 8000 games per set)
+judged [search opponents] race small vs start: +4.65 ± 0.49 (table +5.05 ± 0.68, league +4.47 ± 0.64; 8000 games per set)
+judged [search opponents] auto-build vs start: -7.78 ± 0.41 (table -9.14 ± 0.57, league -7.20 ± 0.53; 8000 games per set)
+judged [held-out peer half] optimised vs start: +6.39 ± 0.63 (table -, league +6.39 ± 0.63; 8000 games per set)
+judged [held-out peer half] race full vs start: +6.47 ± 0.62 (table -, league +6.47 ± 0.62; 8000 games per set)
+judged [held-out peer half] race small vs start: +3.46 ± 0.61 (table -, league +3.46 ± 0.61; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -6.78 ± 0.50 (table -, league -6.78 ± 0.50; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +7.74 ± 0.68 (table -, league +7.74 ± 0.68; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +8.21 ± 0.69 (table -, league +8.21 ± 0.69; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +4.74 ± 0.68 (table -, league +4.74 ± 0.68; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -9.81 ± 0.56 (table -, league -9.81 ± 0.56; 8000 games per set)

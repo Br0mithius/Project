@@ -1,0 +1,119 @@
+refine stage: 361 s, changed the auto-build
+== Black Widow, Double Agent round 1 (757 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 4.16 with pairs (gamma 0.3, lambda 0.5254172545259123), 4.18 cards only, 10.96 predicting 0, noise floor 3.77
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 3.77, cards-only model 3.77, builder's scores 6.39 (rescaled 6.45), predicting 0 20.21. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -2.69 [95% -4.12, -1.28]
+Proposal (predicted +3.69 ± 1.51): out Generous Revival, Myojin of Night's Reach, Reverent Howl, Sanguine Indulgence | in H.E.R.B.I.E. Scout Unit, Exsanguinate, Charming Prince, Ancestor Dragon
+Confirmed on fresh games: +2.84 ± 0.44 -> kept
+  best bench cards (model): Ancestor Dragon +0.34; H.E.R.B.I.E. Scout Unit +0.15; Exsanguinate +0.07; Charming Prince +0.06; Swamp -0.05; Plains -0.06
+  weakest deck cards (model): Myojin of Night's Reach -0.85; Reverent Howl -0.80; Generous Revival -0.57; Sanguine Indulgence -0.51; Phyrexian Arena -0.41; Ghalta the Immovable -0.33
+  pair +0.15: out Ghalta the Immovable + in Mabel, Bitter Recluse
+  pair -0.13: out Felidar Retreat + out Swamp
+  pair -0.13: out Felidar Retreat + in Plains
+  pair -0.13: out Bloodthirsty Conqueror + in Rage into the Valley
+  pair -0.13: out Bloodthirsty Conqueror + in Down, Down to Goblin-town
+  pair +0.12: out Generous Revival + in Mabel, Bitter Recluse
+  pair -0.12: out Bloodthirsty Conqueror + out Zetalpa, Primal Dawn
+  pair +0.12: in Gilded Lotus + out Plains
+== Black Widow, Double Agent round 2 (710 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 4.26 with pairs (gamma 0.3, lambda 0.5277862930881818), 4.32 cards only, 11.53 predicting 0, noise floor 3.98
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.87, cards-only model 4.88, builder's scores 8.60 (rescaled 7.61), predicting 0 26.06. Pairs - cards -0.01 [95% -0.11, +0.09]; cards - builder -2.73 [95% -5.05, -0.70]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Tinybones, Pocket Nuisance +0.19; Rewrite Regrets +0.15; Break Under Pressure +0.08; Helpful Hunter +0.02; Burglar Rat -0.00; Plains -0.05
+  weakest deck cards (model): Phyrexian Arena -0.69; Mind Stone -0.63; Crystal Barricade -0.50; Hedron Archive -0.38; Mazemind Tome -0.31; Political Triumph -0.28
+  pair +0.13: out Long-Bodied Grey Dog + out Plains
+  pair +0.13: out Long-Bodied Grey Dog + in Swamp
+  pair -0.13: out Head of the Hunt + in Decoy Ploy
+  pair -0.12: in Fateshaper Aspirant + in Prayer of Binding
+  pair +0.12: out Head of the Hunt + in Rank Rat
+  pair -0.12: out Bloodthirsty Conqueror + out Super-Adaptoid
+  pair -0.12: out Super-Adaptoid + out Swamp
+  pair -0.12: out Super-Adaptoid + in Plains
+optimiser took 1828 s
+race full took 1408 s
+Deck optimiser - Black Widow, Double Agent (1408 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.6 ± 0.5 pts  out Sanguine Indulgence, Myojin of Night's Reach, Avengers Tower | in Take Up the Shield, Thought Vessel, Swamp
+  +1.7 ± 0.6 pts  out Phyrexian Arena, Nullpriest of Oblivion, Secluded Courtyard | in Ancestor Dragon, Mabel, Bitter Recluse, Swamp
+  +0.4 ± 0.5 pts  out Mind Stone, Castle Doom | in Dazzling Angel, Swamp
+  +1.2 ± 0.5 pts  out Ghalta the Immovable, Take Up the Shield, Too Evil to Stay Dead | in Way of the Necromancer, Arcane Signet, Ravening Warg
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +4.8 ± 0.5 pts  (your table +7.5 ± 0.7 pts, peer field +3.6 ± 0.7 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Ancestor Dragon
+  + 1 Arcane Signet
+  + 1 Dazzling Angel
+  + 1 Mabel, Bitter Recluse
+  + 1 Ravening Warg
+  + 3 Swamp
+  + 1 Thought Vessel
+  + 1 Way of the Necromancer
+  - 1 Avengers Tower
+  - 1 Castle Doom
+  - 1 Ghalta the Immovable
+  - 1 Mind Stone
+  - 1 Myojin of Night's Reach
+  - 1 Nullpriest of Oblivion
+  - 1 Phyrexian Arena
+  - 1 Sanguine Indulgence
+  - 1 Secluded Courtyard
+  - 1 Too Evil to Stay Dead
+
+Note: Stage 1: out Sanguine Indulgence, Myojin of Night's Reach, Avengers Tower | in Take Up the Shield, Thought Vessel, Swamp: expected +2.68, measured +1.65 ± 0.40, kept
+Note: Stage 2: out Plains, Castle Doom | in Evolving Wilds, Swamp: expected +0.81, measured +0.22 ± 0.32, not kept
+Note: Stage 3: out Phyrexian Arena, Nullpriest of Oblivion, Secluded Courtyard | in Ancestor Dragon, Mabel, Bitter Recluse, Swamp: expected +1.32, measured +2.11 ± 0.47, kept
+Note: Stage 4: out Mind Stone, Castle Doom | in Dazzling Angel, Swamp: expected +1.55, measured +0.67 ± 0.37, kept
+Note: Stage 5: out Ghalta the Immovable, Take Up the Shield, Too Evil to Stay Dead | in Way of the Necromancer, Arcane Signet, Ravening Warg: expected +0.64, measured +0.88 ± 0.45, kept
+Note: Weakest cards left in: Way of the Necromancer -0.02; Arcane Signet +0.06; Ravening Warg +0.17; Thought Vessel +0.18; Crystal Barricade +0.20; Generous Revival +0.20
+Note: Best cards left out: Take Up the Shield -0.07; Swords to Plowshares -0.07; Too Evil to Stay Dead -0.07; Exsanguinate -0.08; H.E.R.B.I.E. Scout Unit -0.10; Thrór's Map -0.12
+race small took 370 s
+Deck optimiser - Black Widow, Double Agent (370 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.9 ± 0.9 pts  out Sanguine Indulgence, Myojin of Night's Reach, Political Triumph, Cosmic Cube, Nullpriest of Oblivion, Generous Revival | in Blasphemous Edict, Stony-Voiced Goblins, Mabel, Bitter Recluse, Gideon the Oathless, Construct a Cosmic Cube, H.E.R.B.I.E. Scout Unit
+  +0.9 ± 0.8 pts  out Long-Bodied Grey Dog, Reverent Howl, Ghalta the Immovable, Construct a Cosmic Cube | in Rewrite Regrets, Tinybones, Pocket Nuisance, Captain America's Shield, Vindictive Triumph
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +2.9 ± 0.6 pts  (your table +2.5 ± 0.9 pts, peer field +3.1 ± 0.8 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Blasphemous Edict
+  + 1 Captain America's Shield
+  + 1 Gideon the Oathless
+  + 1 H.E.R.B.I.E. Scout Unit
+  + 1 Mabel, Bitter Recluse
+  + 1 Rewrite Regrets
+  + 1 Stony-Voiced Goblins
+  + 1 Tinybones, Pocket Nuisance
+  + 1 Vindictive Triumph
+  - 1 Cosmic Cube
+  - 1 Generous Revival
+  - 1 Ghalta the Immovable
+  - 1 Long-Bodied Grey Dog
+  - 1 Myojin of Night's Reach
+  - 1 Nullpriest of Oblivion
+  - 1 Political Triumph
+  - 1 Reverent Howl
+  - 1 Sanguine Indulgence
+
+Note: Stage 1: out Plains | in Swamp: expected +0.32, measured +0.17 ± 0.29, not kept
+Note: Stage 2: out Sanguine Indulgence, Myojin of Night's Reach, Political Triumph, Cosmic Cube, Nullpriest of Oblivion, Generous Revival | in Blasphemous Edict, Stony-Voiced Goblins, Mabel, Bitter Recluse, Gideon the Oathless, Construct a Cosmic Cube, H.E.R.B.I.E. Scout Unit: expected +2.85, measured +2.20 ± 0.74, kept
+Note: Stage 3: out Long-Bodied Grey Dog, Reverent Howl, Ghalta the Immovable, Construct a Cosmic Cube | in Rewrite Regrets, Tinybones, Pocket Nuisance, Captain America's Shield, Vindictive Triumph: expected +1.60, measured +1.70 ± 0.68, kept
+Note: Weakest cards left in: Vindictive Triumph +0.22; Too Evil to Stay Dead +0.28; Captain America's Shield +0.29; Way of the Mentor +0.31; Blasphemous Edict +0.33; Inspiring Overseer +0.33
+Note: Best cards left out: Cast Away Doubt +0.25; Generous Revival +0.24; Roads Go Ever, Ever On +0.22; Desecration Demon +0.21; White Widow, Free Agent +0.21; Origin of the Avengers +0.20
+judged [search opponents] optimised vs start: +2.18 ± 0.38 (table +5.66 ± 0.49, league +0.69 ± 0.51; 8000 games per set)
+judged [search opponents] race full vs start: +4.77 ± 0.45 (table +7.41 ± 0.62, league +3.64 ± 0.59; 8000 games per set)
+judged [search opponents] race small vs start: +1.35 ± 0.44 (table +3.09 ± 0.62, league +0.60 ± 0.58; 8000 games per set)
+judged [search opponents] auto-build vs start: -2.02 ± 0.26 (table -2.98 ± 0.32, league -1.61 ± 0.35; 8000 games per set)
+judged [held-out peer half] optimised vs start: +2.03 ± 0.50 (table -, league +2.03 ± 0.50; 8000 games per set)
+judged [held-out peer half] race full vs start: +3.54 ± 0.58 (table -, league +3.54 ± 0.58; 8000 games per set)
+judged [held-out peer half] race small vs start: +0.06 ± 0.57 (table -, league +0.06 ± 0.57; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -0.81 ± 0.35 (table -, league -0.81 ± 0.35; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +2.69 ± 0.52 (table -, league +2.69 ± 0.52; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +6.58 ± 0.63 (table -, league +6.58 ± 0.63; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +2.60 ± 0.63 (table -, league +2.60 ± 0.63; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -1.95 ± 0.36 (table -, league -1.95 ± 0.36; 8000 games per set)

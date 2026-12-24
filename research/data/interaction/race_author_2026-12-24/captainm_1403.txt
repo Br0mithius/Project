@@ -1,0 +1,96 @@
+refine stage: 447 s, changed the auto-build
+== Captain Marvel, Earth's Protector round 1 (789 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 4.94 with pairs (gamma 0, lambda 0.5433719610708038), 4.94 cards only, 11.36 predicting 0, noise floor 4.00
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.51, cards-only model 5.38, builder's scores 11.44 (rescaled 7.49), predicting 0 27.36. Pairs - cards +0.13 [95% +0.04, +0.22]; cards - builder -2.11 [95% -4.18, -0.14]
+Proposal (predicted +4.97 ± 1.11): out Arcane Signet, Basilisk Collar, Crystal Barricade, Take Up the Shield, Valkyrie's Call | in Solemn Simulacrum, Long-Bodied Grey Dog, Day of Judgment, Exemplar of Light, Stone by Sunlight
+Confirmed on fresh games: +3.34 ± 0.51 -> kept
+  best bench cards (model): Exemplar of Light +0.45; Solemn Simulacrum +0.35; Long-Bodied Grey Dog +0.22; Day of Judgment +0.09; Stone by Sunlight -0.19; Hinterland Sanctifier -0.23
+  weakest deck cards (model): Take Up the Shield -1.09; Basilisk Collar -0.98; Valkyrie's Call -0.88; Arcane Signet -0.58; Crystal Barricade -0.52; H.E.R.B.I.E. Scout Unit -0.34
+== Captain Marvel, Earth's Protector round 2 (727 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 5.73 with pairs (gamma 0.3, lambda 1.6940959729016958), 5.75 cards only, 11.69 predicting 0, noise floor 4.22
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.44, cards-only model 5.62, builder's scores 10.96 (rescaled 6.25), predicting 0 24.18. Pairs - cards -0.18 [95% -0.44, +0.06]; cards - builder -0.63 [95% -2.32, +1.17]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Mind Stone +0.07; Worn Powerstone -0.02; Surgical Precision -0.03; Liliana the Faultless -0.07; Hinterland Sanctifier -0.10; Arcane Signet -0.12
+  weakest deck cards (model): Stone by Sunlight -0.40; Herald of Eternal Dawn -0.24; Helpful Hunter -0.23; Leyline Axe -0.23; Solemn Simulacrum -0.21; Fíli the Pathfinder -0.19
+  pair +0.09: in Worn Powerstone + in Soul-Guide Lantern
+  pair -0.08: out Cosmic Cube + out Kindred Judgment
+  pair -0.07: in Take Up the Shield + in Web Up
+  pair -0.07: out The Sentry, Golden Guardian + in Hinterland Sanctifier
+  pair -0.07: out Captain America, Super-Soldier + in Take Up the Shield
+  pair -0.07: out Captain America, Super-Soldier + in Web Up
+  pair -0.06: out The Sentry, Golden Guardian + in Crusader of Odric
+  pair -0.06: out Super-Adaptoid + in Web Up
+optimiser took 1964 s
+race full took 1541 s
+Deck optimiser - Captain Marvel, Earth's Protector (1541 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.8 ± 0.5 pts  out Valkyrie's Call, Take Up the Shield | in Day of Judgment, Charming Prince
+  +1.0 ± 0.6 pts  out Charming Prince, Helpful Hunter, Avengers Tower, Castle Doom | in Solemn Simulacrum, Long-Bodied Grey Dog, Plains, Demolition Field
+  +0.6 ± 0.6 pts  out Ancestor Dragon, Fíli the Pathfinder, Demolition Field, Secluded Courtyard | in Lyra, Archangel of Dawn, Karn, Argent Defender, Command Beacon, Plains
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +3.5 ± 0.5 pts  (your table +4.1 ± 0.7 pts, peer field +3.2 ± 0.7 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Command Beacon
+  + 1 Day of Judgment
+  + 1 Karn, Argent Defender
+  + 1 Long-Bodied Grey Dog
+  + 1 Lyra, Archangel of Dawn
+  + 2 Plains
+  + 1 Solemn Simulacrum
+  - 1 Ancestor Dragon
+  - 1 Avengers Tower
+  - 1 Castle Doom
+  - 1 Fíli the Pathfinder
+  - 1 Helpful Hunter
+  - 1 Secluded Courtyard
+  - 1 Take Up the Shield
+  - 1 Valkyrie's Call
+
+Note: Stage 1: out Valkyrie's Call, Take Up the Shield | in Day of Judgment, Charming Prince: expected +0.82, measured +1.23 ± 0.42, kept
+Note: Stage 2: out Charming Prince, Fíli the Pathfinder | in Swords to Plowshares, Liliana the Faultless: expected +1.50, measured +0.01 ± 0.42, not kept
+Note: Stage 3: out Charming Prince, Secluded Courtyard | in Liliana the Faultless, Demolition Field: expected +0.63, measured -0.04 ± 0.42, not kept
+Note: Stage 4: out Charming Prince, Helpful Hunter, Avengers Tower, Castle Doom | in Solemn Simulacrum, Long-Bodied Grey Dog, Plains, Demolition Field: expected +0.84, measured +0.87 ± 0.46, kept
+Note: Stage 5: out Ancestor Dragon, Fíli the Pathfinder, Demolition Field, Secluded Courtyard | in Lyra, Archangel of Dawn, Karn, Argent Defender, Command Beacon, Plains: expected +0.92, measured +0.51 ± 0.50, kept
+Note: Weakest cards left in: Dazzling Angel -0.26; Captain America's Shield -0.25; Karn, Argent Defender -0.19; Long-Bodied Grey Dog -0.18; Lyra, Archangel of Dawn -0.11; Hedron Archive -0.09
+Note: Best cards left out: Helpful Hunter -0.22; Mind Stone -0.25; Stone by Sunlight -0.26; Koth of the Homestead -0.29; Exemplar of Light -0.29; Troop of Ponies -0.29
+race small took 408 s
+Deck optimiser - Captain Marvel, Earth's Protector (408 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +0.8 ± 0.8 pts  out Fíli the Pathfinder, Secluded Courtyard | in Charming Prince, Plains
+  +1.3 ± 0.7 pts  out Basilisk Collar, Castle Doom, Command Tower | in Exemplar of Light, Secluded Courtyard, Plains
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +2.1 ± 0.5 pts  (your table +2.0 ± 0.7 pts, peer field +2.1 ± 0.7 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Charming Prince
+  + 1 Exemplar of Light
+  + 2 Plains
+  - 1 Basilisk Collar
+  - 1 Castle Doom
+  - 1 Command Tower
+  - 1 Fíli the Pathfinder
+
+Note: Stage 1: out Fíli the Pathfinder, Secluded Courtyard | in Charming Prince, Plains: expected +0.44, measured +0.82 ± 0.63, kept
+Note: Stage 2: out Command Tower | in Plains: expected +0.10, measured +0.07 ± 0.07, not kept
+Note: Stage 3: out Basilisk Collar, Castle Doom, Command Tower | in Exemplar of Light, Secluded Courtyard, Plains: expected +0.83, measured +1.15 ± 0.61, kept
+Note: Weakest cards left in: Hedron Archive -0.58; Exemplar of Light -0.38; Fellwar Stone -0.11; Charming Prince -0.08; Captain America's Shield -0.03; Captain America, Super-Soldier -0.01
+Note: Best cards left out: Fíli the Pathfinder -0.45; Cat Collector -0.67; Worn Powerstone -0.72; Chromatic Lantern -0.76; Predictive Preparations -0.78; Vanguard Seraph -0.80
+judged [search opponents] optimised vs start: +3.01 ± 0.43 (table +2.14 ± 0.52, league +3.39 ± 0.58; 8000 games per set)
+judged [search opponents] race full vs start: +3.32 ± 0.46 (table +3.36 ± 0.55, league +3.30 ± 0.61; 8000 games per set)
+judged [search opponents] race small vs start: +0.93 ± 0.39 (table +0.93 ± 0.46, league +0.93 ± 0.52; 8000 games per set)
+judged [search opponents] auto-build vs start: -2.91 ± 0.33 (table -2.46 ± 0.38, league -3.10 ± 0.44; 8000 games per set)
+judged [held-out peer half] optimised vs start: +1.85 ± 0.55 (table -, league +1.85 ± 0.55; 8000 games per set)
+judged [held-out peer half] race full vs start: +1.71 ± 0.57 (table -, league +1.71 ± 0.57; 8000 games per set)
+judged [held-out peer half] race small vs start: +0.36 ± 0.49 (table -, league +0.36 ± 0.49; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -1.72 ± 0.43 (table -, league -1.72 ± 0.43; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.41 ± 0.57 (table -, league +0.41 ± 0.57; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +0.64 ± 0.61 (table -, league +0.64 ± 0.61; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +0.09 ± 0.50 (table -, league +0.09 ± 0.50; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -1.69 ± 0.43 (table -, league -1.69 ± 0.43; 8000 games per set)

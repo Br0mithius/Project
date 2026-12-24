@@ -1,0 +1,99 @@
+refine stage: 211 s, no change
+== The Sentry, Golden Guardian round 1 (825 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 3.95 with pairs (gamma 0, lambda 0.6375272104077077), 3.95 cards only, 10.24 predicting 0, noise floor 3.99
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 2.80, cards-only model 2.80, builder's scores 8.49 (rescaled 5.46), predicting 0 22.31. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -2.66 [95% -4.07, -1.44]
+Proposal (predicted +5.33 ± 1.00): out Ancestor Dragon, Arcane Signet, Crystal Barricade, Fateshaper Aspirant, Super-Soldier Serum, Take Up the Shield | in Enlightened Confidant, Day of Judgment, Exemplar of Light, Roads Go Ever, Ever On, Soul-Guide Lantern, Karn, Argent Defender
+Confirmed on fresh games: +3.92 ± 0.51 -> kept
+  best bench cards (model): Exemplar of Light +0.71; Day of Judgment +0.56; Roads Go Ever, Ever On +0.17; Soul-Guide Lantern +0.17; Murdock's Crusade +0.03; Karn, Argent Defender +0.01
+  weakest deck cards (model): Super-Soldier Serum -0.83; Fateshaper Aspirant -0.72; Crystal Barricade -0.66; Arcane Signet -0.59; Captain America's Shield -0.47; Take Up the Shield -0.47
+== The Sentry, Golden Guardian round 2 (759 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 5.28 with pairs (gamma 0.3, lambda 0.48160503036421254), 5.40 cards only, 12.09 predicting 0, noise floor 3.93
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.16, cards-only model 5.16, builder's scores 15.68 (rescaled 8.38), predicting 0 29.90. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -3.22 [95% -5.33, -1.30]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Prayer of Binding +0.32; Murdock's Crusade +0.26; Stasis Snare +0.11; Memory Trap +0.01; Banishing Light -0.18; Charming Prince -0.20
+  weakest deck cards (model): Fíli the Pathfinder -0.70; Fellwar Stone -0.51; Captain America's Shield -0.33; Way of the Mentor -0.28; Valkyrie's Call -0.25; Gilded Lotus -0.23
+  pair +0.20: out Scrawling Crawler + in Thalia, the Survivor
+  pair -0.19: out Mazemind Tome + in Ancestor Dragon
+  pair +0.18: out Fumigate + in Panther Pounce
+  pair +0.17: out Roads Go Ever, Ever On + out Valkyrie's Call
+  pair +0.17: out Ghalta the Immovable + in Skyknight Squire
+  pair -0.16: out Mazemind Tome + in Repurposed Enforcer
+  pair -0.16: in Surgical Precision + in Thought Vessel
+  pair -0.15: out Scrawling Crawler + in Charming Prince
+optimiser took 1796 s
+race full took 1598 s
+Deck optimiser - The Sentry, Golden Guardian (1598 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.9 ± 0.6 pts  out Captain America's Shield, Valkyrie's Call, White Widow, Free Agent, Take Up the Shield | in Web Up, Solemn Simulacrum, Stasis Snare, Troop of Ponies
+  +2.7 ± 0.5 pts  out Fíli the Pathfinder, Plains, Secluded Courtyard | in Day of Judgment, Cryptic Caves, Uncharted Haven
+  +2.6 ± 0.5 pts  out Crystal Barricade, Super-Soldier Serum | in Avengers Assemble!, Commander's Sphere
+  +0.5 ± 0.5 pts  out Troop of Ponies, Castle Doom | in Healer's Hawk, Secluded Courtyard
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +6.1 ± 0.6 pts  (your table +2.8 ± 0.5 pts, peer field +7.5 ± 0.8 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Avengers Assemble!
+  + 1 Commander's Sphere
+  + 1 Cryptic Caves
+  + 1 Day of Judgment
+  + 1 Healer's Hawk
+  + 1 Solemn Simulacrum
+  + 1 Stasis Snare
+  + 1 Uncharted Haven
+  + 1 Web Up
+  - 1 Captain America's Shield
+  - 1 Castle Doom
+  - 1 Crystal Barricade
+  - 1 Fíli the Pathfinder
+  - 1 Plains
+  - 1 Super-Soldier Serum
+  - 1 Take Up the Shield
+  - 1 Valkyrie's Call
+  - 1 White Widow, Free Agent
+
+Note: Stage 1: out Captain America's Shield, Valkyrie's Call, White Widow, Free Agent, Take Up the Shield | in Web Up, Solemn Simulacrum, Stasis Snare, Troop of Ponies: expected +1.49, measured +2.33 ± 0.48, kept
+Note: Stage 2: out Fíli the Pathfinder, Plains, Secluded Courtyard | in Day of Judgment, Cryptic Caves, Uncharted Haven: expected +1.11, measured +2.32 ± 0.43, kept
+Note: Stage 3: out Crystal Barricade, Super-Soldier Serum | in Avengers Assemble!, Commander's Sphere: expected +1.12, measured +2.58 ± 0.40, kept
+Note: Stage 4: out Troop of Ponies, Castle Doom | in Refute Destiny, Secluded Courtyard: expected +1.15, measured +0.25 ± 0.42, not kept
+Note: Stage 5: out Troop of Ponies, Castle Doom | in Healer's Hawk, Secluded Courtyard: expected +0.65, measured +0.50 ± 0.41, kept
+Note: Weakest cards left in: Healer's Hawk -0.41; Stasis Snare -0.08; Web Up -0.07; Fateshaper Aspirant -0.05; Ghalta the Immovable -0.04; Gilded Lotus +0.05
+Note: Best cards left out: Sun-Blessed Healer -0.31; Angelic Edict -0.35; Valkyrie's Call -0.36; Sting, Bilbo's Sword -0.36; Take Up the Shield -0.38; White Widow, Free Agent -0.39
+race small took 449 s
+Deck optimiser - The Sentry, Golden Guardian (449 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.8 ± 0.8 pts  out White Widow, Free Agent, Captain America's Shield, Secluded Courtyard | in Thalia, the Survivor, Web Up, Plains
+  +1.7 ± 0.6 pts  out Super-Soldier Serum, Castle Doom | in Day of Judgment, Plains
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +2.0 ± 0.6 pts  (your table +1.8 ± 0.5 pts, peer field +2.2 ± 0.8 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Day of Judgment
+  + 2 Plains
+  + 1 Thalia, the Survivor
+  + 1 Web Up
+  - 1 Captain America's Shield
+  - 1 Castle Doom
+  - 1 Secluded Courtyard
+  - 1 Super-Soldier Serum
+  - 1 White Widow, Free Agent
+
+Note: Stage 1: out White Widow, Free Agent, Captain America's Shield, Secluded Courtyard | in Thalia, the Survivor, Web Up, Plains: expected +2.83, measured +1.78 ± 0.63, kept
+Note: Stage 2: out Super-Soldier Serum, Castle Doom | in Day of Judgment, Plains: expected +0.97, measured +2.01 ± 0.48, kept
+Note: Stage 3: out Fateshaper Aspirant, Fellwar Stone | in Saheeli, Consul of Oversight, Solemn Simulacrum: expected +0.67, measured -0.01 ± 0.58, not kept
+Note: Weakest cards left in: Fateshaper Aspirant -0.31; Fellwar Stone -0.29; Thalia, the Survivor -0.22; Take Up the Shield -0.09; Web Up -0.08; Leyline Axe -0.04
+Note: Best cards left out: Moment of Triumph -0.09; Iron Hills Blacksmith -0.10; Solemn Simulacrum -0.12; Chromatic Lantern -0.14; A.I.M. Synthoids -0.15; Regal Caracal -0.17
+judged [search opponents] optimised vs start: +4.27 ± 0.45 (table +1.51 ± 0.40, league +5.45 ± 0.61; 8000 games per set)
+judged [search opponents] race full vs start: +5.85 ± 0.47 (table +2.01 ± 0.43, league +7.50 ± 0.65; 8000 games per set)
+judged [search opponents] race small vs start: +2.88 ± 0.42 (table +1.78 ± 0.37, league +3.35 ± 0.57; 8000 games per set)
+judged [held-out peer half] optimised vs start: +2.85 ± 0.58 (table -, league +2.85 ± 0.58; 8000 games per set)
+judged [held-out peer half] race full vs start: +6.15 ± 0.62 (table -, league +6.15 ± 0.62; 8000 games per set)
+judged [held-out peer half] race small vs start: +3.18 ± 0.55 (table -, league +3.18 ± 0.55; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: -0.05 ± 0.55 (table -, league -0.05 ± 0.55; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +2.00 ± 0.58 (table -, league +2.00 ± 0.58; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +0.76 ± 0.50 (table -, league +0.76 ± 0.50; 8000 games per set)

@@ -1,0 +1,81 @@
+refine stage: 173 s, no change
+== Thor Odinson round 1 (574 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 3.28 with pairs (gamma 0.1, lambda 0.3638447013860348), 3.28 cards only, 6.00 predicting 0, noise floor 3.29
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 3.15, cards-only model 3.37, builder's scores 7.61 (rescaled 3.88), predicting 0 20.47. Pairs - cards -0.22 [95% -0.55, +0.07]; cards - builder -0.51 [95% -1.37, +0.34]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Gandalf, Goblins' Bane +0.25; Monica Rambeau +0.18; Roads Go Ever, Ever On +0.10; Plains -0.03; Way of the Pyromancer -0.03; Fellwar Stone -0.11
+  weakest deck cards (model): Fateshaper Aspirant -0.66; Kiora of Fire and Ashes -0.56; Take Up the Shield -0.54; Archive Arbiter -0.51; Captain America's Shield -0.48; White Widow, Free Agent -0.44
+  pair -0.06: out Fateshaper Aspirant + out Mountain
+  pair -0.06: out Fateshaper Aspirant + in Plains
+  pair +0.05: out Thor, God of Thunder + in Monologue Tax
+  pair +0.05: in Way of the Pyromancer + in Memory Trap
+  pair +0.05: in Day of Judgment + in Drakuseth, Maw of Flames
+  pair -0.05: out Mazemind Tome + out Take Up the Shield
+  pair +0.05: in Stasis Snare + out Plains
+  pair +0.05: in Stasis Snare + in Mountain
+optimiser took 747 s
+race full took 1119 s
+Deck optimiser - Thor Odinson (1119 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.2 ± 0.5 pts  out Archive Arbiter, The Lonely Mountain | in Roads Go Ever, Ever On, Mountain
+  +0.8 ± 0.5 pts  out Captain America, Super-Soldier, Kiora of Fire and Ashes | in Hawkeye, Young Avenger, Blasphemous Act
+  +0.5 ± 0.5 pts  out Mind Stone, Villainous Hideout, Asgardian Citadel, Boros Guildgate | in Long-Bodied Grey Dog, Plains, Mountain, Rogue's Passage
+  +1.2 ± 0.5 pts  out Hawkeye, Young Avenger, Secluded Courtyard, Mountain, Rogue's Passage | in Enlightened Confidant, Plains, Cryptic Caves, Asgardian Citadel
+  +1.0 ± 0.5 pts  out Fateshaper Aspirant, Take Up the Shield | in Bishop's Soldier, Captain America, Super-Soldier
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +3.7 ± 0.5 pts  (your table +5.4 ± 0.8 pts, peer field +3.0 ± 0.6 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Bishop's Soldier
+  + 1 Blasphemous Act
+  + 1 Cryptic Caves
+  + 1 Enlightened Confidant
+  + 1 Long-Bodied Grey Dog
+  + 1 Mountain
+  + 2 Plains
+  + 1 Roads Go Ever, Ever On
+  - 1 Archive Arbiter
+  - 1 Boros Guildgate
+  - 1 Fateshaper Aspirant
+  - 1 Kiora of Fire and Ashes
+  - 1 Mind Stone
+  - 1 Secluded Courtyard
+  - 1 Take Up the Shield
+  - 1 The Lonely Mountain
+  - 1 Villainous Hideout
+
+Note: Stage 1: out Archive Arbiter, The Lonely Mountain | in Roads Go Ever, Ever On, Mountain: expected +1.95, measured +1.68 ± 0.39, kept
+Note: Stage 2: out Captain America, Super-Soldier, Kiora of Fire and Ashes | in Hawkeye, Young Avenger, Blasphemous Act: expected +1.15, measured +0.44 ± 0.40, kept
+Note: Stage 3: out Mind Stone, Villainous Hideout, Asgardian Citadel, Boros Guildgate | in Long-Bodied Grey Dog, Plains, Mountain, Rogue's Passage: expected +1.02, measured +0.48 ± 0.38, kept
+Note: Stage 4: out Hawkeye, Young Avenger, Secluded Courtyard, Mountain, Rogue's Passage | in Enlightened Confidant, Plains, Cryptic Caves, Asgardian Citadel: expected +0.78, measured +1.18 ± 0.43, kept
+Note: Stage 5: out Fateshaper Aspirant, Take Up the Shield | in Bishop's Soldier, Captain America, Super-Soldier: expected +0.25, measured +0.88 ± 0.38, kept
+Note: Weakest cards left in: Captain America, Super-Soldier -0.16; Enlightened Confidant -0.13; Long-Bodied Grey Dog -0.06; Bishop's Soldier +0.03; Blasphemous Act +0.05; Roads Go Ever, Ever On +0.08
+Note: Best cards left out: Take Up the Shield -0.32; Mind Stone -0.35; Way of the Pyromancer -0.36; Soul-Guide Lantern -0.38; Fellwar Stone -0.48; Sun-Blessed Healer -0.48
+race small took 358 s
+Deck optimiser - Thor Odinson (358 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.6 ± 0.9 pts  out Archive Arbiter, Arcane Signet, Origin of the Avengers, Take Up the Shield, The Lonely Mountain, Castle Doom, Wind-Scarred Crag | in Roads Go Ever, Ever On, Dependable Quinjet, Night Nurse, Healer of Heroes, Goblin Surprise, Mountain, Demolition Field, Plains
+  +0.7 ± 0.7 pts  out Goblin Surprise, White Widow, Free Agent, Kiora of Fire and Ashes | in Iron Hills Stalwart, Take Up the Shield, Arcane Signet
+
+OPTIMISED DECK vs YOUR DECK on fresh games: -0.6 ± 0.6 pts  (your table +0.4 ± 0.9 pts, peer field -1.0 ± 0.7 pts)
+Not better on fresh games: keep your deck.
+
+Note: Stage 1: out Archive Arbiter, Arcane Signet, Origin of the Avengers, Take Up the Shield, The Lonely Mountain, Castle Doom, Wind-Scarred Crag | in Roads Go Ever, Ever On, Dependable Quinjet, Night Nurse, Healer of Heroes, Goblin Surprise, Mountain, Demolition Field, Plains: expected +4.93, measured +1.89 ± 0.72, kept
+Note: Stage 2: out Path of Ancestry, Villainous Hideout, Secluded Courtyard | in Mountain, Plains, Hobbit Hole: expected +1.23, measured -0.23 ± 0.50, not kept
+Note: Stage 3: out Goblin Surprise, White Widow, Free Agent, Kiora of Fire and Ashes | in Iron Hills Stalwart, Take Up the Shield, Arcane Signet: expected +1.17, measured +0.88 ± 0.59, kept
+Note: Weakest cards left in: Iron Hills Stalwart -0.27; Take Up the Shield -0.21; Arcane Signet -0.15; Night Nurse, Healer of Heroes -0.14; Hedron Archive -0.13; Fateshaper Aspirant +0.04
+Note: Best cards left out: Origin of the Avengers -0.24; Repurposed Enforcer -0.24; Kiora of Fire and Ashes -0.25; Hoarding Dragon -0.25; White Widow, Free Agent -0.26; Blasphemous Act -0.27
+judged [search opponents] optimised vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [search opponents] race full vs start: +3.55 ± 0.42 (table +6.91 ± 0.67, league +2.11 ± 0.52; 8000 games per set)
+judged [search opponents] race small vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] race full vs start: +2.03 ± 0.48 (table -, league +2.03 ± 0.48; 8000 games per set)
+judged [held-out peer half] race small vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +3.47 ± 0.65 (table -, league +3.47 ± 0.65; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)

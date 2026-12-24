@@ -1,0 +1,107 @@
+refine stage: 500 s, changed the auto-build
+== Captain Marvel, Earth's Protector round 1 (946 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 6.11 with pairs (gamma 0.1, lambda 0.5010799403434791), 6.13 cards only, 11.99 predicting 0, noise floor 4.00
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 7.06, cards-only model 7.09, builder's scores 11.67 (rescaled 8.39), predicting 0 28.74. Pairs - cards -0.03 [95% -0.30, +0.23]; cards - builder -1.30 [95% -3.18, +0.64]
+Proposal (predicted +5.85 ± 1.74): out Ajani, Caller of the Pride, Ancestor Dragon, Fíli the Pathfinder, Origin of the Avengers, Take Up the Shield, Valkyrie's Call | in Leyline Axe, Dazzling Angel, Liliana the Faultless, Long-Bodied Grey Dog, Hinterland Sanctifier, Thalia, the Survivor
+Confirmed on fresh games: +1.14 ± 0.52 -> kept
+  best bench cards (model): Long-Bodied Grey Dog +0.33; Thalia, the Survivor +0.28; Hinterland Sanctifier +0.24; Dazzling Angel +0.18; Roads Go Ever, Ever On +0.14; Day of Judgment +0.08
+  weakest deck cards (model): Valkyrie's Call -1.47; Fíli the Pathfinder -0.81; Take Up the Shield -0.60; Basilisk Collar -0.57; Fellwar Stone -0.52; Ajani, Caller of the Pride -0.49
+  pair -0.08: out Cosmic Cube + in Leyline Axe
+  pair -0.08: in Monologue Tax + in Healer's Hawk
+  pair +0.08: out Ajani, Caller of the Pride + in Hinterland Sanctifier
+  pair +0.07: out Austere Command + in Solemn Simulacrum
+  pair -0.07: out The Arkenstone + in Leonin Vanguard
+  pair -0.07: in Long-Bodied Grey Dog + in Worn Powerstone
+  pair -0.07: in White Widow, Free Agent + in Dazzling Angel
+  pair +0.07: out Take Up the Shield + in Skyknight Squire
+== Captain Marvel, Earth's Protector round 2 (890 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 4.61 with pairs (gamma 0.1, lambda 0.5325659906729783), 4.63 cards only, 11.92 predicting 0, noise floor 4.14
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.18, cards-only model 4.24, builder's scores 12.38 (rescaled 6.38), predicting 0 27.60. Pairs - cards -0.05 [95% -0.30, +0.20]; cards - builder -2.14 [95% -3.79, -0.56]
+Proposal (predicted +4.45 ± 1.63): out Arcane Signet, Archive Arbiter, Basilisk Collar, Crystal Barricade, Dazzling Angel, Fateshaper Aspirant | in Ajani, Caller of the Pride, Solemn Simulacrum, Surgical Precision, Day of Judgment, Thought Vessel, Roads Go Ever, Ever On
+Confirmed on fresh games: +4.23 ± 0.55 -> kept
+  best bench cards (model): Day of Judgment +0.23; Ajani, Caller of the Pride +0.12; Surgical Precision -0.04; Solemn Simulacrum -0.07; Roads Go Ever, Ever On -0.08; Enlightened Confidant -0.11
+  weakest deck cards (model): Fateshaper Aspirant -1.08; Arcane Signet -0.78; Basilisk Collar -0.74; Archive Arbiter -0.57; Dazzling Angel -0.50; Gilded Lotus -0.46
+  pair -0.06: out H.E.R.B.I.E. Scout Unit + out The Sentry, Golden Guardian
+  pair +0.06: out Gilded Lotus + in Web Up
+  pair +0.06: in Mind Stone + in Soul-Guide Lantern
+  pair +0.06: in Valkyrie's Call + in Memory Trap
+  pair +0.06: in Day of Judgment + in Roads Go Ever, Ever On
+  pair -0.06: out The Sentry, Golden Guardian + in Murdock's Crusade
+  pair +0.06: out The Sentry, Golden Guardian + in Memory Trap
+  pair +0.06: out Fateshaper Aspirant + in Valkyrie's Call
+optimiser took 2337 s
+race full took 1690 s
+Deck optimiser - Captain Marvel, Earth's Protector (1690 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +4.2 ± 0.6 pts  out Generous Revival, Fateshaper Aspirant, Basilisk Collar, Ancestor Dragon | in Karn, Argent Defender, Long-Bodied Grey Dog, Day of Judgment, Murdock's Crusade
+  +0.7 ± 0.5 pts  out Murdock's Crusade, Take Up the Shield | in Mind Stone, The Queen of Dale
+  +1.0 ± 0.6 pts  out Valkyrie's Call, Gilded Lotus, Villainous Hideout, Surveillance Room | in Solemn Simulacrum, Sun-Blessed Healer, Plains, Room of Refuge
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +4.3 ± 0.6 pts  (your table +7.3 ± 0.7 pts, peer field +3.0 ± 0.7 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Day of Judgment
+  + 1 Karn, Argent Defender
+  + 1 Long-Bodied Grey Dog
+  + 1 Mind Stone
+  + 1 Plains
+  + 1 Room of Refuge
+  + 1 Solemn Simulacrum
+  + 1 Sun-Blessed Healer
+  + 1 The Queen of Dale
+  - 1 Ancestor Dragon
+  - 1 Basilisk Collar
+  - 1 Fateshaper Aspirant
+  - 1 Generous Revival
+  - 1 Gilded Lotus
+  - 1 Surveillance Room
+  - 1 Take Up the Shield
+  - 1 Valkyrie's Call
+  - 1 Villainous Hideout
+
+Note: Stage 1: out Generous Revival, Fateshaper Aspirant, Basilisk Collar, Ancestor Dragon | in Karn, Argent Defender, Long-Bodied Grey Dog, Day of Judgment, Murdock's Crusade: expected +1.96, measured +3.51 ± 0.51, kept
+Note: Stage 2: out Secluded Courtyard, Villainous Hideout | in Demolition Field, Plains: expected +0.44, measured -0.40 ± 0.27, not kept
+Note: Stage 3: out Crystal Barricade, Murdock's Crusade, Secluded Courtyard | in Raise the Past, Worn Powerstone, Plains: expected +0.72, measured +0.09 ± 0.47, not kept
+Note: Stage 4: out Murdock's Crusade, Take Up the Shield | in Mind Stone, The Queen of Dale: expected +0.33, measured +0.69 ± 0.43, kept
+Note: Stage 5: out Valkyrie's Call, Gilded Lotus, Villainous Hideout, Surveillance Room | in Solemn Simulacrum, Sun-Blessed Healer, Plains, Room of Refuge: expected +1.56, measured +1.29 ± 0.50, kept
+Note: Weakest cards left in: The Queen of Dale -0.29; Captain America's Shield -0.22; Political Triumph -0.10; Sun-Blessed Healer -0.07; Mind Stone -0.07; Solemn Simulacrum -0.06
+Note: Best cards left out: Kree Commandos -0.17; Diamond Mare -0.26; Surgical Precision -0.26; Thought Vessel -0.27; Troop of Ponies -0.28; Take Up the Shield -0.30
+race small took 469 s
+Deck optimiser - Captain Marvel, Earth's Protector (469 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +2.5 ± 0.7 pts  out Fateshaper Aspirant, Path of Ancestry | in Long-Bodied Grey Dog, Plains
+  +0.6 ± 0.6 pts  out Ancestor Dragon | in Karn, Argent Defender
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +2.9 ± 0.5 pts  (your table +3.2 ± 0.7 pts, peer field +2.8 ± 0.7 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Karn, Argent Defender
+  + 1 Long-Bodied Grey Dog
+  + 1 Plains
+  - 1 Ancestor Dragon
+  - 1 Fateshaper Aspirant
+  - 1 Path of Ancestry
+
+Note: Stage 1: out Secluded Courtyard | in Plains: expected +0.29, measured -0.17 ± 0.20, not kept
+Note: Stage 2: out Fateshaper Aspirant, Path of Ancestry | in Long-Bodied Grey Dog, Plains: expected +0.70, measured +2.11 ± 0.60, kept
+Note: Stage 3: out Ancestor Dragon | in Karn, Argent Defender: expected +0.26, measured +0.71 ± 0.47, kept
+Note: Weakest cards left in: Mazemind Tome -0.25; Karn, Argent Defender -0.15; Take Up the Shield -0.14; Basilisk Collar -0.12; Archive Arbiter -0.02; Captain America's Shield +0.02
+Note: Best cards left out: Linden, the Steadfast Queen -0.46; Day of Judgment -0.47; Bishop's Soldier -0.47; Prideful Parent -0.48; Ancestor Dragon -0.50; Murdock's Crusade -0.52
+judged [search opponents] optimised vs start: +7.21 ± 0.49 (table +8.16 ± 0.61, league +6.80 ± 0.65; 8000 games per set)
+judged [search opponents] race full vs start: +5.42 ± 0.47 (table +7.77 ± 0.60, league +4.41 ± 0.63; 8000 games per set)
+judged [search opponents] race small vs start: +3.28 ± 0.39 (table +2.64 ± 0.46, league +3.56 ± 0.52; 8000 games per set)
+judged [search opponents] auto-build vs start: -1.06 ± 0.26 (table -0.40 ± 0.27, league -1.34 ± 0.35; 8000 games per set)
+judged [held-out peer half] optimised vs start: +4.85 ± 0.61 (table -, league +4.85 ± 0.61; 8000 games per set)
+judged [held-out peer half] race full vs start: +1.02 ± 0.60 (table -, league +1.02 ± 0.60; 8000 games per set)
+judged [held-out peer half] race small vs start: +2.66 ± 0.49 (table -, league +2.66 ± 0.49; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -1.60 ± 0.34 (table -, league -1.60 ± 0.34; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +4.35 ± 0.64 (table -, league +4.35 ± 0.64; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +4.59 ± 0.64 (table -, league +4.59 ± 0.64; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +1.08 ± 0.50 (table -, league +1.08 ± 0.50; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -1.35 ± 0.31 (table -, league -1.35 ± 0.31; 8000 games per set)

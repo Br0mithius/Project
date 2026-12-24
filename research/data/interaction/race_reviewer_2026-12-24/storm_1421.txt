@@ -1,0 +1,172 @@
+refine stage: 270 s, changed the auto-build
+== Storm, Windrider round 1 (859 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.81 with pairs (gamma 0.1, lambda 0.8351939835203854), 5.82 cards only, 11.28 predicting 0, noise floor 5.13
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 6.62, cards-only model 6.59, builder's scores 7.31 (rescaled 7.32), predicting 0 20.78. Pairs - cards +0.03 [95% -0.25, +0.30]; cards - builder -0.73 [95% -1.88, +0.40]
+Proposal (predicted +7.74 ± 1.59): out Darksteel Colossus, Liliana the Faultless, Part in Friendship, Ruric Thar, Magecrusher, Scavenging Ooze, White Widow, Free Agent, Forest | in Generous Revival, Surgical Precision, Fynn, the Fangbearer, Exemplar of Light, Thought Vessel, Mister Hyde, Monster Within, Plains
+Confirmed on fresh games: +4.42 ± 0.58 -> kept
+  best bench cards (model): Fynn, the Fangbearer +0.46; Exemplar of Light +0.31; Generous Revival +0.21; Plains +0.13; Surgical Precision +0.12; Mister Hyde, Monster Within +0.12
+  weakest deck cards (model): Darksteel Colossus -1.76; White Widow, Free Agent -1.18; Scavenging Ooze -1.00; Ruric Thar, Magecrusher -0.68; Part in Friendship -0.54; Liliana the Faultless -0.49
+  pair -0.05: in Political Triumph + in Beorn's Hospitality
+  pair -0.05: out The Sentry, Golden Guardian + in Fíli the Pathfinder
+  pair -0.04: out Basilisk Collar + in Unflinching Courage
+  pair +0.04: out Darksteel Colossus + out Plains
+  pair +0.04: out Darksteel Colossus + in Forest
+  pair +0.04: out Darksteel Colossus + in Springbloom Druid
+  pair +0.04: out Darksteel Colossus + in Attercop
+  pair -0.04: out Basilisk Collar + in The Notary Hobbits
+== Storm, Windrider round 2 (782 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 7.32 with pairs (gamma 0.3, lambda 1.7398159896046237), 7.33 cards only, 14.29 predicting 0, noise floor 5.24
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 6.24, cards-only model 5.76, builder's scores 7.89 (rescaled 7.37), predicting 0 23.13. Pairs - cards +0.49 [95% -0.02, +0.98]; cards - builder -1.61 [95% -3.55, +0.35]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Political Triumph +0.06; Plains -0.01; Dazzling Angel -0.02; Stone by Sunlight -0.06; Forest -0.06; Sun-Blessed Healer -0.10
+  weakest deck cards (model): Anthem of Champions -0.54; Thought Vessel -0.42; Treetop Snarespinner -0.32; Regal Caracal -0.23; Restore with Empathy -0.17; Lull -0.11
+  pair -0.07: in Political Triumph + out Plains
+  pair -0.07: in Political Triumph + in Forest
+  pair -0.07: out Spinner of Souls + out The Sentry, Golden Guardian
+  pair -0.07: out The Sentry, Golden Guardian + in Fíli the Pathfinder
+  pair -0.07: out Pelakka Wurm + out The Sentry, Golden Guardian
+  pair -0.07: out Exemplar of Light + in Doc Samson, Super Psychiatrist
+  pair -0.07: in Elvish Regrower + out Plains
+  pair -0.07: in Elvish Regrower + in Forest
+optimiser took 1913 s
+race full took 1564 s
+Deck optimiser - Storm, Windrider (1564 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +3.2 ± 0.6 pts  out Fierce Empath, Darksteel Colossus, Secluded Courtyard | in Murdock's Crusade, Hero in Training, Plains
+  +1.5 ± 0.7 pts  out Mind Stone, Archive Arbiter, Scavenging Ooze, Forest, Villainous Hideout | in Fellwar Stone, Fynn, the Fangbearer, Hedron Archive, Plains, Room of Refuge
+  +0.2 ± 0.7 pts  out Fellwar Stone, Basilisk Collar, Greenhouse Propagator, Vigorbloom Annex, Path of Ancestry, Selesnya Guildgate | in Generous Revival, The Echoverse Fulcrum, Cultivate, Plains, Forest, Evolving Wilds
+  +0.0 ± 0.6 pts  out Cultivate, The Echoverse Fulcrum | in Solemn Simulacrum, Soul-Guide Lantern
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +3.9 ± 0.6 pts  (your table +1.6 ± 0.7 pts, peer field +4.9 ± 0.8 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Evolving Wilds
+  + 1 Fynn, the Fangbearer
+  + 1 Generous Revival
+  + 1 Hedron Archive
+  + 1 Hero in Training
+  + 1 Murdock's Crusade
+  + 3 Plains
+  + 1 Room of Refuge
+  + 1 Solemn Simulacrum
+  + 1 Soul-Guide Lantern
+  - 1 Archive Arbiter
+  - 1 Basilisk Collar
+  - 1 Darksteel Colossus
+  - 1 Fierce Empath
+  - 1 Greenhouse Propagator
+  - 1 Mind Stone
+  - 1 Path of Ancestry
+  - 1 Scavenging Ooze
+  - 1 Secluded Courtyard
+  - 1 Selesnya Guildgate
+  - 1 Vigorbloom Annex
+  - 1 Villainous Hideout
+
+Note: Stage 1: out Fierce Empath, Darksteel Colossus, Secluded Courtyard | in Murdock's Crusade, Hero in Training, Plains: expected +3.58, measured +3.70 ± 0.51, kept
+Note: Stage 2: out Mind Stone, Archive Arbiter, Scavenging Ooze, Forest, Villainous Hideout | in Fellwar Stone, Fynn, the Fangbearer, Hedron Archive, Plains, Room of Refuge: expected +2.46, measured +1.18 ± 0.56, kept
+Note: Stage 3: out Fellwar Stone, Basilisk Collar, Greenhouse Propagator, Vigorbloom Annex, Path of Ancestry, Selesnya Guildgate | in Generous Revival, The Echoverse Fulcrum, Cultivate, Plains, Forest, Evolving Wilds: expected +3.94, measured +0.76 ± 0.60, kept
+Note: Stage 4: out Cultivate, The Echoverse Fulcrum | in Solemn Simulacrum, Soul-Guide Lantern: expected +1.66, measured +0.47 ± 0.45, kept
+Note: Stage 5: out Fynn, the Fangbearer, Solemn Simulacrum | in Attercop, Chromatic Lantern: expected +1.13, measured +0.29 ± 0.45, not kept
+Note: Weakest cards left in: Fynn, the Fangbearer -0.32; White Widow, Free Agent -0.32; Solemn Simulacrum -0.14; Regal Caracal -0.06; Ruric Thar, Magecrusher +0.07; Liliana the Faultless +0.08
+Note: Best cards left out: Surgical Precision +0.13; Serpent Specialist +0.11; Attercop +0.08; Llanowar Elves +0.00; Political Triumph -0.00; Sun-Blessed Healer -0.00
+race small took 412 s
+Deck optimiser - Storm, Windrider (412 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.4 ± 0.6 pts  out Fierce Empath | in Hero in Training
+  +3.1 ± 0.8 pts  out Darksteel Colossus, Secluded Courtyard, Selesnya Guildgate | in Political Triumph, Plains, Forest
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +3.6 ± 0.6 pts  (your table +2.4 ± 0.7 pts, peer field +4.1 ± 0.9 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Forest
+  + 1 Hero in Training
+  + 1 Plains
+  + 1 Political Triumph
+  - 1 Darksteel Colossus
+  - 1 Fierce Empath
+  - 1 Secluded Courtyard
+  - 1 Selesnya Guildgate
+
+Note: Stage 1: out Fierce Empath | in Hero in Training: expected +0.03, measured +1.22 ± 0.49, kept
+Note: Stage 2: out Darksteel Colossus, Secluded Courtyard, Selesnya Guildgate | in Political Triumph, Plains, Forest: expected +1.18, measured +2.53 ± 0.65, kept
+Note: Stage 3: out Villainous Hideout, Path of Ancestry, Avengers Tower | in Plains, Forest, Maze's End: expected +0.52, measured +0.35 ± 0.56, not kept
+Note: Weakest cards left in: Anthem of Champions -0.21; Celebrate the Mountain-king -0.06; Ruric Thar, Magecrusher -0.05; Basilisk Collar -0.04; Lull -0.04; Sylvan Scavenging -0.04
+Note: Best cards left out: Captain Mar-Vell, Space-Born -0.07; Reclamation Sage -0.08; Skyknight Squire -0.08; Unflinching Courage -0.08; The Notary Hobbits -0.10; Doc Samson, Super Psychiatrist -0.10
+judged [search opponents] optimised vs start: +4.15 ± 0.50 (table +2.09 ± 0.58, league +5.04 ± 0.68; 8000 games per set)
+judged [search opponents] race full vs start: +4.17 ± 0.53 (table +1.15 ± 0.64, league +5.46 ± 0.71; 8000 games per set)
+judged [search opponents] race small vs start: +2.37 ± 0.46 (table +2.31 ± 0.52, league +2.39 ± 0.61; 8000 games per set)
+judged [search opponents] auto-build vs start: -0.53 ± 0.28 (table -0.94 ± 0.29, league -0.35 ± 0.38; 8000 games per set)
+judged [held-out peer half] optimised vs start: +1.94 ± 0.66 (table -, league +1.94 ± 0.66; 8000 games per set)
+judged [held-out peer half] race full vs start: +2.81 ± 0.70 (table -, league +2.81 ± 0.70; 8000 games per set)
+judged [held-out peer half] race small vs start: +2.15 ± 0.61 (table -, league +2.15 ± 0.61; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -1.65 ± 0.37 (table -, league -1.65 ± 0.37; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +2.74 ± 0.62 (table -, league +2.74 ± 0.62; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +3.66 ± 0.68 (table -, league +3.66 ± 0.68; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +3.40 ± 0.57 (table -, league +3.40 ± 0.57; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -1.39 ± 0.34 (table -, league -1.39 ± 0.34; 8000 games per set)
+final deck (Storm, Windrider):
+1 Anthem of Champions
+1 Archive Arbiter
+1 Austere Command
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Birnin Zana Plaza
+1 Blossoming Sands
+1 Captain America's Shield
+1 Captain America, Super-Soldier
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Dáin, Lord of the Iron Hills
+1 Exemplar of Light
+1 Exotic Orchard
+1 Fierce Empath
+9 Forest
+1 Fynn, the Fangbearer
+1 Garruk, Curse Breaker
+1 Generous Revival
+1 Ghalta the Immovable
+1 Greenhouse Propagator
+1 Inspiring Overseer
+1 Kindred Judgment
+1 Lull
+1 Lyra Dawnbringer
+1 Mazemind Tome
+1 Mind Stone
+1 Mister Hyde, Monster Within
+1 Old Fat Spider
+1 Overgrown Farmland
+1 Path of Ancestry
+1 Pelakka Wurm
+10 Plains
+1 Preposterous Proportions
+1 Regal Caracal
+1 Restore with Empathy
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Selesnya Guildgate
+1 Sol Ring
+1 Spinner of Souls
+1 Super-Adaptoid
+1 Surgical Precision
+1 Surveillance Room
+1 Sylvan Scavenging
+1 Thalia, the Survivor
+1 The Sentry, Golden Guardian
+1 The Vision
+1 Thornweald Archer
+1 Thought Vessel
+1 Treetop Snarespinner
+1 Vigorbloom Annex
+1 Villainous Hideout
+1 Vivien Reid
+1 Way of the Mentor
+1 Way of the Paradox
+

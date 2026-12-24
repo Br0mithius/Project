@@ -1,0 +1,71 @@
+refine stage: 326 s, changed the auto-build
+== The Sentry, Golden Guardian round 1 (549 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 4.49 with pairs (gamma 0.3, lambda 0.4851358459323855), 4.54 cards only, 12.93 predicting 0, noise floor 4.22
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.02, cards-only model 4.02, builder's scores 16.30 (rescaled 6.56), predicting 0 37.79. Pairs - cards -0.00 [95% -0.24, +0.24]; cards - builder -2.54 [95% -4.43, -0.71]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Day of Judgment +0.26; Roads Go Ever, Ever On +0.21; Thalia, the Survivor -0.08; Mind Stone -0.09; Hinterland Sanctifier -0.16; Stone by Sunlight -0.16
+  weakest deck cards (model): Captain America's Shield -0.99; Take Up the Shield -0.80; Gilded Lotus -0.56; Crystal Barricade -0.44; Fellwar Stone -0.40; Archive Arbiter -0.37
+  pair -0.15: out The Ten Rings + in Worn Powerstone
+  pair -0.14: out Mazemind Tome + out The Ten Rings
+  pair -0.14: out Captain America, Super-Soldier + out Zetalpa, Primal Dawn
+  pair -0.13: out Leyline Axe + out Way of the Mentor
+  pair -0.13: in Worn Powerstone + in Repurposed Enforcer
+  pair -0.13: out Kindred Judgment + out Valkyrie's Call
+  pair -0.13: out Valkyrie's Call + in Thalia, the Survivor
+  pair +0.13: in Monologue Tax + in Stasis Snare
+optimiser took 875 s
+race full took 1000 s
+Deck optimiser - The Sentry, Golden Guardian (1000 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.3 ± 0.5 pts  out Captain America's Shield, Command Tower | in Banishing Light, Plains
+  +1.8 ± 0.5 pts  out Fíli the Pathfinder, Take Up the Shield | in Karn, Argent Defender, Mind Stone
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +2.4 ± 0.5 pts  (your table +1.6 ± 0.5 pts, peer field +2.8 ± 0.7 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Banishing Light
+  + 1 Karn, Argent Defender
+  + 1 Mind Stone
+  + 1 Plains
+  - 1 Captain America's Shield
+  - 1 Command Tower
+  - 1 Fíli the Pathfinder
+  - 1 Take Up the Shield
+
+Note: Stage 1: out Captain America's Shield, Command Tower | in Banishing Light, Plains: expected +0.63, measured +1.36 ± 0.42, kept
+Note: Stage 2: out Archive Arbiter | in Karn, Argent Defender: expected +0.67, measured +0.25 ± 0.34, not kept
+Note: Stage 3: out Fíli the Pathfinder, Take Up the Shield | in Karn, Argent Defender, Mind Stone: expected +0.54, measured +2.18 ± 0.42, kept
+Note: Stage 4: out Lyra Dawnbringer, Castle Doom | in Surgical Precision, Demolition Field: expected +1.25, measured -0.02 ± 0.40, not kept
+Note: Stage 5: out Castle Doom, Villainous Hideout | in Plains, Room of Refuge: expected +0.60, measured +0.22 ± 0.28, not kept
+Note: Weakest cards left in: Archive Arbiter -0.49; Lyra Dawnbringer -0.48; Banishing Light -0.44; Crystal Barricade -0.36; Ancestor Dragon -0.21; H.E.R.B.I.E. Scout Unit -0.21
+Note: Best cards left out: Thought Vessel -0.19; Diamond Mare -0.20; Soul-Guide Lantern -0.23; Leonin Vanguard -0.23; Murdock's Crusade -0.26; The Mountain-king's Return -0.29
+race small took 315 s
+Deck optimiser - The Sentry, Golden Guardian (315 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.1 ± 0.8 pts  out Captain America's Shield, Captain America, Super-Soldier, Castle Doom | in Prayer of Binding, Enlightened Confidant, Soulstone Sanctuary
+
+OPTIMISED DECK vs YOUR DECK on fresh games: -0.1 ± 0.5 pts  (your table -0.1 ± 0.5 pts, peer field -0.1 ± 0.7 pts)
+Not better on fresh games: keep your deck.
+
+Note: Stage 1: out Captain America's Shield, Captain America, Super-Soldier, Castle Doom | in Prayer of Binding, Enlightened Confidant, Soulstone Sanctuary: expected +2.09, measured +1.37 ± 0.62, kept
+Note: Stage 2: out Leyline Axe, Soulstone Sanctuary | in Roads Go Ever, Ever On, Plains: expected +0.64, measured -0.02 ± 0.61, not kept
+Note: Stage 3: out Dazzling Angel | in Roads Go Ever, Ever On: expected +0.35, measured +0.01 ± 0.50, not kept
+Note: Weakest cards left in: Prayer of Binding -0.28; Archive Arbiter -0.19; Valkyrie's Call -0.12; Fíli the Pathfinder -0.07; Way of the Mentor -0.06; Dazzling Angel -0.06
+Note: Best cards left out: Roads Go Ever, Ever On -0.19; Liliana the Faultless -0.37; Bishop's Soldier -0.37; Captain America, Super-Soldier -0.38; Cat Collector -0.41; Moment of Glory -0.44
+judged [search opponents] optimised vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [search opponents] race full vs start: +1.41 ± 0.43 (table +1.78 ± 0.46, league +1.25 ± 0.58; 8000 games per set)
+judged [search opponents] race small vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [search opponents] auto-build vs start: -3.23 ± 0.34 (table -2.14 ± 0.33, league -3.70 ± 0.46; 8000 games per set)
+judged [held-out peer half] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] race full vs start: +2.16 ± 0.55 (table -, league +2.16 ± 0.55; 8000 games per set)
+judged [held-out peer half] race small vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -2.50 ± 0.43 (table -, league -2.50 ± 0.43; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +1.46 ± 0.54 (table -, league +1.46 ± 0.54; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -1.45 ± 0.41 (table -, league -1.45 ± 0.41; 8000 games per set)

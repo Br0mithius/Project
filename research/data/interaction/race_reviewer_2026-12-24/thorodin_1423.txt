@@ -1,0 +1,141 @@
+refine stage: 414 s, changed the auto-build
+== Thor Odinson round 1 (796 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 4.86 with pairs (gamma 0, lambda 0.6438439393662043), 4.86 cards only, 10.73 predicting 0, noise floor 4.20
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.69, cards-only model 5.69, builder's scores 9.18 (rescaled 5.99), predicting 0 23.48. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -0.30 [95% -1.24, +0.67]
+Proposal (predicted +3.76 ± 1.18): out Charming Prince, Dáin, Lord of the Iron Hills, Etali, Primal Storm, Fateshaper Aspirant, Glóin the Mighty, White Widow, Free Agent, Plains, Mountain | in Gilded Lotus, Mind Stone, Impact Tremors, Banishing Light, Way of the Pyromancer, Roads Go Ever, Ever On, Plains, Mountain
+Confirmed on fresh games: +3.15 ± 0.52 -> kept
+  best bench cards (model): Roads Go Ever, Ever On +0.24; Banishing Light +0.23; Way of the Pyromancer +0.13; Plains +0.11; Mountain +0.02; Gilded Lotus -0.02
+  weakest deck cards (model): Glóin the Mighty -0.77; Charming Prince -0.55; Dáin, Lord of the Iron Hills -0.53; Etali, Primal Storm -0.43; Fateshaper Aspirant -0.42; White Widow, Free Agent -0.37
+== Thor Odinson round 2 (705 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 8.06 with pairs (gamma 0.3, lambda 1.2834673530287593), 8.09 cards only, 15.17 predicting 0, noise floor 4.55
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 8.50, cards-only model 8.70, builder's scores 26.92 (rescaled 11.48), predicting 0 45.90. Pairs - cards -0.20 [95% -0.82, +0.43]; cards - builder -2.78 [95% -6.16, +0.13]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Dáin, Lord of the Iron Hills +0.13; Charming Prince +0.10; Way of the Mentor +0.10; Prayer of Binding -0.18; Mountain -0.23; Blasphemous Act -0.24
+  weakest deck cards (model): Archive Arbiter -0.61; H.E.R.B.I.E. Scout Unit -0.35; Roads Go Ever, Ever On -0.25; Exemplar of Light -0.24; Dazzling Angel -0.23; Gratuitous Violence -0.22
+  pair -0.10: out Super-Adaptoid + in Darksteel Colossus
+  pair +0.09: out Origin of the Avengers + in Soul-Guide Lantern
+  pair -0.09: out Inspiring Overseer + in Fateshaper Aspirant
+  pair -0.08: out Hedron Archive + out Plains
+  pair -0.08: out Hedron Archive + in Mountain
+  pair -0.08: out Impact Tremors + out The Sentry, Golden Guardian
+  pair -0.08: out Austere Command + out Sire of Seven Deaths
+  pair +0.08: out Hero in Training + in Surgical Precision
+optimiser took 1915 s
+race full took 1379 s
+Deck optimiser - Thor Odinson (1379 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.5 ± 0.4 pts  out Fateshaper Aspirant | in Murdock's Crusade
+  +0.3 ± 0.4 pts  out Iron Hills, Path of Ancestry | in Plains, Mountain
+  +1.0 ± 0.5 pts  out White Widow, Free Agent, Avengers Tower, Secluded Courtyard | in Soul-Guide Lantern, Mountain, Plains
+  +1.4 ± 0.5 pts  out Archive Arbiter, Exemplar of Light | in Worn Powerstone, Regal Caracal
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +2.9 ± 0.5 pts  (your table +3.4 ± 0.7 pts, peer field +2.7 ± 0.7 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 2 Mountain
+  + 1 Murdock's Crusade
+  + 2 Plains
+  + 1 Regal Caracal
+  + 1 Soul-Guide Lantern
+  + 1 Worn Powerstone
+  - 1 Archive Arbiter
+  - 1 Avengers Tower
+  - 1 Exemplar of Light
+  - 1 Fateshaper Aspirant
+  - 1 Iron Hills
+  - 1 Path of Ancestry
+  - 1 Secluded Courtyard
+  - 1 White Widow, Free Agent
+
+Note: Stage 1: out Fateshaper Aspirant | in Murdock's Crusade: expected +0.25, measured +1.87 ± 0.32, kept
+Note: Stage 2: out Iron Hills, Path of Ancestry | in Plains, Mountain: expected +0.89, measured +0.56 ± 0.30, kept
+Note: Stage 3: out Face Yourself, Etali, Primal Storm, Command Tower, Exotic Orchard, Avengers Tower | in Regal Caracal, Crash Through, Mountain, Path of Ancestry, Plains: expected +1.66, measured +0.11 ± 0.48, not kept
+Note: Stage 4: out White Widow, Free Agent, Avengers Tower, Secluded Courtyard | in Soul-Guide Lantern, Mountain, Plains: expected +0.68, measured +0.83 ± 0.38, kept
+Note: Stage 5: out Archive Arbiter, Exemplar of Light | in Worn Powerstone, Regal Caracal: expected +0.41, measured +0.91 ± 0.42, kept
+Note: Weakest cards left in: Etali, Primal Storm -0.26; Regal Caracal -0.25; Face Yourself -0.24; Charming Prince -0.21; Worn Powerstone -0.14; Soul-Guide Lantern -0.01
+Note: Best cards left out: White Widow, Free Agent -0.42; Exemplar of Light -0.46; Way of the Mentor -0.48; Crash Through -0.51; Archive Arbiter -0.51; Goldvein Pick -0.58
+race small took 350 s
+Deck optimiser - Thor Odinson (350 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+No change held up on fresh games: your deck is already the strongest found.
+
+Note: Stage 1: out Mountain | in Plains: expected +0.03, measured -0.10 ± 0.23, not kept
+Note: Stage 2: out Helpful Hunter | in Bothersome Noisemaker: expected +0.02, measured -0.69 ± 0.43, not kept
+Note: Stage 3: out Archive Arbiter, Plains | in Loyal Tutor, Mountain: expected +0.62, measured +0.42 ± 0.62, not kept
+Note: Weakest cards left in: Archive Arbiter -0.71; Solemn Simulacrum -0.63; White Widow, Free Agent -0.57; Fateshaper Aspirant -0.56; H.E.R.B.I.E. Scout Unit -0.37; Exemplar of Light -0.32
+Note: Best cards left out: Loyal Tutor -0.22; Gandalf, Spark Starter -0.34; Tidings of War -0.35; Diamond Mare -0.36; Giant Cindermaw -0.37; Roads Go Ever, Ever On -0.42
+judged [search opponents] optimised vs start: +3.33 ± 0.45 (table -0.72 ± 0.58, league +5.06 ± 0.59; 8000 games per set)
+judged [search opponents] race full vs start: +3.11 ± 0.46 (table +3.05 ± 0.61, league +3.14 ± 0.60; 8000 games per set)
+judged [search opponents] race small vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [search opponents] auto-build vs start: -1.53 ± 0.36 (table -1.50 ± 0.45, league -1.55 ± 0.47; 8000 games per set)
+judged [held-out peer half] optimised vs start: +3.85 ± 0.60 (table -, league +3.85 ± 0.60; 8000 games per set)
+judged [held-out peer half] race full vs start: +4.22 ± 0.60 (table -, league +4.22 ± 0.60; 8000 games per set)
+judged [held-out peer half] race small vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -2.05 ± 0.46 (table -, league -2.05 ± 0.46; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.57 ± 0.63 (table -, league +0.57 ± 0.63; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +2.94 ± 0.64 (table -, league +2.94 ± 0.64; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -1.40 ± 0.47 (table -, league -1.40 ± 0.47; 8000 games per set)
+final deck (Thor Odinson):
+1 Ajani Unrelenting
+1 Arcane Signet
+1 Archive Arbiter
+1 Asgardian Citadel
+1 Austere Command
+1 Avengers Tower
+1 Banishing Light
+1 Baxter Building
+1 Boros Guildgate
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Chandra, Flameshaper
+1 Command Tower
+1 Day of Judgment
+1 Dazzling Angel
+1 Exemplar of Light
+1 Exotic Orchard
+1 Face Yourself
+1 Fellwar Stone
+1 Generous Revival
+1 Ghalta the Immovable
+1 Gilded Lotus
+1 Gratuitous Violence
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Helpful Hunter
+1 Hero in Training
+1 Impact Tremors
+1 Inspiring Overseer
+1 Iron Hills
+1 Long-Bodied Grey Dog
+1 Mazemind Tome
+1 Mind Stone
+8 Mountain
+1 Origin of the Avengers
+1 Path of Ancestry
+11 Plains
+1 Political Triumph
+1 Return to the Light Realms
+1 Roads Go Ever, Ever On
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sire of Seven Deaths
+1 Sol Ring
+1 Solemn Simulacrum
+1 Super-Adaptoid
+1 Surveillance Room
+1 Take Up the Shield
+1 The Arkenstone
+1 The Sentry, Golden Guardian
+1 The Super Hero Civil War
+1 The Ten Rings
+1 The Vision
+1 Villainous Hideout
+1 Way of the Pyromancer
+1 Wind-Scarred Crag
+1 Zetalpa, Primal Dawn
+
