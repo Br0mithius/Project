@@ -1536,6 +1536,8 @@ impl GuiApp {
                 if (min, max) != (1, 1) {
                     let how = if min == max {
                         format!("Choose {}", min)
+                    } else if min == 0 {
+                        format!("Choose up to {}, or none", max)
                     } else {
                         format!("Choose {} to {}", min, max)
                     };

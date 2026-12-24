@@ -1709,10 +1709,15 @@ impl GuiApp {
                         }
                     }
                     if !pl.commander_damage.is_empty() {
+                        // "14/21 from P2", red once one more good hit loses the game.
+                        let far = |d: &str| d.split(' ').next().and_then(|n| n.parse::<i32>().ok()).unwrap_or(0);
+                        let most = pl.commander_damage.iter().map(|d| far(d)).max().unwrap_or(0);
+                        let of_21: Vec<String> =
+                            pl.commander_damage.iter().map(|d| d.replacen(' ', "/21 ", 1)).collect();
                         ui.label(
-                            RichText::new(format!("cmdr dmg {}", pl.commander_damage.join(", ")))
+                            RichText::new(format!("cmdr dmg {}", of_21.join(", ")))
                                 .small()
-                                .color(WARN),
+                                .color(if most >= 14 { BAD } else { WARN }),
                         )
                         .on_hover_text("Commander damage taken (21 from one commander loses)");
                     }
@@ -2855,15 +2860,23 @@ impl GuiApp {
                 }
                 // A choice among cards (surveil, discard, tutor, a graveyard target): the
                 // cards themselves, click to choose.
-                if let Ask::Pick { prompt, options, min, max, suggested, .. } = &ask {
-                    let names: Vec<Option<String>> = options
+                if let Ask::Pick { prompt, options, min, max, suggested, perms } = &ask {
+                    // Each option's card: a permanent's own (a token has no other), or by name.
+                    let cards: Vec<Card> = options
                         .iter()
-                        .map(|o| {
-                            let base = option_card_name(o);
-                            self.db.get(base).map(|c| c.name.clone())
+                        .enumerate()
+                        .map_while(|(k, o)| {
+                            let id = perms.get(k).copied().flatten();
+                            match id.and_then(|id| v.perms.iter().find(|x| x.id == id)) {
+                                Some(x) => {
+                                    let art = self.play.token_pick.get(&x.id).copied().flatten();
+                                    Some(perm_card(&self.db, x, art))
+                                }
+                                None => self.db.get(option_card_name(o)).cloned(),
+                            }
                         })
                         .collect();
-                    if !options.is_empty() && names.iter().all(|n| n.is_some()) && options.len() <= 24 {
+                    if !options.is_empty() && cards.len() == options.len() && options.len() <= 24 {
                         if self.play.picks.len() != options.len() {
                             self.play.picks = (0..options.len()).map(|k| suggested.contains(&k)).collect();
                         }
@@ -2894,8 +2907,7 @@ impl GuiApp {
                             ui.set_min_width(row.min(screen.width() - 60.0));
                         }
                         ui.horizontal_wrapped(|ui| {
-                            for (k, name) in names.iter().enumerate() {
-                                let card = hand_card(&self.db, name.as_deref().unwrap_or(""));
+                            for (k, card) in cards.iter().enumerate() {
                                 // Whose it is (a permanent on the table) and the bot's pick.
                                 let owner = options[k]
                                     .rsplit_once("(P")
@@ -2910,7 +2922,7 @@ impl GuiApp {
                                     (None, true) => Some("bot".to_string()),
                                     (None, false) => None,
                                 };
-                                let r = self.table_card(ui, &card, w, badge, false);
+                                let r = self.table_card(ui, card, w, badge, false);
                                 self.note_hover(&r, &card.name);
                                 if self.play.picks.get(k).copied().unwrap_or(false) {
                                     ui.painter().rect_stroke(
@@ -2935,7 +2947,7 @@ impl GuiApp {
                         let ok = match (n, self.play.picks.iter().position(|&p| p)) {
                             (0, _) if *min == 0 => "Choose none".to_string(),
                             (1, Some(k)) => {
-                                let name = names[k].as_deref().unwrap_or("it");
+                                let name = &cards[k].name;
                                 format!("Choose {}", name.split(", ").next().unwrap_or(name))
                             }
                             (n, _) if n > 1 => format!("Choose these {}", n),
