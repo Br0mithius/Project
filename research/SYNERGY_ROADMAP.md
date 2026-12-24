@@ -125,6 +125,18 @@ Other commanders come after Thanos, with the themes that hold up.
 `/mnt/project-files/synergy/pack-file-format.md` (moves into the app's pull request). Screened numbers
 never go in as gains; tested packs that don't help do, marked null.
 
+## Counted runs, author's half (fixed 24 Dec 21:25 UTC, before any of these games)
+
+SIM 89, Thanos 24 Dec list, both tables, focus 1.3, main ec653fc.
+
+| Run | Games | Seeds (`synergy_lab`) | Use |
+|---|---|---|---|
+| Power-up, all even, all odd | 4 seeds x 10,000 games x 8 decks | 160101-160104 | first half of the two planned tests; the reviewer plays the other 4 seeds, which are the headline |
+| All pairs, the deck alone | 8 seeds x 60,000 | 160111-160118 | screen for 10 pairs; spread of pair synergy; Fumigate with creatures |
+| Pack screen: 9 themes at 8 and 16, Jace at 4 | 80,000 games (40,000 a table) x 4 to 6 decks | 160201-160219 | names at most 6 pack sizes by gain in standard errors |
+
+Fumigate's creature group: the 21 creatures of the list, Thanos aside (he isn't in the library).
+
 ## Status
 
 **24 Dec, SIM 88, trial.** Old mulligan rule, so nothing here is a result. Author's output:
@@ -139,7 +151,13 @@ Thanos 24 Dec list, both tables pooled.
 | All pairs, planted minus unlinked | first of 820, z 11.1 | z 10.5 |
 | Its size on the deck, against the plain difference | +0.61 ± 0.05, +0.55 ± 0.04 | +0.59, +0.52 ± 0.05 |
 
-Step 1 passes on SIM 88 and has to pass again on SIM 89. First hints, to be tested on fresh seeds:
+**Step 1 again on SIM 89** (author, seeds 160051 and 160061, `research/data/synergy_step1_sim89.txt`): passes. The dealt link reads
++5.7 ± 0.3 (z 17.5); all pairs puts planted minus unlinked first of 820 at z 11.9; without the link -0.5 ± 0.9. Its size on the deck is
++0.57 ± 0.05 against +0.46 ± 0.04 by plain win rates: 1.8 SE apart taken as independent, so inside the rule but on the high side.
+The league's opening draw is the likely reason (ten cards count as reached though three or more go back down).
+Sizes from the all-pairs test may read up to a quarter too large; its signs, ranks and z values don't depend on the curve's scale.
+
+First hints from SIM 88, to be tested on fresh seeds:
 
 - **The power-up is worth about 9 points realistic, 10 stress.** If every creature of ours had an even cost and nothing else
   changed: +1.1 ± 0.5 / +3.2 ± 0.5; all odd: +1.4 ± 0.5 / -0.4 ± 0.5. That is a ceiling. The list has 12 even and 9 odd.
@@ -150,5 +168,4 @@ Step 1 passes on SIM 88 and has to pass again on SIM 89. First hints, to be test
   why synergy is now judged against matched placebos.
 - Themes (tests 3 and 4) have only had a smoke run.
 
-Next: SIM 89, step 1 again, then the all-pairs run and the odd-or-even arms, then the pack screen on GitHub
-(`research/tools/synergy/RUN.tsv`, at most 6 jobs), then confirmations with the reviewer.
+Next: the counted runs above, then confirmations with the reviewer.
