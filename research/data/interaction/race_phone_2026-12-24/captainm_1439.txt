@@ -1,0 +1,87 @@
+refine stage: 307 s, changed the auto-build
+== Captain Marvel, Earth's Protector round 1 (242 s)
+240 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 6.82 with pairs (gamma 0, lambda 0.9212655075778837), 6.82 cards only, 13.20 predicting 0, noise floor 6.33
+Held-out test (48 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.00, cards-only model 4.96, builder's scores 9.18 (rescaled 8.74), predicting 0 24.44. Pairs - cards +0.04 [95% -0.04, +0.12]; cards - builder -3.78 [95% -6.60, -1.13]
+Proposal (predicted +4.75 ± 1.55): out Archive Arbiter, Crystal Barricade, Generous Revival, Ghalta the Immovable, Herald of Eternal Dawn, Take Up the Shield | in Prayer of Binding, Solemn Simulacrum, Surgical Precision, Day of Judgment, Exemplar of Light, Memory Trap
+Confirmed on fresh games: +3.53 ± 0.52 -> kept
+  best bench cards (model): Day of Judgment +0.55; Solemn Simulacrum +0.22; Exemplar of Light +0.17; Memory Trap +0.12; Prayer of Binding +0.11; Repurposed Enforcer -0.02
+  weakest deck cards (model): Crystal Barricade -0.86; Take Up the Shield -0.67; Ghalta the Immovable -0.58; Herald of Eternal Dawn -0.58; Archive Arbiter -0.56; H.E.R.B.I.E. Scout Unit -0.39
+optimiser took 550 s
+race small took 304 s
+Deck optimiser - Captain Marvel, Earth's Protector (304 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +0.4 ± 0.7 pts  out White Widow, Free Agent, Ancestor Dragon | in Thought Vessel, Valorous Stance
+
+OPTIMISED DECK vs YOUR DECK on fresh games: -0.8 ± 0.5 pts  (your table +0.2 ± 0.5 pts, peer field -1.3 ± 0.7 pts)
+Not better on fresh games: keep your deck.
+
+Note: Stage 1: out White Widow, Free Agent | in Kíli the Resourceful: expected +0.16, measured -0.47 ± 0.47, not kept
+Note: Stage 2: out Surveillance Room | in Plains: expected +0.19, measured +0.11 ± 0.21, not kept
+Note: Stage 3: out White Widow, Free Agent, Ancestor Dragon | in Thought Vessel, Valorous Stance: expected +0.50, measured +0.65 ± 0.59, kept
+Note: Weakest cards left in: Thought Vessel -0.48; Crystal Barricade -0.40; Valorous Stance -0.29; Basilisk Collar -0.16; Take Up the Shield -0.07; Fellwar Stone -0.03
+Note: Best cards left out: Bofur, Reliable Guardian -0.40; Roads Go Ever, Ever On -0.44; Banishing Light -0.45; Joust Through -0.47; Mind Stone -0.50; Commander's Sphere -0.51
+judged [search opponents] optimised vs start: +3.35 ± 0.45 (table +1.76 ± 0.47, league +4.03 ± 0.62; 8000 games per set)
+judged [search opponents] race small vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [search opponents] auto-build vs start: -2.22 ± 0.33 (table -0.94 ± 0.32, league -2.78 ± 0.45; 8000 games per set)
+judged [held-out peer half] optimised vs start: +1.80 ± 0.59 (table -, league +1.80 ± 0.59; 8000 games per set)
+judged [held-out peer half] race small vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -2.84 ± 0.44 (table -, league -2.84 ± 0.44; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: -0.21 ± 0.56 (table -, league -0.21 ± 0.56; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -1.89 ± 0.39 (table -, league -1.89 ± 0.39; 8000 games per set)
+final deck (Captain Marvel, Earth's Protector):
+1 Ajani, Caller of the Pride
+1 Ancestor Dragon
+1 Arcane Signet
+1 Austere Command
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Captain America's Shield
+1 Captain America, Super-Soldier
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Cosmic Cube
+1 Day of Judgment
+1 Dáin, Lord of the Iron Hills
+1 Exemplar of Light
+1 Exotic Orchard
+1 Felidar Retreat
+1 Fellwar Stone
+1 Fumigate
+1 Fíli the Pathfinder
+1 Gilded Lotus
+1 Gleaming Splendor
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Helpful Hunter
+1 Hero in Training
+1 Inspiring Overseer
+1 Kindred Judgment
+1 Leyline Axe
+1 Lyra Dawnbringer
+1 Mazemind Tome
+1 Memory Trap
+1 Origin of the Avengers
+1 Path of Ancestry
+23 Plains
+1 Political Triumph
+1 Prayer of Binding
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sol Ring
+1 Solemn Simulacrum
+1 Super-Adaptoid
+1 Surgical Precision
+1 Surveillance Room
+1 The Sentry, Golden Guardian
+1 The Vision
+1 Valkyrie's Call
+1 Villainous Hideout
+1 Way of the Mentor
+1 White Widow, Free Agent
+1 Zetalpa, Primal Dawn
+

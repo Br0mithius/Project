@@ -1,0 +1,126 @@
+refine stage: 456 s, changed the auto-build
+== Storm, Windrider round 1 (1153 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.85 with pairs (gamma 0.1, lambda 0.7737947942283542), 5.87 cards only, 10.81 predicting 0, noise floor 4.72
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 6.04, cards-only model 5.66, builder's scores 7.01 (rescaled 6.50), predicting 0 28.82. Pairs - cards +0.38 [95% -0.07, +0.83]; cards - builder -0.84 [95% -2.38, +0.63]
+Proposal (predicted +5.65 ± 1.56): out Archive Arbiter, Basilisk Collar, Crystal Barricade, Regal Caracal, Scavenging Ooze, White Widow, Free Agent | in Hero in Training, Skyknight Squire, Attercop, Mind Stone, Arcane Signet, Enlightened Confidant
+Confirmed on fresh games: +3.88 ± 0.54 -> kept
+  best bench cards (model): Arcane Signet +0.42; Enlightened Confidant +0.24; Hero in Training +0.17; Attercop +0.13; Skyknight Squire +0.05; Mind Stone +0.02
+  weakest deck cards (model): White Widow, Free Agent -1.07; Archive Arbiter -0.86; Regal Caracal -0.83; Yuriko, Blade of the Mighty -0.68; Scavenging Ooze -0.60; Lull -0.51
+  pair +0.04: out Old Fat Spider + in Felidar Savior
+  pair -0.04: out Lyra Dawnbringer + out Old Fat Spider
+  pair -0.04: in Generous Revival + in Stone by Sunlight
+  pair -0.04: out Lyra Dawnbringer + in Celebrate the Mountain-king
+  pair +0.04: out Return to the Light Realms + in Soul-Guide Lantern
+  pair +0.04: out Ajani, Caller of the Pride + out Ruric Thar, Magecrusher
+  pair -0.04: out Greenhouse Propagator + in Kree Commandos
+  pair +0.04: in Elvish Regrower + in Mister Hyde, Monster Within
+== Storm, Windrider round 2 (1024 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.02 with pairs (gamma 0.3, lambda 0.6987130290983696), 5.07 cards only, 11.87 predicting 0, noise floor 4.88
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.63, cards-only model 5.37, builder's scores 7.21 (rescaled 6.73), predicting 0 29.29. Pairs - cards +0.27 [95% -0.05, +0.62]; cards - builder -1.36 [95% -3.85, +0.78]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Dazzling Angel +0.46; Solemn Simulacrum +0.18; Political Triumph +0.17; Soul-Guide Lantern +0.05; Plains +0.03; Forest +0.02
+  weakest deck cards (model): Anthem of Champions -0.62; Ruric Thar, Magecrusher -0.34; Restore with Empathy -0.31; Ghalta the Immovable -0.28; Old Fat Spider -0.28; Surgical Precision -0.24
+  pair -0.13: in Celebrate the Mountain-king + in Mister Hyde, Monster Within
+  pair -0.13: out Fierce Empath + in Kree Commandos
+  pair +0.12: in Archive Arbiter + in Elvish Regrower
+  pair -0.11: out Ruric Thar, Magecrusher + in Fateshaper Aspirant
+  pair +0.11: out Simulacrum Shaper + in Mister Hyde, Monster Within
+  pair -0.11: in Archive Arbiter + in Blossom-Blessed Angel
+  pair +0.10: in Solemn Simulacrum + out Plains
+  pair +0.10: in Solemn Simulacrum + in Forest
+optimiser took 2633 s
+race full took 2355 s
+Deck optimiser - Storm, Windrider (2355 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +2.4 ± 0.7 pts  out White Widow, Free Agent, Ghalta the Immovable, Basilisk Collar, Villainous Hideout, Plains, Castle Doom | in Fynn, the Fangbearer, Blossom-Blessed Angel, Solemn Simulacrum, Hobbit Hole, Forest, Hexhaven Dueling Arena
+  +1.1 ± 0.7 pts  out Yuriko, Blade of the Mighty, Crystal Barricade, Scavenging Ooze, Lull, Lyra Dawnbringer, Blossom-Blessed Angel, Anthem of Champions, Regal Caracal | in Memory Trap, Political Triumph, Basilisk Collar, Elvish Regrower, Joust Through, Arcane Amphisbaena, Attercop, Murdock's Crusade
+  +2.5 ± 0.7 pts  out Elvish Regrower, Murdock's Crusade, Avengers Tower, Selesnya Guildgate | in Fellwar Stone, Hero in Training, Forest, Plains
+  +1.1 ± 0.5 pts  out Memory Trap, Surgical Precision | in Celebrate the Mountain-king, Generous Revival
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +5.7 ± 0.6 pts  (your table +6.1 ± 0.7 pts, peer field +5.5 ± 0.8 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Arcane Amphisbaena
+  + 1 Attercop
+  + 1 Celebrate the Mountain-king
+  + 1 Fellwar Stone
+  + 2 Forest
+  + 1 Fynn, the Fangbearer
+  + 1 Generous Revival
+  + 1 Hero in Training
+  + 1 Hexhaven Dueling Arena
+  + 1 Hobbit Hole
+  + 1 Joust Through
+  + 1 Political Triumph
+  + 1 Solemn Simulacrum
+  - 1 Anthem of Champions
+  - 1 Avengers Tower
+  - 1 Castle Doom
+  - 1 Crystal Barricade
+  - 1 Ghalta the Immovable
+  - 1 Lull
+  - 1 Lyra Dawnbringer
+  - 1 Regal Caracal
+  - 1 Scavenging Ooze
+  - 1 Selesnya Guildgate
+  - 1 Surgical Precision
+  - 1 Villainous Hideout
+  - 1 White Widow, Free Agent
+  - 1 Yuriko, Blade of the Mighty
+
+Note: Stage 1: out White Widow, Free Agent, Ghalta the Immovable, Basilisk Collar, Villainous Hideout, Plains, Castle Doom | in Fynn, the Fangbearer, Blossom-Blessed Angel, Solemn Simulacrum, Hobbit Hole, Forest, Hexhaven Dueling Arena: expected +2.14, measured +2.96 ± 0.56, kept
+Note: Stage 2: out Yuriko, Blade of the Mighty, Crystal Barricade, Scavenging Ooze, Lull, Lyra Dawnbringer, Blossom-Blessed Angel, Anthem of Champions, Regal Caracal | in Memory Trap, Political Triumph, Basilisk Collar, Elvish Regrower, Joust Through, Arcane Amphisbaena, Attercop, Murdock's Crusade: expected +2.18, measured +0.94 ± 0.59, kept
+Note: Stage 3: out Elvish Regrower, Murdock's Crusade, Avengers Tower, Selesnya Guildgate | in Fellwar Stone, Hero in Training, Forest, Plains: expected +2.19, measured +2.52 ± 0.55, kept
+Note: Stage 4: out Ajani, Caller of the Pride, Surgical Precision | in Generous Revival, Springbloom Druid: expected +1.62, measured +0.30 ± 0.44, not kept
+Note: Stage 5: out Memory Trap, Surgical Precision | in Celebrate the Mountain-king, Generous Revival: expected +0.98, measured +1.01 ± 0.42, kept
+Note: Weakest cards left in: Celebrate the Mountain-king -0.12; Archive Arbiter +0.10; Arcane Amphisbaena +0.11; Fynn, the Fangbearer +0.13; Joust Through +0.14; Thornweald Archer +0.14
+Note: Best cards left out: Enlightened Confidant +0.20; Hedron Archive +0.19; Blossom-Blessed Angel +0.14; Lyra Dawnbringer +0.14; Dazzling Angel +0.09; Beorn's Hospitality +0.09
+race small took 685 s
+Deck optimiser - Storm, Windrider (685 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.2 ± 0.9 pts  out Surgical Precision, Basilisk Collar, Villainous Hideout | in Beorn's Hospitality, Sun-Blessed Healer, Forest
+  +2.3 ± 0.7 pts  out Beorn's Hospitality, White Widow, Free Agent | in Fynn, the Fangbearer, Solemn Simulacrum
+  +1.2 ± 0.9 pts  out Archive Arbiter, Yuriko, Blade of the Mighty, Surveillance Room, Secluded Courtyard | in Celebrate the Mountain-king, Linden, the Steadfast Queen, Plains, Forest
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +3.7 ± 0.7 pts  (your table +3.5 ± 0.8 pts, peer field +3.8 ± 0.9 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Celebrate the Mountain-king
+  + 2 Forest
+  + 1 Fynn, the Fangbearer
+  + 1 Linden, the Steadfast Queen
+  + 1 Plains
+  + 1 Solemn Simulacrum
+  + 1 Sun-Blessed Healer
+  - 1 Archive Arbiter
+  - 1 Basilisk Collar
+  - 1 Secluded Courtyard
+  - 1 Surgical Precision
+  - 1 Surveillance Room
+  - 1 Villainous Hideout
+  - 1 White Widow, Free Agent
+  - 1 Yuriko, Blade of the Mighty
+
+Note: Stage 1: out Surgical Precision, Basilisk Collar, Villainous Hideout | in Beorn's Hospitality, Sun-Blessed Healer, Forest: expected +1.03, measured +1.09 ± 0.69, kept
+Note: Stage 2: out Beorn's Hospitality, White Widow, Free Agent | in Fynn, the Fangbearer, Solemn Simulacrum: expected +0.86, measured +2.08 ± 0.58, kept
+Note: Stage 3: out Archive Arbiter, Yuriko, Blade of the Mighty, Surveillance Room, Secluded Courtyard | in Celebrate the Mountain-king, Linden, the Steadfast Queen, Plains, Forest: expected +1.55, measured +0.86 ± 0.71, kept
+Note: Weakest cards left in: Celebrate the Mountain-king -0.37; Sun-Blessed Healer -0.21; Linden, the Steadfast Queen -0.18; Way of the Paradox -0.00; Crystal Barricade +0.02; Thalia, the Survivor +0.03
+Note: Best cards left out: Dazzling Angel -0.13; White Widow, Free Agent -0.16; Arcane Amphisbaena -0.17; Serpent Specialist -0.19; Skyknight Squire -0.20; Mold Adder -0.20
+judged [search opponents] optimised vs start: +3.28 ± 0.47 (table +4.47 ± 0.54, league +2.76 ± 0.63; 8000 games per set)
+judged [search opponents] race full vs start: +6.00 ± 0.52 (table +6.20 ± 0.63, league +5.91 ± 0.70; 8000 games per set)
+judged [search opponents] race small vs start: +2.85 ± 0.50 (table +4.39 ± 0.59, league +2.19 ± 0.67; 8000 games per set)
+judged [search opponents] auto-build vs start: -1.93 ± 0.34 (table -0.09 ± 0.36, league -2.72 ± 0.46; 8000 games per set)
+judged [held-out peer half] optimised vs start: +3.73 ± 0.61 (table -, league +3.73 ± 0.61; 8000 games per set)
+judged [held-out peer half] race full vs start: +8.04 ± 0.68 (table -, league +8.04 ± 0.68; 8000 games per set)
+judged [held-out peer half] race small vs start: +3.26 ± 0.63 (table -, league +3.26 ± 0.63; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -2.43 ± 0.44 (table -, league -2.43 ± 0.44; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +1.36 ± 0.59 (table -, league +1.36 ± 0.59; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +6.04 ± 0.67 (table -, league +6.04 ± 0.67; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +3.79 ± 0.63 (table -, league +3.79 ± 0.63; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: +0.06 ± 0.40 (table -, league +0.06 ± 0.40; 8000 games per set)

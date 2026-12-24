@@ -1,0 +1,5 @@
+ 22.53%  +0.00 ± 0.00 vs the first  /tmp/l/base.txt
+ 16.08%  -6.45 ± 0.62 vs the first  /tmp/w/weak1.txt
+ 22.58%  +0.05 ± 0.64 vs the first  /tmp/w/p1/optimised.txt
+ 23.42%  +0.88 ± 0.65 vs the first  /tmp/w/p1/race full.txt
+ 22.30%  -0.23 ± 0.64 vs the first  /tmp/w/p1/race small.txt

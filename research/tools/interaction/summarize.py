@@ -37,12 +37,17 @@ def main(d):
         if "optimised" not in sets:
             missing.append(f)
             continue
-        for arm in ("optimised", "thorough swap search"):
-            # An arm that changed nothing has no line: it is the start (0).
+        races = [a for a in ("race full", "race small") if a in sets]
+        for arm in ("optimised", "thorough swap search", *races):
+            # A thorough arm that changed nothing has no line: it is the start (0).
             s = sets.get(arm, {})
             ho = [s.get("held-out peer half", 0.0), s.get("built-in test gauntlet", 0.0)]
             per[seed][arm + " held-out"][label] = sum(ho) / 2
             per[seed][arm + " search opp."][label] = s.get("search opponents", 0.0)
+        for arm in races:
+            per[seed][arm + " - optimised held-out"][label] = sum(
+                sets[arm].get(k, 0.0) - sets["optimised"].get(k, 0.0)
+                for k in ("held-out peer half", "built-in test gauntlet")) / 2
         o, t = sets["optimised"], sets.get("thorough swap search", {})
         per[seed]["optimised - thorough held-out"][label] = (
             (o.get("held-out peer half", 0) + o.get("built-in test gauntlet", 0))

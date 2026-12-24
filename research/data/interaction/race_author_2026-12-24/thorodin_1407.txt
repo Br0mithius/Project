@@ -1,0 +1,71 @@
+refine stage: 139 s, no change
+== Thor Odinson round 1 (533 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 3.51 with pairs (gamma 0.3, lambda 0.6520670991690735), 3.55 cards only, 7.29 predicting 0, noise floor 2.88
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 3.36, cards-only model 3.49, builder's scores 7.28 (rescaled 4.37), predicting 0 16.76. Pairs - cards -0.13 [95% -0.26, -0.00]; cards - builder -0.88 [95% -1.93, +0.14]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Thalia, the Survivor +0.16; Healer's Hawk +0.09; Liliana the Faultless +0.01; Blasphemous Act -0.01; Gandalf, Goblins' Bane -0.02; Long-Bodied Grey Dog -0.03
+  weakest deck cards (model): Crystal Barricade -0.70; Fateshaper Aspirant -0.63; Kiora of Fire and Ashes -0.44; Ghalta the Immovable -0.42; White Widow, Free Agent -0.40; Hedron Archive -0.37
+  pair -0.10: in Prayer of Binding + in Blasphemous Act
+  pair -0.09: in Banishing Light + in Thought Vessel
+  pair -0.09: out Dazzling Angel + in Felidar Savior
+  pair -0.09: out Return to the Light Realms + in Thought Vessel
+  pair -0.09: in Blasphemous Act + out Plains
+  pair -0.09: in Blasphemous Act + in Mountain
+  pair +0.09: out The Super Hero Civil War + in Monologue Tax
+  pair -0.08: out White Widow, Free Agent + in Memory Trap
+optimiser took 672 s
+race full took 959 s
+Deck optimiser - Thor Odinson (959 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +2.2 ± 0.5 pts  out Surgical Precision, Fateshaper Aspirant, The Lonely Mountain | in Roads Go Ever, Ever On, Blasphemous Act, Hexhaven Dueling Arena
+  +0.7 ± 0.2 pts  out Castle Doom | in Mountain
+  +0.2 ± 0.2 pts  out Hexhaven Dueling Arena | in Plains
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +2.1 ± 0.4 pts  (your table +2.8 ± 0.6 pts, peer field +1.8 ± 0.5 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Blasphemous Act
+  + 1 Mountain
+  + 1 Plains
+  + 1 Roads Go Ever, Ever On
+  - 1 Castle Doom
+  - 1 Fateshaper Aspirant
+  - 1 Surgical Precision
+  - 1 The Lonely Mountain
+
+Note: Stage 1: out Surgical Precision, Fateshaper Aspirant, The Lonely Mountain | in Roads Go Ever, Ever On, Blasphemous Act, Hexhaven Dueling Arena: expected +2.24, measured +1.89 ± 0.42, kept
+Note: Stage 2: out Castle Doom | in Mountain: expected +0.26, measured +0.62 ± 0.19, kept
+Note: Stage 3: out Arcane Signet | in Dragon Fodder: expected +0.03, measured -0.59 ± 0.27, not kept
+Note: Stage 4: out Hexhaven Dueling Arena | in Plains: expected +0.21, measured +0.24 ± 0.14, kept
+Note: Stage 5: out Avengers Tower, Mountain | in Cryptic Caves, Plains: expected +0.38, measured +0.29 ± 0.29, not kept
+Note: Weakest cards left in: White Widow, Free Agent -0.32; Archive Arbiter -0.30; Blasphemous Act -0.28; Kiora of Fire and Ashes -0.27; Crystal Barricade -0.26; Take Up the Shield -0.22
+Note: Best cards left out: Long-Bodied Grey Dog -0.19; Tidings of War -0.22; Karn, Argent Defender -0.29; Hinterland Sanctifier -0.30; Artifist Acumen -0.31; Iron Hills Stalwart -0.32
+race small took 307 s
+Deck optimiser - Thor Odinson (307 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +0.6 ± 0.8 pts  out Archive Arbiter, Surgical Precision, Hedron Archive, Ancestor Dragon | in Roads Go Ever, Ever On, Thalia, the Survivor, Guarded Heir, Night Nurse, Healer of Heroes
+  +1.2 ± 0.7 pts  out Guarded Heir, Austere Command, Boros Guildgate, Iron Hills, Secluded Courtyard | in Ancestor Dragon, Enlightened Confidant, Plains, Cryptic Caves, Mountain
+  +0.9 ± 0.6 pts  out White Widow, Free Agent, Castle Doom | in Thrill of Possibility, Hobbit Hole
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +0.2 ± 0.6 pts  (your table +4.2 ± 0.9 pts, peer field -1.4 ± 0.7 pts)
+Better on these games, but within noise: the gain may be small or none.
+
+Note: Stage 1: out Archive Arbiter, Surgical Precision, Hedron Archive, Ancestor Dragon | in Roads Go Ever, Ever On, Thalia, the Survivor, Guarded Heir, Night Nurse, Healer of Heroes: expected +2.82, measured +0.74 ± 0.60, kept
+Note: Stage 2: out Guarded Heir, Austere Command, Boros Guildgate, Iron Hills, Secluded Courtyard | in Ancestor Dragon, Enlightened Confidant, Plains, Cryptic Caves, Mountain: expected +1.00, measured +1.45 ± 0.60, kept
+Note: Stage 3: out White Widow, Free Agent, Castle Doom | in Thrill of Possibility, Hobbit Hole: expected +0.60, measured +1.20 ± 0.51, kept
+Note: Weakest cards left in: Enlightened Confidant -0.09; Take Up the Shield -0.07; H.E.R.B.I.E. Scout Unit -0.02; Fateshaper Aspirant -0.02; Dazzling Angel -0.01; Generous Revival -0.00
+Note: Best cards left out: Hedron Archive -0.14; Skyraker Giant -0.21; Death to Our Enemies -0.22; Dependable Quinjet -0.23; Hoarding Dragon -0.23; Surgical Precision -0.23
+judged [search opponents] optimised vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [search opponents] race full vs start: +2.31 ± 0.34 (table +3.60 ± 0.52, league +1.76 ± 0.44; 8000 games per set)
+judged [search opponents] race small vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] race full vs start: +1.54 ± 0.40 (table -, league +1.54 ± 0.40; 8000 games per set)
+judged [held-out peer half] race small vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +3.21 ± 0.54 (table -, league +3.21 ± 0.54; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)

@@ -1,0 +1,115 @@
+refine stage: 514 s, changed the auto-build
+== Storm, Windrider round 1 (1170 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.52 with pairs (gamma 0.3, lambda 1.1846851605652449), 5.53 cards only, 10.01 predicting 0, noise floor 5.43
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.40, cards-only model 5.43, builder's scores 8.27 (rescaled 8.18), predicting 0 17.99. Pairs - cards -0.03 [95% -0.08, +0.03]; cards - builder -2.75 [95% -5.25, -0.67]
+Proposal (predicted +5.92 ± 1.83): out Restore with Empathy, Sylvan Scavenging, The Arkenstone, The Ten Rings, Treetop Snarespinner, White Widow, Free Agent, Forest | in Origin of the Avengers, Skyknight Squire, Hexhaven Invigorator, Thought Vessel, Arcane Signet, Stone by Sunlight, Plains
+Confirmed on fresh games: +1.61 ± 0.58 -> kept
+  best bench cards (model): Skyknight Squire +0.38; Stone by Sunlight +0.25; Hexhaven Invigorator +0.24; Arcane Signet +0.08; Thought Vessel +0.04; Political Triumph +0.02
+  weakest deck cards (model): The Ten Rings -1.27; Sylvan Scavenging -0.62; The Arkenstone -0.56; White Widow, Free Agent -0.49; Restore with Empathy -0.49; Treetop Snarespinner -0.29
+  pair -0.10: out Felidar Retreat + out Forest
+  pair -0.10: out Felidar Retreat + in Plains
+  pair -0.09: out The Arkenstone + in Felidar Savior
+  pair +0.08: in Thought Vessel + out Forest
+  pair +0.08: in Thought Vessel + in Plains
+  pair +0.08: out Treetop Snarespinner + out Forest
+  pair +0.08: out Treetop Snarespinner + in Plains
+  pair -0.08: out Way of the Paradox + in Generous Revival
+== Storm, Windrider round 2 (1136 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 6.75 with pairs (gamma 0.1, lambda 1.222622092643709), 6.75 cards only, 9.73 predicting 0, noise floor 5.35
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 6.61, cards-only model 6.35, builder's scores 7.69 (rescaled 7.99), predicting 0 12.92. Pairs - cards +0.27 [95% -0.11, +0.66]; cards - builder -1.65 [95% -3.77, +0.20]
+Proposal (predicted +6.05 ± 1.41): out Greenhouse Propagator, Lull, Part in Friendship, Pelakka Wurm, Solarium Sentry, Thought Vessel | in The Arkenstone, Sylvan Scavenging, Hero in Training, Generous Revival, Surgical Precision, Doc Samson, Super Psychiatrist
+Confirmed on fresh games: +1.56 ± 0.56 -> kept
+  best bench cards (model): Hero in Training +0.63; Sylvan Scavenging +0.63; The Arkenstone +0.37; Surgical Precision +0.32; Doc Samson, Super Psychiatrist +0.21; Generous Revival +0.03
+  weakest deck cards (model): Greenhouse Propagator -1.04; Solarium Sentry -0.72; Lull -0.62; Pelakka Wurm -0.48; Part in Friendship -0.40; Thought Vessel -0.25
+  pair -0.03: out Simulacrum Shaper + in White Widow, Free Agent
+  pair +0.03: in Restore with Empathy + in Doc Samson, Super Psychiatrist
+  pair -0.03: in Hero in Training + in Dazzling Angel
+  pair -0.03: out Captain Marvel, Earth's Protector + in Unflinching Courage
+  pair -0.03: out Ghalta the Immovable + in Political Triumph
+  pair -0.03: out Thornweald Archer + in Serpent Specialist
+  pair +0.03: in The Ten Rings + in Blossom-Blessed Angel
+  pair -0.03: out Lyra Dawnbringer + out Quilled Greatwurm
+optimiser took 2821 s
+race full took 2366 s
+Deck optimiser - Storm, Windrider (2366 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.5 ± 0.7 pts  out Greenhouse Propagator, Fierce Empath, Selesnya Guildgate | in Carnivorous Cultivator, Punishing Punch, Plains
+  +1.6 ± 0.6 pts  out White Widow, Free Agent, Part in Friendship, Ruric Thar, Magecrusher, Carnivorous Cultivator | in Stone by Sunlight, Yoshimaru, Scrappy Stray, Thorin's Last Stand, Murmuring Volume
+  +0.2 ± 0.6 pts  out Stone by Sunlight, Villainous Hideout | in Thought Vessel, Selesnya Guildgate
+  +1.1 ± 0.6 pts  out Murmuring Volume, Thorin's Last Stand, Secluded Courtyard | in Origin of the Avengers, Hero in Training, Forest
+  +2.3 ± 0.6 pts  out The Ten Rings, Old Fat Spider, Scavenging Ooze, Hero in Training | in Quarrel, Political Triumph, Exemplar of Light, Attercop
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +5.5 ± 0.6 pts  (your table +3.6 ± 0.7 pts, peer field +6.3 ± 0.8 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Attercop
+  + 1 Exemplar of Light
+  + 1 Forest
+  + 1 Origin of the Avengers
+  + 1 Plains
+  + 1 Political Triumph
+  + 1 Punishing Punch
+  + 1 Quarrel
+  + 1 Thought Vessel
+  + 1 Yoshimaru, Scrappy Stray
+  - 1 Fierce Empath
+  - 1 Greenhouse Propagator
+  - 1 Old Fat Spider
+  - 1 Part in Friendship
+  - 1 Ruric Thar, Magecrusher
+  - 1 Scavenging Ooze
+  - 1 Secluded Courtyard
+  - 1 The Ten Rings
+  - 1 Villainous Hideout
+  - 1 White Widow, Free Agent
+
+Note: Stage 1: out Greenhouse Propagator, Fierce Empath, Selesnya Guildgate | in Carnivorous Cultivator, Punishing Punch, Plains: expected +1.73, measured +0.91 ± 0.54, kept
+Note: Stage 2: out White Widow, Free Agent, Part in Friendship, Ruric Thar, Magecrusher, Carnivorous Cultivator | in Stone by Sunlight, Yoshimaru, Scrappy Stray, Thorin's Last Stand, Murmuring Volume: expected +1.76, measured +1.96 ± 0.52, kept
+Note: Stage 3: out Stone by Sunlight, Villainous Hideout | in Thought Vessel, Selesnya Guildgate: expected +0.49, measured +0.53 ± 0.46, kept
+Note: Stage 4: out Murmuring Volume, Thorin's Last Stand, Secluded Courtyard | in Origin of the Avengers, Hero in Training, Forest: expected +1.57, measured +1.37 ± 0.51, kept
+Note: Stage 5: out The Ten Rings, Old Fat Spider, Scavenging Ooze, Hero in Training | in Quarrel, Political Triumph, Exemplar of Light, Attercop: expected +0.79, measured +2.14 ± 0.52, kept
+Note: Weakest cards left in: Web Up -0.17; Thought Vessel +0.07; Archive Arbiter +0.08; Roads Go Ever, Ever On +0.12; Quarrel +0.15; Political Triumph +0.20
+Note: Best cards left out: Stone by Sunlight +0.00; Greenhouse Propagator -0.07; Worn Powerstone -0.09; Fierce Empath -0.11; Old Fat Spider -0.15; Hero in Training -0.16
+race small took 681 s
+Deck optimiser - Storm, Windrider (681 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.6 ± 0.8 pts  out Greenhouse Propagator, Fierce Empath | in Carnivorous Cultivator, Punishing Punch
+  +1.1 ± 0.6 pts  out Vigorbloom Annex | in Plains
+  +0.8 ± 0.9 pts  out Archive Arbiter, Secluded Courtyard | in Attercop, Plains
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +1.8 ± 0.7 pts  (your table +1.9 ± 0.8 pts, peer field +1.7 ± 1.0 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Attercop
+  + 1 Carnivorous Cultivator
+  + 2 Plains
+  + 1 Punishing Punch
+  - 1 Archive Arbiter
+  - 1 Fierce Empath
+  - 1 Greenhouse Propagator
+  - 1 Secluded Courtyard
+  - 1 Vigorbloom Annex
+
+Note: Stage 1: out Greenhouse Propagator, Fierce Empath | in Carnivorous Cultivator, Punishing Punch: expected +0.53, measured +2.04 ± 0.65, kept
+Note: Stage 2: out Vigorbloom Annex | in Plains: expected +0.70, measured +0.86 ± 0.45, kept
+Note: Stage 3: out Archive Arbiter, Secluded Courtyard | in Attercop, Plains: expected +1.02, measured +0.93 ± 0.70, kept
+Note: Weakest cards left in: Roads Go Ever, Ever On -0.15; Attercop -0.04; Thalia, the Survivor +0.01; Dancing from Dark to Dawn +0.03; Carnivorous Cultivator +0.06; Part in Friendship +0.14
+Note: Best cards left out: Origin of the Avengers +0.05; Meteor Golem -0.01; Way of the Mentor -0.02; Political Triumph -0.02; Hexhaven Invigorator -0.03; Elvish Regrower -0.03
+judged [search opponents] optimised vs start: +3.45 ± 0.50 (table +2.12 ± 0.57, league +4.03 ± 0.67; 8000 games per set)
+judged [search opponents] race full vs start: +5.63 ± 0.52 (table +4.57 ± 0.61, league +6.09 ± 0.70; 8000 games per set)
+judged [search opponents] race small vs start: +1.60 ± 0.50 (table +1.27 ± 0.56, league +1.74 ± 0.67; 8000 games per set)
+judged [search opponents] auto-build vs start: -0.69 ± 0.29 (table -0.91 ± 0.24, league -0.60 ± 0.40; 8000 games per set)
+judged [held-out peer half] optimised vs start: +3.54 ± 0.67 (table -, league +3.54 ± 0.67; 8000 games per set)
+judged [held-out peer half] race full vs start: +4.72 ± 0.69 (table -, league +4.72 ± 0.69; 8000 games per set)
+judged [held-out peer half] race small vs start: +2.19 ± 0.65 (table -, league +2.19 ± 0.65; 8000 games per set)
+judged [held-out peer half] auto-build vs start: +0.33 ± 0.41 (table -, league +0.33 ± 0.41; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.26 ± 0.63 (table -, league +0.26 ± 0.63; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +0.79 ± 0.66 (table -, league +0.79 ± 0.66; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +0.25 ± 0.61 (table -, league +0.25 ± 0.61; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -1.11 ± 0.30 (table -, league -1.11 ± 0.30; 8000 games per set)

@@ -1,0 +1,104 @@
+refine stage: 533 s, no change
+== King T'Challa round 1 (1177 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 9.34 with pairs (gamma 0.3, lambda 0.40868334471071355), 9.59 cards only, 18.16 predicting 0, noise floor 5.27
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 8.51, cards-only model 8.72, builder's scores 11.04 (rescaled 10.73), predicting 0 32.12. Pairs - cards -0.21 [95% -1.13, +0.64]; cards - builder -2.01 [95% -4.45, +0.18]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): The Wondrous Wasp +0.89; The Lord of the Eagles +0.47; Murdock's Crusade +0.41; Dazzling Angel +0.34; Surgical Precision +0.26; Mister Fantastic, Reed Richards +0.16
+  weakest deck cards (model): Plunder the Trollshaws -1.13; Master's Councillors -0.97; Mazemind Tome -0.93; Crystal Barricade -0.81; Bilbo Baggins, Burglar -0.74; Hedron Archive -0.65
+  pair -0.24: out Fellwar Stone + in Worn Powerstone
+  pair +0.22: out Pym Particles + in Mister Fantastic, Reed Richards
+  pair +0.20: out Fblthp, Impossibly Lost + in The Lord of the Eagles
+  pair -0.20: out Lunar Insight + in Opt
+  pair -0.20: out Crystal Barricade + out The Sentry, Golden Guardian
+  pair -0.20: out Protege's Awakening + in Arcane Signet
+  pair -0.19: in Kykar, Zephyr Awakener + in Solemn Simulacrum
+  pair -0.19: in Kykar, Zephyr Awakener + in Murdock's Crusade
+optimiser took 1710 s
+race full took 2175 s
+Deck optimiser - King T'Challa (2175 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.1 ± 0.7 pts  out Master's Councillors, Mind Stone, Ajani, Caller of the Pride, Cloudblazer | in The Lord of the Eagles, Traxos, Academy Guardian, Stone by Sunlight, Stasis Snare
+  +1.2 ± 0.7 pts  out Stone by Sunlight, Captain America, Super-Soldier, Crystal Barricade | in Solemn Simulacrum, Arcane Signet, Justice, Vance Astrovik
+  +1.4 ± 0.5 pts  out Justice, Vance Astrovik, Plunder the Trollshaws | in Surgical Precision, Cloudblazer
+  +1.3 ± 0.4 pts  out Fatehold Annex, Villainous Hideout | in Island, Plains
+  +1.1 ± 0.6 pts  out Protege's Awakening, Bilbo Baggins, Burglar | in Captain America, Super-Soldier, The Wondrous Wasp
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +5.8 ± 0.6 pts  (your table +6.5 ± 0.7 pts, peer field +5.5 ± 0.8 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Arcane Signet
+  + 1 Island
+  + 1 Plains
+  + 1 Solemn Simulacrum
+  + 1 Stasis Snare
+  + 1 Surgical Precision
+  + 1 The Lord of the Eagles
+  + 1 The Wondrous Wasp
+  + 1 Traxos, Academy Guardian
+  - 1 Ajani, Caller of the Pride
+  - 1 Bilbo Baggins, Burglar
+  - 1 Crystal Barricade
+  - 1 Fatehold Annex
+  - 1 Master's Councillors
+  - 1 Mind Stone
+  - 1 Plunder the Trollshaws
+  - 1 Protege's Awakening
+  - 1 Villainous Hideout
+
+Note: Stage 1: out Master's Councillors, Mind Stone, Ajani, Caller of the Pride, Cloudblazer | in The Lord of the Eagles, Traxos, Academy Guardian, Stone by Sunlight, Stasis Snare: expected +1.40, measured +1.35 ± 0.54, kept
+Note: Stage 2: out Stone by Sunlight, Captain America, Super-Soldier, Crystal Barricade | in Solemn Simulacrum, Arcane Signet, Justice, Vance Astrovik: expected +0.50, measured +1.42 ± 0.54, kept
+Note: Stage 3: out Justice, Vance Astrovik, Plunder the Trollshaws | in Surgical Precision, Cloudblazer: expected +1.34, measured +1.21 ± 0.45, kept
+Note: Stage 4: out Fatehold Annex, Villainous Hideout | in Island, Plains: expected +1.19, measured +1.26 ± 0.36, kept
+Note: Stage 5: out Protege's Awakening, Bilbo Baggins, Burglar | in Captain America, Super-Soldier, The Wondrous Wasp: expected +0.48, measured +1.61 ± 0.47, kept
+Note: Weakest cards left in: Surgical Precision +0.02; Solemn Simulacrum +0.05; Arcane Signet +0.09; Traxos, Academy Guardian +0.11; Hedron Archive +0.15; Thought Vessel +0.16
+Note: Best cards left out: Bilbo Baggins, Burglar -0.08; Plunder the Trollshaws -0.14; Mind Stone -0.14; Healer's Hawk -0.16; Crystal Barricade -0.19; Soul-Guide Lantern -0.19
+race small took 686 s
+Deck optimiser - King T'Challa (686 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +2.7 ± 1.0 pts  out Captain America, Super-Soldier, Ajani, Caller of the Pride, Azorius Guildgate, Secluded Courtyard, Deserted Beach | in Kykar, Zephyr Awakener, Traxos, Academy Guardian, Plains, Room of Refuge, Island
+  +1.8 ± 1.0 pts  out Master's Councillors, Hero in Training, Protege's Awakening, Lunar Insight, Avengers Tower, Avengers Hangar, Castle Doom | in Witness Protection, Spectral Sailor, Trickster's Stratagem, Arcane Signet, Plains, Deserted Beach, Island
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +3.1 ± 0.7 pts  (your table +6.3 ± 0.9 pts, peer field +1.7 ± 1.0 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Arcane Signet
+  + 2 Island
+  + 1 Kykar, Zephyr Awakener
+  + 2 Plains
+  + 1 Room of Refuge
+  + 1 Spectral Sailor
+  + 1 Traxos, Academy Guardian
+  + 1 Trickster's Stratagem
+  + 1 Witness Protection
+  - 1 Ajani, Caller of the Pride
+  - 1 Avengers Hangar
+  - 1 Avengers Tower
+  - 1 Azorius Guildgate
+  - 1 Captain America, Super-Soldier
+  - 1 Castle Doom
+  - 1 Hero in Training
+  - 1 Lunar Insight
+  - 1 Master's Councillors
+  - 1 Protege's Awakening
+  - 1 Secluded Courtyard
+
+Note: Stage 1: out Captain America, Super-Soldier, Ajani, Caller of the Pride, Azorius Guildgate, Secluded Courtyard, Deserted Beach | in Kykar, Zephyr Awakener, Traxos, Academy Guardian, Plains, Room of Refuge, Island: expected +0.67, measured +2.46 ± 0.78, kept
+Note: Stage 2: out Master's Councillors, Hero in Training, Protege's Awakening, Lunar Insight, Avengers Tower, Avengers Hangar, Castle Doom | in Witness Protection, Spectral Sailor, Trickster's Stratagem, Arcane Signet, Plains, Deserted Beach, Island: expected +3.38, measured +1.80 ± 0.83, kept
+Note: Stage 3: out Traxos, Academy Guardian, Witness Protection | in Extravagant Replication, Day of Judgment: expected +1.67, measured +0.08 ± 0.67, not kept
+Note: Weakest cards left in: Traxos, Academy Guardian -0.18; Bilbo Baggins, Burglar +0.02; Witness Protection +0.06; Mazemind Tome +0.19; Political Triumph +0.20; Plunder the Trollshaws +0.22
+Note: Best cards left out: Enchanted River's Grasp +0.29; Stasis Snare +0.27; Deadly Riposte +0.23; Ruric Thar, Biomagus +0.21; Ravenhill Flock +0.20; Justice, Vance Astrovik +0.19
+judged [search opponents] optimised vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [search opponents] race full vs start: +5.15 ± 0.51 (table +6.35 ± 0.60, league +4.64 ± 0.68; 8000 games per set)
+judged [search opponents] race small vs start: +2.36 ± 0.50 (table +6.09 ± 0.59, league +0.76 ± 0.68; 8000 games per set)
+judged [held-out peer half] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] race full vs start: +1.99 ± 0.67 (table -, league +1.99 ± 0.67; 8000 games per set)
+judged [held-out peer half] race small vs start: -1.26 ± 0.65 (table -, league -1.26 ± 0.65; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +2.85 ± 0.65 (table -, league +2.85 ± 0.65; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +0.96 ± 0.65 (table -, league +0.96 ± 0.65; 8000 games per set)

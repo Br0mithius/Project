@@ -1,0 +1,129 @@
+refine stage: 192 s, no change
+optimiser took 192 s
+race full took 1156 s
+Deck optimiser - Thor Odinson (1156 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +2.1 ± 0.5 pts  out Kindred Judgment, Austere Command, Avengers Tower | in Way of the Pyromancer, Swords to Plowshares, Plains
+  +2.4 ± 0.6 pts  out Swords to Plowshares, White Widow, Free Agent, Kiora of Fire and Ashes, The Lonely Mountain, Secluded Courtyard, Exotic Orchard | in Way of the Healer, Lyra, Archangel of Dawn, Skyknight Squire, Mountain, Plains, Uncharted Haven
+  +1.4 ± 0.4 pts  out Fateshaper Aspirant, Crystal Barricade | in Hinterland Sanctifier, Leonin Vanguard
+  +0.6 ± 0.4 pts  out Leonin Vanguard, Iron Hills | in Diamond Mare, Mountain
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +4.0 ± 0.5 pts  (your table +6.9 ± 0.7 pts, peer field +2.8 ± 0.6 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Diamond Mare
+  + 1 Hinterland Sanctifier
+  + 1 Lyra, Archangel of Dawn
+  + 2 Mountain
+  + 2 Plains
+  + 1 Skyknight Squire
+  + 1 Uncharted Haven
+  + 1 Way of the Healer
+  + 1 Way of the Pyromancer
+  - 1 Austere Command
+  - 1 Avengers Tower
+  - 1 Crystal Barricade
+  - 1 Exotic Orchard
+  - 1 Fateshaper Aspirant
+  - 1 Iron Hills
+  - 1 Kindred Judgment
+  - 1 Kiora of Fire and Ashes
+  - 1 Secluded Courtyard
+  - 1 The Lonely Mountain
+  - 1 White Widow, Free Agent
+
+Note: Stage 1: out Archive Arbiter, Kiora of Fire and Ashes, The Lonely Mountain, Avengers Tower, Secluded Courtyard | in Skyknight Squire, Well-Worn Spatula, Mountain, Plains, Dedicated Commons: expected +1.38, measured +0.09 ± 0.45, not kept
+Note: Stage 2: out Kindred Judgment, Austere Command, Avengers Tower | in Way of the Pyromancer, Swords to Plowshares, Plains: expected +1.33, measured +1.63 ± 0.43, kept
+Note: Stage 3: out Swords to Plowshares, White Widow, Free Agent, Kiora of Fire and Ashes, The Lonely Mountain, Secluded Courtyard, Exotic Orchard | in Way of the Healer, Lyra, Archangel of Dawn, Skyknight Squire, Mountain, Plains, Uncharted Haven: expected +1.18, measured +1.95 ± 0.45, kept
+Note: Stage 4: out Fateshaper Aspirant, Crystal Barricade | in Hinterland Sanctifier, Leonin Vanguard: expected +1.14, measured +1.40 ± 0.36, kept
+Note: Stage 5: out Leonin Vanguard, Iron Hills | in Diamond Mare, Mountain: expected +0.75, measured +0.75 ± 0.28, kept
+Note: Weakest cards left in: Way of the Healer -0.08; H.E.R.B.I.E. Scout Unit -0.02; Diamond Mare -0.01; Fumigate +0.02; Archive Arbiter +0.05; Skyknight Squire +0.10
+Note: Best cards left out: Super-Soldier Serum -0.13; Joust Through -0.16; Krenko, Mob Boss -0.17; Thalia, the Survivor -0.22; Panther Pounce -0.22; Stasis Snare -0.22
+race small took 402 s
+Deck optimiser - Thor Odinson (402 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +0.4 ± 0.6 pts  out Archive Arbiter, Generous Revival | in Skyknight Squire, Moment of Glory
+  +0.9 ± 0.5 pts  out Secluded Courtyard, Mountain | in Plains, Hobbit Hole
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +0.4 ± 0.5 pts  (your table +0.4 ± 0.8 pts, peer field +0.4 ± 0.6 pts)
+Better on these games, but within noise: the gain may be small or none.
+
+Note: Stage 1: out Archive Arbiter, Generous Revival | in Skyknight Squire, Moment of Glory: expected +0.58, measured +0.54 ± 0.48, kept
+Note: Stage 2: out Secluded Courtyard, Mountain | in Plains, Hobbit Hole: expected +0.37, measured +1.06 ± 0.37, kept
+Note: Stage 3: out Origin of the Avengers | in Roads Go Ever, Ever On: expected +0.78, measured +0.06 ± 0.38, not kept
+Note: Weakest cards left in: Origin of the Avengers -0.31; Mind Stone -0.22; Austere Command -0.17; Kindred Judgment -0.10; Moment of Glory -0.09; The Super Hero Civil War -0.05
+Note: Best cards left out: Generous Revival +0.06; Archive Arbiter -0.17; Dragon Fodder -0.17; Fellwar Stone -0.18; Old Thrush -0.18; Take Up the Shield -0.18
+judged [search opponents] optimised vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [search opponents] race full vs start: +3.65 ± 0.39 (table +6.74 ± 0.64, league +2.33 ± 0.48; 8000 games per set)
+judged [search opponents] race small vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] race full vs start: +1.72 ± 0.46 (table -, league +1.72 ± 0.46; 8000 games per set)
+judged [held-out peer half] race small vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +1.76 ± 0.64 (table -, league +1.76 ± 0.64; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+final deck (Thor Odinson):
+1 Ajani Unrelenting
+1 Archive Arbiter
+1 Asgardian Citadel
+1 Aurelia, the Warleader
+1 Austere Command
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Boros Guildgate
+1 Captain America's Shield
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Cosmic Cube
+1 Crystal Barricade
+1 Dazzling Angel
+1 Dáin, Lord of the Iron Hills
+1 Exemplar of Light
+1 Exotic Orchard
+1 Face Yourself
+1 Fateshaper Aspirant
+1 Felidar Retreat
+1 Fumigate
+1 Generous Revival
+1 Ghalta the Immovable
+1 Gratuitous Violence
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Helpful Hunter
+1 Herald of Eternal Dawn
+1 Hero in Training
+1 Inspiring Overseer
+1 Iron Hills
+1 Kindred Judgment
+1 Kiora of Fire and Ashes
+1 Liliana the Faultless
+1 Long-Bodied Grey Dog
+1 Lyra Dawnbringer
+1 Mazemind Tome
+1 Mind Stone
+6 Mountain
+1 Origin of the Avengers
+1 Path of Ancestry
+12 Plains
+1 Political Triumph
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sol Ring
+1 Super-Adaptoid
+1 Surgical Precision
+1 Surveillance Room
+1 Temple of Triumph
+1 The Lonely Mountain
+1 The Super Hero Civil War
+1 The Ten Rings
+1 Villainous Hideout
+1 Way of the Mentor
+1 White Widow, Free Agent
+1 Wind-Scarred Crag
+

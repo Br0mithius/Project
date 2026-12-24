@@ -1,0 +1,98 @@
+refine stage: 542 s, changed the auto-build
+== Captain Marvel, Earth's Protector round 1 (960 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 5.38 with pairs (gamma 0.1, lambda 0.4629746846787656), 5.40 cards only, 14.52 predicting 0, noise floor 4.59
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 6.28, cards-only model 6.28, builder's scores 15.64 (rescaled 9.91), predicting 0 34.32. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -3.63 [95% -5.80, -1.66]
+Proposal (predicted +8.30 ± 1.71): out Basilisk Collar, Crystal Barricade, Fateshaper Aspirant, Fíli the Pathfinder, Helpful Hunter, Take Up the Shield | in Liliana the Faultless, Day of Judgment, Murdock's Crusade, Worn Powerstone, Exemplar of Light, Thought Vessel
+Confirmed on fresh games: +5.06 ± 0.53 -> kept
+  best bench cards (model): Day of Judgment +1.10; Worn Powerstone +0.43; Exemplar of Light +0.18; Liliana the Faultless +0.16; Thought Vessel -0.11; Murdock's Crusade -0.17
+  weakest deck cards (model): Fíli the Pathfinder -1.67; Take Up the Shield -1.37; Crystal Barricade -0.95; Fateshaper Aspirant -0.89; Basilisk Collar -0.79; Fellwar Stone -0.62
+  pair +0.09: out Take Up the Shield + in Roads Go Ever, Ever On
+  pair +0.08: in Murdock's Crusade + in Repurposed Enforcer
+  pair -0.08: out Ghalta the Immovable + in Leonin Vanguard
+  pair -0.07: out Basilisk Collar + in Felidar Savior
+  pair +0.07: out Hedron Archive + in Super-Soldier Serum
+  pair +0.07: in Solemn Simulacrum + in Felidar Savior
+  pair +0.07: out Sol Ring + in Worn Powerstone
+  pair +0.07: out Fíli the Pathfinder + in Murdock's Crusade
+== Captain Marvel, Earth's Protector round 2 (879 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 5.58 with pairs (gamma 0.3, lambda 0.3688681880162827), 5.58 cards only, 17.09 predicting 0, noise floor 4.61
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.50, cards-only model 5.54, builder's scores 29.82 (rescaled 9.24), predicting 0 56.70. Pairs - cards -0.03 [95% -0.19, +0.11]; cards - builder -3.70 [95% -6.35, -1.17]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Surgical Precision +0.00; Leyline Axe -0.11; Mind Stone -0.18; Solemn Simulacrum -0.22; Memory Trap -0.26; Stone by Sunlight -0.32
+  weakest deck cards (model): Ancestor Dragon -0.63; Gilded Lotus -0.57; Liliana the Faultless -0.55; Murdock's Crusade -0.41; Arcane Signet -0.37; Prayer of Binding -0.26
+  pair -0.20: out Emrakul, the Exigent Doom + in Take Up the Shield
+  pair -0.20: out Zetalpa, Primal Dawn + in Repurposed Enforcer
+  pair -0.19: out The Sentry, Golden Guardian + out Zetalpa, Primal Dawn
+  pair -0.19: out The Sentry, Golden Guardian + in Stasis Snare
+  pair -0.18: out Hedron Archive + out Zetalpa, Primal Dawn
+  pair -0.17: in Surgical Precision + in Healer's Hawk
+  pair +0.17: out Hero in Training + in The Prismatic Piper
+  pair -0.17: out The Arkenstone + in Hinterland Sanctifier
+optimiser took 2382 s
+race full took 1659 s
+Deck optimiser - Captain Marvel, Earth's Protector (1659 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +0.4 ± 0.3 pts  out Path of Ancestry | in Plains
+  +1.9 ± 0.4 pts  out Take Up the Shield, Surveillance Room | in Murdock's Crusade, Plains
+  +0.6 ± 0.5 pts  out Ancestor Dragon, Villainous Hideout | in Leyline Axe, Plains
+  +1.6 ± 0.5 pts  out Fateshaper Aspirant, Prayer of Binding, Secluded Courtyard | in Heraldic Banner, Super Villain Lockup, Surveillance Room
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +3.0 ± 0.5 pts  (your table +0.4 ± 0.6 pts, peer field +4.1 ± 0.7 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Heraldic Banner
+  + 1 Leyline Axe
+  + 1 Murdock's Crusade
+  + 3 Plains
+  + 1 Super Villain Lockup
+  - 1 Ancestor Dragon
+  - 1 Fateshaper Aspirant
+  - 1 Path of Ancestry
+  - 1 Prayer of Binding
+  - 1 Secluded Courtyard
+  - 1 Take Up the Shield
+  - 1 Villainous Hideout
+
+Note: Stage 1: out Path of Ancestry | in Plains: expected +0.17, measured +0.37 ± 0.26, kept
+Note: Stage 2: out Take Up the Shield, Surveillance Room | in Murdock's Crusade, Plains: expected +0.44, measured +1.61 ± 0.32, kept
+Note: Stage 3: out Ancestor Dragon, Villainous Hideout | in Leyline Axe, Plains: expected +1.10, measured +0.81 ± 0.45, kept
+Note: Stage 4: out Fateshaper Aspirant, Prayer of Binding, Political Triumph, Generous Revival, Mazemind Tome | in Thought Vessel, Thalia, the Survivor, Regal Caracal, Solemn Simulacrum, Kree Commandos: expected +2.86, measured +0.15 ± 0.53, not kept
+Note: Stage 5: out Fateshaper Aspirant, Prayer of Binding, Secluded Courtyard | in Heraldic Banner, Super Villain Lockup, Surveillance Room: expected +1.58, measured +1.62 ± 0.43, kept
+Note: Weakest cards left in: Political Triumph -0.29; Basilisk Collar -0.28; Super Villain Lockup -0.22; Generous Revival -0.20; Murdock's Crusade -0.17; Leyline Axe -0.12
+Note: Best cards left out: Solemn Simulacrum -0.08; Thought Vessel -0.15; Kree Commandos -0.19; Lyra, Archangel of Dawn -0.19; Regal Caracal -0.22; Healer's Hawk -0.23
+race small took 437 s
+Deck optimiser - Captain Marvel, Earth's Protector (437 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.5 ± 0.8 pts  out Fíli the Pathfinder, Secluded Courtyard | in Exemplar of Light, Plains
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +1.7 ± 0.5 pts  (your table +0.9 ± 0.5 pts, peer field +2.0 ± 0.7 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Exemplar of Light
+  + 1 Plains
+  - 1 Fíli the Pathfinder
+  - 1 Secluded Courtyard
+
+Note: Stage 1: out Exotic Orchard | in Plains: expected +0.09, measured -0.03 ± 0.17, not kept
+Note: Stage 2: out Castle Doom | in Plains: expected +0.12, measured -0.13 ± 0.34, not kept
+Note: Stage 3: out Fíli the Pathfinder, Secluded Courtyard | in Exemplar of Light, Plains: expected +0.71, measured +1.38 ± 0.66, kept
+Note: Weakest cards left in: Fateshaper Aspirant -0.54; Exemplar of Light -0.32; Mazemind Tome -0.22; Hedron Archive -0.17; Scrawling Crawler -0.13; Origin of the Avengers -0.10
+Note: Best cards left out: Fíli the Pathfinder -0.74; Healer's Hawk -0.77; Day of Judgment -0.77; Thought Vessel -0.80; Murdock's Crusade -0.80; Leyline Axe -0.85
+judged [search opponents] optimised vs start: +4.95 ± 0.47 (table +3.74 ± 0.50, league +5.46 ± 0.63; 8000 games per set)
+judged [search opponents] race full vs start: +1.41 ± 0.47 (table +0.03 ± 0.52, league +2.00 ± 0.63; 8000 games per set)
+judged [search opponents] race small vs start: +0.55 ± 0.39 (table +0.74 ± 0.38, league +0.47 ± 0.53; 8000 games per set)
+judged [search opponents] auto-build vs start: -1.10 ± 0.28 (table -0.33 ± 0.23, league -1.44 ± 0.39; 8000 games per set)
+judged [held-out peer half] optimised vs start: +3.39 ± 0.62 (table -, league +3.39 ± 0.62; 8000 games per set)
+judged [held-out peer half] race full vs start: +4.05 ± 0.63 (table -, league +4.05 ± 0.63; 8000 games per set)
+judged [held-out peer half] race small vs start: +0.51 ± 0.51 (table -, league +0.51 ± 0.51; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -2.71 ± 0.38 (table -, league -2.71 ± 0.38; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +1.50 ± 0.57 (table -, league +1.50 ± 0.57; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +0.95 ± 0.57 (table -, league +0.95 ± 0.57; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +0.85 ± 0.44 (table -, league +0.85 ± 0.44; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -0.89 ± 0.30 (table -, league -0.89 ± 0.30; 8000 games per set)

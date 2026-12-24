@@ -1,0 +1,99 @@
+refine stage: 256 s, changed the auto-build
+== The Sentry, Golden Guardian round 1 (505 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 5.21 with pairs (gamma 0, lambda 1.657215272732543), 5.21 cards only, 11.33 predicting 0, noise floor 4.03
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.76, cards-only model 4.76, builder's scores 12.32 (rescaled 6.12), predicting 0 31.15. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -1.35 [95% -3.00, +0.20]
+Proposal (predicted +4.15 ± 0.97): out Arcane Signet, Crystal Barricade, Fateshaper Aspirant, Fellwar Stone, Fíli the Pathfinder, Gilded Lotus | in Solemn Simulacrum, Day of Judgment, Murdock's Crusade, Exemplar of Light, Stasis Snare, Panther Pounce
+Confirmed on fresh games: +5.16 ± 0.53 -> kept
+  best bench cards (model): Day of Judgment +0.20; Exemplar of Light +0.11; Solemn Simulacrum +0.07; Stasis Snare +0.00; Panther Pounce -0.13; Murdock's Crusade -0.21
+  weakest deck cards (model): Fateshaper Aspirant -0.85; Fellwar Stone -0.83; Crystal Barricade -0.79; Gilded Lotus -0.58; Fíli the Pathfinder -0.57; Ancestor Dragon -0.49
+== The Sentry, Golden Guardian round 2 (461 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 5.23 with pairs (gamma 0.3, lambda 1.4149989093715087), 5.25 cards only, 12.97 predicting 0, noise floor 4.16
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.37, cards-only model 4.35, builder's scores 15.76 (rescaled 8.17), predicting 0 31.42. Pairs - cards +0.02 [95% -0.02, +0.07]; cards - builder -3.82 [95% -6.29, -1.62]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Roads Go Ever, Ever On -0.03; Hinterland Sanctifier -0.07; Thought Vessel -0.11; Web Up -0.18; Memory Trap -0.28; Repurposed Enforcer -0.30
+  weakest deck cards (model): Ancestor Dragon -0.79; Ghalta the Immovable -0.66; Generous Revival -0.19; Archive Arbiter -0.16; Prayer of Binding -0.05; Murdock's Crusade -0.01
+  pair -0.09: out Return to the Light Realms + in Arcane Signet
+  pair -0.08: out Exemplar of Light + in Monologue Tax
+  pair -0.08: out Return to the Light Realms + out Sire of Seven Deaths
+  pair -0.08: out Emrakul, the Exigent Doom + in Thalia, the Survivor
+  pair -0.07: out Helpful Hunter + out Return to the Light Realms
+  pair -0.07: out Super-Adaptoid + in Surgical Precision
+  pair -0.07: out Helpful Hunter + out Sire of Seven Deaths
+  pair -0.07: out The Vision + in Skyknight Squire
+optimiser took 1221 s
+race full took 822 s
+Deck optimiser - The Sentry, Golden Guardian (822 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +0.9 ± 0.6 pts  out Crystal Barricade, Fíli the Pathfinder, Ancestor Dragon, Gilded Lotus | in The Echoverse Fulcrum, Cat Collector, Mind Stone, The Queen of Dale
+  +1.8 ± 0.5 pts  out Fateshaper Aspirant, Castle Doom | in Day of Judgment, Cryptic Caves
+  +1.1 ± 0.6 pts  out Cat Collector, Arcane Signet, Avengers Tower | in Soul-Guide Lantern, Ancestor Dragon, Plains
+  +0.2 ± 0.5 pts  out Take Up the Shield, Fellwar Stone | in Gilded Lotus, Swords to Plowshares
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +4.7 ± 0.5 pts  (your table +1.6 ± 0.5 pts, peer field +6.1 ± 0.7 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Cryptic Caves
+  + 1 Day of Judgment
+  + 1 Mind Stone
+  + 1 Plains
+  + 1 Soul-Guide Lantern
+  + 1 Swords to Plowshares
+  + 1 The Echoverse Fulcrum
+  + 1 The Queen of Dale
+  - 1 Arcane Signet
+  - 1 Avengers Tower
+  - 1 Castle Doom
+  - 1 Crystal Barricade
+  - 1 Fateshaper Aspirant
+  - 1 Fellwar Stone
+  - 1 Fíli the Pathfinder
+  - 1 Take Up the Shield
+
+Note: Stage 1: out Crystal Barricade, Fíli the Pathfinder, Ancestor Dragon, Gilded Lotus | in The Echoverse Fulcrum, Cat Collector, Mind Stone, The Queen of Dale: expected +1.80, measured +1.16 ± 0.48, kept
+Note: Stage 2: out Fateshaper Aspirant, Castle Doom | in Day of Judgment, Cryptic Caves: expected +1.78, measured +2.12 ± 0.37, kept
+Note: Stage 3: out Cat Collector, Arcane Signet, Avengers Tower | in Soul-Guide Lantern, Ancestor Dragon, Plains: expected +0.70, measured +1.76 ± 0.45, kept
+Note: Stage 4: out Take Up the Shield, Fellwar Stone | in Gilded Lotus, Swords to Plowshares: expected +0.23, measured +0.46 ± 0.37, kept
+Note: Stage 5: out Hero in Training, Exotic Orchard | in Exemplar of Light, Plains: expected +0.51, measured -0.25 ± 0.31, not kept
+Note: Weakest cards left in: Hero in Training -0.26; Ancestor Dragon -0.19; The Echoverse Fulcrum -0.12; The Queen of Dale -0.10; Swords to Plowshares -0.09; H.E.R.B.I.E. Scout Unit -0.04
+Note: Best cards left out: Fellwar Stone -0.18; Disenchant -0.24; Stasis Snare -0.30; Take Up the Shield -0.33; Exemplar of Light -0.40; Thorin's Last Stand -0.42
+race small took 233 s
+Deck optimiser - The Sentry, Golden Guardian (233 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +2.5 ± 0.7 pts  out Fíli the Pathfinder, Crystal Barricade | in The Echoverse Fulcrum, White Widow, Free Agent
+  +0.9 ± 0.5 pts  out Path of Ancestry, Castle Doom | in Cryptic Caves, Command Beacon
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +2.2 ± 0.6 pts  (your table +0.7 ± 0.5 pts, peer field +2.8 ± 0.8 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Command Beacon
+  + 1 Cryptic Caves
+  + 1 The Echoverse Fulcrum
+  + 1 White Widow, Free Agent
+  - 1 Castle Doom
+  - 1 Crystal Barricade
+  - 1 Fíli the Pathfinder
+  - 1 Path of Ancestry
+
+Note: Stage 1: out Path of Ancestry, Exotic Orchard, Surveillance Room | in Cryptic Caves, Plains, Elven Passage: expected +1.21, measured -0.08 ± 0.47, not kept
+Note: Stage 2: out Fíli the Pathfinder, Crystal Barricade | in The Echoverse Fulcrum, White Widow, Free Agent: expected +0.79, measured +2.52 ± 0.54, kept
+Note: Stage 3: out Path of Ancestry, Castle Doom | in Cryptic Caves, Command Beacon: expected +0.42, measured +0.76 ± 0.37, kept
+Note: Weakest cards left in: Ancestor Dragon -0.27; Gilded Lotus -0.26; Take Up the Shield -0.18; Fateshaper Aspirant -0.15; White Widow, Free Agent -0.08; Ghalta the Immovable -0.03
+Note: Best cards left out: Captain America's Shield -0.40; Stone by Sunlight -0.42; Exemplar of Light -0.50; Crystal Barricade -0.53; Super Villain Lockup -0.56; Murmuring Volume -0.56
+judged [search opponents] optimised vs start: +4.91 ± 0.45 (table +0.20 ± 0.39, league +6.93 ± 0.63; 8000 games per set)
+judged [search opponents] race full vs start: +4.80 ± 0.46 (table +2.01 ± 0.40, league +6.00 ± 0.64; 8000 games per set)
+judged [search opponents] race small vs start: +2.25 ± 0.40 (table +0.85 ± 0.34, league +2.85 ± 0.55; 8000 games per set)
+judged [search opponents] auto-build vs start: -3.39 ± 0.32 (table -1.50 ± 0.27, league -4.20 ± 0.44; 8000 games per set)
+judged [held-out peer half] optimised vs start: +5.20 ± 0.61 (table -, league +5.20 ± 0.61; 8000 games per set)
+judged [held-out peer half] race full vs start: +2.75 ± 0.62 (table -, league +2.75 ± 0.62; 8000 games per set)
+judged [held-out peer half] race small vs start: +1.66 ± 0.52 (table -, league +1.66 ± 0.52; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -3.55 ± 0.42 (table -, league -3.55 ± 0.42; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.20 ± 0.53 (table -, league +0.20 ± 0.53; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +0.70 ± 0.56 (table -, league +0.70 ± 0.56; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: -0.14 ± 0.46 (table -, league -0.14 ± 0.46; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -3.09 ± 0.38 (table -, league -3.09 ± 0.38; 8000 games per set)

@@ -1,0 +1,117 @@
+refine stage: 387 s, changed the auto-build
+== Black Widow, Double Agent round 1 (230 s)
+240 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 10.78 with pairs (gamma 1, lambda 0.3716551300129044), 11.92 cards only, 24.06 predicting 0, noise floor 6.52
+Held-out test (48 variants set aside before fitting; mean squared error of the paired gain): pairs model 10.35, cards-only model 11.13, builder's scores 15.23 (rescaled 15.34), predicting 0 30.84. Pairs - cards -0.78 [95% -2.18, +0.43]; cards - builder -4.21 [95% -9.36, +0.23]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Rewrite Regrets +0.49; Soul-Guide Lantern +0.44; Swamp +0.43; Valorous Stance +0.34; Lich's Relic +0.14; Long-Bodied Grey Dog +0.11
+  weakest deck cards (model): Ghalta the Immovable -1.31; Exemplar of Light -0.87; Archive Arbiter -0.78; Way of the Mentor -0.77; Along the Crooked Way -0.68; Cast Away Doubt -0.60
+  pair -0.38: out Bloodthirsty Conqueror + in Solemn Simulacrum
+  pair +0.36: in Mabel, Bitter Recluse + out Plains
+  pair +0.36: in Mabel, Bitter Recluse + in Swamp
+  pair -0.33: out Bloodthirsty Conqueror + out Myojin of Night's Reach
+  pair -0.33: out Bloodthirsty Conqueror + in Phyrexian Arena
+  pair -0.31: out Sire of Seven Deaths + out The Sentry, Golden Guardian
+  pair -0.30: out Garruk, Veiled Butcher + in Solemn Simulacrum
+  pair -0.29: out Bloodthirsty Conqueror + in Lich's Relic
+optimiser took 617 s
+race small took 382 s
+Deck optimiser - Black Widow, Double Agent (382 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.3 ± 0.8 pts  out Exemplar of Light, Villainous Hideout, Exotic Orchard | in Arcane Signet, Swamp, Plains
+  +4.3 ± 0.9 pts  out Along the Crooked Way, Arbiter of Woe, Sanctum Lurker, Archive Arbiter | in Blasphemous Edict, Rank Rat, Swords to Plowshares, Hedron Archive
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +4.0 ± 0.7 pts  (your table +4.5 ± 0.8 pts, peer field +3.7 ± 0.9 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Arcane Signet
+  + 1 Blasphemous Edict
+  + 1 Hedron Archive
+  + 1 Plains
+  + 1 Rank Rat
+  + 1 Swamp
+  + 1 Swords to Plowshares
+  - 1 Along the Crooked Way
+  - 1 Arbiter of Woe
+  - 1 Archive Arbiter
+  - 1 Exemplar of Light
+  - 1 Exotic Orchard
+  - 1 Sanctum Lurker
+  - 1 Villainous Hideout
+
+Note: Stage 1: out Exemplar of Light, Villainous Hideout, Exotic Orchard | in Arcane Signet, Swamp, Plains: expected +0.61, measured +1.42 ± 0.64, kept
+Note: Stage 2: out Myojin of Night's Reach | in Long-Bodied Grey Dog: expected +0.07, measured -0.60 ± 0.45, not kept
+Note: Stage 3: out Along the Crooked Way, Arbiter of Woe, Sanctum Lurker, Archive Arbiter | in Blasphemous Edict, Rank Rat, Swords to Plowshares, Hedron Archive: expected +1.61, measured +4.44 ± 0.73, kept
+Note: Weakest cards left in: Tinybones, Pocket Nuisance +0.15; Generous Revival +0.20; Myojin of Night's Reach +0.23; Ghalta the Immovable +0.24; Zombify +0.32; Cast Away Doubt +0.33
+Note: Best cards left out: Political Triumph +0.13; Too Evil to Stay Dead +0.08; Phyrexian Arena +0.06; Guarded Heir +0.04; Helpful Hunter +0.02; Charming Prince +0.00
+judged [search opponents] optimised vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [search opponents] race small vs start: +4.17 ± 0.48 (table +2.96 ± 0.60, league +4.69 ± 0.64; 8000 games per set)
+judged [search opponents] auto-build vs start: -1.96 ± 0.47 (table -3.31 ± 0.58, league -1.38 ± 0.63; 8000 games per set)
+judged [held-out peer half] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] race small vs start: +3.82 ± 0.64 (table -, league +3.82 ± 0.64; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -1.25 ± 0.62 (table -, league -1.25 ± 0.62; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +2.46 ± 0.63 (table -, league +2.46 ± 0.63; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -2.03 ± 0.62 (table -, league -2.03 ± 0.62; 8000 games per set)
+final deck (Black Widow, Double Agent):
+1 Along the Crooked Way
+1 Arbiter of Woe
+1 Archive Arbiter
+1 Austere Command
+1 Avengers Tower
+1 Baxter Building
+1 Bloodthirsty Conqueror
+1 Bojuka Bog
+1 Cast Away Doubt
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Dáin, Lord of the Iron Hills
+1 Emrakul, the Exigent Doom
+1 Exemplar of Light
+1 Exotic Orchard
+1 Felidar Retreat
+1 Fisk Tower
+1 Fumigate
+1 Garruk, Veiled Butcher
+1 Generous Revival
+1 Ghalta the Immovable
+1 Gleaming Splendor
+1 H.E.R.B.I.E. Scout Unit
+1 Hero in Training
+1 High-Society Hunter
+1 Inspiring Overseer
+1 Kindred Judgment
+1 Liliana, Dreadhorde General
+1 Marauding Blight-Priest
+1 Mazemind Tome
+1 Meticulous Commons
+1 Myojin of Night's Reach
+1 Nullpriest of Oblivion
+1 Orzhov Guildgate
+1 Path of Ancestry
+8 Plains
+1 Return to the Light Realms
+1 Rune-Scarred Demon
+1 Sanctum Lurker
+1 Sanguine Indulgence
+1 Scoured Barrens
+1 Secluded Courtyard
+1 Sire of Seven Deaths
+1 Sol Ring
+1 Super-Adaptoid
+1 Surveillance Room
+10 Swamp
+1 Temple of Silence
+1 The Sentry, Golden Guardian
+1 The Ten Rings
+1 The Vision
+1 Tinybones, Pocket Nuisance
+1 Vampire Nighthawk
+1 Villainous Hideout
+1 Visions of Villainy
+1 Way of the Mentor
+1 Zetalpa, Primal Dawn
+1 Zombify
+

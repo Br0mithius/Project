@@ -1,0 +1,152 @@
+refine stage: 593 s, changed the auto-build
+== The Sentry, Golden Guardian round 1 (1024 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 4.59 with pairs (gamma 0, lambda 0.6516395165988008), 4.59 cards only, 11.71 predicting 0, noise floor 4.62
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 3.60, cards-only model 3.61, builder's scores 8.83 (rescaled 5.50), predicting 0 21.71. Pairs - cards -0.01 [95% -0.18, +0.16]; cards - builder -1.89 [95% -3.67, -0.17]
+Proposal (predicted +5.08 ± 1.04): out Captain America's Shield, Fateshaper Aspirant, Fíli the Pathfinder, H.E.R.B.I.E. Scout Unit, The Prismatic Piper, Way of the Mentor | in Liliana the Faultless, Surgical Precision, Day of Judgment, Murdock's Crusade, Memory Trap, Web Up
+Confirmed on fresh games: +5.60 ± 0.54 -> kept
+  best bench cards (model): Day of Judgment +0.07; Web Up +0.02; Liliana the Faultless -0.06; Surgical Precision -0.06; Memory Trap -0.13; Murdock's Crusade -0.16
+  weakest deck cards (model): The Prismatic Piper -1.43; Captain America's Shield -0.93; Fíli the Pathfinder -0.93; H.E.R.B.I.E. Scout Unit -0.91; Fateshaper Aspirant -0.64; Way of the Mentor -0.56
+== The Sentry, Golden Guardian round 2 (925 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 6.03 with pairs (gamma 0, lambda 1.5141242222318003), 6.03 cards only, 13.63 predicting 0, noise floor 4.57
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 6.61, cards-only model 6.42, builder's scores 24.82 (rescaled 9.21), predicting 0 45.01. Pairs - cards +0.20 [95% -0.06, +0.46]; cards - builder -2.79 [95% -5.36, -0.28]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Soul-Guide Lantern +0.13; Exemplar of Light +0.09; Way of the Mentor -0.01; Archive Arbiter -0.10; Mind Stone -0.14; Super-Soldier Serum -0.28
+  weakest deck cards (model): Memory Trap -0.81; Arcane Signet -0.59; Liliana the Faultless -0.39; Web Up -0.27; Fellwar Stone -0.24; Ancestor Dragon -0.21
+optimiser took 2542 s
+race full took 2026 s
+Deck optimiser - The Sentry, Golden Guardian (2026 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +6.0 ± 0.6 pts  out The Prismatic Piper, Captain America's Shield, Ancestor Dragon, Fíli the Pathfinder | in Murdock's Crusade, Stasis Snare, The Echoverse Fulcrum, Worn Powerstone
+  +1.6 ± 0.6 pts  out Take Up the Shield, Arcane Signet, Fateshaper Aspirant | in Swords to Plowshares, Prayer of Binding, Disenchant
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +6.1 ± 0.6 pts  (your table +2.1 ± 0.6 pts, peer field +7.8 ± 0.8 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Disenchant
+  + 1 Murdock's Crusade
+  + 1 Prayer of Binding
+  + 1 Stasis Snare
+  + 1 Swords to Plowshares
+  + 1 The Echoverse Fulcrum
+  + 1 Worn Powerstone
+  - 1 Ancestor Dragon
+  - 1 Arcane Signet
+  - 1 Captain America's Shield
+  - 1 Fateshaper Aspirant
+  - 1 Fíli the Pathfinder
+  - 1 Take Up the Shield
+  - 1 The Prismatic Piper
+
+Note: Stage 1: out The Prismatic Piper, Captain America's Shield, Ancestor Dragon, Fíli the Pathfinder | in Murdock's Crusade, Stasis Snare, The Echoverse Fulcrum, Worn Powerstone: expected +6.53, measured +5.51 ± 0.52, kept
+Note: Stage 2: out Arcane Signet, Scrawling Crawler | in Hinterland Sanctifier, Heraldic Banner: expected +1.38, measured -0.32 ± 0.42, not kept
+Note: Stage 3: out Arcane Signet | in Memory Trap: expected +0.35, measured +0.17 ± 0.35, not kept
+Note: Stage 4: out Take Up the Shield, Arcane Signet, Fateshaper Aspirant | in Swords to Plowshares, Prayer of Binding, Disenchant: expected +0.98, measured +1.87 ± 0.48, kept
+Note: Stage 5: out Path of Ancestry, Castle Doom, Secluded Courtyard | in Rogue's Passage, Evolving Wilds, Plains: expected +0.36, measured +0.12 ± 0.35, not kept
+Note: Weakest cards left in: Stasis Snare -0.22; Fellwar Stone -0.16; Gilded Lotus -0.08; Swords to Plowshares -0.05; Worn Powerstone -0.01; Hedron Archive -0.01
+Note: Best cards left out: Heraldic Banner -0.05; Surgical Precision -0.15; Fateshaper Aspirant -0.27; Day of Judgment -0.28; Archive Arbiter -0.29; Memory Trap -0.29
+race small took 583 s
+Deck optimiser - The Sentry, Golden Guardian (583 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +3.1 ± 1.0 pts  out The Prismatic Piper, Ancestor Dragon, Captain America's Shield, Captain America, Super-Soldier, Castle Doom, Path of Ancestry, Command Tower | in Memory Trap, Murdock's Crusade, The Echoverse Fulcrum, Monologue Tax, Soulstone Sanctuary, Rogue's Passage, Cryptic Caves
+  +1.4 ± 0.6 pts  out Fíli the Pathfinder, Rogue's Passage | in Captain America, Super-Soldier, Command Tower
+  +1.2 ± 0.8 pts  out H.E.R.B.I.E. Scout Unit, Fateshaper Aspirant, Gilded Lotus | in Crystal Barricade, Devout Decree, Stasis Snare
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +4.9 ± 0.7 pts  (your table +3.8 ± 0.7 pts, peer field +5.4 ± 1.0 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Cryptic Caves
+  + 1 Crystal Barricade
+  + 1 Devout Decree
+  + 1 Memory Trap
+  + 1 Monologue Tax
+  + 1 Murdock's Crusade
+  + 1 Soulstone Sanctuary
+  + 1 Stasis Snare
+  + 1 The Echoverse Fulcrum
+  - 1 Ancestor Dragon
+  - 1 Captain America's Shield
+  - 1 Castle Doom
+  - 1 Fateshaper Aspirant
+  - 1 Fíli the Pathfinder
+  - 1 Gilded Lotus
+  - 1 H.E.R.B.I.E. Scout Unit
+  - 1 Path of Ancestry
+  - 1 The Prismatic Piper
+
+Note: Stage 1: out The Prismatic Piper, Ancestor Dragon, Captain America's Shield, Captain America, Super-Soldier, Castle Doom, Path of Ancestry, Command Tower | in Memory Trap, Murdock's Crusade, The Echoverse Fulcrum, Monologue Tax, Soulstone Sanctuary, Rogue's Passage, Cryptic Caves: expected +6.13, measured +3.16 ± 0.78, kept
+Note: Stage 2: out Fíli the Pathfinder, Rogue's Passage | in Captain America, Super-Soldier, Command Tower: expected +0.25, measured +1.53 ± 0.52, kept
+Note: Stage 3: out H.E.R.B.I.E. Scout Unit, Fateshaper Aspirant, Gilded Lotus | in Crystal Barricade, Devout Decree, Stasis Snare: expected +1.27, measured +1.05 ± 0.69, kept
+Note: Weakest cards left in: The Echoverse Fulcrum -0.13; Crystal Barricade -0.12; Devout Decree -0.01; Stasis Snare +0.04; Monologue Tax +0.04; Ghalta the Immovable +0.05
+Note: Best cards left out: H.E.R.B.I.E. Scout Unit -0.02; Your Fate Ends Here -0.16; Bofur, Reliable Guardian -0.20; Heraldic Banner -0.21; Swords to Plowshares -0.22; Fateshaper Aspirant -0.24
+judged [search opponents] optimised vs start: +5.03 ± 0.47 (table +2.61 ± 0.46, league +6.06 ± 0.64; 8000 games per set)
+judged [search opponents] race full vs start: +6.80 ± 0.48 (table +1.52 ± 0.47, league +9.06 ± 0.65; 8000 games per set)
+judged [search opponents] race small vs start: +5.44 ± 0.50 (table +2.47 ± 0.50, league +6.71 ± 0.69; 8000 games per set)
+judged [search opponents] auto-build vs start: -1.66 ± 0.31 (table -0.59 ± 0.26, league -2.12 ± 0.42; 8000 games per set)
+judged [held-out peer half] optimised vs start: +6.07 ± 0.62 (table -, league +6.07 ± 0.62; 8000 games per set)
+judged [held-out peer half] race full vs start: +8.09 ± 0.64 (table -, league +8.09 ± 0.64; 8000 games per set)
+judged [held-out peer half] race small vs start: +5.39 ± 0.65 (table -, league +5.39 ± 0.65; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -2.25 ± 0.41 (table -, league -2.25 ± 0.41; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +3.26 ± 0.57 (table -, league +3.26 ± 0.57; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +2.98 ± 0.58 (table -, league +2.98 ± 0.58; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +4.00 ± 0.61 (table -, league +4.00 ± 0.61; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: +1.14 ± 0.35 (table -, league +1.14 ± 0.35; 8000 games per set)
+final deck (The Sentry, Golden Guardian):
+1 Ancestor Dragon
+1 Arcane Signet
+1 Austere Command
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Captain America, Super-Soldier
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Cosmic Cube
+1 Day of Judgment
+1 Dáin, Lord of the Iron Hills
+1 Emrakul, the Exigent Doom
+1 Exotic Orchard
+1 Felidar Retreat
+1 Fellwar Stone
+1 Fumigate
+1 Generous Revival
+1 Ghalta the Immovable
+1 Gilded Lotus
+1 Gleaming Splendor
+1 Hedron Archive
+1 Helpful Hunter
+1 Herald of Eternal Dawn
+1 Hero in Training
+1 Inspiring Overseer
+1 Kindred Judgment
+1 Leyline Axe
+1 Liliana the Faultless
+1 Lyra Dawnbringer
+1 Mazemind Tome
+1 Memory Trap
+1 Murdock's Crusade
+1 Origin of the Avengers
+1 Path of Ancestry
+23 Plains
+1 Political Triumph
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sol Ring
+1 Super-Adaptoid
+1 Surgical Precision
+1 Surveillance Room
+1 Take Up the Shield
+1 The Arkenstone
+1 The Mind Stone
+1 The Ten Rings
+1 The Vision
+1 Villainous Hideout
+1 Web Up
+1 Zetalpa, Primal Dawn
+

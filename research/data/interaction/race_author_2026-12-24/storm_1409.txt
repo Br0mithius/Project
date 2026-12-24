@@ -1,0 +1,117 @@
+refine stage: 438 s, changed the auto-build
+== Storm, Windrider round 1 (1093 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.94 with pairs (gamma 0.3, lambda 0.8873955199411329), 5.97 cards only, 10.69 predicting 0, noise floor 5.03
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.44, cards-only model 5.53, builder's scores 10.69 (rescaled 6.46), predicting 0 14.16. Pairs - cards -0.09 [95% -0.17, -0.01]; cards - builder -0.94 [95% -2.76, +0.77]
+Proposal (predicted +6.64 ± 2.04): out Ajani, Caller of the Pride, Archive Arbiter, Restore with Empathy, Ruric Thar, Magecrusher, Sylvan Scavenging, White Widow, Free Agent, Forest | in Celebrate the Mountain-king, Attercop, Fynn, the Fangbearer, Springbloom Druid, Thought Vessel, Arcane Signet, Plains
+Confirmed on fresh games: +3.57 ± 0.58 -> kept
+  best bench cards (model): Attercop +0.44; Springbloom Druid +0.43; Fynn, the Fangbearer +0.41; Mold Adder +0.21; Thought Vessel +0.19; Solemn Simulacrum +0.10
+  weakest deck cards (model): White Widow, Free Agent -0.85; Ruric Thar, Magecrusher -0.75; Sylvan Scavenging -0.57; Restore with Empathy -0.55; Ajani, Caller of the Pride -0.46; Archive Arbiter -0.45
+  pair -0.11: out Scrawling Crawler + out Verdant Kraken
+  pair -0.10: out Austere Command + out Forest
+  pair -0.10: out Austere Command + in Plains
+  pair +0.10: out White Widow, Free Agent + in Unflinching Courage
+  pair -0.09: out Felidar Retreat + in Fateshaper Aspirant
+  pair -0.09: in Mind Stone + in Soul-Guide Lantern
+  pair -0.09: out Verdant Kraken + in Soul-Guide Lantern
+  pair -0.09: out Lull + in Arcane Signet
+== Storm, Windrider round 2 (974 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 4.89 with pairs (gamma 0.3, lambda 0.3344401627325858), 4.93 cards only, 9.36 predicting 0, noise floor 4.94
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 3.96, cards-only model 4.00, builder's scores 6.05 (rescaled 5.60), predicting 0 16.03. Pairs - cards -0.04 [95% -0.08, +0.01]; cards - builder -1.59 [95% -2.85, -0.42]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Solemn Simulacrum +0.49; Skyknight Squire +0.10; Political Triumph +0.06; Restore with Empathy +0.02; Sylvan Scavenging -0.01; Forest -0.06
+  weakest deck cards (model): Lull -0.77; Dancing from Dark to Dawn -0.54; Basilisk Collar -0.49; Springbloom Druid -0.47; Treetop Snarespinner -0.37; Old Fat Spider -0.36
+  pair +0.18: out Emrakul, the Exigent Doom + in Political Triumph
+  pair +0.17: out Greenhouse Propagator + in Solemn Simulacrum
+  pair +0.16: out Fumigate + in Restore with Empathy
+  pair -0.16: in Wilderland Scrounger + in Mind Stone
+  pair +0.16: out Lull + in Wilderland Scrounger
+  pair -0.15: out Thought Vessel + in Reclamation Sage
+  pair -0.15: out Fumigate + in Beorn's Hospitality
+  pair -0.15: out Vivien Reid + in Mind Stone
+optimiser took 2505 s
+race full took 2087 s
+Deck optimiser - Storm, Windrider (2087 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +2.0 ± 0.5 pts  out White Widow, Free Agent, Roiling Canopy | in Mind Stone, Forest
+  +3.9 ± 0.7 pts  out Quilled Greatwurm, Dancing from Dark to Dawn, Ajani, Caller of the Pride, Through the Forest Gate, Avengers Tower, Secluded Courtyard, Vigorbloom Annex | in Thought Vessel, Fynn, the Fangbearer, H.E.R.B.I.E. Scout Unit, Springbloom Druid, Forest, Uncharted Haven, Evolving Wilds
+  +1.4 ± 0.7 pts  out Ghalta the Immovable, Archive Arbiter, Uncharted Haven, Villainous Hideout, Surveillance Room | in Skyknight Squire, The Notary Hobbits, Forest, Plains, Vigorbloom Annex
+  +1.6 ± 0.6 pts  out Ruric Thar, Magecrusher, Thought Vessel | in Solemn Simulacrum, Attercop
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +7.0 ± 0.6 pts  (your table +7.8 ± 0.7 pts, peer field +6.7 ± 0.8 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Attercop
+  + 1 Evolving Wilds
+  + 3 Forest
+  + 1 Fynn, the Fangbearer
+  + 1 H.E.R.B.I.E. Scout Unit
+  + 1 Mind Stone
+  + 1 Plains
+  + 1 Skyknight Squire
+  + 1 Solemn Simulacrum
+  + 1 Springbloom Druid
+  + 1 The Notary Hobbits
+  - 1 Ajani, Caller of the Pride
+  - 1 Archive Arbiter
+  - 1 Avengers Tower
+  - 1 Dancing from Dark to Dawn
+  - 1 Ghalta the Immovable
+  - 1 Quilled Greatwurm
+  - 1 Roiling Canopy
+  - 1 Ruric Thar, Magecrusher
+  - 1 Secluded Courtyard
+  - 1 Surveillance Room
+  - 1 Through the Forest Gate
+  - 1 Villainous Hideout
+  - 1 White Widow, Free Agent
+
+Note: Stage 1: out White Widow, Free Agent, Roiling Canopy | in Mind Stone, Forest: expected +0.61, measured +1.92 ± 0.39, kept
+Note: Stage 2: out Quilled Greatwurm, Dancing from Dark to Dawn, Ajani, Caller of the Pride, Through the Forest Gate, Avengers Tower, Secluded Courtyard, Vigorbloom Annex | in Thought Vessel, Fynn, the Fangbearer, H.E.R.B.I.E. Scout Unit, Springbloom Druid, Forest, Uncharted Haven, Evolving Wilds: expected +3.37, measured +3.63 ± 0.60, kept
+Note: Stage 3: out Ghalta the Immovable, Archive Arbiter, Uncharted Haven, Villainous Hideout, Surveillance Room | in Skyknight Squire, The Notary Hobbits, Forest, Plains, Vigorbloom Annex: expected +1.69, measured +1.26 ± 0.57, kept
+Note: Stage 4: out Plains | in Forest: expected +0.13, measured -0.07 ± 0.26, not kept
+Note: Stage 5: out Ruric Thar, Magecrusher, Thought Vessel | in Solemn Simulacrum, Attercop: expected +0.54, measured +1.86 ± 0.45, kept
+Note: Weakest cards left in: Regal Caracal +0.14; Basilisk Collar +0.19; Greenhouse Propagator +0.24; Treetop Snarespinner +0.26; Vivien Reid +0.27; Restore with Empathy +0.28
+Note: Best cards left out: Archive Arbiter +0.09; Hero in Training +0.04; Soul-Guide Lantern +0.03; Tarmogoyf +0.02; Blossom-Blessed Angel -0.01; Beorn's Hospitality -0.04
+race small took 549 s
+Deck optimiser - Storm, Windrider (549 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.9 ± 0.8 pts  out Regal Caracal, Way of the Mentor, Surveillance Room | in Mold Adder, H.E.R.B.I.E. Scout Unit, Plains
+  +4.1 ± 0.8 pts  out Ajani, Caller of the Pride, White Widow, Free Agent | in Attercop, Solemn Simulacrum
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +3.5 ± 0.7 pts  (your table +2.2 ± 0.8 pts, peer field +4.1 ± 0.9 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Attercop
+  + 1 H.E.R.B.I.E. Scout Unit
+  + 1 Mold Adder
+  + 1 Plains
+  + 1 Solemn Simulacrum
+  - 1 Ajani, Caller of the Pride
+  - 1 Regal Caracal
+  - 1 Surveillance Room
+  - 1 Way of the Mentor
+  - 1 White Widow, Free Agent
+
+Note: Stage 1: out Forest | in Plains: expected +0.09, measured +0.13 ± 0.33, not kept
+Note: Stage 2: out Regal Caracal, Way of the Mentor, Surveillance Room | in Mold Adder, H.E.R.B.I.E. Scout Unit, Plains: expected +1.32, measured +1.84 ± 0.68, kept
+Note: Stage 3: out Ajani, Caller of the Pride, White Widow, Free Agent | in Attercop, Solemn Simulacrum: expected +1.09, measured +3.37 ± 0.63, kept
+Note: Weakest cards left in: Basilisk Collar +0.10; Mold Adder +0.11; Austere Command +0.14; Inspiring Overseer +0.20; Way of the Paradox +0.22; Thornweald Archer +0.24
+Note: Best cards left out: Anthem of Champions -0.07; Political Triumph -0.07; Dazzling Angel -0.08; Tarmogoyf -0.09; Thrór's Map -0.09; Fateshaper Aspirant -0.11
+judged [search opponents] optimised vs start: +4.28 ± 0.50 (table +4.36 ± 0.60, league +4.25 ± 0.66; 8000 games per set)
+judged [search opponents] race full vs start: +6.87 ± 0.53 (table +8.56 ± 0.64, league +6.15 ± 0.71; 8000 games per set)
+judged [search opponents] race small vs start: +3.27 ± 0.47 (table +3.36 ± 0.55, league +3.22 ± 0.63; 8000 games per set)
+judged [search opponents] auto-build vs start: -3.05 ± 0.40 (table -1.88 ± 0.43, league -3.55 ± 0.53; 8000 games per set)
+judged [held-out peer half] optimised vs start: +3.24 ± 0.67 (table -, league +3.24 ± 0.67; 8000 games per set)
+judged [held-out peer half] race full vs start: +4.62 ± 0.70 (table -, league +4.62 ± 0.70; 8000 games per set)
+judged [held-out peer half] race small vs start: +2.71 ± 0.62 (table -, league +2.71 ± 0.62; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -3.60 ± 0.54 (table -, league -3.60 ± 0.54; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +2.91 ± 0.62 (table -, league +2.91 ± 0.62; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +6.88 ± 0.68 (table -, league +6.88 ± 0.68; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +2.40 ± 0.59 (table -, league +2.40 ± 0.59; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -1.60 ± 0.47 (table -, league -1.60 ± 0.47; 8000 games per set)

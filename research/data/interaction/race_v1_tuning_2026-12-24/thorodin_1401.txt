@@ -1,0 +1,30 @@
+refine stage: 175 s, no change
+optimiser took 1741 s
+race full took 890 s
+OPTIMISED DECK vs YOUR DECK on fresh games: +0.3 ± 0.4 pts  (your table +1.6 ± 0.8 pts, peer field -0.3 ± 0.5 pts)
+Note: Stage 1: out Long-Bodied Grey Dog, Aurelia, the Warleader, Hero in Training, The Lonely Mountain, Temple of Triumph, Asgardian Citadel | in Red Hulk, Serra Angel, Healer's Hawk, Plains, Mountain, Rogue's Passage: expected +3.02, measured +0.05 ± 0.54, not kept
+Note: Stage 1: out Long-Bodied Grey Dog, Hero in Training, The Lonely Mountain, Path of Ancestry | in Red Hulk, Lyra, Archangel of Dawn, Plains, Mountain: expected +1.39, measured +0.28 ± 0.56, not kept
+Note: Stage 2: out Fateshaper Aspirant, Archive Arbiter, Long-Bodied Grey Dog, Kindred Judgment, White Widow, Free Agent, Hedron Archive, The Lonely Mountain, Temple of Triumph, Villainous Hideout | in Hinterland Sanctifier, Commander's Sphere, Red Hulk, Gundabad Opportunist, Knight of Grace, Crusader of Odric, Plains, Command Beacon, Mountain: expected +2.62, measured -0.03 ± 0.60, not kept
+Note: Stage 2: out Fateshaper Aspirant, Long-Bodied Grey Dog, Archive Arbiter, The Lonely Mountain, Temple of Triumph | in Red Hulk, Serra Angel, Commander's Sphere, Hobbit Hole, Plains: expected +1.48, measured +1.13 ± 0.57, kept
+Note: Stage 3: out Commander's Sphere, Serra Angel, Kiora of Fire and Ashes, Gratuitous Violence, Aurelia, the Warleader, Red Hulk, H.E.R.B.I.E. Scout Unit, Herald of Eternal Dawn, Villainous Hideout | in Arcane Signet, Hinterland Sanctifier, Crash Through, Healer's Hawk, Skyraker Giant, Koth of the Homestead, Blasphemous Act, Gilded Lotus, Plains: expected +3.31, measured +0.00 ± 0.60, not kept
+Note: Stage 3: out Commander's Sphere, Serra Angel, Kiora of Fire and Ashes, Gratuitous Violence, Wind-Scarred Crag, Secluded Courtyard | in Arcane Signet, Hinterland Sanctifier, Crash Through, Bifur, Melodic Rider, Plains, Mountain: expected +1.78, measured +1.10 ± 0.59, kept
+Note: Stage 4: out Kindred Judgment, Bifur, Melodic Rider, Aurelia, the Warleader, Hedron Archive, Hero in Training, Path of Ancestry, Plains, Avengers Tower | in Gleaming Barrier, Fellwar Stone, Soul-Guide Lantern, Vision of Love, Brave Brawler, Secluded Courtyard, Wind-Scarred Crag, Demolition Field: expected +1.80, measured -1.40 ± 0.58, not kept
+Note: Stage 4: out Kindred Judgment, Bifur, Melodic Rider, Aurelia, the Warleader, Path of Ancestry, Villainous Hideout | in Gilded Lotus, Guarded Heir, Sure Strike, Secluded Courtyard, Cryptic Caves: expected +0.64, measured -1.22 ± 0.53, not kept
+Note: Stage 5: out Austere Command, Crash Through, Kindred Judgment, White Widow, Free Agent, Mind Stone, Red Hulk, Herald of Eternal Dawn, Aurelia, the Warleader, Path of Ancestry, Mountain | in Bothersome Noisemaker, Draconic Visitor, Bishop's Soldier, Dragon Fodder, Fellwar Stone, Well-Worn Spatula, Healer's Hawk, Bofur, Reliable Guardian, Demolition Field, Plains: expected +2.98, measured -1.77 ± 0.58, not kept
+Note: Stage 5: out Austere Command, Crash Through, Kindred Judgment, White Widow, Free Agent, Path of Ancestry, Plains | in Captain Mar-Vell, Space-Born, A.I.M. Synthoids, Brave Brawler, Skyknight Squire, Mountain, Wind-Scarred Crag: expected +1.37, measured -0.98 ± 0.59, not kept
+race small took 283 s
+Note: Stage 1: out Long-Bodied Grey Dog, White Widow, Free Agent, Asgardian Citadel, The Lonely Mountain | in Serra Angel, HULK SMASH!, Plains, Mountain: expected +0.91, measured -1.03 ± 0.68, not kept
+Note: Stage 1: out Path of Ancestry, Asgardian Citadel | in Plains, Mountain: expected +0.27, measured -0.37 ± 0.44, not kept
+Note: Stage 2: out Mazemind Tome, Fateshaper Aspirant, H.E.R.B.I.E. Scout Unit, Hero in Training, Archive Arbiter, Kiora of Fire and Ashes, Herald of Eternal Dawn, The Lonely Mountain, Villainous Hideout, Temple of Triumph | in Devout Decree, Soul-Guide Lantern, Youthful Valkyrie, Misty Mountains Raider, Divine Resilience, Vision of Love, Draconic Visitor, Room of Refuge, Command Beacon, Plains: expected +3.35, measured -3.37 ± 0.83, not kept
+Note: Stage 2: out Mazemind Tome, Fateshaper Aspirant, H.E.R.B.I.E. Scout Unit, Hero in Training, Plains | in Gilded Lotus, Stasis Snare, Bolt Bend, Super-Soldier Serum, Mountain: expected +0.81, measured -0.60 ± 0.77, not kept
+Note: Stage 3: out Fateshaper Aspirant, Mazemind Tome, Kindred Judgment, Long-Bodied Grey Dog, Kiora of Fire and Ashes, H.E.R.B.I.E. Scout Unit, Hero in Training, Mountain, Path of Ancestry | in Lyra, Archangel of Dawn, Healer's Hawk, Stasis Snare, Dragon Fodder, Blasphemous Act, Rapacious Dragon, K'un-Lun Warrior, Plains, Cryptic Caves: expected +3.13, measured +0.30 ± 0.87, not kept
+Note: Stage 3: out Fateshaper Aspirant, Mazemind Tome, Kindred Judgment, Long-Bodied Grey Dog, The Lonely Mountain | in Lyra, Archangel of Dawn, Stasis Snare, Healer's Hawk, Thalia, the Survivor, Plains: expected +1.52, measured +0.30 ± 0.77, not kept
+judged [search opponents] optimised vs start: +1.68 ± 0.36 (table +5.04 ± 0.60, league +0.24 ± 0.45; 8000 games per set)
+judged [search opponents] race full vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [search opponents] race small vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] optimised vs start: +0.74 ± 0.44 (table -, league +0.74 ± 0.44; 8000 games per set)
+judged [held-out peer half] race full vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] race small vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.35 ± 0.61 (table -, league +0.35 ± 0.61; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)

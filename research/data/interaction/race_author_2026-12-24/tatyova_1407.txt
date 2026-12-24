@@ -1,0 +1,103 @@
+refine stage: 582 s, changed the auto-build
+== Tatyova, Benthic Druid round 1 (1215 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 7.09 with pairs (gamma 0.1, lambda 0.5462784782491297), 7.11 cards only, 14.62 predicting 0, noise floor 5.17
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.50, cards-only model 5.55, builder's scores 14.79 (rescaled 12.62), predicting 0 30.48. Pairs - cards -0.05 [95% -0.18, +0.07]; cards - builder -7.07 [95% -10.20, -4.24]
+Proposal (predicted +8.62 ± 1.92): out Cultivate, Garruk, Curse Breaker, Hexhaven Invigorator, Mister Fantastic, Reed Richards, The Ten Rings, Way of the Paradox | in Ravenhill Flock, Pym Particles, Plan for All Outcomes, Run Away Together, Wilderland Scrounger, Falcon, Winged Wonder
+Confirmed on fresh games: +2.59 ± 0.54 -> kept
+  best bench cards (model): Run Away Together +0.65; Pym Particles +0.35; Wilderland Scrounger +0.20; Ravenhill Flock +0.12; Falcon, Winged Wonder +0.03; Island +0.00
+  weakest deck cards (model): Garruk, Curse Breaker -2.28; The Ten Rings -1.08; Mister Fantastic, Reed Richards -1.08; Hexhaven Invigorator -0.96; Way of the Paradox -0.90; Cultivate -0.76
+  pair +0.07: out Fynn, the Fangbearer + out Island
+  pair +0.07: out Fynn, the Fangbearer + in Forest
+  pair -0.07: in She-Hulk, Jade Defender + out Island
+  pair -0.07: in She-Hulk, Jade Defender + in Forest
+  pair +0.07: out Fynn, the Fangbearer + in Pym Particles
+  pair +0.06: in Ravenhill Flock + out Island
+  pair +0.06: in Ravenhill Flock + in Forest
+  pair -0.06: in Magnigoth Sentry + out Island
+== Tatyova, Benthic Druid round 2 (1099 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 7.33 with pairs (gamma 0, lambda 1.737776704316407), 7.33 cards only, 13.72 predicting 0, noise floor 5.03
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 6.91, cards-only model 6.91, builder's scores 17.69 (rescaled 15.63), predicting 0 26.66. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -8.72 [95% -13.46, -4.18]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Island +0.28; Ruric Thar, Magecrusher +0.18; Cultivate +0.05; Plunder the Trollshaws +0.03; Mazemind Tome -0.06; Mister Fantastic, Reed Richards -0.11
+  weakest deck cards (model): Falcon, Winged Wonder -0.65; Carnivorous Cultivator -0.52; Ravenhill Flock -0.50; Plan for All Outcomes -0.47; Solemn Simulacrum -0.38; Old Fat Spider -0.37
+optimiser took 2897 s
+race full took 2145 s
+Deck optimiser - Tatyova, Benthic Druid (2145 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.4 ± 0.6 pts  out Mister Fantastic, Reed Richards, Avengers Tower | in Arcane Signet, Island
+  +3.0 ± 0.7 pts  out The Ten Rings, Springbloom Druid, Carnivorous Cultivator, Elvish Regrower | in Wilderland Scrounger, Ruric Thar, Magecrusher, Old Fat Spider Can't See Me, Ghalta the Unstoppable
+  +2.0 ± 0.5 pts  out Garruk, Curse Breaker, H.E.R.B.I.E. Scout Unit | in Basilisk Collar, An Offer You Can't Refuse
+  +0.9 ± 0.6 pts  out Transformative Commons, Villainous Hideout, Castle Doom | in Elven Passage, Hobbit Hole, Forest
+  +0.3 ± 0.5 pts  out Path of Ancestry, Elvenking's Halls | in Forest, Island
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +8.7 ± 0.6 pts  (your table +8.5 ± 0.7 pts, peer field +8.8 ± 0.8 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 An Offer You Can't Refuse
+  + 1 Arcane Signet
+  + 1 Basilisk Collar
+  + 1 Elven Passage
+  + 2 Forest
+  + 1 Ghalta the Unstoppable
+  + 1 Hobbit Hole
+  + 2 Island
+  + 1 Old Fat Spider Can't See Me
+  + 1 Ruric Thar, Magecrusher
+  + 1 Wilderland Scrounger
+  - 1 Avengers Tower
+  - 1 Carnivorous Cultivator
+  - 1 Castle Doom
+  - 1 Elvenking's Halls
+  - 1 Elvish Regrower
+  - 1 Garruk, Curse Breaker
+  - 1 H.E.R.B.I.E. Scout Unit
+  - 1 Mister Fantastic, Reed Richards
+  - 1 Path of Ancestry
+  - 1 Springbloom Druid
+  - 1 The Ten Rings
+  - 1 Transformative Commons
+  - 1 Villainous Hideout
+
+Note: Stage 1: out Mister Fantastic, Reed Richards, Avengers Tower | in Arcane Signet, Island: expected +0.73, measured +1.27 ± 0.48, kept
+Note: Stage 2: out The Ten Rings, Springbloom Druid, Carnivorous Cultivator, Elvish Regrower | in Wilderland Scrounger, Ruric Thar, Magecrusher, Old Fat Spider Can't See Me, Ghalta the Unstoppable: expected +2.76, measured +2.98 ± 0.55, kept
+Note: Stage 3: out Garruk, Curse Breaker, H.E.R.B.I.E. Scout Unit | in Basilisk Collar, An Offer You Can't Refuse: expected +1.71, measured +1.82 ± 0.45, kept
+Note: Stage 4: out Transformative Commons, Villainous Hideout, Castle Doom | in Elven Passage, Hobbit Hole, Forest: expected +1.00, measured +1.39 ± 0.46, kept
+Note: Stage 5: out Path of Ancestry, Elvenking's Halls | in Forest, Island: expected +1.13, measured +0.59 ± 0.41, kept
+Note: Weakest cards left in: Ghalta the Unstoppable -0.08; Old Fat Spider +0.08; Rite of Replication +0.09; Circuitous Route +0.11; Wilderland Scrounger +0.14; An Offer You Can't Refuse +0.16
+Note: Best cards left out: H.E.R.B.I.E. Scout Unit -0.02; Magnigoth Sentry -0.03; Ravenhill Flock -0.05; Elvish Regrower -0.06; Quick Study -0.07; Mister Fantastic, Reed Richards -0.09
+race small took 548 s
+Deck optimiser - Tatyova, Benthic Druid (548 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +3.3 ± 0.8 pts  out Mister Fantastic, Reed Richards, Theorist's Proxy | in Ghalta the Unstoppable, Uneasy Partings
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +3.4 ± 0.6 pts  (your table +3.2 ± 0.7 pts, peer field +3.5 ± 0.7 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Ghalta the Unstoppable
+  + 1 Uneasy Partings
+  - 1 Mister Fantastic, Reed Richards
+  - 1 Theorist's Proxy
+
+Note: Stage 1: out Island | in Forest: expected +0.12, measured +0.27 ± 0.41, not kept
+Note: Stage 2: out Baxter Building | in Forest: expected +0.31, measured +0.10 ± 0.59, not kept
+Note: Stage 3: out Mister Fantastic, Reed Richards, Theorist's Proxy | in Ghalta the Unstoppable, Uneasy Partings: expected +0.64, measured +3.42 ± 0.68, kept
+Note: Weakest cards left in: Llanowar Elves -0.04; Carnivorous Cultivator +0.03; Surveillance Phantasm +0.05; Uneasy Partings +0.06; Elvish Regrower +0.08; Restorative Technique +0.09
+Note: Best cards left out: Ruric Thar, Magecrusher -0.35; Self-Reflection -0.38; Essence Scatter -0.39; Sureshot Sower -0.42; Justice, Vance Astrovik -0.42; Ruric Thar, Biomagus -0.44
+judged [search opponents] optimised vs start: +2.81 ± 0.46 (table +2.99 ± 0.58, league +2.74 ± 0.61; 8000 games per set)
+judged [search opponents] race full vs start: +9.10 ± 0.52 (table +8.30 ± 0.66, league +9.45 ± 0.68; 8000 games per set)
+judged [search opponents] race small vs start: +2.83 ± 0.39 (table +2.80 ± 0.48, league +2.84 ± 0.53; 8000 games per set)
+judged [search opponents] auto-build vs start: -2.85 ± 0.49 (table -4.24 ± 0.65, league -2.25 ± 0.63; 8000 games per set)
+judged [held-out peer half] optimised vs start: +2.98 ± 0.59 (table -, league +2.98 ± 0.59; 8000 games per set)
+judged [held-out peer half] race full vs start: +9.39 ± 0.64 (table -, league +9.39 ± 0.64; 8000 games per set)
+judged [held-out peer half] race small vs start: +3.29 ± 0.53 (table -, league +3.29 ± 0.53; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -1.79 ± 0.59 (table -, league -1.79 ± 0.59; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +4.29 ± 0.63 (table -, league +4.29 ± 0.63; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +10.18 ± 0.70 (table -, league +10.18 ± 0.70; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +2.89 ± 0.52 (table -, league +2.89 ± 0.52; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -6.06 ± 0.66 (table -, league -6.06 ± 0.66; 8000 games per set)

@@ -1,0 +1,114 @@
+refine stage: 491 s, changed the auto-build
+== Black Widow, Double Agent round 1 (1051 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 4.42 with pairs (gamma 0.3, lambda 0.49210848348924074), 4.49 cards only, 12.06 predicting 0, noise floor 3.98
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 3.89, cards-only model 3.96, builder's scores 6.21 (rescaled 5.72), predicting 0 23.61. Pairs - cards -0.07 [95% -0.19, +0.04]; cards - builder -1.76 [95% -3.41, -0.29]
+Proposal (predicted +5.51 ± 1.77): out Crystal Barricade, Ghalta the Immovable, Marauding Blight-Priest, Mind Stone, Swamp | in Way of the Mentor, H.E.R.B.I.E. Scout Unit, Desecration Demon, Basilisk Collar, Plains
+Confirmed on fresh games: +4.50 ± 0.49 -> kept
+  best bench cards (model): H.E.R.B.I.E. Scout Unit +0.53; Desecration Demon +0.45; Way of the Mentor +0.30; Basilisk Collar +0.08; Swamp +0.03; Plains -0.03
+  weakest deck cards (model): Crystal Barricade -1.38; Marauding Blight-Priest -0.95; Mind Stone -0.71; Ghalta the Immovable -0.52; Reverent Howl -0.37; Along the Crooked Way -0.31
+  pair +0.15: in Hedron Archive + in Gilded Lotus
+  pair -0.14: out Political Triumph + in Rage into the Valley
+  pair -0.12: in Mabel, Bitter Recluse + in Swords to Plowshares
+  pair -0.12: out Long-Bodied Grey Dog + in Gilded Lotus
+  pair -0.11: out Nullpriest of Oblivion + out Plains
+  pair -0.11: out Nullpriest of Oblivion + in Swamp
+  pair +0.11: out Zombify + out Swamp
+  pair +0.11: out Zombify + in Plains
+== Black Widow, Double Agent round 2 (997 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 4.70 with pairs (gamma 0.3, lambda 0.5820069637523341), 4.79 cards only, 11.62 predicting 0, noise floor 4.27
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.17, cards-only model 4.16, builder's scores 7.30 (rescaled 5.57), predicting 0 23.51. Pairs - cards +0.01 [95% -0.19, +0.22]; cards - builder -1.41 [95% -3.64, +0.35]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Ancestor Dragon +0.13; Swamp +0.04; Helpful Hunter -0.01; Gilded Lotus -0.06; Exsanguinate -0.08; Archive Arbiter -0.16
+  weakest deck cards (model): Reverent Howl -0.84; Visions of Villainy -0.43; Long-Bodied Grey Dog -0.40; Along the Crooked Way -0.39; Way of the Mentor -0.30; Sanctum Lurker -0.20
+  pair +0.17: out Long-Bodied Grey Dog + in Helpful Hunter
+  pair -0.12: out Myojin of Night's Reach + in Rewrite Regrets
+  pair +0.12: out Along the Crooked Way + out Massacre Wurm
+  pair +0.12: out Herald of Eternal Dawn + in Charming Prince
+  pair +0.12: in Decoy Ploy + in Unliving Legionnaire
+  pair -0.11: out Garruk, Veiled Butcher + out Plains
+  pair -0.11: out Garruk, Veiled Butcher + in Swamp
+  pair -0.11: out Hero in Training + out Sanguine Indulgence
+optimiser took 2539 s
+race full took 1899 s
+Deck optimiser - Black Widow, Double Agent (1899 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.5 ± 0.6 pts  out Along the Crooked Way, Reverent Howl, Mind Stone | in Kree Commandos, Lyra Dawnbringer, Helpful Hunter
+  +2.6 ± 0.6 pts  out Roads Go Ever, Ever On, Kree Commandos, Crystal Barricade | in Basilisk Collar, H.E.R.B.I.E. Scout Unit, Infestation Sage
+  +2.4 ± 0.5 pts  out Marauding Blight-Priest, Avengers Tower | in Way of the Mentor, Plains
+  +1.1 ± 0.5 pts  out Ghalta the Immovable, Bojuka Bog, Swamp, Castle Doom | in Memory Trap, Plains, Hexhaven Dueling Arena, Rogue's Passage
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +6.1 ± 0.6 pts  (your table +7.9 ± 0.8 pts, peer field +5.4 ± 0.7 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Basilisk Collar
+  + 1 H.E.R.B.I.E. Scout Unit
+  + 1 Helpful Hunter
+  + 1 Hexhaven Dueling Arena
+  + 1 Infestation Sage
+  + 1 Lyra Dawnbringer
+  + 1 Memory Trap
+  + 2 Plains
+  + 1 Rogue's Passage
+  + 1 Way of the Mentor
+  - 1 Along the Crooked Way
+  - 1 Avengers Tower
+  - 1 Bojuka Bog
+  - 1 Castle Doom
+  - 1 Crystal Barricade
+  - 1 Ghalta the Immovable
+  - 1 Marauding Blight-Priest
+  - 1 Mind Stone
+  - 1 Reverent Howl
+  - 1 Roads Go Ever, Ever On
+  - 1 Swamp
+
+Note: Stage 1: out Along the Crooked Way, Reverent Howl, Mind Stone | in Kree Commandos, Lyra Dawnbringer, Helpful Hunter: expected +0.89, measured +1.34 ± 0.48, kept
+Note: Stage 2: out Roads Go Ever, Ever On, Kree Commandos, Crystal Barricade | in Basilisk Collar, H.E.R.B.I.E. Scout Unit, Infestation Sage: expected +1.20, measured +2.75 ± 0.45, kept
+Note: Stage 3: out Marauding Blight-Priest, Avengers Tower | in Way of the Mentor, Plains: expected +1.34, measured +2.42 ± 0.37, kept
+Note: Stage 4: out Orzhov Guildgate | in Plains: expected +0.55, measured +0.21 ± 0.24, not kept
+Note: Stage 5: out Ghalta the Immovable, Bojuka Bog, Swamp, Castle Doom | in Memory Trap, Plains, Hexhaven Dueling Arena, Rogue's Passage: expected +1.23, measured +0.99 ± 0.42, kept
+Note: Weakest cards left in: Infestation Sage -0.20; Memory Trap -0.07; Myojin of Night's Reach -0.01; Long-Bodied Grey Dog +0.05; Generous Revival +0.19; Cast Away Doubt +0.30
+Note: Best cards left out: Archive Arbiter -0.08; Reverent Howl -0.12; Gilded Lotus -0.15; Day of Judgment -0.16; Roads Go Ever, Ever On -0.17; Moment of Triumph -0.18
+race small took 592 s
+Deck optimiser - Black Widow, Double Agent (592 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +0.6 ± 0.6 pts  out Avengers Tower, Orzhov Guildgate | in Plains, Swamp
+  +0.7 ± 0.8 pts  out Along the Crooked Way, Crystal Barricade, Sanctum Lurker | in Helpful Hunter, Dazzling Angel, H.E.R.B.I.E. Scout Unit
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +2.6 ± 0.6 pts  (your table +3.1 ± 0.8 pts, peer field +2.3 ± 0.8 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Dazzling Angel
+  + 1 H.E.R.B.I.E. Scout Unit
+  + 1 Helpful Hunter
+  + 1 Plains
+  + 1 Swamp
+  - 1 Along the Crooked Way
+  - 1 Avengers Tower
+  - 1 Crystal Barricade
+  - 1 Orzhov Guildgate
+  - 1 Sanctum Lurker
+
+Note: Stage 1: out Massacre Wurm, Avengers Tower | in Basilisk Collar, Plains: expected +1.86, measured +0.39 ± 0.58, not kept
+Note: Stage 2: out Avengers Tower, Orzhov Guildgate | in Plains, Swamp: expected +0.76, measured +0.72 ± 0.48, kept
+Note: Stage 3: out Along the Crooked Way, Crystal Barricade, Sanctum Lurker | in Helpful Hunter, Dazzling Angel, H.E.R.B.I.E. Scout Unit: expected +1.13, measured +1.28 ± 0.65, kept
+Note: Weakest cards left in: H.E.R.B.I.E. Scout Unit +0.04; Roads Go Ever, Ever On +0.10; Long-Bodied Grey Dog +0.11; Nullpriest of Oblivion +0.13; Massacre Wurm +0.16; Myojin of Night's Reach +0.16
+Note: Best cards left out: Basilisk Collar -0.00; Swords to Plowshares -0.05; Sanctum Lurker -0.06; Desecration Demon -0.12; Rewrite Regrets -0.13; Way of the Mentor -0.13
+judged [search opponents] optimised vs start: +3.80 ± 0.43 (table +3.46 ± 0.58, league +3.94 ± 0.57; 8000 games per set)
+judged [search opponents] race full vs start: +4.74 ± 0.47 (table +7.82 ± 0.66, league +3.42 ± 0.61; 8000 games per set)
+judged [search opponents] race small vs start: +3.02 ± 0.41 (table +4.14 ± 0.57, league +2.54 ± 0.54; 8000 games per set)
+judged [search opponents] auto-build vs start: -1.20 ± 0.33 (table -2.72 ± 0.44, league -0.55 ± 0.44; 8000 games per set)
+judged [held-out peer half] optimised vs start: +3.97 ± 0.55 (table -, league +3.97 ± 0.55; 8000 games per set)
+judged [held-out peer half] race full vs start: +3.59 ± 0.58 (table -, league +3.59 ± 0.58; 8000 games per set)
+judged [held-out peer half] race small vs start: +1.16 ± 0.51 (table -, league +1.16 ± 0.51; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -0.38 ± 0.41 (table -, league -0.38 ± 0.41; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +1.92 ± 0.61 (table -, league +1.92 ± 0.61; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +3.79 ± 0.68 (table -, league +3.79 ± 0.68; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +0.10 ± 0.59 (table -, league +0.10 ± 0.59; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -1.46 ± 0.46 (table -, league -1.46 ± 0.46; 8000 games per set)

@@ -1,0 +1,110 @@
+refine stage: 270 s, changed the auto-build
+== Thor Odinson round 1 (158 s)
+240 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.53 with pairs (gamma 0.3, lambda 0.6622703982887501), 5.57 cards only, 7.60 predicting 0, noise floor 5.23
+Held-out test (48 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.96, cards-only model 5.83, builder's scores 12.93 (rescaled 9.23), predicting 0 25.78. Pairs - cards +0.12 [95% -0.10, +0.36]; cards - builder -3.40 [95% -6.91, -0.49]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Murdock's Crusade +0.45; Stasis Snare +0.36; Blasphemous Act +0.24; Thought Vessel +0.08; Leonin Vanguard +0.01; Monologue Tax +0.01
+  weakest deck cards (model): Dazzling Angel -0.52; Gratuitous Violence -0.44; Fateshaper Aspirant -0.34; Ghalta the Immovable -0.27; Inspiring Overseer -0.26; Hedron Archive -0.25
+  pair -0.07: out Austere Command + in Felidar Savior
+  pair +0.07: in Artifist Acumen + out Plains
+  pair +0.07: in Artifist Acumen + in Mountain
+  pair +0.07: out Dazzling Angel + out Liliana the Faultless
+  pair -0.06: out Inspiring Overseer + out White Widow, Free Agent
+  pair -0.06: out Return to the Light Realms + in Moment of Glory
+  pair -0.06: out Mazemind Tome + out Twinflame Tyrant
+  pair -0.06: out Glóin the Mighty + in Hawkeye, Young Avenger
+optimiser took 428 s
+race small took 244 s
+Deck optimiser - Thor Odinson (244 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +0.9 ± 0.3 pts  out Secluded Courtyard | in Plains
+  +2.7 ± 0.7 pts  out Fíli the Pathfinder, Fateshaper Aspirant | in Way of the Pyromancer, Ancestor Dragon
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +1.1 ± 0.5 pts  (your table -0.3 ± 0.7 pts, peer field +1.7 ± 0.7 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Ancestor Dragon
+  + 1 Plains
+  + 1 Way of the Pyromancer
+  - 1 Fateshaper Aspirant
+  - 1 Fíli the Pathfinder
+  - 1 Secluded Courtyard
+
+Note: Stage 1: out Secluded Courtyard | in Plains: expected +0.36, measured +0.54 ± 0.26, kept
+Note: Stage 2: out Fíli the Pathfinder, Fateshaper Aspirant | in Way of the Pyromancer, Ancestor Dragon: expected +0.91, measured +2.24 ± 0.55, kept
+Note: Stage 3: out Castle Doom, Exotic Orchard | in Mountain, Plains: expected +0.59, measured +0.23 ± 0.35, not kept
+Note: Weakest cards left in: Dazzling Angel -0.20; Ancestor Dragon -0.14; White Widow, Free Agent -0.12; Gilded Lotus -0.11; Scrawling Crawler -0.03; Captain America, Super-Soldier -0.03
+Note: Best cards left out: Fellwar Stone -0.17; Angel of Finality -0.19; Bifur, Melodic Rider -0.22; Red Hulk -0.23; Goblin-town Flunkies -0.28; Worn Powerstone -0.30
+judged [search opponents] optimised vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [search opponents] race small vs start: +1.47 ± 0.36 (table +0.91 ± 0.47, league +1.71 ± 0.47; 8000 games per set)
+judged [search opponents] auto-build vs start: -1.74 ± 0.34 (table -1.31 ± 0.45, league -1.92 ± 0.45; 8000 games per set)
+judged [held-out peer half] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] race small vs start: +0.60 ± 0.44 (table -, league +0.60 ± 0.44; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -2.20 ± 0.42 (table -, league -2.20 ± 0.42; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +0.98 ± 0.51 (table -, league +0.98 ± 0.51; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -2.58 ± 0.47 (table -, league -2.58 ± 0.47; 8000 games per set)
+final deck (Thor Odinson):
+1 Arcane Signet
+1 Archive Arbiter
+1 Asgardian Citadel
+1 Austere Command
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Boros Guildgate
+1 Captain America's Shield
+1 Captain America, Super-Soldier
+1 Captain Marvel, Earth's Protector
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Chandra, Flameshaper
+1 Command Tower
+1 Dazzling Angel
+1 Dáin, Lord of the Iron Hills
+1 Exotic Orchard
+1 Face Yourself
+1 Fateshaper Aspirant
+1 Felidar Retreat
+1 Fumigate
+1 Fíli the Pathfinder
+1 Generous Revival
+1 Ghalta the Immovable
+1 Gilded Lotus
+1 Glóin the Mighty
+1 Gratuitous Violence
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Helpful Hunter
+1 Hero in Training
+1 Inspiring Overseer
+1 Iron Hills
+1 Liliana the Faultless
+1 Mazemind Tome
+6 Mountain
+1 Path of Ancestry
+11 Plains
+1 Political Triumph
+1 Return to the Light Realms
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sol Ring
+1 Solemn Simulacrum
+1 Surgical Precision
+1 Surveillance Room
+1 Temple of Triumph
+1 The Arkenstone
+1 The Lonely Mountain
+1 The Super Hero Civil War
+1 The Vision
+1 Thor, God of Thunder
+1 Twinflame Tyrant
+1 Villainous Hideout
+1 Way of the Mentor
+1 White Widow, Free Agent
+1 Wind-Scarred Crag
+1 Zetalpa, Primal Dawn
+
