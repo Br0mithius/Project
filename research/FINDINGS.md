@@ -2353,6 +2353,7 @@ scored on held-out hands (10-fold). Points of win rate per hand.
 
 - **Thanos from Brom's pool at the stress tables: -0.46 ± 0.12, fails.** At the realistic tables +6.11 ± 0.09.
 - Thanos from 32 fresh pools: +13.42 ± 0.57 realistic, +1.40 ± 0.45 stress, passes. The peer-field gate, for information: -0.92 ± 0.13.
+- 256 other commanders, played by the reviewer: +0.98 ± 0.20 (t 4.8), passes. All parts had to pass, so nothing ships.
 - Stress results depend on whom the table aims at: on us +0.11, on nobody -0.64, on Will -0.86. Judge drafts at all three.
 
 ## 24 Dec: the same values without the league decks' own rows: better on average, but the Thanos gate says no
