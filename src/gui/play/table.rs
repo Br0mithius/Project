@@ -2417,7 +2417,9 @@ impl GuiApp {
                 // Paying stays in the prompt, so the lands to tap are never covered.
                 // Nothing left to pay with: say so, with one button to go on.
                 Ask::Pay { prompt, missing, .. } if cant_pay(ask, v) => {
-                    let what = self.play.pay_for.as_deref().map(|q| pay_reason(q, v.seat));
+                    // Not asked first (you couldn't pay): the last thing that happened is why.
+                    let last = self.play.log.last().map(|l| recap::tidy_line(l, v.seat).trim().to_string());
+                    let what = self.play.pay_for.as_deref().map(|q| pay_reason(q, v.seat)).or(last);
                     ui.label(RichText::new(what.unwrap_or_else(|| recap::tidy_prompt(prompt, v.seat))).strong());
                     ui.label(format!("You have no mana left for {}.", missing));
                     if ui.button(RichText::new("Go on (Space)").size(16.0).strong()).clicked() {
