@@ -541,7 +541,8 @@ fn vraska(d: &Prepared) -> (Game<'_>, u32) {
     (g, t)
 }
 
-/// Vraska's Sculpture Treasure is a creature, so it may convoke, summoning sick or not.
+/// Vraska's Sculpture Treasure is a creature, so it may convoke while summoning sick (CR
+/// 702.51a); once it isn't, it is a source of mana and pays that way, not twice.
 #[test]
 fn a_sculpture_treasure_can_convoke() {
     let d = deck(&["Vraska, Soul of Stone", "Winter, Team Player"]);
@@ -551,7 +552,9 @@ fn a_sculpture_treasure_can_convoke() {
         g.perms[i].sick = sick;
         let c = &d.cards[8];
         assert!(c.convoke);
-        assert!(g.convoke_tappers(0, c).contains(&t), "sick {sick}: a creature may convoke");
+        let why = Purpose::Spell { card: (0, 8), from_hand: true };
+        let (tapped, _) = g.convoke_plan(0, c, Mana::generic(5), why);
+        assert_eq!((tapped.contains(&t), g.sources(0).len()), (sick, !sick as usize));
     }
 }
 

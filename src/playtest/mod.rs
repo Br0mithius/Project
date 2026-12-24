@@ -33,6 +33,10 @@ mod conformance_tests;
 #[cfg(test)]
 mod cr_tests;
 #[cfg(test)]
+mod cr_cast_tests;
+#[cfg(test)]
+mod cr_trigger_tests;
+#[cfg(test)]
 mod burst_tests;
 pub mod coverage;
 pub mod coverage_audit;
@@ -925,9 +929,10 @@ impl<'a> Game<'a> {
             cost = Mana::generic(cost.total());
             cost.x = x;
         }
-        // Convoke / improvise: each creature or artifact tapped pays for {1} of the total.
+        // Convoke / improvise: the creatures or artifacts tapped pay for part of the total.
         if opts.convoke && (c.convoke || self.improvises(p, c)) {
-            cost = cost.minus_generic(self.convoke_tappers(p, c).len() as u32);
+            let why = Purpose::Spell { card: (list as u8, idx), from_hand: matches!(src, Src::Hand(_)) };
+            cost = self.convoke_plan(p, c, cost, why).1;
         }
         // A warded target is only worth it when the ward can be paid on top of the spell:
         // with what's left after casting it, there must still be a target (CR 702.21a).
@@ -1242,22 +1247,82 @@ impl<'a> Game<'a> {
         }
     }
 
-    /// Creatures (convoke) or artifacts (improvise) that could be tapped to help pay.
-    fn convoke_tappers(&self, p: usize, c: &SimCard) -> Vec<u32> {
+    /// Which creatures (convoke) or artifacts (improvise) are tapped to help pay `cost` for
+    /// spell `c`, and what is left to pay: a creature pays for {1} or one mana of its colour
+    /// (CR 702.51a), an artifact for {1} (CR 702.126a). As many coloured symbols as possible
+    /// are paid this way first. One that taps for mana this spell (`why`) can be paid with isn't
+    /// counted: it pays as a source.
+    /// Known gaps, both only refusing a legal cast: such a creature never pays its own colour
+    /// instead (a red one that taps for {G} can't help with {R}), and a helper of two colours
+    /// takes the first symbol it fits, not the one the lands can't pay.
+    fn convoke_plan(&self, p: usize, c: &SimCard, mut cost: Mana, why: Purpose) -> (Vec<u32>, Mana) {
         let improvise = self.improvises(p, c);
-        self.perms
+        let outer = self.ext.paying.replace(why);
+        let sources: Vec<usize> = self.sources(p).into_iter().map(|s| s.0).collect();
+        self.ext.paying.set(outer);
+        // Each with the colours it can pay for.
+        let helpers: Vec<(u32, u8)> = self
+            .perms
             .iter()
-            .filter(|x| {
-                x.ctrl as usize == p
+            .enumerate()
+            .filter_map(|(i, x)| {
+                let creature = c.convoke && x.is_creature();
+                let helps = x.ctrl as usize == p
                     && !x.tapped
-                    && ((c.convoke && x.is_creature())
-                        || (improvise && x.is(T_ARTIFACT)))
-                    // (A plain Treasure is worth its own mana. A Sculpture Treasure is a creature:
-                    // it may convoke, summoning sick or not - CR 702.51a.)
+                    && (creature || improvise && x.is(T_ARTIFACT))
+                    // (A Sculpture Treasure is a creature: it may convoke while summoning sick,
+                    // and is a source of mana after that.)
                     && x.tok != Tok::Treasure
+                    && !sources.contains(&i);
+                helps.then_some((x.id, if creature { x.colors & 0x1f } else { 0 }))
             })
-            .map(|x| x.id)
-            .collect()
+            .collect();
+        // The coloured and hybrid symbols, each with the colours that pay it.
+        let symbols: Vec<u8> = (0..5)
+            .flat_map(|k| std::iter::repeat_n(1u8 << k, cost.pips[k] as usize))
+            .chain(cost.hybrid.into_iter().filter(|&h| h != 0))
+            .collect();
+        // The helper that pays each symbol (the most of them: augmenting paths).
+        fn place(s: usize, symbols: &[u8], helpers: &[(u32, u8)], seen: &mut [bool], by: &mut [Option<usize>]) -> bool {
+            for h in 0..helpers.len() {
+                if helpers[h].1 & symbols[s] == 0 || std::mem::replace(&mut seen[h], true) {
+                    continue;
+                }
+                let other = by.iter().position(|&b| b == Some(h));
+                if other.is_none_or(|o| place(o, symbols, helpers, seen, by)) {
+                    by[s] = Some(h);
+                    return true;
+                }
+            }
+            false
+        }
+        let mut by: Vec<Option<usize>> = vec![None; symbols.len()];
+        for s in 0..symbols.len() {
+            place(s, &symbols, &helpers, &mut vec![false; helpers.len()], &mut by);
+        }
+        let mut s = 0;
+        for k in 0..5 {
+            for _ in 0..cost.pips[k] {
+                cost.pips[k] -= u8::from(by[s].is_some());
+                s += 1;
+            }
+        }
+        for h in cost.hybrid.iter_mut().filter(|h| **h != 0) {
+            if by[s].is_some() {
+                *h = 0;
+            }
+            s += 1;
+        }
+        let mut tapped = Vec::new();
+        for (h, &(id, _)) in helpers.iter().enumerate() {
+            if by.contains(&Some(h)) {
+                tapped.push(id);
+            } else if cost.generic > 0 {
+                cost.generic -= 1;
+                tapped.push(id);
+            }
+        }
+        (tapped, cost)
     }
 
     /// World War Hulk: is this the next red or green creature spell, cast free?
@@ -1494,8 +1559,7 @@ impl<'a> Game<'a> {
         };
         // Convoke / improvise: tap helpers first (the cost already counts them).
         if opts.convoke && (c.convoke || self.improvises(p, c)) {
-            let tappers = self.convoke_tappers(p, c);
-            let mut base = self
+            let base = self
                 .cast_cost(
                     p,
                     src,
@@ -1505,13 +1569,13 @@ impl<'a> Game<'a> {
                     },
                 )
                 .unwrap_or(cost);
+            let (tappers, base) = self.convoke_plan(p, c, base, why);
+            if !self.can_pay_for(p, &base, why) {
+                return false;
+            }
             for id in tappers {
-                if base.generic == 0 {
-                    break;
-                }
                 if let Some(i) = self.idx(id) {
                     self.perms[i].tapped = true;
-                    base.generic -= 1;
                     self.became_tapped(id);
                 }
             }

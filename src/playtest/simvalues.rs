@@ -495,6 +495,11 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    average at league tables (`exp::ADOPTED`).
 //    vs the same build with both switched off: all of 10k league and 10k peer logs change
 //    (7001 / 7002; the logs also show the higher values).
+// 79: A creature tapped for convoke pays for one mana of its colour too, not only {1} (CR
+//    702.51a: Winter, Team Player), and one that taps for mana, or such an artifact with
+//    improvise, pays once, not twice. Our own creature that can't be targeted (Progenitus)
+//    isn't chosen to fight, to bite, or for Equipment or counters.
+//    vs SIM 73 (b231151): 0 of 10k league and 10k peer logs change (7001 / 7002).
 // 80: Second batch of rulings (rulings_marvel_tests.rs) and card texts brought up to Scryfall's:
 //    Vraska's Sculpture Treasures make mana (curly quotes hid it); Glóin the Mighty and
 //    Glamdring, Foe-hammer added; deathtouch damage counts only the first time it is looked at
