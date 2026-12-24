@@ -3016,7 +3016,7 @@ impl App {
             println!("Add more cards first.");
             return;
         }
-        let r = analysis::simulate(&self.deck, &self.db, trials);
+        let r = crate::playtest::opening::land_odds(&self.deck, &self.db, &self.rules, trials);
         println!("{} simulated opening hands:", r.trials);
         for (k, n) in r.land_hist.iter().enumerate() {
             if *n > 0 {
@@ -3029,7 +3029,7 @@ impl App {
                 );
             }
         }
-        println!("  Keepable (2-5 lands): {}", pct(r.keepable));
+        println!("  Two to five lands: {}", pct(r.keepable));
         println!("Hitting land drops on the play:");
         for k in 0..6 {
             println!(

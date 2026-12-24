@@ -17,6 +17,7 @@ use super::ai;
 use super::audit::Cause;
 use super::combat::{Attack, Def};
 use super::compile::*;
+use super::dig;
 use super::resolve::Ctx;
 use super::state::*;
 use super::{CastOpts, ExtraPay, Game, Prepared, Src};
@@ -1375,6 +1376,47 @@ impl<'a> Game<'a> {
             self.note(|| format!("P{} keeps {} cards after {} mulligan(s)", p, kept, attempt));
             return;
         }
+    }
+
+    /// The league's opening draw (`dig`) with the choices the player's.
+    pub(crate) fn human_dig(&mut self, p: usize, rule: &crate::db::Dig) {
+        self.set_phase("Opening hand");
+        let names = |g: &Self| -> Vec<String> {
+            let pl = &g.players[p];
+            pl.hand.iter().map(|&c| pl.cards[c as usize].name.clone()).collect()
+        };
+        dig::draw_to(self, p, rule.draw);
+        let options = names(self);
+        let n = options.len();
+        let min = n.saturating_sub(rule.hand as usize);
+        self.note(|| format!("P{} opening hand, first {}: {}", p, n, options.join("; ")));
+        if rule.draw > rule.hand {
+            let suggested = dig::choose(self, p, rule);
+            let ask = Ask::Pick {
+                prompt: format!(
+                    "Opening hand: put {} or more cards on the bottom of your library, then draw back up to {}",
+                    min, rule.hand
+                ),
+                options,
+                min,
+                max: n,
+                suggested: suggested.clone(),
+                perms: Vec::new(),
+            };
+            let mut down = match self.ask(ask, false) {
+                Answer::Pick(v) => v,
+                _ => suggested.clone(),
+            };
+            down.sort();
+            down.dedup();
+            if down.len() < min || down.last().is_some_and(|&k| k >= n) {
+                down = suggested;
+            }
+            // (As in `human_mulligan`: a review's fork draws other cards.)
+            self.fork_check(false);
+            dig::put_down(self, p, &down, rule);
+        }
+        dig::kept(self, p);
     }
 
     // ------------------------------------------------------------ actions

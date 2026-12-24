@@ -46,6 +46,9 @@ mod cr_trigger_tests;
 mod burst_tests;
 pub mod coverage;
 pub mod coverage_audit;
+pub mod dig;
+#[cfg(test)]
+mod dig_tests;
 pub mod human;
 #[cfg(test)]
 mod human_menu_tests;
@@ -473,10 +476,17 @@ impl<'a> Game<'a> {
             let mut lib = std::mem::take(&mut g.players[p].library);
             lib.shuffle(&mut g.rng);
             g.players[p].library = lib;
+            let league = rules.opening == crate::db::OpeningRule::League;
             if g.is_human(p) {
-                g.human_mulligan(p);
+                if league {
+                    g.human_dig(p, &rules.dig);
+                } else {
+                    g.human_mulligan(p);
+                }
             } else if let Some((_, o)) = start.filter(|s| s.0 == p) {
-                opening::deal(&mut g, p, o);
+                opening::deal(&mut g, p, o, rules);
+            } else if league {
+                dig::deal(&mut g, p, &rules.dig);
             } else {
                 ai::mulligan(&mut g, p);
             }

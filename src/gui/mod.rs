@@ -5,6 +5,7 @@ use eframe::egui;
 mod arch_tab;
 mod cards;
 mod hands;
+mod hands_dig;
 mod home;
 mod images;
 mod lab_extra;
@@ -18,7 +19,7 @@ mod token_art;
 
 use crate::analysis::{self, SimResult, curve_label};
 use crate::card::{BASIC_FOR_COLOR, COLORS, Card, ColorSet, Role};
-use crate::db::{CardDb, Collection, Lookup, Rules};
+use crate::db::{CardDb, Collection, Lookup, OpeningRule, Rules};
 use crate::deck::{Deck, PIPER, Severity};
 use crate::league;
 use crate::paths;
@@ -1252,9 +1253,9 @@ impl GuiApp {
                     );
                 }
                 Action::Simulate => {
-                    let r = analysis::simulate(&self.deck, &self.db, 20000);
+                    let r = crate::playtest::opening::land_odds(&self.deck, &self.db, &self.rules, 20000);
                     self.status = format!(
-                        "Simulated 20,000 opening hands: {:.0}% are keepable.",
+                        "Simulated 20,000 opening hands: {:.0}% have two to five lands.",
                         r.keepable * 100.0
                     );
                     self.sim = Some(r);
@@ -4828,7 +4829,7 @@ impl GuiApp {
                 });
                 ui.separator();
                 text_row(ui, |ui| {
-                    ui.label("Sample hands, land odds, keep or mulligan:");
+                    ui.label("Sample hands, land odds, what to keep:");
                     if ui.link("Opening hands").clicked() {
                         self.tab = Tab::Hands;
                     }
@@ -4895,6 +4896,7 @@ impl GuiApp {
         ui.add_space(10.0);
         ui.label(RichText::new("Rules (all season)").strong().size(16.0));
         ui.label("• Commander(s) count toward the deck size. • Cards only from your league pool. • Basic lands are free. • Colour identity applies.");
+        ui.label("• Opening hands: everyone draws 10 cards once, puts any number of them on the bottom and draws back up to 7. No other mulligan.");
         ui.label("• The Prismatic Piper may partner with a mono-colour commander to add one colour (never a 3rd).");
         ui.label(format!(
             "• Land advice: {}-{} lands at this deck size.",
@@ -5001,6 +5003,13 @@ impl GuiApp {
                     "The Prismatic Piper doesn't need to be in my pool",
                 )
                 .changed();
+            ui.label("Opening hands (simulated games, the Play tab and the Opening hands page):");
+            for (rule, name) in [
+                (OpeningRule::League, "League: draw 10, any number to the bottom, redraw to 7"),
+                (OpeningRule::London, "Standard: London mulligan, the first one free"),
+            ] {
+                changed |= ui.radio_value(&mut self.rules.opening, rule, name).changed();
+            }
             if changed {
                 acts.push(Action::RulesChanged);
             }
