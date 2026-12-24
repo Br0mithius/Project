@@ -119,3 +119,9 @@ Will +1.2 ± 0.7; the reviewer's figures above replace them.
 game again after every answer, so past choices are remembered (`Setup::looked`) and not searched
 twice. Longest wait after a tap: 0.63 s against 0.47 s with Normal (headless Chromium at phone
 size, CPU slowed 4 times, one full game each; no real phone tried).
+
+## On top of the learned bot (SIM 87)
+
+Author's figures: +10.1 ± 0.7 for Thanos 75 at the realistic table, +12.0 ± 0.9 at the stress
+table, +8.4 ± 0.9 for the league decks. Cheaper versions gain less in step with their cost:
+`learned-pilot.md`, "A cheaper look-ahead on top of it".
