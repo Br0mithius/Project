@@ -58,7 +58,8 @@ fn list_of(layout: &Layout) -> Option<usize> {
 // piece is on at most one list, and only between `dealloc` and the next `alloc`. Nothing
 // here can call back into the allocator while `Lists` is borrowed except `System`.
 unsafe impl GlobalAlloc for SmallLists {
-    #[inline]
+    // (Not copied into every place that asks: that made the download a tenth larger.)
+    #[inline(never)]
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
         let Some(k) = list_of(&layout) else {
             return unsafe { System.alloc(layout) };
@@ -72,7 +73,7 @@ unsafe impl GlobalAlloc for SmallLists {
         p.cast()
     }
 
-    #[inline]
+    #[inline(never)]
     unsafe fn dealloc(&self, p: *mut u8, layout: Layout) {
         let Some(k) = list_of(&layout) else {
             return unsafe { System.dealloc(p, layout) };
@@ -83,6 +84,7 @@ unsafe impl GlobalAlloc for SmallLists {
         lists.free[k] = p;
     }
 
+    #[inline(never)]
     unsafe fn alloc_zeroed(&self, layout: Layout) -> *mut u8 {
         if list_of(&layout).is_none() {
             return unsafe { System.alloc_zeroed(layout) };
@@ -94,6 +96,7 @@ unsafe impl GlobalAlloc for SmallLists {
         p
     }
 
+    #[inline(never)]
     unsafe fn realloc(&self, p: *mut u8, layout: Layout, size: usize) -> *mut u8 {
         let to = unsafe { Layout::from_size_align_unchecked(size, layout.align()) };
         match (list_of(&layout), list_of(&to)) {
