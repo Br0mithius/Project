@@ -1,0 +1,22 @@
+# Step 1 of the synergy tests on SIM 89 (the league's opening draw), author.
+SIM 89, seeds 160051
+  table 0, 4000 games a deck: 58.3 58.0 59.2 61.5 53.8 48.4 58.2 60.4 46.2 48.1 57.9 60.1
+  table 1, 4000 games a deck: 25.9 27.2 26.5 27.3 24.1 22.4 25.8 26.1 20.3 22.1 25.6 26.0
+[deck] worth more together: both +1.07 ± 0.80, z +1.34  (+2.67 ± 1.12 / -0.53 ± 1.15)
+[plant=Futurist Forge/Panther Pounce] worth more together: both +4.83 ± 0.86, z +5.60  (+7.60 ± 1.25 / +2.06 ± 1.19)
+[plant=Futurist Forge/Panther Pounce] the link itself, both dealt: both +5.71 ± 0.33, z +17.50  (+7.65 ± 0.50 / +3.78 ± 0.42)
+[plant0=Futurist Forge/Panther Pounce] worth more together: both -0.54 ± 0.85, z -0.64  (+0.39 ± 1.22 / -1.48 ± 1.17)
+
+SIM 89, seeds 160061
+  table 0, 28000 games a deck: 59.5 56.7 56.2
+  table 1, 28000 games a deck: 27.0 25.4 25.0
+plant=Futurist Forge/Panther Pounce minus the deck: both -2.19 ± 0.14, z -15.68  (-2.73 ± 0.20 / -1.64 ± 0.20)
+plant0=Futurist Forge/Panther Pounce minus the deck: both -2.64 ± 0.14, z -18.99  (-3.30 ± 0.20 / -1.99 ± 0.20)
+the link itself: both +0.46 ± 0.04, z +12.11  (+0.57 ± 0.06 / +0.35 ± 0.05)
+
+56000 games, 41 nonland cards, 820 pairs; two given cards both reached in 9.6% of games
+average pair +0.00 when both are reached; typical error of one pair 0.24
+bar for 820 pairs: |z| > 4.01
+  z +11.90    +5.9 ± 0.5  (+0.57 on the deck)  Planted Banner + Planted Kraken
+  z -3.67    -0.9 ± 0.3  (-0.09 on the deck)  Extended Absence + Protege's Awakening
+  z -3.53    -1.0 ± 0.3  (-0.10 on the deck)  Arbiter of Woe + Planted Kraken

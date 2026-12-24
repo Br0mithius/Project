@@ -2518,3 +2518,22 @@ the bot's best (`opening_ten cards`, `lands`, `spells`, seeds 76121-76124).
   Zetalpa, Dáin, then Captain Marvel, Attercop, Vampire Nighthawk, Ravening Warg, Doctor Doom up to
   three spells; the rest down, five cards on average. On fresh deals (76125, 76126, 30,000 each) it wins
   57.9 / 28.2, a typical player 53.0 / 23.4, the bot's choice 59.4 / 26.6 (differences ± 0.3).
+
+## 24 Dec: card synergies with Thanos (SIM 89, `research/SYNERGY_ROADMAP.md`)
+
+The place of two cards in the shuffled library is the treatment, so long games don't flatter a pair. Thanos 24 Dec list, realistic / stress
+tables, focus 1.3. A planted pair was found first of 820 before any counted game. Reviewer 1's seeds unless marked.
+
+- **Thanos's power-up is worth 9.4 ± 0.3 points.** All our creatures even, costs unchanged: +2.9 ± 0.2 (+1.9 / +3.9). All odd: +1.4 ± 0.2
+  (+3.3 / -0.4). Those are ceilings, since a real deck has to cut better cards to get there.
+- **Ramp helps big creatures; a second rock and a second big creature add less.** The ten strongest of 820 pairs all hold on fresh seeds (dealt test, both
+  cards in the first 17): Arcane Signet + Quinjet -6.3, Attercop + Sol Ring -4.8, Sol Ring + Thought Vessel -4.7, Captain Marvel + Zetalpa -2.9,
+  Storm + Zetalpa -2.7, Doom + Massacre Wurm -1.7; Sol Ring + Zetalpa +4.4, Doom + Sol Ring +3.8, Signet + Zetalpa +3.4, Quinjet +
+  Zetalpa +2.5 (each ± 0.5). A given pair is there in 5% of games, so the largest is worth about 0.3 points on the deck.
+- **Fumigate doesn't clash with our creatures** (author's games only): +0.22 ± 0.20 on the deck, an upper reading.
+- **No theme pack beats the list.** Ten themes from Brom's cards, 14 sizes with a gain to measure. In the screen all 14 read below zero (author, 80,000 games
+  a deck). The six closest got a last try with better cuts, on 8 seeds: artifacts 8 (one swap, Iron Man for Thor, God of Thunder) -0.26 ± 0.10, Jace 4 -0.75 ±
+  0.15, legends 8 (one swap, Óin for Arbiter of Woe) -0.76 ± 0.10, legends 16 -0.96 ± 0.16, even 16 -1.30 ± 0.16, odd 16 -3.53 ± 0.18. One-sided 95% upper
+  limits: artifacts 8 -0.09, the others below -0.5. The claim is that none of the tested packs, made from cards he owns, improves this list. It isn't that synergy
+  never pays: his spare cards of these kinds are weaker than what they replace.
+- Method: the all-pairs test ranks pairs well but reads sizes 15-25% too large on every set tried. Take sizes from the dealt test.
