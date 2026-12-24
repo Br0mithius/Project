@@ -264,6 +264,8 @@ pub struct CastOpts {
     pub copies: Option<u8>,
     /// The X a person chose (the Play tab); None: the engine picks it.
     pub x: Option<u16>,
+    /// A person pays its mana cost though it could be cast for {0} (Dragon's Smile).
+    pub full_cost: bool,
 }
 
 /// Can a card of this deck block several attackers (`GameExtra::multi_block_cards`)?
@@ -862,7 +864,7 @@ impl<'a> Game<'a> {
             || free_cast
             || self.next_spell_free(p, c, back)
             || exiled.is_some_and(|x| x.pay_life || x.free)
-            || self.smiles(p, src);
+            || !opts.full_cost && self.smiles(p, src);
         let mut x = None;
         if no_mana_cost {
             // X is 0 when a spell is cast without paying its mana cost (CR 107.3b).
@@ -1851,7 +1853,7 @@ impl<'a> Game<'a> {
                 self.leave(i, Zone::Hand, false);
             }
         }
-        if self.smiles(p, src) && !opts.free && !matches!(src, Src::Exile(k) if self.players[p].playable[k].free) {
+        if !opts.full_cost && self.smiles(p, src) && !opts.free && !matches!(src, Src::Exile(k) if self.players[p].playable[k].free) {
             self.ext.mbc.smiled[p % 8] += 1;
         }
         if let Src::Exile(k) = src {
@@ -2421,7 +2423,9 @@ impl<'a> Game<'a> {
     /// it like any spell - a counterspell counters it - and it resolves. It isn't cast, so
     /// nothing "whenever you cast" sees it.
     pub(crate) fn drive_copy(&mut self, id: u32) {
+        self.ext.mbc.copied = true;
         self.announce_spell(id);
+        self.ext.mbc.copied = false;
         self.run_pending();
         self.sba();
         if self.countered_by_ward(id) {
@@ -3267,6 +3271,9 @@ impl<'a> Game<'a> {
         let most = (spare / xs.max(1) as u32).min(12) as i32;
         // (Jet Collector: the best creature card it can pay for.)
         if ab.text.contains("mana value x from your graveyard") {
+            if let Some(x) = self.ext.mbc.x_wanted {
+                return (x <= most).then_some(x);
+            }
             let pl = &self.players[p];
             let cards = pl.graveyard.iter().map(|&c| &pl.cards[c as usize]);
             let best = cards.filter(|c| c.is(T_CREATURE) && c.mv as i32 <= most).max_by(|a, b| a.value.total_cmp(&b.value));
@@ -3628,7 +3635,12 @@ impl<'a> Game<'a> {
     fn activate_inner(&mut self, p: usize, id: u32, k: usize, host: Option<u32>) -> bool {
         let Some(i) = self.idx(id) else { return false };
         let mut klingon = false;
-        let Some((cost, x_paid)) = self.activation_plan(p, i, k) else {
+        if self.ext.later.on {
+            self.mbc_pick_x(p, i, k);
+        }
+        let plan = self.activation_plan(p, i, k);
+        self.ext.mbc.x_wanted = None;
+        let Some((cost, x_paid)) = plan else {
             return false;
         };
         // A {T} cost taps the source itself: it can't also tap for mana to pay the rest

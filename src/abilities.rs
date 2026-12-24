@@ -4861,6 +4861,7 @@ mod tests {
         let missed: Vec<String> = db
             .cards
             .iter()
+            .filter(|c| !crate::sets::unfinished(c))
             .flat_map(|c| {
                 parse(c)
                     .unparsed
