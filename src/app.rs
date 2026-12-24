@@ -2272,6 +2272,7 @@ impl App {
                 400,
             )
             .map(|p| p.0),
+            ..Default::default()
         });
         match log.save(&self.data_dir) {
             Ok(()) => {
