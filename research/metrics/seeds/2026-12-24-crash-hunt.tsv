@@ -1,0 +1,13 @@
+purpose	first	last	used_by	date	note
+human_fuzz	7201	7206	crash hunt (audit thread)	2026-12-24	SIM 75: 0 failed
+human_fuzz	7301	7306	crash hunt (audit thread)	2026-12-24	SIM 78: 0 failed
+human_fuzz	7401	7406	crash hunt (audit thread)	2026-12-24	SIM 80: 0 failed (the failure came from replaying 7104)
+human_fuzz	7501	7501	crash hunt (audit thread)	2026-12-24	SIM 80 with Star Trek on
+human_fuzz	7601	7603	crash hunt (audit thread)	2026-12-24	SIM 80, Star Trek decks
+human_fuzz	7701	7706	crash hunt (audit thread)	2026-12-24	SIM 82: 7702 game 1516 crashes (stolen prepared creature)
+human_fuzz	7711	7712	crash hunt (audit thread)	2026-12-24	SIM 82, decks of the four new sets
+policy_ab	81201	81209	crash hunt (audit thread)	2026-12-24	SIM 78, league decks at tables
+policy_ab	81301	81309	crash hunt (audit thread)	2026-12-24	SIM 80, league decks at tables
+policy_ab	81401	81410	crash hunt (audit thread)	2026-12-24	SIM 82, league decks at tables
+web play	9301	9303	crash hunt (audit thread)	2026-12-24	games played in the browser
+human_fuzz	7713	7714	crash hunt (audit thread)	2026-12-24	new sets after PR 280: 0 failed
