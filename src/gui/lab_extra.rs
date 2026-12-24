@@ -579,7 +579,11 @@ impl GuiApp {
                 if let Some(n) = pick {
                     self.extra.syn_cards.push(n);
                 }
-                ui.separator();
+                if Self::narrow(ui) {
+                    ui.end_row();
+                } else {
+                    ui.separator();
+                }
                 ui.label("From your pool:");
                 let mut q = std::mem::take(&mut self.extra.syn_query);
                 let chosen = ui

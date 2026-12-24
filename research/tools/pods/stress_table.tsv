@@ -1,0 +1,8 @@
+# STRESS TEST, not Brom's real table: a stronger Will and Drake, for lists that must hold up if the
+# realistic decks understate them (research/opponent_decks_2026-12-23.md). Will_strong and Drake_strong
+# are the pre-SIM 72 stand-ins and hold cards those players do not own. Report it beside
+# brom_top_table.tsv, never instead of it. Equal weights over the third opponent. Paths from the repo root.
+# weight	opponent decks
+1	research/tools/pods/stress/Will_strong.txt	research/tools/pods/stress/Drake_strong.txt	league_data/decks/JD.txt
+1	research/tools/pods/stress/Will_strong.txt	research/tools/pods/stress/Drake_strong.txt	league_data/decks/Javi.txt
+1	research/tools/pods/stress/Will_strong.txt	research/tools/pods/stress/Drake_strong.txt	league_data/decks/Thomas.txt
