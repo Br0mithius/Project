@@ -429,6 +429,12 @@ pub const SPECIALS: &[Special] = &[
         Aim::Perm("permanent you control that's a token", false),
         1.5,
     ),
+    sp(
+        "target player draws two cards, then discards two cards",
+        "special: a player draws two, then discards two",
+        Aim::Player,
+        1.2,
+    ),
     sp("discard a card. if you do, draw two cards", "special: discard one, draw two", Aim::None, 1.2),
     sp(
         "target opponent draws a card. you draw two cards",
@@ -496,6 +502,8 @@ const STATICS: &[&str] = &[
     super::later::SALAMANDER,
     super::later::VETERAN,
     super::later::SUBMATRIX,
+    "as ~ enters, choose a number between 0 and 10",
+    "as ~ enters, choose a nonland card name",
     "you may cast ~ from exile",
     "lands you control enter untapped",
     "other creatures you control enter with an additional +1/+1 counter on them",
@@ -510,9 +518,10 @@ const STATICS: &[&str] = &[
     "you can't sacrifice treasure tokens",
     "if one or more tokens would be created under your control, that many 3/3 colorless illusion artifact creature tokens are created instead",
 ];
+pub const STATIC_LABEL: &str = "special: static";
 const STATIC: Special = Special {
     text: "",
-    label: "special: static",
+    label: STATIC_LABEL,
     aim: Aim::None,
     asks: true,
     value: 0.5,
@@ -815,6 +824,16 @@ impl<'a> Game<'a> {
             )
             .and_then(|n| all.get(n).copied())
         })
+    }
+
+    /// "Target player": any of them, `bot` for a bot.
+    fn h_choose_any_player(&self, me: usize, bot: usize) -> Option<usize> {
+        let all: Vec<usize> = (0..self.players.len())
+            .filter(|&o| self.players[o].alive && (o == me || !self.player_hexproof(o)))
+            .collect();
+        let at = all.iter().position(|&o| o == bot);
+        let names = || all.iter().map(|&o| if o == me { "You".into() } else { format!("P{o}") }).collect();
+        self.h_choose(me, "Choose a player", names, at, false).map(|k| all[k])
     }
 
     /// Player `p`'s cards from the top of the library, exiled until a nonland card is: that
@@ -1730,6 +1749,17 @@ impl<'a> Game<'a> {
                     .map(|x| x.id)
                     .collect();
                 self.destroy_all(&ids);
+            }
+            // Wesley Crusher.
+            "special: a player draws two, then discards two" => {
+                if let Some(o) = self.player_target(ctx, |g| g.h_choose_any_player(me, me)) {
+                    self.draw(o, 2);
+                    for _ in 0..2 {
+                        if !self.players[o].hand.is_empty() {
+                            self.discard(o);
+                        }
+                    }
+                }
             }
             // Test of Identity.
             "special: discard one, draw two" => {

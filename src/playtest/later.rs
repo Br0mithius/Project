@@ -72,6 +72,9 @@ pub const CONDS: &[&str] = &[
     "you control a whale and haven't begun an extra turn this game",
 ];
 
+/// Nyota Uhura and Kai Winn.
+const CHOOSE_NUMBER: &str = "enters, choose a number between 0 and 10";
+const CHOOSE_NAME: &str = "enters, choose a nonland card name";
 /// De-evolve.
 pub(crate) const SALAMANDER: &str = "enchanted creature gets -4/-0, can't block, and is a salamander";
 /// Storied Veteran's permission to cast it from the graveyard.
@@ -118,6 +121,10 @@ pub struct Later {
     pub renamed: Vec<(u32, Vec<String>)>,
     /// Charge counters the next permanent enters with (Captain Jean-Luc Picard).
     pub entering_charge: u8,
+    /// "As ~ enters, choose a number between 0 and 10" (Nyota Uhura): whose, and which.
+    pub number: Vec<(u32, i32)>,
+    /// "As ~ enters, choose a nonland card name" (Kai Winn): whose, and a card with it.
+    pub name: Vec<(u32, CardRef)>,
     /// Lands that entered untapped this turn ("when ~ enters untapped").
     pub untapped: Vec<u32>,
     /// The next card entering is being assimilated.
@@ -264,6 +271,7 @@ impl<'a> Game<'a> {
         }
         let Some(i) = self.idx(id) else { return };
         let me = self.perms[i].ctrl as usize;
+        self.enters_choosing(id, me);
         let mut plus = i32::from(std::mem::take(&mut self.ext.later.extra_counter));
         let creature = self.perms[i].is_creature();
         if self.perms[i].is(T_LAND) && !self.perms[i].tapped {
@@ -310,6 +318,76 @@ impl<'a> Game<'a> {
             self.emit_about(Ev::Counters, me, &snap);
             self.ext.counters_entering = false;
         }
+    }
+
+    /// Player `p`'s opponents' nonland cards everyone can see, on the battlefield, in the
+    /// graveyard and command zone: what they may cast again, or have more like.
+    fn seen_nonlands(&self, p: usize) -> Vec<CardRef> {
+        let mut seen = Vec::new();
+        for o in self.opponents(p) {
+            let pl = &self.players[o];
+            seen.extend(self.perms.iter().filter(|x| x.ctrl as usize == o).filter_map(|x| x.card));
+            seen.extend(pl.command.iter().map(|c| (o as u8, c.0)));
+            seen.extend(pl.graveyard.iter().map(|&c| (o as u8, c)));
+        }
+        seen.retain(|&r| !self.card(r).is(T_LAND));
+        seen
+    }
+
+    /// "As ~ enters, choose a number between 0 and 10" (Nyota Uhura) and "choose a nonland
+    /// card name" (Kai Winn).
+    fn enters_choosing(&mut self, id: u32, p: usize) {
+        let Some(r) = self.idx(id).and_then(|i| self.perms[i].card) else { return };
+        let says = |s: &str| self.card(r).abilities.iter().any(|a| matches!(a.trig, Trig::Static) && a.text.contains(s));
+        let (number, name) = (says(CHOOSE_NUMBER), says(CHOOSE_NAME));
+        if number {
+            // (The mana value most of the opponents' cards seen so far have; the lower one
+            // of two alike, which more is cast for.)
+            let mut have = [0; 11];
+            for r in self.seen_nonlands(p) {
+                if let Some(n) = have.get_mut(self.card(r).mv as usize) {
+                    *n += 1;
+                }
+            }
+            let most = have.iter().copied().max().unwrap_or(0);
+            let bot = if most == 0 { 2 } else { have.iter().position(|&n| n == most).unwrap_or(2) };
+            let all = || (0..=10).map(|n| n.to_string()).collect();
+            let n = self.h_choose(p, "Choose a number between 0 and 10", all, Some(bot), false).unwrap_or(bot);
+            self.ext.later.number.push((id, n as i32));
+        }
+        if name {
+            // (An opponent's commander in the command zone will be cast; else the best
+            // card seen, which may be cast again. Only names seen can be chosen.)
+            let mut seen = self.seen_nonlands(p);
+            seen.dedup_by_key(|&mut r| self.card(r).name.clone());
+            let worth = |r: CardRef| {
+                let c = self.card(r);
+                (self.players[r.0 as usize].command.iter().any(|x| x.0 == r.1), c.value)
+            };
+            let bot = (0..seen.len()).max_by(|&a, &b| {
+                let (a, b) = (worth(seen[a]), worth(seen[b]));
+                a.0.cmp(&b.0).then(a.1.total_cmp(&b.1))
+            });
+            let names = || seen.iter().map(|&r| self.card(r).name.clone()).collect::<Vec<_>>();
+            let list = names();
+            if let Some(k) = self.h_choose(p, "Choose a nonland card name", || list, bot, false) {
+                self.ext.later.name.push((id, seen[k]));
+            }
+        }
+    }
+
+    /// Is the spell being cast one permanent `src`'s trigger `text` asks for by its chosen
+    /// number or name?
+    pub(crate) fn cast_is_chosen(&self, src: u32, text: &str) -> bool {
+        let Some((r, back)) = self.casting else { return false };
+        let c = self.card(r);
+        let half = c.back.as_ref().filter(|_| back);
+        if text.contains("mana value equal to the chosen number") {
+            let mv = half.map_or(c.mv as i32, |b| b.cost.total() as i32) + self.cur_x.unwrap_or(0).max(0);
+            return self.ext.later.number.contains(&(src, mv));
+        }
+        let name = half.map_or(&c.name, |b| &b.name);
+        self.ext.later.name.iter().any(|&(s, r)| s == src && self.card(r).name == *name)
     }
 
     /// How many permanents of player `p` (other than `not`) have the static ability `text`.

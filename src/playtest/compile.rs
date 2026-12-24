@@ -6574,7 +6574,9 @@ fn compile_abilities(parsed: &abilities::Parsed) -> Vec<SimAbility> {
         };
         let inner = rest.rsplit_once('"').map_or(rest, |x| x.0);
         let body = inner.split(" — ").last().unwrap_or(inner);
-        if !(body.starts_with("when") || body.starts_with("at the beginning")) {
+        // (Nog as an Officer: two abilities that are simply there from then on.)
+        let stays = inner.split("\" and \"").all(|s| s.starts_with("you may play "));
+        if !(stays || body.starts_with("when") || body.starts_with("at the beginning")) {
             continue;
         }
         let from = match a.trig {
@@ -6585,7 +6587,7 @@ fn compile_abilities(parsed: &abilities::Parsed) -> Vec<SimAbility> {
                     // (A marker the permanent keeps once it has become that type: the
                     // ability has no duration and stays when its types change again -
                     // Kellan the Rogue keeps what Kellan the Detective gained.)
-                    match kind.split_whitespace().last() {
+                    match kind.split_whitespace().filter(|w| !w.contains('/')).last() {
                         Some(w) => Cond::SourceSubtype(format!("gained:{}", w)),
                         None => continue,
                     }
@@ -6596,11 +6598,14 @@ fn compile_abilities(parsed: &abilities::Parsed) -> Vec<SimAbility> {
         let card = Card {
             name: "\u{1}".into(),
             type_line: "Creature".into(),
-            oracle_text: inner.to_string(),
+            oracle_text: inner.replace("\" and \"", "\n"),
             ..Default::default()
         };
         for mut g in compile_abilities(&abilities::parse(&card)) {
             g.cond = from.clone();
+            if stays {
+                g.effects = vec![Effect::Rule(super::special::STATIC_LABEL.into())];
+            }
             granted.push(g);
         }
         a.effects = vec![Effect::Rule("grants an ability".into())];

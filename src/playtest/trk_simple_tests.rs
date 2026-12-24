@@ -2115,3 +2115,155 @@ fn cards_cast_from_elsewhere_and_odd_costs() {
     });
     cards.done();
 }
+
+/// Player 1 casts card `c` from the hand, with lands of every colour.
+fn foe_casts(g: &mut Game, c: u16) -> bool {
+    for land in (0..5).cycle().take(15) {
+        put(g, 1, land);
+    }
+    g.active = 1;
+    g.ext.step = Step::Main1;
+    g.players[1].hand = vec![c];
+    let ok = g.cast(1, Src::Hand(0), plain());
+    g.run_pending();
+    g.sba();
+    ok
+}
+
+#[test]
+fn choices_kept_and_counterspells() {
+    let names = [
+        "Nyota Uhura, Communications",
+        "Kai Winn, Faithless Leader",
+        "Highly Illogical",
+        "Nog, Ambitious Cadet",
+        "Deep Space 9",
+        "Mugato",
+        "Vulcan Mind-Meld",
+        "Wesley Crusher, Starfleet Cadet",
+    ];
+    let d = deck(&names);
+    let n = |s: &str| at(&names, s);
+    let (big, spell, kai) = (n("Mugato"), n("Vulcan"), n("Kai"));
+    let mut cards = Cards::default();
+    cards.check("Nyota Uhura, Communications", || {
+        for (seen, casts, draws) in [(CUB, RITE, 1), (CUB, CUB, 1), (CUB, big, 0), (big, big, 1), (big, CUB, 0)] {
+            let mut g = table(&d, 1);
+            put(&mut g, 1, seen);
+            cast(&mut g, n("Nyota"), plain());
+            // Chosen as she entered: what comes later doesn't change it.
+            for _ in 0..3 {
+                put(&mut g, 1, spell);
+            }
+            assert!(foe_casts(&mut g, casts), "{:?}", g.log);
+            assert_eq!((drawn(&g, 0), drawn(&g, 1)), (draws, 0), "{seen} {casts}: {:?}", g.log);
+        }
+        // Her controller's own spells don't count.
+        let mut g = table(&d, 3);
+        put(&mut g, 1, CUB);
+        cast(&mut g, n("Nyota"), plain());
+        cast(&mut g, CUB, plain());
+        assert_eq!(drawn(&g, 0), 0);
+    });
+    cards.check("Kai Winn, Faithless Leader", || {
+        for (casts, loses) in [(CUB, -3), (RITE, 0)] {
+            let mut g = table(&d, 1);
+            put(&mut g, 1, CUB);
+            cast(&mut g, n("Kai"), plain());
+            assert!(foe_casts(&mut g, casts), "{:?}", g.log);
+            assert_eq!((life(&g, 0), life(&g, 1)), (0, loses), "{casts}: {:?}", g.log);
+        }
+    });
+    cards.check("Highly Illogical", || {
+        for (islands, what, stopped) in [(2, kai, true), (2, big, false), (3, big, false), (4, big, true), (4, kai, true)] {
+            let mut g = table(&d, 3);
+            for _ in 0..islands {
+                put(&mut g, 1, 2);
+            }
+            put(&mut g, 0, CUB);
+            g.players[0].hand = vec![what];
+            g.players[1].hand = vec![n("Highly")];
+            assert!(g.cast(0, Src::Hand(0), plain()));
+            g.run_pending();
+            assert_eq!(g.players[1].hand.is_empty(), stopped, "{islands} {what}: {:?}", g.log);
+            assert_eq!(g.players[0].graveyard.contains(&what), stopped, "{islands} {what}: {:?}", g.log);
+            if stopped && what == big {
+                assert_eq!(g.perms.iter().filter(|x| x.ctrl == 1 && x.tapped).count(), 4, "kicked");
+            }
+        }
+    });
+    cards.check("Nog, Ambitious Cadet", || {
+        let mut g = table(&d, 2);
+        let nog = put(&mut g, 0, n("Nog"));
+        assert!(has(&g, nog, MENACE));
+        // (Without the simulator's own notes of what he gained.)
+        let subs = |g: &Game| -> Vec<String> {
+            perm(g, nog).subtypes.iter().filter(|s| !s.contains(':')).cloned().collect()
+        };
+        let scout = ability_of(&g, nog, |a| a.text.contains("if ~ is a rogue"));
+        let officer = ability_of(&g, nog, |a| a.text.contains("if ~ is a scout"));
+        g.activate(0, nog, officer);
+        g.run_pending();
+        assert_eq!((pt(&g, nog), subs(&g)), ((2, 2), vec!["ferengi".to_string(), "rogue".to_string()]), "not a Scout yet");
+        untap(&mut g);
+        assert!(g.activate(0, nog, scout));
+        g.run_pending();
+        g.recalc();
+        assert_eq!((pt(&g, nog), subs(&g)), ((3, 4), vec!["ferengi".to_string(), "scout".to_string()]), "{:?}", g.log);
+        assert!(has(&g, nog, MENACE));
+        // It lasts, and tapping it surveils.
+        g.cleanup(0);
+        g.ext.step = Step::Main1;
+        assert_eq!(pt(&g, nog), (3, 4));
+        untap(&mut g);
+        surveils(&mut g, 2, |g| {
+            g.became_tapped(nog);
+            g.run_pending();
+        });
+        untap(&mut g);
+        let more = |g: &Game| (g.land_drops(0), g.rules[0] & R_LANDS_FROM_GY != 0);
+        assert_eq!(more(&g), (1, false));
+        assert!(g.activate(0, nog, officer));
+        g.run_pending();
+        g.recalc();
+        assert_eq!((pt(&g, nog), subs(&g)), ((3, 4), vec!["ferengi".to_string(), "officer".to_string()]), "{:?}", g.log);
+        assert_eq!(more(&g), (2, true));
+    });
+    cards.check("Deep Space 9", || {
+        let mut g = table(&d, 2);
+        library(&mut g, 0, &[RITE, CUB, spell, 0, big]);
+        let ds9 = put(&mut g, 0, n("Deep"));
+        g.run_pending();
+        assert_eq!((count(&g, 0, big), count(&g, 0, CUB), g.players[0].library.to_vec()), (1, 1, vec![RITE]), "{:?}", g.log);
+        assert_eq!(g.players[0].exile, [spell]);
+        let cub = g.perms.iter().find(|x| x.card == Some((0, CUB))).unwrap().id;
+        set(&mut g, ds9, |x| x.other_counters = 8);
+        assert_eq!((pt(&g, cub), perm(&g, ds9).is_creature()), ((2, 2), false));
+        set(&mut g, ds9, |x| x.other_counters = 9);
+        assert_eq!((pt(&g, cub), perm(&g, ds9).is_creature()), ((5, 5), false), "no power to be one");
+        library(&mut g, 0, &[0, RITE, RITE, RITE, CUB]);
+        phase(&mut g, 0, Phase::Upkeep);
+        assert_eq!((count(&g, 0, CUB), g.players[0].exile.len()), (2, 4), "{:?}", g.log);
+    });
+    cards.check("Wesley Crusher, Starfleet Cadet", || {
+        let wes = n("Wesley");
+        // Return a small creature; draw two and discard two.
+        MODES.with(|v| *v.borrow_mut() = vec![vec![1, 3]]);
+        let mut g = table(&d, 2);
+        put(&mut g, 1, big);
+        let small = put(&mut g, 1, CUB);
+        g.players[0].hand = vec![0, 0, 0];
+        cast(&mut g, wes, plain());
+        assert!(g.idx(small).is_none() && count(&g, 1, big) == 1, "{:?}", g.log);
+        assert_eq!((drawn(&g, 0), g.players[0].hand.len(), g.players[0].graveyard.len()), (2, 3, 2), "{:?}", g.log);
+        // Can't be blocked this turn.
+        MODES.with(|v| *v.borrow_mut() = vec![vec![2, 3]]);
+        let mut g = table(&d, 2);
+        let mine = put(&mut g, 0, big);
+        let foe = put(&mut g, 1, big);
+        cast(&mut g, wes, plain());
+        assert!(!g.can_block(g.idx(foe).unwrap(), g.idx(mine).unwrap()), "{:?}", g.log);
+        MODES.with(|v| v.borrow_mut().clear());
+    });
+    cards.done();
+}

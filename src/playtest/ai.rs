@@ -7802,6 +7802,29 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
         }) else {
             continue;
         };
+        // "Counter target spell with mana value 2 or less. If this spell was kicked, instead
+        // counter target spell" (Highly Illogical): only small spells, or with the kicker.
+        let kicker = {
+            let c = &g.players[o].cards[g.players[o].hand[h] as usize];
+            let most = counter_text(c)
+                .split_once("counter target spell with mana value ")
+                .and_then(|(_, n)| n.split(' ').next()?.parse::<i32>().ok());
+            let mv = match (&spell.back, back) {
+                (Some(b), true) => b.cost.total() as i32,
+                _ => spell.mv as i32,
+            } + g.cur_x.unwrap_or(0).max(0);
+            most.is_some_and(|n| mv > n)
+        };
+        if kicker {
+            let c = (o as u8, g.players[o].hand[h]);
+            let why = Purpose::Spell { card: c, from_hand: true };
+            let opts = CastOpts { kicker, ..CastOpts::default() };
+            let can = g.card(c).kicker.is_some()
+                && g.cast_cost(o, Src::Hand(h), opts).is_some_and(|m| g.can_pay_for(o, &m, why));
+            if !can {
+                continue;
+            }
+        }
         let counters_in_hand = g.players[o]
             .hand
             .iter()
@@ -7887,7 +7910,8 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
             return true;
         }
         let text = counter_text(counter).to_string();
-        let Some(cost) = g.cast_cost(o, Src::Hand(h), CastOpts::default()) else {
+        let how = CastOpts { kicker, ..CastOpts::default() };
+        let Some(cost) = g.cast_cost(o, Src::Hand(h), how) else {
             continue;
         };
         let why = Purpose::Spell {

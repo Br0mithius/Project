@@ -53,6 +53,15 @@ const STEPS: &[(&str, &str)] = &[
         "for the first time each turn, exile the top card of your library. you may play that card this turn.",
         "for the first time each turn, exile the top card of your library. you may play it this turn.",
     ),
+    // Nog, as Kellan is read ("it becomes a ... and gains ...").
+    (
+        "if ~ is a rogue, he becomes a ferengi scout with base power and toughness 3/4 and gains",
+        "if ~ is a rogue, it becomes a ferengi scout 3/4 and gains",
+    ),
+    (
+        "if ~ is a scout, he becomes a ferengi officer and gains",
+        "if ~ is a scout, it becomes a ferengi officer and gains",
+    ),
     // (A permanent spell copied: Combadge.)
     ("when you cast ~, copy it.", "when you cast ~, copy ~."),
     (

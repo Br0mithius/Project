@@ -2970,10 +2970,19 @@ impl<'a> Game<'a> {
         match (perm.tok, perm.card) {
             (Tok::None | Tok::Creature | Tok::Other, Some(r)) => {
                 let c = self.card(r);
-                match (&c.back, perm.transformed) {
+                let rules = match (&c.back, perm.transformed) {
                     (Some(b), true) => b.rules,
                     _ => c.rules,
-                }
+                };
+                // (Nog has this only once he is an Officer.)
+                let not_yet = c.special
+                    && rules & R_LANDS_FROM_GY != 0
+                    && c.abilities.iter().any(|a| {
+                        a.trig == Trig::Static
+                            && a.text.starts_with("you may play lands from your graveyard")
+                            && matches!(&a.cond, Cond::SourceSubtype(s) if !perm.subtypes.contains(s))
+                    });
+                rules & !(if not_yet { R_LANDS_FROM_GY } else { 0 })
             }
             _ => 0,
         }
@@ -6783,6 +6792,16 @@ impl<'a> Game<'a> {
                 if ev == Ev::Cast
                     && !self.ext.casting_prepared
                     && trig_has!(a.text, "cast a prepared spell")
+                {
+                    continue;
+                }
+                // "A spell with mana value equal to the chosen number" (Nyota Uhura), "with the
+                // chosen name" (Kai Winn).
+                if ev == Ev::Cast
+                    && self.ext.later.on
+                    && (a.text.contains("casts a spell with mana value equal to the chosen number")
+                        || a.text.contains("casts a spell with the chosen name"))
+                    && !self.cast_is_chosen(src.id, &a.text)
                 {
                     continue;
                 }
