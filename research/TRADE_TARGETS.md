@@ -31,6 +31,10 @@ tables). R6 minus A5: reviewer -0.4 ± 0.7 (1,750 games a table, seeds 33131-331
 is all at the realistic table (stress -0.6), and A5 is the choice for keeping more removal. The two runs differ
 slightly in bot version. With look-ahead N_all gains +12.2 / +9.1 (reviewer) and +10.9 / +6.5 (search).
 
+**The owner chose A5 on 24 Dec** (`league_data/decks/Brom - Thanos 75-card singleton (Dec 24).txt`). From
+there N_all is four swaps: the four trades for Kree Commandos, Vigorbloom Vanguard, Futurist Forge and a
+Plains.
+
 The plan changed after earlier results: under the first rule and bot the owned pick was Ravening Warg for
 Stasis Snare alone (reviewer +2.8 ± 0.3 / +1.0 ± 0.3). Each final number above comes from seeds fixed first.
 
