@@ -8039,7 +8039,7 @@ On entering:
       -> (nothing changes)
 ABILITIES:
   Event(Draw, Filter { yours: Some(true), types: 0, not_types: 0, subtype: None, other: false, nontoken: false, token: false }) [the second card drawn each turn]: "whenever you draw your second card each turn, create a 1/1 blue faerie creature token with flying."
-      -> You gets 1/1 token 1/1 with flying
+      -> You gets 1/1 faerie token 1/1 with flying
 
 Mischievous Pup | {2}{W} | Creature — Dog | 3/1
 TEXT: Flash / When Mischievous Pup enters, return up to one other target permanent you control to its owner's hand.
