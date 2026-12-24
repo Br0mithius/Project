@@ -477,7 +477,25 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    protection count them. Mischievous Mystic's text was missing "creature": its Faerie is one.
 //    vs SIM 73 (b231151d): 77 of 4k league and 168 of 4k peer logs change (7001 / 7002) by
 //    colours; the Mystic's text alone makes that 643 and 459. No deck moves by more than 0.3.
-pub const SIM_VERSION: u32 = 75;
+// 76: Cards against their official rulings (rulings_tests.rs). A spell does all it says and is put
+//    into its graveyard before state-based actions and what it set off (CR 608.2m, 704.3). The X
+//    chosen, and an Adventure's own cost, count in a spell's mana value (The Scarlet Witch, Thor,
+//    Ovika, Loki). What an effect puts onto the battlefield at once enters at once (Genesis Wave,
+//    Supper for Spiders); a returned card has its counters and types as it enters (Thunderbolts
+//    Conspiracy). Robot Domination counts cards put there together once; Head of the Hunt and
+//    Necrodominance exile what dies with them; Iron Man and Avengers Assemble! remember what left;
+//    Ares returns the card that died; Wolverine takes damage dealt together in full; Ultron's copy
+//    enters as an artifact; Chaos Warp leaves an Aura with nothing to enchant on the library; a
+//    token's mana value is 0 for Lunar Insight.
+//    vs SIM 75 (8b5c1a1): 2,120 of 10k league and 5,310 of 10k peer logs change (7001 / 7002); no
+//    league deck moves by more than 0.4, Thanos 75 as hero 49.52 -> 49.56 (20k paired, se 0.35).
+// 78: Bots cast the creatures in their hand before their other plays of the turn
+//    (`exp::CREATURES_FIRST`), and a deck whose commander has a power-up no longer puts card
+//    draw first. One seat: Thanos 75 +3.9 at the realistic table, the league decks +1.5 on
+//    average at league tables (`exp::ADOPTED`).
+//    vs the same build with both switched off: all of 10k league and 10k peer logs change
+//    (7001 / 7002; the logs also show the higher values).
+pub const SIM_VERSION: u32 = 78;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

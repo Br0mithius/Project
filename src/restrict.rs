@@ -237,7 +237,20 @@ pub fn subtype_word(word: &str) -> Option<u16> {
     if w.len() < 2 {
         return None;
     }
-    let find = |s: &str| SUBTYPES.iter().position(|x| *x == s).map(|i| i as u16 + 1);
+    let find = |s: &str| {
+        // (By length first: asked for every word of a text.)
+        type Known = Vec<Vec<(u16, &'static str)>>;
+        static BY_LENGTH: std::sync::OnceLock<Known> = std::sync::OnceLock::new();
+        let all = BY_LENGTH.get_or_init(|| {
+            let longest = SUBTYPES.iter().map(|s| s.len()).max().unwrap_or(0);
+            let mut all = vec![Vec::new(); longest + 1];
+            for (i, s) in SUBTYPES.iter().enumerate() {
+                all[s.len()].push((i as u16 + 1, *s));
+            }
+            all
+        });
+        all.get(s.len())?.iter().find(|x| x.1 == s).map(|x| x.0)
+    };
     let special = match w {
         "elves" => Some("elf"),
         "dwarves" => Some("dwarf"),

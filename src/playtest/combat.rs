@@ -491,6 +491,10 @@ impl<'a> Game<'a> {
             .iter()
             .filter_map(|at| self.def_player(at.def).map(|d| (at.attacker, d as u8)))
             .collect();
+        if self.ext.later.on {
+            let walkers = attacks.iter().filter(|at| matches!(at.def, Def::Walker(_)));
+            self.ext.later.at_walker = walkers.map(|at| at.attacker).collect();
+        }
         for at in &attacks {
             let bonus = self.attack_bonus_for(at.def);
             // Jace: attackers of this player (or their planeswalkers) get -5/-0.
@@ -502,6 +506,7 @@ impl<'a> Game<'a> {
                 let x = &mut self.perms[i];
                 x.attacking = true;
                 x.attacked_turn = true;
+                let hero = x.subtypes.iter().any(|s| s == "hero");
                 x.temp_p = stat_add(x.temp_p, weaken as i32);
                 // Garruk: creatures attacking one of his controller's opponents get +2/+2
                 // and trample.
@@ -510,6 +515,7 @@ impl<'a> Game<'a> {
                     x.temp_t = stat_add(x.temp_t, t as i32);
                     x.grant_eot(kw, ts);
                 }
+                self.players[a].px.hero_turn |= hero;
             }
         }
         self.recalc();

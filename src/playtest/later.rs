@@ -86,6 +86,8 @@ const CHOOSE_NUMBER: &str = "enters, choose a number between 0 and 10";
 const CHOOSE_NAME: &str = "enters, choose a nonland card name";
 /// Dominion Saboteur.
 pub(crate) const ENTER_AS_COPY: &str = "you may have ~ enter as a copy of any artifact or creature on the battlefield, except it isn't legendary. if you do, it enters with additional counters on it equal to the same number and kinds of counters the copied permanent has on it";
+/// The Holodeck. (The bots bring nothing from outside the game.)
+pub(crate) const HOLODECK: &str = "once during each of your turns, you may play a permanent card you own from outside the game or from your graveyard";
 /// De-evolve.
 pub(crate) const SALAMANDER: &str = "enchanted creature gets -4/-0, can't block, and is a salamander";
 /// Storied Veteran's permission to cast it from the graveyard.
@@ -96,7 +98,8 @@ pub(crate) const SUBMATRIX: &str = "once during each of your turns, you may cast
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Later {
-    /// A card of the kind `special` plays is in some player's list: the hooks look further.
+    /// A card of the kind `special` plays, a Spacecraft or a card with beam me up is in some
+    /// player's list: the hooks look further.
     pub on: bool,
     pub watches: Vec<Watch>,
     /// Permanents entering together (`Game::enter_all`): kept until all are there.
@@ -122,6 +125,11 @@ pub struct Later {
     pub twice: Vec<(u32, u32)>,
     /// Whose permanents were returned to their hand this turn (a bit for each player).
     pub returned: u8,
+    /// Who had an Equipment or Spacecraft enter under their control this turn (Sulu), whether
+    /// it is still there or not.
+    pub ship_entered: u8,
+    /// Attackers that attack a planeswalker, not its controller (Red Alert!).
+    pub at_walker: Vec<u32>,
     /// Players dealt no damage this turn, and with hexproof (The Needs of the Many).
     pub shielded: u8,
     /// Cards cast from the graveyard with a finality counter waiting for them.
@@ -142,6 +150,9 @@ pub struct Later {
     pub any_mana: Vec<CardRef>,
     /// Lands that entered untapped this turn ("when ~ enters untapped").
     pub untapped: Vec<u32>,
+    /// A creature is being cast to counter a spell as it enters (Wesley Crusher): that is
+    /// one of the modes it chooses.
+    pub countering: bool,
     /// The next card entering is being assimilated.
     pub assimilating: bool,
     /// Who cast an artifact spell from the top of their library this turn (Zefram Cochrane).
@@ -151,7 +162,7 @@ pub struct Later {
 impl<'a> Game<'a> {
     /// Does `special` have work in this game? (Set once, as it starts.)
     pub(crate) fn later_on(&mut self) {
-        self.ext.later.on = self.players.iter().any(|p| p.cards.iter().any(|c| c.special));
+        self.ext.later.on = self.players.iter().any(|p| p.cards.iter().any(|c| c.special || c.station_at > 0 || c.beam.is_some() || c.beam_rule > 0));
     }
 
     pub(crate) fn watch(&mut self, ctx: &Ctx, on: On, who: Vec<u32>, what: &str, this_turn: bool) {
@@ -167,6 +178,7 @@ impl<'a> Game<'a> {
     }
 
     /// Is this so for player `p` (`CONDS`)? `src`: the permanent that asks.
+    #[cold]
     pub(crate) fn later_cond(&self, what: &str, p: usize, src: Option<usize>) -> bool {
         let mine = |x: &&Perm| x.ctrl as usize == p;
         let sub = |x: &Perm, s: &str| x.subtypes.iter().any(|t| t == s);
@@ -175,10 +187,13 @@ impl<'a> Game<'a> {
                 self.ext.later.returned & 1 << (p % 8) != 0
             }
             "an equipment or spacecraft entered the battlefield under your control this turn" => {
-                let is = |x: &Perm| x.is(T_EQUIPMENT) || sub(x, "spacecraft");
-                self.perms.iter().filter(mine).any(|x| x.entered_turn && is(x))
+                self.ext.later.ship_entered & 1 << (p % 8) != 0
             }
-            "a creature is attacking you" => self.active != p && self.perms.iter().any(|x| x.attacking),
+            "a creature is attacking you" => self.ext.attack_def.iter().any(|&(id, d)| {
+                d as usize == p
+                    && !self.ext.later.at_walker.contains(&id)
+                    && self.idx(id).is_some_and(|i| self.perms[i].attacking && self.perms[i].is_creature())
+            }),
             "~ is the first spell you've cast this game" => self.ext.later.spells[p % 8] == 1,
             "you control another creature with a communicator attached to it" => {
                 let host = src.and_then(|s| self.perms[s].attached);
@@ -461,6 +476,46 @@ impl<'a> Game<'a> {
         self.ext.later.name.iter().any(|&(s, r)| s == src && self.card(r).name == *name)
     }
 
+    /// Rules (`R_*`) in the text of permanent `x` that it doesn't have yet: Nog plays lands
+    /// from the graveyard only once he is an Officer.
+    #[cold]
+    pub(crate) fn rules_to_come(&self, x: &Perm) -> u32 {
+        let Some(c) = x.card.map(|r| self.card(r)).filter(|c| c.special) else { return 0 };
+        let not_yet = c.rules & R_LANDS_FROM_GY != 0
+            && c.abilities.iter().any(|a| {
+                a.trig == Trig::Static
+                    && a.text.starts_with("you may play lands from your graveyard")
+                    && matches!(&a.cond, Cond::SourceSubtype(s) if !x.subtypes.contains(s))
+            });
+        let used = self.ext.later.grave_used.contains(&x.id);
+        if not_yet || used { R_LANDS_FROM_GY } else { 0 }
+    }
+
+    /// The Holodeck of player `p` that still lets them play a permanent card from their
+    /// graveyard this turn.
+    pub(crate) fn holodeck(&self, p: usize) -> Option<u32> {
+        if !self.ext.later.on || self.active != p {
+            return None;
+        }
+        self.perms
+            .iter()
+            .filter(|x| x.ctrl as usize == p && !self.ext.later.grave_used.contains(&x.id))
+            .find(|x| self.abilities_of(x).iter().any(|a| matches!(a.trig, Trig::Static) && a.text.contains(HOLODECK)))
+            .map(|x| x.id)
+    }
+
+    /// Player `p` plays a land from the graveyard: the Holodeck's play, if nothing else
+    /// lets them.
+    pub(crate) fn land_from_graveyard(&mut self, p: usize) {
+        let Some(id) = self.holodeck(p) else { return };
+        let mine = |x: &&Perm| x.ctrl as usize == p && self.perm_rules(x) & !self.rules_to_come(x) & R_LANDS_FROM_GY != 0;
+        let other = self.perms.iter().filter(mine).any(|x| x.card.is_some_and(|r| !self.card(r).abilities.iter().any(|a| a.text.contains(HOLODECK))));
+        if !other {
+            self.ext.later.grave_used.push(id);
+            self.recalc_state.forget();
+        }
+    }
+
     /// How many permanents of player `p` (other than `not`) have the static ability `text`.
     pub(crate) fn statics(&self, p: usize, not: Option<u32>, text: &str) -> i32 {
         if !self.ext.later.on {
@@ -519,6 +574,13 @@ impl<'a> Game<'a> {
         self.go_off(|w| (w.on == On::HitsPlayer && w.who.contains(&id)).then_some(Some(id)), Some(n));
     }
 
+    /// Permanent `x` entered, whatever it sets off.
+    pub(crate) fn later_arrived(&mut self, x: &Perm) {
+        if x.is(T_EQUIPMENT) || x.subtypes.iter().any(|s| s == "spacecraft") {
+            self.ext.later.ship_entered |= 1 << (x.ctrl % 8);
+        }
+    }
+
     pub(crate) fn later_entered(&mut self, x: &Perm) {
         if self.ext.later.watches.is_empty() || !x.is_creature() {
             return;
@@ -551,7 +613,10 @@ impl<'a> Game<'a> {
         self.ext.later.extra_kinds = [0; 8];
         self.ext.later.cast_top = 0;
         self.ext.later.shielded = 0;
-        self.ext.later.grave_used.clear();
+        if !self.ext.later.grave_used.is_empty() {
+            self.ext.later.grave_used.clear();
+            self.recalc_state.forget();
+        }
         for (id, own) in std::mem::take(&mut self.ext.later.renamed).into_iter().rev() {
             if let Some(i) = self.idx(id) {
                 self.perms[i].subtypes = own;
@@ -633,6 +698,9 @@ impl<'a> Game<'a> {
         if let Some(from) = self.finality_permit(p, c) {
             self.ext.later.grave_used.extend(from);
             self.ext.later.finality_cast.push(r);
+        } else if let Some(id) = self.holodeck(p) {
+            self.ext.later.grave_used.push(id);
+            self.recalc_state.forget();
         }
     }
 

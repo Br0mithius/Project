@@ -1009,12 +1009,9 @@ impl<'a> Game<'a> {
                 Some(1 + self.players[me].life_gained_turn)
             } else if m.starts_with("amount of life you gained this turn") {
                 Some(self.players[me].life_gained_turn)
-            } else if m.starts_with("amount of mana spent to cast that spell") {
-                // What was actually paid (nothing for a free spell, less with a discount).
-                self.casting.map(|_| self.ext.mana_spent_cast)
-            } else if m.starts_with("that spell's mana value") {
-                self.casting
-                    .map(|(r, _)| self.card(r).mv as i32 + self.cur_x.unwrap_or(0))
+            } else if super::compile::asks_about_the_cast(m) {
+                // Noted as the spell was cast (`Game::cast_number`).
+                ctx.x
             } else if m.starts_with("difference") {
                 // "If you have fewer than ten cards in hand, draw cards equal to the difference".
                 Some((10 - self.players[me].hand.len() as i32).max(0))
@@ -1098,11 +1095,10 @@ impl<'a> Game<'a> {
             || t.contains("equal to the power")
         {
             subject_or_src(&|x| x.p as i32).unwrap_or(a.n)
-        } else if t.contains("that spell's mana value") && self.casting.is_some() {
+        } else if let Some(n) = ctx.x.filter(|_| super::compile::asks_about_the_cast(t)) {
             // "Whenever you cast a noncreature spell, ~ deals damage equal to that spell's
-            // mana value" (Thor, God of Thunder): the spell being cast, X included.
-            let (r, _) = self.casting.unwrap();
-            self.card(r).mv as i32 + self.cur_x.unwrap_or(0)
+            // mana value" (Thor, God of Thunder).
+            n
         } else if t.contains("mana value") {
             ctx.subject
                 .and_then(|id| self.idx(id))
@@ -1341,13 +1337,9 @@ impl<'a> Game<'a> {
             return Some(seen.len() as i32);
         }
         if pc!("different mana value") {
-            let mut seen: Vec<u8> = self
-                .perms
-                .iter()
-                .filter(mine)
-                .filter(|x| !x.is(T_LAND) && x.card.is_some())
-                .map(|x| self.card(x.card.unwrap()).mv)
-                .collect();
+            // (A token that isn't a copy has mana value 0, CR 202.3b: a value like any other.)
+            let mut seen: Vec<u8> =
+                self.perms.iter().filter(mine).filter(|x| !x.is(T_LAND)).map(|x| x.mv).collect();
             seen.sort();
             seen.dedup();
             return Some(seen.len() as i32);
@@ -2433,6 +2425,8 @@ impl<'a> Game<'a> {
         let outer_kind = self.effect_kind;
         let mixed = ctx.text.contains("up to") && !super::compile::first_target_optional(ctx.text);
         let outer_needs = self.ext.needs_target;
+        // The second target of an effect that chose both as it ran for the first.
+        let mut second: Option<Vec<u32>> = None;
         for (n, slot) in slots.iter().enumerate() {
             self.ext.needs_target = mixed && n == 0;
             let (t, harmful, kind) = (slot.target, slot.harmful, slot.kind);
@@ -2520,9 +2514,20 @@ impl<'a> Game<'a> {
                 | SlotKind::Player
                 | SlotKind::Keywords
                 | SlotKind::Perm => {
-                    self.ext.announce_out.clear();
-                    self.apply(ctx, effect);
-                    std::mem::take(&mut self.ext.announce_out)
+                    if let Some(ids) = second.take() {
+                        ids
+                    } else {
+                        self.ext.announce_out.clear();
+                        self.apply(ctx, effect);
+                        let mut ids = std::mem::take(&mut self.ext.announce_out);
+                        // (A player and a permanent of one effect: Rules of Acquisition.)
+                        let both = matches!(effect, Effect::Rule(l) if l.starts_with("special: "))
+                            && slots.get(n + 1).is_some_and(|s| s.effect == slot.effect);
+                        if both {
+                            second = Some(ids.split_off(ids.len().min(1)));
+                        }
+                        ids
+                    }
                 }
                 // Damage chooses its own way (what dies to it, a player's face): the
                 // effect itself runs up to its choice and what targeting sets off, and
@@ -4840,15 +4845,19 @@ impl<'a> Game<'a> {
         // Who gets priority first: the active player (CR 117.3b), or the player who just
         // acted (117.3c).
         let mut from = self.active;
+        // Between a spell's own abilities: nothing else happens there.
+        let mut mid_spell = false;
         loop {
-            self.put_triggers_on_stack();
+            if !mid_spell {
+                self.put_triggers_on_stack();
+            }
             if self.stack.len() <= base {
                 break;
             }
             // Players get priority with the ability on the stack: the bots' hook (S5, off by
             // default). Not while a spell is cast or something resolves. A bot that acted
             // may have set off more triggers: they go on the stack first.
-            if base == 0 && guard <= 60 && self.ext.resolving_depth == 0 {
+            if base == 0 && guard <= 60 && self.ext.resolving_depth == 0 && !mid_spell {
                 if let Some(actor) = self.bot_priority(super::priority::Window::Stack, from) {
                     from = actor;
                     guard += 1;
@@ -4926,7 +4935,17 @@ impl<'a> Game<'a> {
                 }
             }
             self.batch_one_or_more(from);
-            self.sba();
+            // A spell does all it says and is put into its graveyard before state-based
+            // actions are performed and what it set off goes on the stack (CR 608.2m, 704.3):
+            // its own abilities follow each other here, and `resolve_spell_inner` does the
+            // rest once the card has left the stack.
+            mid_spell = cast_own && !self.end_turn;
+            if mid_spell && self.stack.len() <= base {
+                break;
+            }
+            if !mid_spell {
+                self.sba();
+            }
             // Time Stop exiles the rest of the stack.
             if self.end_turn && !ended {
                 self.stack.truncate(base);
@@ -5384,6 +5403,7 @@ impl<'a> Game<'a> {
         });
         self.casting = Some((r, false));
         self.cur_x = None;
+        self.ext.mana_spent_cast = 0;
         self.on_cast(me, c);
         self.drive_copy(id);
         self.run_pending();
@@ -6283,20 +6303,22 @@ impl<'a> Game<'a> {
                     let alive: Vec<usize> = (0..self.players.len())
                         .filter(|&p| self.players[p].alive)
                         .collect();
-                    for p in alive {
-                        let creatures: Vec<u16> = self.players[p]
-                            .hand
-                            .iter()
-                            .copied()
-                            .filter(|&c| self.players[p].cards[c as usize].is(T_CREATURE))
-                            .collect();
-                        for c in creatures {
-                            if let Some(h) = self.players[p].hand.iter().position(|&x| x == c) {
-                                self.players[p].hand.remove(h);
-                                self.enter_card(p, c, p, false);
+                    self.enter_together(|g| {
+                        for p in alive {
+                            let creatures: Vec<u16> = g.players[p]
+                                .hand
+                                .iter()
+                                .copied()
+                                .filter(|&c| g.players[p].cards[c as usize].is(T_CREATURE))
+                                .collect();
+                            for c in creatures {
+                                if let Some(h) = g.players[p].hand.iter().position(|&x| x == c) {
+                                    g.players[p].hand.remove(h);
+                                    g.enter_card(p, c, p, false);
+                                }
                             }
                         }
-                    }
+                    });
                     for (o, c) in exiled {
                         if let Some(k) = self.players[o].exile.iter().rposition(|&x| x == c) {
                             self.players[o].exile.remove(k);
@@ -6374,9 +6396,18 @@ impl<'a> Game<'a> {
                         // card, they put it onto the battlefield" (Chaos Warp).
                         if text.contains("reveals the top card of their library") {
                             if let Some(&c) = self.players[o].library.last() {
-                                if self.players[o].cards[c as usize].is_permanent() {
+                                // (An Aura with nothing to enchant can't enter: it stays on
+                                // top of the library.)
+                                let host = self.players[o].cards[c as usize]
+                                    .is_permanent()
+                                    .then(|| self.aura_host_on_entering(o, (o as u8, c)))
+                                    .flatten();
+                                if let Some(host) = host {
                                     self.players[o].library.pop();
-                                    self.enter_card(o, c, o, false);
+                                    let entered = self.enter_card(o, c, o, false);
+                                    if let (Some(i), Some(h)) = (entered, host) {
+                                        self.attach_to(i, h);
+                                    }
                                 }
                             }
                         }
@@ -7251,18 +7282,16 @@ impl<'a> Game<'a> {
                     .iter()
                     .enumerate()
                     .filter(|(_, x)| {
-                        x.ctrl as usize == me
-                            && x.owner as usize == me
-                            && x.is_creature()
-                            && !x.is_token()
-                            && x.commander == 0
+                        x.ctrl as usize == me && x.owner as usize == me && x.is_creature()
                     })
-                    .map(|(i, _)| i)
-                    .min_by(|&a, &b| {
-                        ai::perm_value(self, a)
-                            .partial_cmp(&ai::perm_value(self, b))
-                            .unwrap()
-                    });
+                    // (A token or a commander only when there is nothing else to choose.)
+                    .min_by(|&(a, x), &(b, y)| {
+                        let last = |x: &Perm| x.is_token() || x.commander > 0;
+                        last(x).cmp(&last(y)).then_with(|| {
+                            ai::perm_value(self, a).total_cmp(&ai::perm_value(self, b))
+                        })
+                    })
+                    .map(|(i, _)| i);
                 self.ext.last_bounced = 0;
                 // (Announced as it was cast: those still ours and on the battlefield.)
                 let stored = (!self.ext.announcing && self.ext.stored_targets.is_some())
@@ -9477,22 +9506,23 @@ impl<'a> Game<'a> {
                     .filter(|x| x.tok == Tok::None && x.owner as usize != me)
                     .filter_map(|x| x.card)
                     .collect();
-                for (o, c) in died {
-                    let o = o as usize;
-                    let Some(k) = self.players[o].graveyard.iter().rposition(|&g| g == c) else {
-                        continue;
-                    };
-                    if !self.players[o].cards[c as usize].is(T_CREATURE) {
-                        continue;
+                self.enter_together(|g| {
+                    for (o, c) in died {
+                        let o = o as usize;
+                        let Some(k) = g.players[o].graveyard.iter().rposition(|&x| x == c) else {
+                            continue;
+                        };
+                        if !g.players[o].cards[c as usize].is(T_CREATURE) {
+                            continue;
+                        }
+                        g.players[o].graveyard.remove(k);
+                        g.emit(Ev::LeavesGraveyard, o, None);
+                        // (They are Food artifacts as they enter: `Ext::enter_as_food`.)
+                        g.ext.enter_as_food = text.contains("food artifacts");
+                        g.enter_card(o, c, me, false);
+                        g.ext.enter_as_food = false;
                     }
-                    self.players[o].graveyard.remove(k);
-                    self.emit(Ev::LeavesGraveyard, o, None);
-                    // (They are Food artifacts as they enter: `Ext::enter_as_food`.)
-                    self.ext.enter_as_food = text.contains("food artifacts");
-                    self.enter_card(o, c, me, false);
-                    self.ext.enter_as_food = false;
-                }
-                self.recalc();
+                });
             }
             // "Return ~ from your graveyard to the battlefield attached to target creature you
             // control with power 1 or less" (Eagle's Rescue): the creature, chosen as the
@@ -9596,7 +9626,11 @@ impl<'a> Game<'a> {
                         let name = &self.players[o].cards[c as usize].name;
                         self.note(|| format!("  {} returns from the graveyard", name));
                     }
-                    if let Some(i) = self.enter_card(o, c, me, false) {
+                    // (Tapped, attached, with its counters and types - "a Hero in addition to
+                    // its other types" - as it enters: its enter triggers come after.)
+                    let outer = self.ext.arriving.replace(Vec::new());
+                    let entered = self.enter_card(o, c, me, false);
+                    if let Some(i) = entered {
                         if text.contains("tapped") {
                             self.perms[i].tapped = true;
                         }
@@ -9624,7 +9658,11 @@ impl<'a> Game<'a> {
                         }
                         // "With an additional +1/+1 counter", "with a finality counter".
                         self.reborn_details(ctx, i);
-                        let id = self.perms[i].id;
+                    }
+                    let id = entered.map(|i| self.perms[i].id);
+                    let ids = std::mem::replace(&mut self.ext.arriving, outer).unwrap_or_default();
+                    self.after_enter_together(&ids);
+                    if let Some(id) = id {
                         self.last_targets.push(id);
                         // Back by its own ability: the rest of it ("she gains haste") is
                         // about the returned permanent.
@@ -9747,8 +9785,18 @@ impl<'a> Game<'a> {
                     })
                     .map(|(_, k)| k)
                 } else if text.contains("return that card") || text.contains("return it") {
-                    // The card that just went there (e.g. the creature that died).
-                    self.players[me].graveyard.len().checked_sub(1)
+                    // The card that just went there (e.g. the creature that died): that one,
+                    // to its owner's hand, and nothing if it isn't there any more.
+                    match self.returned_card(ctx) {
+                        Some(Some((o, k))) if o != me => {
+                            let c = self.players[o].graveyard.remove(k);
+                            self.players[o].hand.push(c);
+                            self.emit(Ev::LeavesGraveyard, o, None);
+                            None
+                        }
+                        Some(found) => found.map(|(_, k)| k),
+                        None => self.players[me].graveyard.len().checked_sub(1),
+                    }
                 } else if text.contains("return those cards") {
                     // Modes that only name the targets (Call Damage Control: an artifact, a
                     // creature, an enchantment or a land card): the best card of a kind
@@ -12287,17 +12335,22 @@ impl<'a> Game<'a> {
         // transforming Heroes have their bigger, costlier self on the back, so the bot
         // always does; the player at the table is asked.
         let may_transform = t.contains("if it's a double-faced card, you may transform it");
-        for c in picks {
-            if let Some(i) = self.enter_card(me, c, me, false) {
-                if tapped && !self.lands_enter_untapped(i) {
-                    self.perms[i].tapped = true;
-                }
-                let dfc = self.card((me as u8, c)).back.as_ref().is_some_and(|b| b.kind == BackKind::Transform);
-                if may_transform && dfc && self.h_yes(me, "Transform it?", true) {
-                    let id = self.perms[i].id;
-                    if let Some(i) = self.idx(id) {
-                        self.transform(i);
+        self.enter_together(|g| {
+            for &c in &picks {
+                if let Some(i) = g.enter_card(me, c, me, false) {
+                    if tapped && !g.lands_enter_untapped(i) {
+                        g.perms[i].tapped = true;
                     }
+                }
+            }
+        });
+        for c in picks.into_iter().filter(|_| may_transform) {
+            let r = (me as u8, c);
+            let dfc = self.card(r).back.as_ref().is_some_and(|b| b.kind == BackKind::Transform);
+            let there = self.perms.iter().any(|x| x.own_card() == Some(r));
+            if dfc && there && self.h_yes(me, "Transform it?", true) {
+                if let Some(i) = self.perms.iter().rposition(|x| x.own_card() == Some(r)) {
+                    self.transform(i);
                 }
             }
         }
@@ -12773,7 +12826,7 @@ impl<'a> Game<'a> {
             }
         }
         for (r, model) in &models {
-            let creature = self.card(*r).is(T_CREATURE) || becomes.is_some();
+            let creature = self.card(*r).is(T_CREATURE);
             let k = if creature { k_creature } else { k_other };
             for _ in 0..k.min(10) {
                 let Some(t) = self.new_token(me, me, Some(*r), Tok::Other) else {
@@ -12799,12 +12852,6 @@ impl<'a> Game<'a> {
                 if nightmare {
                     x.subtypes.push("nightmare".into());
                 }
-                if let Some((p, t, kinds)) = becomes.as_ref().filter(|_| !x.is_creature()) {
-                    x.types |= T_CREATURE;
-                    x.base_p = *p;
-                    x.base_t = *t;
-                    x.subtypes.extend(kinds.iter().cloned());
-                }
                 x.sac_at_end = sac_at_end;
                 let id = x.id;
                 if unless_walker {
@@ -12815,6 +12862,20 @@ impl<'a> Game<'a> {
             }
         }
         self.after_enter_together(&made);
+        // "If the token isn't a creature, it becomes a 2/2 Robot Villain creature" (Ultron): once
+        // it has entered, so no creature entered.
+        if let Some((p, t, kinds)) = &becomes {
+            for &id in &made {
+                let Some(i) = self.idx(id).filter(|&i| !self.perms[i].is_creature()) else {
+                    continue;
+                };
+                let x = &mut self.perms[i];
+                x.types |= T_CREATURE;
+                (x.base_p, x.base_t) = (*p, *t);
+                x.subtypes.extend(kinds.iter().cloned());
+            }
+            self.recalc();
+        }
         for &(id, r) in &own_enters {
             {
                 // Its own enters abilities trigger too.

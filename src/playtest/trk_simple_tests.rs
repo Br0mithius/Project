@@ -22,7 +22,7 @@ pub(super) fn asked_modes() -> Option<Vec<usize>> {
 }
 
 /// The next modal ability chooses mode `m`.
-fn mode(m: usize) {
+pub(super) fn mode(m: usize) {
     MODES.with(|v| *v.borrow_mut() = vec![vec![m]]);
 }
 
@@ -2141,10 +2141,11 @@ fn choices_kept_and_counterspells() {
         "Mugato",
         "Vulcan Mind-Meld",
         "Wesley Crusher, Starfleet Cadet",
+        "U.S.S. Discovery, at Black Alert",
     ];
     let d = deck(&names);
     let n = |s: &str| at(&names, s);
-    let (big, spell, kai) = (n("Mugato"), n("Vulcan"), n("Kai"));
+    let (big, spell, kai, costly) = (n("Mugato"), n("Vulcan"), n("Kai"), n("U.S.S. Disc"));
     let mut cards = Cards::default();
     cards.check("Nyota Uhura, Communications", || {
         for (seen, casts, draws) in [(CUB, RITE, 1), (CUB, CUB, 1), (CUB, big, 0), (big, big, 1), (big, CUB, 0)] {
@@ -2264,6 +2265,40 @@ fn choices_kept_and_counterspells() {
         cast(&mut g, wes, plain());
         assert!(!g.can_block(g.idx(foe).unwrap(), g.idx(mine).unwrap()), "{:?}", g.log);
         MODES.with(|v| v.borrow_mut().clear());
+        // Counter target noncreature spell unless its controller pays {2}, and one more.
+        for (spare, stopped) in [(1, true), (2, false)] {
+            let mut g = table(&d, 0);
+            for _ in 0..5 + spare {
+                put(&mut g, 0, 0);
+            }
+            for _ in 0..4 {
+                put(&mut g, 1, 2);
+            }
+            let cub = put(&mut g, 0, CUB);
+            g.players[1].hand = vec![wes, 0, 0];
+            g.players[0].hand = vec![costly];
+            assert!(g.cast(0, Src::Hand(0), plain()), "{:?}", g.log);
+            g.run_pending();
+            g.sba();
+            assert_eq!(count(&g, 1, wes) == 1, stopped, "{spare}: {:?}", g.log);
+            assert_eq!(g.players[0].graveyard.contains(&costly) && count(&g, 0, costly) == 0, stopped, "{spare}: {:?}", g.log);
+            if stopped {
+                let bounced = g.idx(cub).is_none() as usize;
+                let drew = (drawn(&g, 1) == 2) as usize;
+                let hidden = g.perms.iter().any(|x| x.has(UNBLOCKABLE)) as usize;
+                assert_eq!(bounced + drew + hidden, 1, "one other mode: {:?}", g.log);
+            }
+        }
+        // Not a creature spell.
+        let mut g = table(&d, 2);
+        for _ in 0..4 {
+            put(&mut g, 1, 2);
+        }
+        g.players[1].hand = vec![wes];
+        g.players[0].hand = vec![big];
+        assert!(g.cast(0, Src::Hand(0), plain()));
+        g.run_pending();
+        assert_eq!((count(&g, 0, big), count(&g, 1, wes)), (1, 0), "{:?}", g.log);
     });
     cards.done();
 }
@@ -2275,6 +2310,7 @@ fn cards_played_from_exile_and_copies() {
         "Vulcan Mind-Meld",
         "Dominion Saboteur",
         "Mugato",
+        "The Holodeck",
     ];
     let d = deck(&names);
     let n = |s: &str| at(&names, s);
@@ -2368,6 +2404,32 @@ fn cards_played_from_exile_and_copies() {
         cast(&mut g, sab, plain());
         let x = g.perms.last().unwrap();
         assert!(x.is(T_ARTIFACT) && x.counters == 3 && !x.is(T_LEGENDARY) && g.players[1].exile == [CUB], "{:?}", g.log);
+    });
+    cards.check("The Holodeck", || {
+        let deck = n("The Holodeck");
+        let mut g = table(&d, 2);
+        g.players[0].graveyard = vec![RITE, 0, CUB, big];
+        assert!(!cast_grave(&mut g, CUB));
+        put(&mut g, 0, deck);
+        assert!(!cast_grave(&mut g, RITE), "a permanent card");
+        g.active = 1;
+        g.recalc();
+        assert!(!cast_grave(&mut g, CUB), "during your turns");
+        g.active = 0;
+        assert!(cast_grave(&mut g, CUB), "{:?}", g.log);
+        let cub = g.perms.iter().find(|x| x.card == Some((0, CUB))).unwrap();
+        assert!(!cub.finality);
+        assert!(!cast_grave(&mut g, big), "once");
+        assert_eq!(g.rules[0] & R_LANDS_FROM_GY, 0, "a land neither");
+        g.cleanup(0);
+        g.ext.step = Step::Main1;
+        g.recalc();
+        assert!(g.rules[0] & R_LANDS_FROM_GY != 0);
+        g.play_land_from(0, (true, 1));
+        assert_eq!(g.players[0].graveyard, [RITE, big], "the land");
+        assert_eq!(g.rules[0] & R_LANDS_FROM_GY, 0);
+        untap(&mut g);
+        assert!(!cast_grave(&mut g, big), "that was this turn's");
     });
     cards.done();
 }

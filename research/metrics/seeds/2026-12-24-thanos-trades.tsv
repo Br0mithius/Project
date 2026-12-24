@@ -1,0 +1,13 @@
+purpose	first	last	used_by	date	note
+pod_compare	40000	40019	Thanos tuning (author)	2026-12-24	screens, SIM 69, old opponents: cuts, pool, shop and spare cards (only some seeds used)
+pod_compare	40020	40035	Thanos tuning (author)	2026-12-24	screens on the draft rebuilt opponents
+pod_compare	40050	40071	Thanos tuning (author)	2026-12-24	screens: cut pairs, thirds, Ravening Warg
+pod_compare	40101	40108	Thanos tuning (author)	2026-12-24	confirm 1: 6 builds vs the Dec 17 list, 6 cases x 3,000 games, all pass
+pod_compare	40110	40113	Thanos tuning (author)	2026-12-24	screens: owned cards and cheap pool cards
+pod_compare	40121	40128	Thanos tuning (author)	2026-12-24	confirm 2: owned steps and single trades, 4 cases x 3,000 games
+pod_compare	40141	40144	Thanos tuning (author)	2026-12-24	confirm 3, both bots, stopped at 4 of 8 planned seeds: list order unchanged by creatures-first play
+pod_compare	40161	40162	Thanos tuning (author)	2026-12-24	screen: lists from the whole-deck and swap searches
+pod_compare	40165	40165	Thanos tuning (author)	2026-12-24	screen: cuts from the whole-deck list
+pod_compare	40181	40188	Thanos tuning (author)	2026-12-24	final confirm: 10 lists, both bots, both tables, 2,000 games (TRADE_TARGETS.md)
+pod_compare	40201	40202	Thanos tuning (author)	2026-12-24	screen: owned swaps, creatures-first bot at every seat
+pod_compare	40221	40228	Thanos tuning (author)	2026-12-24	confirm: owned sets and trade lists, creatures-first bot at every seat, 3,000 games

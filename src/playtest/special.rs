@@ -512,6 +512,7 @@ pub const SPECIALS: &[Special] = &[
 /// their words where the rule applies (`Game::controls_static`).
 const STATICS: &[&str] = &[
     super::later::SALAMANDER,
+    super::later::HOLODECK,
     super::later::ENTER_AS_COPY,
     super::later::VETERAN,
     super::later::SUBMATRIX,
@@ -1209,7 +1210,6 @@ impl<'a> Game<'a> {
             "special: twice x damage" => {
                 if let Some(i) = self.special_perm(ctx, label, "Damage which creature?") {
                     let id = self.perms[i].id;
-                    self.exile_if_dies_this_turn(i);
                     self.hurt(ctx, id, 2 * ctx.x.or(self.cur_x).unwrap_or(0));
                 }
             }

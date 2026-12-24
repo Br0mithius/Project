@@ -349,6 +349,26 @@ pub(super) fn casts_in_words(t: &TurnRecap) -> Option<String> {
     Some(format!("{}cast {}{}", who, first, more))
 }
 
+/// What you (or the bot for you) did, from the log: "cast Bolt and Opt, played Swamp".
+pub(super) fn done_by<'a>(lines: impl Iterator<Item = &'a str>, seat: usize) -> String {
+    let (mut cast, mut played) = (Vec::new(), Vec::new());
+    let me = format!("P{} plays land ", seat);
+    for l in lines {
+        if let Some((_, name)) = super::cast_of(l).filter(|c| c.0 == seat) {
+            cast.push(short_name(name.split(" (").next().unwrap_or(&name)).to_string());
+        } else if let Some((_, r)) = l.split_once(&me) {
+            played.push(r.split(" (").next().unwrap_or(r).to_string());
+        }
+    }
+    let list = |verb: &str, names: Vec<String>| match names.split_last() {
+        None => None,
+        Some((one, [])) => Some(format!("{} {}", verb, one)),
+        Some((last, rest)) => Some(format!("{} {} and {}", verb, rest.join(", "), last)),
+    };
+    let bits: Vec<String> = [list("played", played), list("cast", cast)].into_iter().flatten().collect();
+    bits.join(", ")
+}
+
 /// One turn in a few words, without the casts (the table shows those as cards): "attacked
 /// you with 2, you lost 5 life, killed your Attercop".
 pub(super) fn in_words(t: &TurnRecap, seat: usize) -> String {
@@ -385,6 +405,18 @@ fn fate(end: &str) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn what_the_bot_did_with_your_phase() {
+        let log = [
+            "R5 P0 plays land Swamp (untapped) -> 6 lands, 6 mana available",
+            "R5 P0 casts HULK SMASH! (MV 2) for {1}{R} = 2, 4 mana left",
+            "R5 P1 casts Opt (MV 1) for {U} = 1, 0 mana left",
+            "R5 P0 casts Thanos, the Mad Titan (MV 5) for {5} = 5, 0 mana left",
+        ];
+        assert_eq!(done_by(log.into_iter(), 0), "played Swamp, cast HULK SMASH! and Thanos");
+        assert_eq!(done_by([].into_iter(), 0), "");
+    }
 
     #[test]
     fn log_lines_in_plain_words() {

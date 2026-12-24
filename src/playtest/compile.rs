@@ -201,6 +201,8 @@ pub fn rules_of(text: &str) -> u32 {
             R_OPP_NO_CAST_MY_TURN,
         ),
         ("you may play lands from your graveyard", R_LANDS_FROM_GY),
+        // (Its other permanent cards: `Game::holodeck`.)
+        (super::later::HOLODECK, R_LANDS_FROM_GY),
         (
             "you may play lands from the top of your library",
             R_LANDS_FROM_TOP,
@@ -4310,7 +4312,7 @@ pub struct SimCard {
     pub flashback_discard: bool,
     pub kicker: Option<Mana>,
     /// "Kicker—Sacrifice an artifact or creature" (Eject the Warp Core).
-    pub kick_extra: Option<ExtraCost>,
+    pub kick_extra: Option<Box<ExtraCost>>,
     pub overload: Option<Mana>,
     /// MSH Sneak: an alternative cost when you attacked this turn.
     pub sneak: Option<Mana>,
@@ -4527,7 +4529,24 @@ impl SimAbility {
     }
 }
 
+/// "X is the mana value of that spell", "equal to that spell's mana value" (Ovika, Thor), "the
+/// amount of mana spent to cast that spell" (Uncover the Moon-Letters).
+pub(crate) fn asks_about_the_cast(t: &str) -> bool {
+    t.contains("that spell's mana value")
+        || t.contains("mana value of that spell")
+        || t.contains("mana spent to cast that spell")
+}
+
 impl SimCard {
+    /// The mana value of a spell cast as this face (an Adventure's is its own: CR 716.3b),
+    /// without the X chosen for it.
+    pub fn face_mv(&self, back: bool) -> u8 {
+        match &self.back {
+            Some(b) if back => b.cost.total() as u8,
+            _ => self.mv,
+        }
+    }
+
     /// Has it another face a player may choose to cast: an Adventure, or the back of a modal
     /// double-faced card (not of a transforming one, nor a prepare spell)?
     pub fn back_castable(&self) -> bool {
@@ -7763,7 +7782,7 @@ pub fn compile(card: &Card) -> SimCard {
         kick_extra: kw_words
             .iter()
             .find(|w| w.starts_with("kicker") && w.contains("sacrifice "))
-            .map(|w| ExtraCost::Sacrifice(types_in(w))),
+            .map(|w| Box::new(ExtraCost::Sacrifice(types_in(w)))),
         overload: keyword_cost(kw_words, "overload"),
         sneak: keyword_cost(kw_words, "sneak"),
         beam: keyword_cost(kw_words, "beam me up"),
@@ -7802,6 +7821,10 @@ pub fn compile(card: &Card) -> SimCard {
             && own_text.contains("shuffle it into its owner's library instead"),
         special: super::mbc::needs(&own_text) || abilities.iter().any(|a| {
             matches!(a.cond, Cond::Later(_)) ||
+            // (Triggers with a filter of their own: `Game::emit_inner`.)
+            ["whenever you attack while ", "whenever a creature you control becomes the target", "whenever a creature you control with a counter on it"]
+                .iter()
+                .any(|w| a.text.starts_with(w)) ||
             a.effects.iter().any(|e| matches!(e, Effect::Rule(l) if super::special::is(l)))
         }),
         chooses_color: own_text.contains("enters, choose a color"),

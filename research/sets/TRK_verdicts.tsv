@@ -196,7 +196,7 @@ Quark's Bar	exact	trk_simple_tests::creatures_and_lands_with_modes
 Quark, Humble Proprietor	exact	trk_simple_tests::lands_mana_and_treasures	
 Ravenous Cosmozoan	exact	trk_simple_tests::equipment_and_the_graveyard	
 Reckless Impulse	exact	trk_simple_tests::spells_and_sagas	
-Red Alert!	exact	trk_simple_tests::spells_and_sagas	
+Red Alert!	exact	trk_limit_tests::red_alert_is_cheap_only_for_the_player_attacked	
 Relentless Drednok	exact	trk_simple_tests::equipment_and_the_graveyard	
 Replicator	exact	trk_simple_tests::lands_mana_and_treasures	
 Resistance Is Futile	exact	trk_simple_tests::spells_with_modes	
@@ -205,7 +205,7 @@ Rogue Artificial Intelligence	exact	trk_simple_tests::creatures_and_lands_with_m
 Rok-Tahk, Budding Scientist	exact	trk_simple_tests::lands_mana_and_treasures	
 Romulan Bird-of-Prey	exact	trk_tests::romulan_bird_of_prey_hides_and_charges_until_it_is_a_creature	
 Romulus	exact	trk_tests::planets_and_anomalies	
-Rules of Acquisition	exact	trk_card_tests::spells_that_draw_and_find	
+Rules of Acquisition	exact	trk_limit_tests::spells_that_ask_who_and_what	
 Rutherford, Upgraded Ensign	exact	trk_simple_tests::equipment_and_the_graveyard	
 Saavik, Stoic Student	exact	trk_simple_tests::creatures_with_one_thing_to_do	
 Sacred Foundry	exact	trk_simple_tests::lands_mana_and_treasures	
@@ -237,7 +237,7 @@ Storied Veteran	exact	trk_simple_tests::cards_cast_from_elsewhere_and_odd_costs
 Stray from History	exact	trk_simple_tests::spells_with_modes	
 Subcommander T'Pol	partial	trk_simple_tests::creatures_and_lands_with_modes	the mode that counters an ability is not played
 Subspace Anomaly	exact	trk_tests::planets_and_anomalies	
-Sulu, Space Swashbuckler	exact	trk_simple_tests::creatures_that_grow_and_fight	
+Sulu, Space Swashbuckler	exact	trk_limit_tests::sulu_counts_a_ship_that_has_left	
 Support Mission	exact	trk_mech_tests::missions_count_quests_before_what_depends_on_them	
 Suurok-Class Science Vessel	exact	trk_card_tests::removal_and_tricks	
 Suus Mahna Practitioner	exact	trk_tests::abilities_cost_less_for_each_land_name	
@@ -264,7 +264,7 @@ The City on the Edge of Forever	missing	-	phasing out is not in the engine; chap
 The Destruction of Praxis	exact	trk_tests::land_names_and_creature_types_are_counted	
 The Doctor, EMH	exact	trk_simple_tests::creatures_that_grow_and_fight	
 The Duras Sisters	exact	trk_simple_tests::creatures_that_grow_and_fight	
-The Holodeck	missing	-	playing cards from the graveyard with it is not in the engine
+The Holodeck	partial	trk_simple_tests::cards_played_from_exile_and_copies	cards from outside the game are not offered
 The Inner Light	exact	trk_card_tests::sagas_draw_exile_and_give_back	
 The Measure of a Man	exact	trk_card_tests::sagas_draw_exile_and_give_back	
 The Naked Time	exact	trk_card_tests::sagas_draw_exile_and_give_back	
@@ -296,7 +296,7 @@ Vulcan Mind-Meld	exact	trk_simple_tests::cards_played_from_exile_and_copies
 Warp Core	exact	trk_simple_tests::creatures_and_lands_with_modes	
 Warp Speed	exact	trk_tests::land_makers_and_finders	
 Watery Grave	exact	trk_simple_tests::lands_mana_and_treasures	
-Wesley Crusher, Starfleet Cadet	partial	trk_simple_tests::choices_kept_and_counterspells	the counterspell mode is not tested in play
+Wesley Crusher, Starfleet Cadet	exact	trk_simple_tests::choices_kept_and_counterspells	
 Will Riker, First in the Field	exact	trk_card_tests::creatures_that_work_each_turn	
 Worf, Honor-Bound Warrior	exact	trk_card_tests::attacking_with_total_power_eight	
 Worf, Intelligence Contractor	partial	trk_simple_tests::equipment_and_the_graveyard	the creatures it borrows are chosen as it resolves, not as the trigger goes on the stack

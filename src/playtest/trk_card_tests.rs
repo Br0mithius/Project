@@ -12,16 +12,16 @@ fn deck(names: &[&str]) -> Prepared {
     deck_and(names, Vec::new())
 }
 
-fn plain() -> CastOpts {
+pub(super) fn plain() -> CastOpts {
     CastOpts::default()
 }
 
 /// Card `name`'s place in a deck of `names`.
-fn at(names: &[&str], name: &str) -> u16 {
+pub(super) fn at(names: &[&str], name: &str) -> u16 {
     7 + names.iter().position(|n| n.starts_with(name)).unwrap() as u16
 }
 
-fn phase(g: &mut Game, p: usize, phase: Phase) {
+pub(super) fn phase(g: &mut Game, p: usize, phase: Phase) {
     g.phase_triggers(p, phase);
     g.run_pending();
     g.sba();
@@ -33,7 +33,7 @@ fn ids(g: &Game, p: usize, idx: u16) -> Vec<u32> {
     g.perms.iter().filter(mine).map(|x| x.id).collect()
 }
 
-fn library(g: &mut Game, p: usize, top_last: &[u16]) {
+pub(super) fn library(g: &mut Game, p: usize, top_last: &[u16]) {
     g.players[p].library = top_last.to_vec().into();
 }
 
