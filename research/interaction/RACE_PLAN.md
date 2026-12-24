@@ -47,3 +47,19 @@ four. In both, a stage's whole proposal (up to eight spells and three lands) gai
 points less than the sum of its one-card gains, while its better half gained about that sum. Now a
 stage checks six versions of its proposal (all, half and a quarter of the spells, two of them with
 lands, the lands alone) on the same games and plays the best two again on fresh ones.
+
+## Thanos from two more poor starts (the first version of the race, before the change)
+
+Win rates over 6,000 games per table (focus 1.3; seeds 51310-51312 and 51313-51315; the standard
+error of a difference from the Dec 17 list is 0.6 to 0.8), realistic / stress / peer field:
+
+| | weak1 | weak2 |
+|---|---|---|
+| Dec 17 list | 44.1 / 22.5 / 15.9 | 44.1 / 22.6 / 16.0 |
+| the weakened start | 38.3 / 16.1 / 10.0 | 31.8 / 14.4 / 8.3 |
+| today's search | 50.6 / 22.6 / 14.2 (1,930 s, shared machine) | 46.1 / 21.9 / 13.5 (1,212 s) |
+| race full | 48.9 / 23.4 / 15.2 (676 s) | 53.9 / 24.2 / 13.3 (561 s) |
+| race small | 47.2 / 22.3 / 14.4 | 46.6 / 22.5 / 13.8 |
+
+Both searches recover the realistic and stress tables from a poor start and pass the Dec 17 list
+at the realistic one. Neither gets the peer field all the way back.
