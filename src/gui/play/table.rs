@@ -168,6 +168,9 @@ fn perm_card(db: &crate::db::CardDb, x: &PermView, art: Option<usize>) -> Card {
 /// The simulator's own bookkeeping lines (board summaries, AI reasoning): shown in the text
 /// view, not on the table.
 pub(super) fn is_debug(line: &str) -> bool {
+    if line.contains(" is ELIMINATED in round ") {
+        return false;
+    }
     line.contains(" threat ")
         || line.contains("board P")
         || line.contains("| board:")
@@ -953,9 +956,8 @@ impl GuiApp {
                             self.play
                                 .out_round
                                 .get(k)
-                                .copied()
-                                .flatten()
-                                .unwrap_or(u32::MAX),
+                                .and_then(|o| o.as_ref())
+                                .map_or(u32::MAX, |o| o.0),
                         ),
                     )
                 });
@@ -971,8 +973,9 @@ impl GuiApp {
                         let finish = if k == w {
                             "winner".to_string()
                         } else {
-                            match self.play.out_round.get(k).copied().flatten() {
-                                Some(r) => format!("out in round {}", r),
+                            match self.play.out_round.get(k).and_then(|o| o.as_ref()) {
+                                Some((r, why)) if why.is_empty() => format!("out in round {}", r),
+                                Some((r, why)) => format!("out in round {}: {}", r, why),
                                 None => "still in".to_string(),
                             }
                         };
@@ -2191,20 +2194,20 @@ impl GuiApp {
                     ui.label(RichText::new(phase_label(v, phase, &self.play.blocked)).strong());
                     let phone = Self::narrow(ui);
                     let playable = actions.iter().filter(|a| a.payable || a.auto_ok).count();
-                    ui.label(
-                        RichText::new(if playable == 0 {
-                            "Nothing to play right now.".to_string()
-                        } else {
-                            format!(
-                                "{} play{} available{}",
-                                playable,
-                                if playable == 1 { "" } else { "s" },
-                                if phone { "" } else { " - glowing cards" }
-                            )
-                        })
-                        .small()
-                        .weak(),
-                    );
+                    let count = match (playable, phone) {
+                        // No room next to "You attacked - do anything before blocks?".
+                        (_, true) if *window => String::new(),
+                        (0, _) => "Nothing to play right now.".into(),
+                        (n, _) => format!(
+                            "{} play{} available{}",
+                            n,
+                            if n == 1 { "" } else { "s" },
+                            if phone { "" } else { " - glowing cards" }
+                        ),
+                    };
+                    if !count.is_empty() {
+                        ui.label(RichText::new(count).small().weak());
+                    }
                     let bot = self.play.bot_from.filter(|b| b.0 == v.round && v.active == v.seat).map(|(_, from)| {
                         let from = from.min(self.play.log.len());
                         recap::done_by(self.play.log[from..].iter().map(|l| l.as_str()), v.seat)
@@ -2249,7 +2252,7 @@ impl GuiApp {
                     }
                     if v.active != v.seat {
                         if ui
-                            .button("Skip to my turn")
+                            .button(if phone { "To my turn" } else { "Skip to my turn" })
                             .on_hover_text("Pass every chance to respond until your next turn")
                             .clicked()
                         {
@@ -2260,11 +2263,7 @@ impl GuiApp {
                     // Everything, as a list (for actions that aren't on a card).
                     ui.menu_button(if phone { "More" } else { "All actions" }, |ui| {
                         for (k, a) in actions.iter().enumerate() {
-                            let label = if a.cost.is_empty() {
-                                a.label.clone()
-                            } else {
-                                format!("{}  {}", a.label, a.cost)
-                            };
+                            let label = recap::action_label(a, true);
                             if ui
                                 .add_enabled(a.payable || a.auto_ok, egui::Button::new(label))
                                 .clicked()
@@ -3235,11 +3234,7 @@ impl GuiApp {
                         From::Field => !cast(&a.label),
                     })
                     .filter_map(|(k, a)| {
-                        let label = if a.cost.is_empty() {
-                            a.label.clone()
-                        } else {
-                            format!("{}  {}", a.label, a.cost)
-                        };
+                        let label = recap::action_label(a, false);
                         if a.payable {
                             Some((label, Answer::Pick(vec![k])))
                         } else if a.auto_ok {
