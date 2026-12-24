@@ -967,7 +967,7 @@ impl<'a> Game<'a> {
     /// Does making its mana use permanent `i` up, and where does it go?
     pub(crate) fn spent_for_mana(&self, i: usize) -> Option<Zone> {
         let x = &self.perms[i];
-        if matches!(x.tok, Tok::Treasure | Tok::Lotus) {
+        if x.is_treasure() || x.tok == Tok::Lotus {
             return Some(Zone::Graveyard);
         }
         let c = self.card(x.card?);
