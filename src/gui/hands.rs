@@ -27,8 +27,11 @@ type Played = Option<(Tally, Tally)>;
 
 pub(super) struct HandsState {
     lookup: bool,
-    /// The deck, table and rules everything below was played with.
+    /// The deck and rules everything below was played with, the opponents with every card of
+    /// theirs, and a count of the changes (runs from before one are dropped).
     key: String,
+    table: crate::table::Table,
+    version: u64,
     /// Seven cards, or fewer while they are being tapped in; the rest of a practice library.
     hand: Vec<String>,
     library: Vec<String>,
@@ -58,7 +61,7 @@ pub(super) struct HandsState {
     /// Runs that couldn't be played; after a few the page stops trying.
     failed: u32,
     #[allow(clippy::type_complexity)]
-    chan: (Sender<(String, u64, Ask, Played)>, Receiver<(String, u64, Ask, Played)>),
+    chan: (Sender<(u64, u64, Ask, Played)>, Receiver<(u64, u64, Ask, Played)>),
 }
 
 impl Default for HandsState {
@@ -66,6 +69,8 @@ impl Default for HandsState {
         HandsState {
             lookup: false,
             key: String::new(),
+            table: Default::default(),
+            version: 0,
             hand: Vec::new(),
             library: Vec::new(),
             taken: 0,
@@ -101,9 +106,24 @@ impl HandsState {
         self.bot = None;
         self.hand_no += 1;
         self.since = None;
-        self.scored = false;
+    }
+    /// Another deck, set of rules or opponent's card: everything is measured again.
+    fn played_with(&mut self, key: String, table: &crate::table::Table) {
+        if self.key == key && self.table == *table {
+            return;
+        }
+        self.key = key;
+        self.table = table.clone();
+        self.version += 1;
+        self.mull.clear();
+        self.failed = 0;
+        self.score = (0, 0, 0);
+        self.taken = 0;
+        self.clear();
     }
     fn clear(&mut self) {
+        // (Not in `asked_anew`: the same hand counts once, whatever seat it is asked for.)
+        self.scored = false;
         self.hand.clear();
         self.library.clear();
         self.said = None;
@@ -132,7 +152,7 @@ fn ordinal(n: usize) -> &'static str {
 impl GuiApp {
     /// Takes in finished runs and starts new ones, as long as they help.
     fn hands_poll(&mut self, ctx: &egui::Context) {
-        while let Ok((key, no, ask, played)) = self.hands.chan.1.try_recv() {
+        while let Ok((version, no, ask, played)) = self.hands.chan.1.try_recv() {
             let h = &mut self.hands;
             h.pending = h.pending.saturating_sub(1);
             let Some((k, m)) = played else {
@@ -140,7 +160,7 @@ impl GuiApp {
                 continue;
             };
             h.failed = 0;
-            if key != h.key {
+            if version != h.version {
                 continue;
             }
             h.mull.entry((ask.taken, ask.seat)).or_default().add(&m);
@@ -178,12 +198,12 @@ impl GuiApp {
             }
             h.runs += 1;
             h.pending += 1;
-            let (tx, key, no) = (h.chan.0.clone(), h.key.clone(), h.hand_no);
+            let (tx, version, no) = (h.chan.0.clone(), h.version, h.hand_no);
             #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
             {
                 let a = ask.clone();
                 let started = crate::webjobs::opening(&self.coll, &self.rules, ask, move |r| {
-                    let _ = tx.send((key, no, a, r));
+                    let _ = tx.send((version, no, a, r));
                 });
                 if !started {
                     self.hands.pending = 0;
@@ -197,7 +217,7 @@ impl GuiApp {
                 crate::par::spawn(move || {
                     let (table, _) = opening::opponents(&table, &db, &rules);
                     let r = ask.play(&table, &db, &rules);
-                    let _ = tx.send((key, no, ask, r));
+                    let _ = tx.send((version, no, ask, r));
                 });
             }
         }
@@ -229,18 +249,9 @@ impl GuiApp {
             }
             return;
         }
-        // Another deck, table or set of rules: everything is measured again.
         let names = self.table.next_names(&self.db);
-        let key = format!("{} {} {:?}", self.rev, self.deck.to_text(), names);
-        if self.hands.key != key {
-            let h = &mut self.hands;
-            h.key = key;
-            h.mull.clear();
-            h.failed = 0;
-            h.score = (0, 0, 0);
-            h.taken = 0;
-            h.clear();
-        }
+        let key = format!("{} {}", self.rev, self.deck.to_text());
+        self.hands.played_with(key, &self.table);
         if !self.hands.lookup && self.hands.hand.is_empty() {
             self.deal_hand(0);
         }
@@ -724,4 +735,51 @@ fn win_bar(ui: &mut Ui, name: &str, t: &Tally) {
     p.rect_filled(part(0.0, t.rate()), 3.0, Color32::from_rgb(110, 160, 230));
     let e = 1.96 * t.se();
     p.rect_filled(part(t.rate() - e, t.rate() + e), 0.0, Color32::from_white_alpha(70));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::table::{Table, TradePick};
+
+    fn asked() -> (HandsState, Table) {
+        let mut t = Table::default();
+        t.picks.insert("Will".into(), vec![TradePick { card: "Bolt Bend".into(), ..Default::default() }]);
+        let mut h = HandsState::default();
+        h.played_with("deck".into(), &t);
+        h.hand = vec!["Swamp".into(); 7];
+        h.keep = Tally { games: 300, wins: 100, ..Default::default() };
+        h.mull.insert((0, None), h.keep);
+        (h, t)
+    }
+
+    /// Changing an opponent's cards (their trade picks, or cards they were seen playing) drops
+    /// every result and the runs under way; the same table keeps them.
+    #[test]
+    fn an_opponents_changed_cards_start_the_games_over() {
+        let (mut h, mut t) = asked();
+        let version = h.version;
+        h.played_with("deck".into(), &t);
+        assert_eq!((h.keep.games, h.mulligan().games, h.version), (300, 300, version));
+        t.picks.clear();
+        h.played_with("deck".into(), &t);
+        assert_eq!((h.keep.games, h.mulligan().games), (0, 0));
+        assert!(h.hand.is_empty() && h.version != version);
+        let version = h.version;
+        t.seen.insert("will".into(), vec!["Chaos Warp".into()]);
+        h.played_with("deck".into(), &t);
+        assert_ne!(h.version, version);
+    }
+
+    /// Asking about the same hand from another seat plays it again but doesn't count it twice.
+    #[test]
+    fn a_hand_counts_once_whatever_the_seat() {
+        let (mut h, _) = asked();
+        h.scored = true;
+        h.seat = Some(2);
+        h.asked_anew();
+        assert!(h.scored && h.keep.games == 0);
+        h.clear();
+        assert!(!h.scored);
+    }
 }
