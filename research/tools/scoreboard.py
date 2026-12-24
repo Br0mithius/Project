@@ -26,6 +26,7 @@ METRICS = {
     "speed_games_min_core": ("games a minute on one thread, 75-card league field", "g/min", 2000.0, True, False),
     "pilot_regret_pct": ("sampled bot decisions with a confirmed better choice (bot_regret)", "%", 0.0, False, True),
     "pilot_vs_ref_pts": ("policy_ab: current pilot vs the frozen SIM 22 reference pilot, one seat, panel mean", "pts", 0.0, True, True),
+    "lookahead_gain_pts": ("policy_ab: look-ahead bot (off by default) vs the ordinary bot, one seat, panel mean", "pts", 0.0, True, True),
     "values_bench_gain": ("builder_bench: newest values vs the previous shipped, paired", "pts", 0.0, True, True),
     "values_method_typical_vs_vanilla": ("builder_bench: typical-card vs vanilla baseline campaign", "pts", 0.0, True, True),
     "builder_gap_thanos": ("builder_gate: Thanos auto-build vs the hand-tuned list", "pts", -0.5, True, True),

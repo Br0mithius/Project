@@ -444,6 +444,7 @@ fn test_setup(db: &CardDb, seed: u64) -> Setup {
         decks: (0..4)
             .map(|p| (format!("deck {}", p), deck.to_string()))
             .collect(),
+        looked: Default::default(),
     }
 }
 
@@ -4111,6 +4112,56 @@ fn a_fair_fork_replays_to_the_fork_and_hint_playouts_count() {
     let stop = AtomicBool::new(true);
     let (_, none) = hint_playouts(&report, &db, &opts, 0..3, None, &AtomicUsize::new(0), &stop);
     assert_eq!(none, 0);
+}
+
+/// Tougher opponents (`PlayOptions::tougher_bots`): playing the game again takes every
+/// look-ahead choice from `Setup::looked`, makes no new one, and is the same game; the human
+/// seat never looks ahead. The browser and the deep hint play the game again all the time.
+#[test]
+fn tougher_opponents_keep_their_choices_when_the_game_is_played_again() {
+    let db = db();
+    let mut setup = test_setup(&db, 23);
+    setup.opts.tougher_bots = true;
+    let io = Rc::new(ScriptIo::new(Vec::new()));
+    let (_, answers, _) = play_with(&setup, &db, Box::new(SharedIo(io.clone())));
+    let (asks, log) = (io.asks.borrow().clone(), io.log.borrow().clone());
+    let looks: Vec<&String> = log.iter().filter(|l| l.contains(" looks ahead: ")).collect();
+    assert!(!looks.is_empty() && looks.iter().all(|l| !l.contains("AI P0 looks")), "{looks:?}");
+    let made: Vec<(u64, u8)> = setup.looked.clone().into();
+    assert!(made.iter().any(|x| x.1 > 0));
+    // A saved report carries the choices, and plays the same game with them.
+    let report = Report { note: String::new(), setup: setup.clone(), answers: answers.clone() };
+    let back = parse_report(&report_text(&report, None, "", &log)).expect("reads back");
+    assert_eq!(Vec::from(back.setup.looked.clone()), made);
+    assert_eq!(replay(&back, &db).log, log);
+    assert_eq!(Vec::from(back.setup.looked), made, "nothing new was looked at");
+    // As the browser does it: after some answers, the same next question, and the rest of
+    // the turn (not shown) is played without looking ahead.
+    let k = asks.len() / 2;
+    let (tx, rx) = std::sync::mpsc::channel();
+    let r = ReplayIo {
+        queue: RefCell::new(answers[..k].iter().cloned().map(ToEngine::Answer).collect()),
+        out: tx,
+        asked: Cell::new(false),
+    };
+    play_with(&setup, &db, Box::new(r));
+    let got: Vec<FromEngine> = rx.try_iter().collect();
+    let [FromEngine::Ask { ask, .. }] = &got[..] else { panic!("one question") };
+    assert_eq!(format!("{ask:?}"), format!("{:?}", asks[k]));
+    assert_eq!(Vec::from(setup.looked.clone()), made);
+    // Without the choices they are made again, alike.
+    setup.looked = Default::default();
+    let fresh = Report { setup: setup.clone(), ..report };
+    assert_eq!(replay(&fresh, &db).log, log);
+    assert_eq!(Vec::from(setup.looked), made);
+}
+
+/// Options saved before `tougher_bots` existed still load.
+#[test]
+fn old_play_options_load() {
+    let old = r#"{"stop_on_bot_spells":true,"step_bot_turns":false,"show_bot_hands":false,"stop_every_window":false,"auto_mana":true}"#;
+    let o: PlayOptions = serde_json::from_str(old).expect("loads");
+    assert!(o.stop_on_bot_spells && o.auto_mana && !o.tougher_bots);
 }
 
 /// `inspect_at` looks at the game at a main-phase question, before it is asked.

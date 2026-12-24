@@ -72,6 +72,7 @@ fn main() {
             opts: Default::default(),
             rules: rules.clone(),
             decks,
+            looked: Default::default(),
         };
         let (bot_w, _, _) = play_with(&setup, db, Box::new(FnIo::new(|_, _| Answer::Auto)));
         let given: Rc<RefCell<Vec<Answer>>> = Rc::default();
