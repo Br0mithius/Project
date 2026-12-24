@@ -14,11 +14,13 @@ on:
       - "**.md"
       - research/audit/**
       - research/metrics/*.tsv
+      - research/metrics/seeds/*.tsv
   pull_request:
     paths-ignore:
       - "**.md"
       - research/audit/**
       - research/metrics/*.tsv
+      - research/metrics/seeds/*.tsv
   workflow_dispatch:
 
 # A newer push to the same branch or pull request replaces the run in progress.
