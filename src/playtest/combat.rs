@@ -402,10 +402,14 @@ impl<'a> Game<'a> {
                     if taps {
                         self.set_tapped(&[id], true);
                     }
-                    if self.pay(a, &Mana::generic(self.def_tax(def))) {
+                    let paid = self.pay(a, &Mana::generic(self.def_tax(def)));
+                    if paid {
                         keep.push((id, def));
                     }
-                    if taps {
+                    if taps && paid {
+                        // (It attacks: no mana from it for the next one either.)
+                        tapping.push(id);
+                    } else if taps {
                         self.set_tapped(&[id], false);
                     }
                 }
