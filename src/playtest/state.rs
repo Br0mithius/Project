@@ -614,6 +614,7 @@ impl RecalcInputs {
             blocked_only_by_haste: _,
             exile_at_end: _,
             later: _,
+            mbc: _,
             end_step_mark: _,
             last_tokens: _,
             must_be_blocked: _,
@@ -2147,6 +2148,8 @@ pub struct GameExtra {
     pub exile_at_end: Vec<u32>,
     /// Delayed triggers and counts of the cards `special` plays.
     pub later: super::later::Later,
+    /// What the cards of `mbc` keep.
+    pub mbc: super::mbc::Mbc,
     /// While an ability resolves whose tokens go at the next end step: the first id it could
     /// give one, and whether they are exiled rather than sacrificed.
     pub end_step_mark: Option<(u32, bool)>,
@@ -4056,7 +4059,7 @@ impl<'a> Game<'a> {
             Cond::Storied => pl.enduring_story,
             Cond::AttackedThisTurn => pl.attacked_this_turn,
             Cond::SourceAttacked => src.is_some_and(|s| self.perms[s].attacked_turn),
-            Cond::Later(k) => self.later_cond(super::later::CONDS[*k as usize], p, src),
+            Cond::Later(k) => self.later_cond(super::later::cond_words(*k), p, src),
             Cond::CreatureDiedThisTurn => self.died_this_turn > 0,
             Cond::Graveyard(n, creatures) => {
                 let k = if *creatures {
@@ -5707,6 +5710,7 @@ impl<'a> Game<'a> {
         let p = self.perms[i].ctrl as usize;
         let subject = self.perms[i].clone();
         self.leave_why = super::audit::LeaveWhy::Sacrificed;
+        self.ext.mbc.sacrificed[p % 8] += 1;
         self.leave(i, Zone::Graveyard, false);
         // "When you sacrifice ~" (Ordeal of Nylea): the permanent's own ability (a token
         // copy's too).
@@ -6847,6 +6851,9 @@ impl<'a> Game<'a> {
                 if a.once_per_turn && !their_first && ai < 32 && src.fired & (1 << ai) != 0 {
                     continue;
                 }
+                if self.ext.later.on && !self.mbc_event(ev, p, src, a, subject) {
+                    continue;
+                }
                 if a.second_draw && ev == Ev::Draw && self.players[p].drawn_this_turn != 2 {
                     continue;
                 }
@@ -7088,7 +7095,7 @@ impl<'a> Game<'a> {
                     }
                     seen_add.push(key);
                 }
-                if a.once_per_turn && !their_first && ai < 32 {
+                if a.once_per_turn && !their_first && ai < 32 && !super::mbc::asks_once(a) {
                     fired.push((si, ai));
                 }
                 add.push(Pending {

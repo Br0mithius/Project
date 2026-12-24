@@ -5758,6 +5758,7 @@ impl<'a> Game<'a> {
             return;
         }
         self.players[p].grave_push(c);
+        self.mbc_discarded(p, c);
         self.emit(Ev::Discard, p, None);
         self.to_graveyard(p, &[c]);
         let card = &self.players[p].cards[c as usize];

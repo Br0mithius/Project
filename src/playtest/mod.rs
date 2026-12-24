@@ -44,6 +44,7 @@ pub mod layers;
 pub mod library;
 pub mod priority;
 pub mod probe;
+pub mod mbc;
 pub mod resolve;
 #[cfg(test)]
 mod restrict_tests;
@@ -59,6 +60,8 @@ mod trk_card_tests;
 mod trk_simple_tests;
 #[cfg(test)]
 mod trk_mech_tests;
+#[cfg(test)]
+mod mbc_tests;
 #[cfg(test)]
 mod token_color_tests;
 #[cfg(test)]
@@ -475,7 +478,10 @@ impl<'a> Game<'a> {
                 let c = pl.command.get(k)?.0;
                 (c, other(c))
             }
-            Src::Graveyard(k) => (*pl.graveyard.get(k)?, false),
+            Src::Graveyard(k) => {
+                let c = *pl.graveyard.get(k)?;
+                (c, opts.back && pl.cards[c as usize].grave_back())
+            }
             // (Not as an Adventure again: CR 716.3d.)
             Src::Adventure(k) => (*pl.adventure.get(k)?, false),
             Src::Exile(k) => {
@@ -703,6 +709,7 @@ impl<'a> Game<'a> {
             && self.graveyard_type_free(p, c).is_some();
         if let Src::Graveyard(_) = src {
             if !self.players[p].recast.contains(&idx)
+                && !back
                 && c.flashback.is_none()
                 && !muldrotha
                 && self.beam_cost(p, c).is_none()
@@ -718,6 +725,7 @@ impl<'a> Game<'a> {
             let b = c.back.as_ref()?;
             if matches!(src, Src::Hand(_)) && b.kind == BackKind::Prepare
                 || b.kind == BackKind::Transform
+                || b.kind == BackKind::Grave && !matches!(src, Src::Graveyard(_))
             {
                 return None;
             }

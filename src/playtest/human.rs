@@ -1546,6 +1546,9 @@ impl<'a> Game<'a> {
         }
         for (k, &idx) in pl.graveyard.iter().enumerate() {
             let c = &pl.cards[idx as usize];
+            if c.grave_back() {
+                cast(&mut out, Src::Graveyard(k), idx, true, " from your graveyard");
+            }
             if pl.recast.contains(&idx)
                 || c.flashback.is_some()
                 || self.graveyard_type_free(p, c).is_some()

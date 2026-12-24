@@ -4193,6 +4193,8 @@ pub enum BackKind {
     /// A transforming double-faced card (CR 712): only the front is cast; "transform ~"
     /// turns the permanent into its back face.
     Transform,
+    /// Cast only from its owner's graveyard, then exiled (Hela, Mistress of Darkness).
+    Grave,
     /// Other double-faced cards: the back's spell is cast once instead.
     Other,
 }
@@ -4520,6 +4522,11 @@ impl SimCard {
     /// double-faced card (not of a transforming one, nor a prepare spell)?
     pub fn back_castable(&self) -> bool {
         self.back.as_ref().is_some_and(|b| matches!(b.kind, BackKind::Adventure | BackKind::Other))
+    }
+
+    /// Has it a back face to cast from the graveyard, and only from there?
+    pub fn grave_back(&self) -> bool {
+        self.back.as_ref().is_some_and(|b| b.kind == BackKind::Grave)
     }
 
     pub fn is(&self, t: u16) -> bool {
@@ -5227,8 +5234,8 @@ fn cond_from(t: &str) -> Cond {
     if t.contains("you've cast a noncreature spell this turn") {
         return Cond::CastNoncreatureThisTurn;
     }
-    if let Some(k) = super::later::CONDS.iter().position(|c| t.contains(c)) {
-        return Cond::Later(k as u8);
+    if let Some(k) = super::later::cond_index(t) {
+        return Cond::Later(k);
     }
     // "If an artifact entered the battlefield under your control this turn" (Iron Man,
     // Master of Machines).
@@ -5356,6 +5363,9 @@ fn cond_from(t: &str) -> Cond {
 
 fn trig_of(w: &When, a: &abilities::Ability) -> Trig {
     let t = a.text.as_str();
+    if let Some(trig) = super::mbc::trigger_of(t) {
+        return trig;
+    }
     let head = trigger_part(t);
     match w {
         When::Spell => Trig::Spell,
@@ -6850,6 +6860,8 @@ fn back_face(card: &Card, parsed: &abilities::Parsed) -> Option<BackFace> {
     };
     let kind = if type_line.contains("Adventure") {
         BackKind::Adventure
+    } else if only_from_graveyard(raw) {
+        BackKind::Grave
     } else if card_text_transforms(&card.text_lower(), &card.name) && types & T_CREATURE != 0 {
         BackKind::Transform
     } else if parsed
@@ -6879,10 +6891,20 @@ fn back_face(card: &Card, parsed: &abilities::Parsed) -> Option<BackFace> {
     })
 }
 
+/// "(Cast only from your graveyard. Then exile it.)" on a back face (vengeance).
+fn only_from_graveyard(raw: &str) -> bool {
+    raw.contains("Cast only from your graveyard")
+}
+
 /// "{2}{R}{R}{G}{G}: Transform Bruce Banner": the front face turns into its back.
 fn card_text_transforms(text: &str, name: &str) -> bool {
     let front = text.split("// back face:").next().unwrap_or(text);
-    front.contains(&format!("transform {}", name.to_lowercase())) || front.contains("transform ~")
+    let name = name.to_lowercase();
+    // ("You may transform Magik", of Magik, Illyana Rasputin.)
+    let short = name.split(", ").next().unwrap_or(&name);
+    front.contains(&format!("transform {name}"))
+        || front.contains("transform ~")
+        || front.contains(&format!("you may transform {short}"))
 }
 
 /// Keyword-like abilities written as sentences ("Prevent all damage that would be dealt to

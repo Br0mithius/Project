@@ -39,7 +39,7 @@ pub struct Special {
     pub value: f32,
 }
 
-const fn sp(text: &'static str, label: &'static str, aim: Aim, value: f32) -> Special {
+pub(super) const fn sp(text: &'static str, label: &'static str, aim: Aim, value: f32) -> Special {
     Special { text, label, aim, asks: true, value }
 }
 
@@ -540,6 +540,11 @@ const STATIC: Special = Special {
     value: 0.5,
 };
 
+/// Every special effect: the Star Trek cards' and those of `mbc`.
+fn all() -> impl Iterator<Item = &'static Special> {
+    SPECIALS.iter().chain(super::mbc::SPECIALS)
+}
+
 /// The special effect worded `body`.
 pub fn find(body: &str) -> Option<&'static Special> {
     let body = body.trim();
@@ -550,14 +555,14 @@ pub fn find(body: &str) -> Option<&'static Special> {
     };
     let body = body.strip_suffix(" activate only as a sorcery.").unwrap_or(body);
     let body = body.trim_end_matches('.');
-    if STATICS.contains(&body) {
+    if STATICS.contains(&body) || super::mbc::STATICS.contains(&body) {
         return Some(&STATIC);
     }
-    SPECIALS.iter().find(|s| s.text == body)
+    all().find(|s| s.text == body)
 }
 
 fn get(label: &str) -> Option<&'static Special> {
-    SPECIALS.iter().find(|s| s.label == label)
+    all().find(|s| s.label == label)
 }
 
 /// Is `label` one of these?
@@ -581,17 +586,16 @@ pub(crate) fn slot_of(effects: &[crate::abilities::Effect]) -> Option<Vec<(SlotK
     if label == STATIC.label {
         return Some(Vec::new());
     }
-    let k = SPECIALS.iter().position(|s| s.label == label)?;
+    let k = all().position(|s| s.label == label)?;
     let held = HELD.get_or_init(|| {
-        SPECIALS
-            .iter()
+        all()
             .map(|s| match s.aim {
                 Aim::Perm(t, _) | Aim::PlayerAnd(t, _) => crate::abilities::read_target(t, false),
                 _ => target(Kind::Player, Whose::Any),
             })
             .collect()
     });
-    Some(match SPECIALS[k].aim {
+    Some(match all().nth(k)?.aim {
         Aim::None => Vec::new(),
         Aim::Player => vec![(SlotKind::Player, &held[k], true)],
         Aim::PlayerAnd(_, harmful) => {
@@ -668,7 +672,7 @@ impl<'a> Game<'a> {
             "special: shuffle two graveyard cards away" | "special: exile a graveyard card, 2 life" => true,
             "special: a creature card on top" => o == me && c.is(T_CREATURE),
             "special: assimilate from a graveyard" => c.is(T_CREATURE),
-            _ => false,
+            _ => self.mbc_card_ok(me, label, o, c),
         };
         (0..self.players.len())
             .filter(|&o| self.players[o].alive)
@@ -681,7 +685,7 @@ impl<'a> Game<'a> {
     }
 
     /// The permanent a special effect targets: an opponent's best, or one of ours.
-    fn special_perm(&mut self, ctx: &Ctx, label: &str, prompt: &str) -> Option<usize> {
+    pub(crate) fn special_perm(&mut self, ctx: &Ctx, label: &str, prompt: &str) -> Option<usize> {
         let (t, harmful) = held_target(label)?;
         let me = ctx.ctrl;
         self.perm_target(ctx, t, |g| {
@@ -706,19 +710,19 @@ impl<'a> Game<'a> {
     }
 
     /// The top `n` cards of player `p`'s library, taken off it, the top one first.
-    fn take_top(&mut self, p: usize, n: usize) -> Vec<u16> {
+    pub(crate) fn take_top(&mut self, p: usize, n: usize) -> Vec<u16> {
         (0..n).map_while(|_| self.players[p].library.pop()).collect()
     }
 
     /// Cards on the bottom of player `p`'s library in a random order.
-    fn to_bottom_shuffled(&mut self, p: usize, mut cards: Vec<u16>) {
+    pub(crate) fn to_bottom_shuffled(&mut self, p: usize, mut cards: Vec<u16>) {
         self.rng.shuffle(&mut cards);
         for c in cards {
             self.players[p].library.insert(0, c);
         }
     }
 
-    fn shuffle_library(&mut self, p: usize) {
+    pub(crate) fn shuffle_library(&mut self, p: usize) {
         let mut lib = std::mem::take(&mut self.players[p].library);
         lib.shuffle(&mut self.rng);
         self.players[p].library = lib;
@@ -726,7 +730,7 @@ impl<'a> Game<'a> {
 
     /// The permanent cards among `cards` (off the top of player `p`'s library) enter
     /// together; the rest go to the bottom of it at random, or to exile.
-    fn permanents_enter(&mut self, p: usize, cards: Vec<u16>, tapped: bool, bottom: bool) {
+    pub(crate) fn permanents_enter(&mut self, p: usize, cards: Vec<u16>, tapped: bool, bottom: bool) {
         let (go, mut rest): (Vec<u16>, Vec<u16>) =
             cards.into_iter().partition(|&c| self.players[p].cards[c as usize].is_permanent());
         let (_, left) = self.enter_all(p, &go, tapped);
@@ -770,7 +774,7 @@ impl<'a> Game<'a> {
 
     /// Each of `players` sacrifices one of their permanents `ok` allows, of their choice, all
     /// at once (chosen in turn order, CR 101.4).
-    fn each_sacrifices(&mut self, players: &[usize], ok: impl Fn(&Perm) -> bool) {
+    pub(crate) fn each_sacrifices(&mut self, players: &[usize], ok: impl Fn(&Perm) -> bool) {
         let mut going = Vec::new();
         for &p in players {
             let cands: Vec<usize> = (0..self.perms.len())
@@ -789,7 +793,7 @@ impl<'a> Game<'a> {
 
     /// Card `r` goes to its owner's exile, and player `p` may play it until then
     /// (`Game::play_until`).
-    fn may_play_exiled(&mut self, p: usize, r: CardRef, until: (u32, u8)) {
+    pub(crate) fn may_play_exiled(&mut self, p: usize, r: CardRef, until: (u32, u8)) {
         self.players[r.0 as usize].exile.push(r.1);
         let name = &self.card(r).name;
         self.note(|| format!("  P{p} may play {name} from exile"));
@@ -805,14 +809,14 @@ impl<'a> Game<'a> {
     }
 
     /// Player `p` puts `n` charge, quest or like counters on permanent `i`.
-    fn put_other_counters(&mut self, i: usize, p: usize, n: i32) {
+    pub(crate) fn put_other_counters(&mut self, i: usize, p: usize, n: i32) {
         let _ = p;
         let n = self.others_put(i, "charge", n);
         self.add_other_counters_raw(i, n as i16);
     }
 
     /// The card in a graveyard a special effect targets: the one worth most.
-    fn special_card(&mut self, ctx: &Ctx, label: &str, prompt: &str) -> Option<(usize, usize)> {
+    pub(crate) fn special_card(&mut self, ctx: &Ctx, label: &str, prompt: &str) -> Option<(usize, usize)> {
         let me = ctx.ctrl;
         self.grave_target(ctx, |g| {
             let all = g.special_card_choices(me, label);
@@ -840,7 +844,7 @@ impl<'a> Game<'a> {
     }
 
     /// "Target player": any of them, `bot` for a bot.
-    fn h_choose_any_player(&self, me: usize, bot: usize) -> Option<usize> {
+    pub(crate) fn h_choose_any_player(&self, me: usize, bot: usize) -> Option<usize> {
         let all: Vec<usize> = (0..self.players.len())
             .filter(|&o| self.players[o].alive && (o == me || !self.player_hexproof(o)))
             .collect();
@@ -851,7 +855,7 @@ impl<'a> Game<'a> {
 
     /// Player `p`'s cards from the top of the library, exiled until a nonland card is: that
     /// card, taken out of exile again.
-    fn exile_until_nonland(&mut self, p: usize) -> Option<u16> {
+    pub(crate) fn exile_until_nonland(&mut self, p: usize) -> Option<u16> {
         while let Some(c) = self.players[p].library.pop() {
             if !self.players[p].cards[c as usize].is(T_LAND) {
                 return Some(c);
@@ -1932,7 +1936,7 @@ impl<'a> Game<'a> {
                 self.shuffle_library(me);
             }
             "special: static" => {}
-            _ => debug_assert!(false, "no code for {label}"),
+            _ => self.special_mbc(ctx, label),
         }
     }
 }

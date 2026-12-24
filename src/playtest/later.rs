@@ -57,7 +57,7 @@ pub const LATERS: &[&str] = &[
 ];
 
 pub fn later_index(what: &str) -> u16 {
-    LATERS.iter().position(|l| *l == what).expect("in LATERS") as u16
+    LATERS.iter().chain(super::mbc::LATERS).position(|l| *l == what).expect("in LATERS") as u16
 }
 
 /// Conditions asked for by their words (`Cond::Later`, `Game::later_cond`).
@@ -71,6 +71,15 @@ pub const CONDS: &[&str] = &[
     "you control a permanent with a counter on it",
     "you control a whale and haven't begun an extra turn this game",
 ];
+
+/// The place of the condition `t` asks for among `CONDS` and those of `mbc`.
+pub fn cond_index(t: &str) -> Option<u8> {
+    CONDS.iter().chain(super::mbc::CONDS).position(|c| t.contains(c)).map(|k| k as u8)
+}
+
+pub fn cond_words(k: u8) -> &'static str {
+    CONDS.iter().chain(super::mbc::CONDS).nth(k as usize).copied().unwrap_or("")
+}
 
 /// Nyota Uhura and Kai Winn.
 const CHOOSE_NUMBER: &str = "enters, choose a number between 0 and 10";
@@ -183,7 +192,7 @@ impl<'a> Game<'a> {
             "you control a whale and haven't begun an extra turn this game" => {
                 self.ext.later.extra_turn & 1 << (p % 8) == 0 && self.perms.iter().filter(mine).any(|x| sub(x, "whale"))
             }
-            _ => false,
+            _ => self.mbc_cond(what, p, src),
         }
     }
 
@@ -545,6 +554,7 @@ impl<'a> Game<'a> {
             }
         }
         self.ext.later.untapped.clear();
+        self.mbc_cleanup();
     }
 
     /// All the counters on creatures player `p` controls.
@@ -741,7 +751,8 @@ impl<'a> Game<'a> {
         if !self.players[me].alive {
             return;
         }
-        let what = LATERS[(pend.ability - LATER_BASE) as usize];
+        let k = (pend.ability - LATER_BASE) as usize;
+        let Some(&what) = LATERS.iter().chain(super::mbc::LATERS).nth(k) else { return };
         self.note(|| format!("P{me} resolves a delayed trigger: {what}"));
         let ctx = Ctx {
             ctrl: me,
@@ -830,7 +841,7 @@ impl<'a> Game<'a> {
                     .collect();
                 self.sacrifice_all(&mine);
             }
-            _ => debug_assert!(false, "no code for {what}"),
+            _ => self.mbc_later(&ctx, what),
         }
         self.recalc();
     }

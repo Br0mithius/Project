@@ -2814,7 +2814,7 @@ fn parse_face(text: &str, card: &Card) -> Parsed {
     let mut out = Parsed::default();
     let lower_type = card.type_line.to_lowercase();
     let is_spell = lower_type.contains("instant") || lower_type.contains("sorcery");
-    let t = self_refs(text, card);
+    let t = crate::playtest::mbc::joined(self_refs(text, card));
     let lines: Vec<String> = t
         .lines()
         .map(|l| station_line(l.trim()).unwrap_or_else(|| l.trim().to_string()))

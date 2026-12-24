@@ -1,5 +1,5 @@
 //! Star Trek (TRK) cards against their printed text. The set isn't in the card pool: these
-//! tests read its own file, `data/sets/TRK.json`.
+//! tests read its own file, `sets/TRK.json`.
 
 use super::compile::Phase;
 use super::league_cards_tests::{act, cast, count, drawn, kill, life, pt, table, tokens, trigger, CUB, RITE};
@@ -11,7 +11,7 @@ use crate::db::CardDb;
 pub(super) fn trk() -> &'static CardDb {
     static DB: std::sync::OnceLock<CardDb> = std::sync::OnceLock::new();
     DB.get_or_init(|| {
-        let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data/sets");
+        let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("sets");
         CardDb::load(&dir.join("TRK.json")).unwrap()
     })
 }

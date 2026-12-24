@@ -6163,6 +6163,9 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
     }
     for (k, &idx) in pl.graveyard.iter().enumerate() {
         let c = &pl.cards[idx as usize];
+        if c.grave_back() {
+            push_cast(&mut out, Src::Graveyard(k), idx, true, false);
+        }
         if pl.recast.contains(&idx)
             || c.flashback.is_some()
             || g.graveyard_type_free(p, c).is_some()

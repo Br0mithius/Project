@@ -1,0 +1,257 @@
+[
+ {
+  "name": "Mox Ruby",
+  "mana_cost": "{0}",
+  "cmc": 0.0,
+  "type_line": "Artifact",
+  "oracle_text": "{T}: Add {R}.",
+  "rarity": "bonus",
+  "color_identity": [
+   "R"
+  ],
+  "set": "vma",
+  "collector_number": "8"
+ },
+ {
+  "name": "Mox Emerald",
+  "mana_cost": "{0}",
+  "cmc": 0.0,
+  "type_line": "Artifact",
+  "oracle_text": "{T}: Add {G}.",
+  "rarity": "bonus",
+  "color_identity": [
+   "G"
+  ],
+  "set": "vma",
+  "collector_number": "5"
+ },
+ {
+  "name": "Mox Pearl",
+  "mana_cost": "{0}",
+  "cmc": 0.0,
+  "type_line": "Artifact",
+  "oracle_text": "{T}: Add {W}.",
+  "rarity": "bonus",
+  "color_identity": [
+   "W"
+  ],
+  "set": "vma",
+  "collector_number": "7"
+ },
+ {
+  "name": "Mox Sapphire",
+  "mana_cost": "{0}",
+  "cmc": 0.0,
+  "type_line": "Artifact",
+  "oracle_text": "{T}: Add {U}.",
+  "rarity": "bonus",
+  "color_identity": [
+   "U"
+  ],
+  "set": "vma",
+  "collector_number": "9"
+ },
+ {
+  "name": "Mox Jet",
+  "mana_cost": "{0}",
+  "cmc": 0.0,
+  "type_line": "Artifact",
+  "oracle_text": "{T}: Add {B}.",
+  "rarity": "bonus",
+  "color_identity": [
+   "B"
+  ],
+  "set": "vma",
+  "collector_number": "6"
+ },
+ {
+  "name": "Black Lotus",
+  "mana_cost": "{0}",
+  "cmc": 0.0,
+  "type_line": "Artifact",
+  "oracle_text": "{T}, Sacrifice this artifact: Add three mana of any one color.",
+  "rarity": "bonus",
+  "color_identity": [],
+  "set": "vma",
+  "collector_number": "4"
+ },
+ {
+  "name": "Ancestral Recall",
+  "mana_cost": "{U}",
+  "cmc": 1.0,
+  "type_line": "Instant",
+  "oracle_text": "Target player draws three cards.",
+  "rarity": "bonus",
+  "color_identity": [
+   "U"
+  ],
+  "set": "vma",
+  "collector_number": "1"
+ },
+ {
+  "name": "Time Walk",
+  "mana_cost": "{1}{U}",
+  "cmc": 2.0,
+  "type_line": "Sorcery",
+  "oracle_text": "Take an extra turn after this one.",
+  "rarity": "bonus",
+  "color_identity": [
+   "U"
+  ],
+  "set": "vma",
+  "collector_number": "2"
+ },
+ {
+  "name": "Timetwister",
+  "mana_cost": "{2}{U}",
+  "cmc": 3.0,
+  "type_line": "Sorcery",
+  "oracle_text": "Each player shuffles their hand and graveyard into their library, then draws seven cards. (Then put Timetwister into its owner's graveyard.)",
+  "rarity": "bonus",
+  "color_identity": [
+   "U"
+  ],
+  "set": "vma",
+  "collector_number": "3"
+ },
+ {
+  "name": "Fblthp, the Lost",
+  "mana_cost": "{1}{U}",
+  "cmc": 2.0,
+  "type_line": "Legendary Creature — Homunculus",
+  "oracle_text": "When Fblthp enters, draw a card. If it entered from your library or was cast from your library, draw two cards instead.\nWhen Fblthp becomes the target of a spell, shuffle Fblthp into its owner's library.",
+  "power": "1",
+  "toughness": "1",
+  "rarity": "rare",
+  "color_identity": [
+   "U"
+  ],
+  "set": "rvr",
+  "collector_number": "44"
+ },
+ {
+  "name": "Stab Wound",
+  "mana_cost": "{2}{B}",
+  "cmc": 3.0,
+  "type_line": "Enchantment — Aura",
+  "oracle_text": "Enchant creature\nEnchanted creature gets -2/-2.\nAt the beginning of the upkeep of enchanted creature's controller, that player loses 2 life.",
+  "rarity": "uncommon",
+  "color_identity": [
+   "B"
+  ],
+  "set": "rvr",
+  "collector_number": "93"
+ },
+ {
+  "name": "Food Fight",
+  "mana_cost": "{1}{R}",
+  "cmc": 2.0,
+  "type_line": "Enchantment",
+  "oracle_text": "Artifacts you control have \"{2}, Sacrifice this artifact: It deals damage to any target equal to 1 plus the number of permanents named Food Fight you control.\"",
+  "rarity": "rare",
+  "color_identity": [
+   "R"
+  ],
+  "set": "woe",
+  "collector_number": "129"
+ },
+ {
+  "name": "Chitterspitter",
+  "mana_cost": "{2}{G}",
+  "cmc": 3.0,
+  "type_line": "Artifact",
+  "oracle_text": "At the beginning of your upkeep, you may sacrifice a token. If you do, put an acorn counter on this artifact.\nSquirrels you control get +1/+1 for each acorn counter on this artifact.\n{G}, {T}: Create a 1/1 green Squirrel creature token.",
+  "rarity": "rare",
+  "color_identity": [
+   "G"
+  ],
+  "set": "mh2",
+  "collector_number": "153"
+ },
+ {
+  "name": "Akroma, Angel of Wrath",
+  "mana_cost": "{5}{W}{W}{W}",
+  "cmc": 8.0,
+  "type_line": "Legendary Creature — Angel",
+  "oracle_text": "Flying, first strike, vigilance, trample, haste, protection from black and from red",
+  "power": "6",
+  "toughness": "6",
+  "rarity": "mythic",
+  "color_identity": [
+   "W"
+  ],
+  "set": "c20",
+  "collector_number": "73"
+ },
+ {
+  "name": "Baneslayer Angel",
+  "mana_cost": "{3}{W}{W}",
+  "cmc": 5.0,
+  "type_line": "Creature — Angel",
+  "oracle_text": "Flying, first strike, lifelink, protection from Demons and from Dragons",
+  "power": "5",
+  "toughness": "5",
+  "rarity": "mythic",
+  "color_identity": [
+   "W"
+  ],
+  "set": "m21",
+  "collector_number": "6"
+ },
+ {
+  "name": "Lord of the Pit",
+  "mana_cost": "{4}{B}{B}{B}",
+  "cmc": 7.0,
+  "type_line": "Creature — Demon",
+  "oracle_text": "Flying, trample\nAt the beginning of your upkeep, sacrifice a creature other than this creature. If you can't, this creature deals 7 damage to you.",
+  "power": "7",
+  "toughness": "7",
+  "rarity": "rare",
+  "color_identity": [
+   "B"
+  ],
+  "set": "ima",
+  "collector_number": "96"
+ },
+ {
+  "name": "Giant Badger",
+  "mana_cost": "{1}{G}{G}",
+  "cmc": 3.0,
+  "type_line": "Creature — Badger",
+  "oracle_text": "Whenever this creature blocks, it gets +2/+2 until end of turn.",
+  "power": "2",
+  "toughness": "2",
+  "rarity": "common",
+  "color_identity": [
+   "G"
+  ],
+  "set": "8ed",
+  "collector_number": "253"
+ },
+ {
+  "name": "Scryb Sprites",
+  "mana_cost": "{G}",
+  "cmc": 1.0,
+  "type_line": "Creature — Faerie",
+  "oracle_text": "Flying",
+  "power": "1",
+  "toughness": "1",
+  "rarity": "common",
+  "color_identity": [
+   "G"
+  ],
+  "set": "me3",
+  "collector_number": "132"
+ },
+ {
+  "name": "Feroz's Ban",
+  "mana_cost": "{6}",
+  "cmc": 6.0,
+  "type_line": "Artifact",
+  "oracle_text": "Creature spells cost {2} more to cast.",
+  "rarity": "rare",
+  "color_identity": [],
+  "set": "7ed",
+  "collector_number": "295"
+ }
+]
