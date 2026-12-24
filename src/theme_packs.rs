@@ -262,6 +262,20 @@ impl Pack {
         sizes
     }
 
+    /// The sizes fully tested in `commander`'s deck that don't pay, smallest first. A size that
+    /// was only screened isn't one: it says nothing about the others.
+    pub fn flat_sizes(&self, commander: &str) -> Vec<usize> {
+        let mut sizes: Vec<usize> = self.rows.iter().map(|r| r.size).collect();
+        sizes.sort_unstable();
+        sizes.dedup();
+        sizes.retain(|&n| {
+            TABLES.iter().all(|t| self.results(commander, n).any(|r| r.table == *t))
+                && self.results(commander, n).all(|r| r.status != Status::Screened)
+                && !self.pays_at(commander, n)
+        });
+        sizes
+    }
+
     /// At least half of the pack's cards fit the deck's colours.
     pub fn fits(&self, deck: &Deck, db: &CardDb) -> bool {
         let Some(id) = deck.identity(db) else {
@@ -504,8 +518,23 @@ mod tests {
         rows.push(row("theme", cards, 2, 0.1, "realistic", "null"));
         let p = file(&rows);
         assert_eq!(p[0].paying_sizes(THANOS), vec![3]);
+        assert!(p[0].flat_sizes(THANOS).is_empty(), "size 2 has one table");
         assert!(p[0].paying_sizes("Kwia Vigorbloom").is_empty());
         assert_eq!(p[0].measured_with(Some("Kwia Vigorbloom")), Some(THANOS));
+    }
+
+    /// Artifacts, 24 Dec: 8 cards tested on eight seeds, 16 only screened.
+    #[test]
+    fn a_screened_size_does_not_hide_a_tested_one() {
+        let cards = "Cloudblazer|Doctor Doom|Fumigate";
+        let mut rows = Vec::new();
+        for t in TABLES {
+            rows.push(row("theme", cards, 2, -0.4, t, "null"));
+            rows.push(row("theme", cards, 3, -6.0, t, "screened"));
+        }
+        assert_eq!(file(&rows)[0].flat_sizes(THANOS), vec![2]);
+        assert!(file(&rows)[0].flat_sizes("Kwia Vigorbloom").is_empty());
+        assert!(file(&rows)[0].paying_sizes(THANOS).is_empty());
     }
 
     #[test]

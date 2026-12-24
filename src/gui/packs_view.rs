@@ -7,7 +7,7 @@ use super::home::{card as panel, help};
 use super::{Action, GuiApp, Tab, columns_or_stack, page_title};
 use crate::archetypes::ARCHETYPES;
 use crate::synergy::{self, Group, Near, Wipe};
-use crate::theme_packs::{self, Change, Have, Kind, Pack, Status};
+use crate::theme_packs::{self, Change, Have, Kind, Pack, Row};
 use eframe::egui::{self, Color32, RichText, Ui};
 
 const GOOD: Color32 = Color32::from_rgb(130, 220, 140);
@@ -40,6 +40,17 @@ fn table_name(t: &str) -> &str {
         "peer" => "against other league decks",
         t => t,
     }
+}
+
+/// "+2.1 ± 0.4 points against decks like your real opponents'".
+fn gain_row(ui: &mut Ui, r: &Row) {
+    // (Adding zero turns "-0.0" into "+0.0".)
+    let gain = (r.gain * 10.0).round() / 10.0 + 0.0;
+    let text = RichText::new(format!("{:+.1} ± {:.1} points", gain, r.gain_se)).strong();
+    ui.horizontal_wrapped(|ui| {
+        ui.label(if r.gain >= 2.0 * r.gain_se { text.color(GOOD) } else { text });
+        ui.label(table_name(&r.table));
+    });
 }
 
 /// "a", "a and b", "a, b and c".
@@ -311,13 +322,11 @@ impl GuiApp {
             let sizes = p.paying_sizes(with);
             if !sizes.is_empty() {
                 good.push((p, with, sizes, change));
-            } else if p
-                .rows
-                .iter()
-                .filter(|r| r.commander == with)
-                .all(|r| r.status != Status::Screened)
-            {
-                flat.push((p, with));
+            } else {
+                let sizes = p.flat_sizes(with);
+                if !sizes.is_empty() {
+                    flat.push((p, with, sizes));
+                }
             }
         }
         if good.is_empty() {
@@ -345,9 +354,15 @@ impl GuiApp {
         }
         if !flat.is_empty() {
             panel(ui, "Tested, no gain that held up", |ui| {
-                for (p, with) in flat {
+                for (p, with, sizes) in flat {
                     ui.label(RichText::new(&p.title).strong());
                     ui.label(&p.why);
+                    for size in sizes {
+                        ui.label(format!("With {size} of these cards in the deck:"));
+                        for r in p.results(with, size) {
+                            gain_row(ui, r);
+                        }
+                    }
                     self.tested_with(ui, Some(with));
                     ui.add_space(6.0);
                 }
@@ -370,11 +385,7 @@ impl GuiApp {
         let size = change.map(|c| c.size).or(playing.map(|p| p.0)).unwrap_or(sizes[0]);
         ui.label(RichText::new(format!("With {} of these cards in the deck:", size)).strong());
         for r in p.results(with, size) {
-            let text = RichText::new(format!("{:+.1} ± {:.1} points", r.gain, r.gain_se)).strong();
-            ui.horizontal_wrapped(|ui| {
-                ui.label(if r.gain >= 2.0 * r.gain_se { text.color(GOOD) } else { text });
-                ui.label(table_name(&r.table));
-            });
+            gain_row(ui, r);
         }
         self.tested_with(ui, Some(with));
         ui.add_space(4.0);
