@@ -1572,7 +1572,7 @@ fn a_target_that_connives_is_chosen_on_activation() {
         card("Scheme", "{5}{B}{B}", "Sorcery", "Draw a card.", None),
     ]);
     let mut g = game(&[&d, &d]);
-    g.players[0].library = vec![3; 30];
+    g.players[0].library = vec![3; 30].into();
     g.log = Some(Vec::new());
     let hideout = put(&mut g, 0, 0);
     let villain = put(&mut g, 0, 1);
@@ -1950,7 +1950,7 @@ fn a_target_player_is_chosen_as_the_trigger_goes_on_the_stack() {
         card("Sifter", "{2}{U}", "Creature — Human", "When this creature enters, target player mills three cards.", Some(("1", "1"))),
     ]);
     let mut g = game(&[&d, &d]);
-    g.players[1].library = vec![0, 1, 0, 1, 0];
+    g.players[1].library = vec![0, 1, 0, 1, 0].into();
     let life = g.players[1].life;
     g.log = Some(Vec::new());
     put(&mut g, 0, 0);
@@ -2058,7 +2058,7 @@ fn more_target_players_are_chosen_as_the_trigger_goes_on_the_stack() {
     ]);
     let mut g = game(&[&d, &d]);
     g.players[1].graveyard = vec![0, 1];
-    g.players[0].library = vec![0, 1, 2];
+    g.players[0].library = vec![0, 1, 2].into();
     let hand = g.players[0].hand.len();
     g.log = Some(Vec::new());
     put(&mut g, 0, 0);
@@ -2539,7 +2539,7 @@ fn fizzles_whole(blast: &str) {
     lands(&mut g, 0, 1, 'R');
     put(&mut g, 1, 0);
     g.players[0].hand = vec![1, 0];
-    g.players[0].library = vec![0, 0, 0];
+    g.players[0].library = vec![0, 0, 0].into();
     g.log = Some(Vec::new());
     assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
     let log = g.log.take().unwrap();
@@ -2841,7 +2841,7 @@ fn a_draw_and_its_loss_go_to_one_announced_player() {
     g.active = 0;
     lands(&mut g, 0, 1, 'B');
     g.players[0].hand = vec![1];
-    g.players[0].library = vec![0; 20];
+    g.players[0].library = vec![0; 20].into();
     g.log = Some(Vec::new());
     assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
     let log = g.log.take().unwrap();

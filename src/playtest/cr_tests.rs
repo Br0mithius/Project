@@ -198,7 +198,7 @@ fn an_intervening_if_is_checked_twice() {
     for (n, kill, drawn) in [(2, false, 0), (3, false, 1), (3, true, 0)] {
         let mut g = game(&[&d, &d]);
         g.active = 0;
-        g.players[0].library = vec![1; 3];
+        g.players[0].library = vec![1; 3].into();
         g.players[0].hand.clear();
         let host = put(&mut g, 0, 0);
         let apes: Vec<u32> = (0..n).map(|_| put(&mut g, 0, 1)).collect();
@@ -258,7 +258,7 @@ fn a_flickered_permanent_is_a_new_object() {
     g.recalc();
     assert_eq!(perm(&g, ape).p, 9);
     g.log = Some(Vec::new());
-    g.players[0].library = vec![0; 9];
+    g.players[0].library = vec![0; 9].into();
     cast(&mut g, 0, 1);
     assert!(g.idx(ape).is_none(), "{:#?}", g.log);
     let back = g.perms.iter().find(|x| x.is_creature()).expect("it came back");
@@ -316,7 +316,7 @@ fn a_commanders_adventure_is_cast_from_the_command_zone() {
     let mut g = game(&[&d, &d]);
     g.active = 0;
     g.players[0].hand.clear();
-    g.players[0].library = vec![1; 5];
+    g.players[0].library = vec![1; 5].into();
     g.players[0].command = vec![(0, 1)];
     lands(&mut g, 0, 9, 'R');
     assert_eq!(g.cast_cost(0, Src::Command(0), side).unwrap().total(), 2);
@@ -353,7 +353,7 @@ fn an_adventure_from_hand_or_exile_keeps_the_card_on_it() {
         let mut g = game(&[&d, &d]);
         g.active = 0;
         g.players[0].hand.clear();
-        g.players[0].library = vec![1; 5];
+        g.players[0].library = vec![1; 5].into();
         lands(&mut g, 0, 5, 'R');
         let src = if from_hand {
             g.players[0].hand = vec![0];
@@ -430,7 +430,7 @@ fn paying_and_gaining_life() {
     ]);
     let mut g = game(&[&d, &d]);
     g.active = 0;
-    g.players[0].library = vec![0; 9];
+    g.players[0].library = vec![0; 9].into();
     g.players[0].hand.clear();
     let altar = put(&mut g, 0, 0);
     let k = ability_of(&g, altar, |a| a.text.contains("draw a card"));

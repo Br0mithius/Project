@@ -853,7 +853,7 @@ fn an_unexpected_party_keeps_the_type_chosen_as_it_enters() {
     assert!(elves.iter().all(|&e| perm(&g, e).p == 1), "the type was fixed as it entered");
     // Nothing out: the deck's type (Dwarves in the library) is chosen.
     let mut g = game(&[&d, &d]);
-    g.players[0].library = vec![1; 10];
+    g.players[0].library = vec![1; 10].into();
     g.players[0].px.chosen_type = g.most_common_type(0);
     put(&mut g, 0, 0);
     let elves: Vec<u32> = (0..3).map(|_| put(&mut g, 0, 2)).collect();
@@ -894,7 +894,7 @@ fn improvise_taps_artifact_creatures_too() {
     ]);
     let mut g = game(&[&d, &d]);
     g.active = 0;
-    g.players[0].library = vec![1; 10];
+    g.players[0].library = vec![1; 10].into();
     let iron = put(&mut g, 0, 0);
     put(&mut g, 0, 1);
     put(&mut g, 0, 1);
@@ -963,7 +963,7 @@ fn sorcery_speed_activations_wait_for_a_main_phase() {
     ]);
     let mut g = game(&[&d, &d]);
     g.active = 0;
-    g.players[0].library = vec![1; 10];
+    g.players[0].library = vec![1; 10].into();
     let t = put(&mut g, 0, 0);
     let k = ability_of(&g, t, |a| a.text.contains("draw a card"));
     // (`activation_plan`, not `activate`: an instant-speed activation the bot isn't
@@ -1024,7 +1024,7 @@ fn a_resolved_spell_copy_moves_no_card() {
     put(&mut g, 0, 0);
     lands(&mut g, 0, 4, 'U');
     g.players[0].inst_sorc_this_turn = 1;
-    g.players[0].library = vec![2; 20];
+    g.players[0].library = vec![2; 20].into();
     g.players[0].hand = vec![3, 1];
     assert!(g.cast(0, Src::Hand(0), CastOpts::default()));
     assert_eq!(g.players[0].graveyard, vec![3], "only the original Tide");

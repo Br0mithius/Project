@@ -111,6 +111,26 @@ With few seeds the t row is the honest one.
 - Deck-specific bot profiles (rule on for one deck only): the per-deck bar (≥ +0.3, ≥ 2 SE,
   3 seeds, no negative seed) applies on fresh seeds after the deck was picked.
 
+## 4a. Judging a swap when the table is uncertain (scenarios, not one point)
+
+We don't know how strong Brom's opponents are or how hard they aim at Brom, and 8 logged games
+can't tell us (§7). So a swap in a real person's list is judged at several tables:
+
+- **Tables**: the realistic one (opponents limited to cards they can own), the stress test
+  (`research/tools/pods/stress_table.tsv`) and the peer field. Play the same decks at each with
+  `pod_compare`, then read them together with `research/tools/swap_scenarios.py`.
+- **Choose** by the weighted mean, with weights stated before the games. **Reject** a swap that is
+  negative beyond noise (gain + 2 SE < 0) at any table. "Lowest of several" is itself biased
+  downwards, so a lowest value a little under 0 is not a reason to reject.
+- **Confirm** the chosen few on fresh seeds at every table (§4).
+- **Focus** (`focus_us`) needs no table of its own: 1.0 and 1.3 ranked 106 swaps the same (true
+  correlation 1.0, slope 1.0) although the win rate moved from 66% to 45%.
+- **Compare swaps on true differences**: every gain in one run shares the base deck's luck, which
+  cancels between swaps. The printed +- is therefore a little too big for "swap A or swap B".
+- **Never pool gains or card values measured against a table across a change of its decks.** The
+  same swaps differ 2.2 times as much at the rebuilt table as at the old one (true SD 0.92 and
+  0.41), and the true correlation is 0.78. The peer part can be pooled (§5).
+
 ## 5. Card values: pooling and SIM versions
 
 - A value row records its SIM version, format (60/75) and baseline (vanilla/typical). Rows
