@@ -2814,7 +2814,7 @@ fn parse_face(text: &str, card: &Card) -> Parsed {
     let mut out = Parsed::default();
     let lower_type = card.type_line.to_lowercase();
     let is_spell = lower_type.contains("instant") || lower_type.contains("sorcery");
-    let t = self_refs(text, card);
+    let t = crate::playtest::mbc::joined(self_refs(text, card));
     let lines: Vec<String> = t
         .lines()
         .map(|l| station_line(l.trim()).unwrap_or_else(|| l.trim().to_string()))
@@ -3529,7 +3529,7 @@ fn read_line(line: &str, card: &Card, is_spell: bool) -> Option<Ability> {
         // "[-X]": a typical X.
         let n = cost
             .parse()
-            .unwrap_or(if cost.trim() == "-x" { -TYPICAL_X } else { 0 });
+            .unwrap_or(if cost.trim() == "-x" && crate::playtest::special::find(effect.trim()).is_none() { -TYPICAL_X } else { 0 });
         ability.when = vec![When::Loyalty(n)];
         body = effect.trim().to_string();
     } else if line.starts_with("when ") || line.starts_with("whenever ") || line.starts_with("at ")

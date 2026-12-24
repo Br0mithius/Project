@@ -57,7 +57,7 @@ pub const LATERS: &[&str] = &[
 ];
 
 pub fn later_index(what: &str) -> u16 {
-    LATERS.iter().position(|l| *l == what).expect("in LATERS") as u16
+    LATERS.iter().chain(super::mbc::LATERS).position(|l| *l == what).expect("in LATERS") as u16
 }
 
 /// Conditions asked for by their words (`Cond::Later`, `Game::later_cond`).
@@ -71,6 +71,15 @@ pub const CONDS: &[&str] = &[
     "you control a permanent with a counter on it",
     "you control a whale and haven't begun an extra turn this game",
 ];
+
+/// The place of the condition `t` asks for among `CONDS` and those of `mbc`.
+pub fn cond_index(t: &str) -> Option<u8> {
+    CONDS.iter().chain(super::mbc::CONDS).position(|c| t.contains(c)).map(|k| k as u8)
+}
+
+pub fn cond_words(k: u8) -> &'static str {
+    CONDS.iter().chain(super::mbc::CONDS).nth(k as usize).copied().unwrap_or("")
+}
 
 /// Nyota Uhura and Kai Winn.
 const CHOOSE_NUMBER: &str = "enters, choose a number between 0 and 10";
@@ -154,6 +163,9 @@ impl<'a> Game<'a> {
     /// Does `special` have work in this game? (Set once, as it starts.)
     pub(crate) fn later_on(&mut self) {
         self.ext.later.on = self.players.iter().any(|p| p.cards.iter().any(|c| c.special || c.station_at > 0 || c.beam.is_some() || c.beam_rule > 0));
+        for (n, p) in self.ext.mbc.deck_size.iter_mut().zip(self.players.iter()) {
+            *n = (p.library.len() + p.hand.len() + p.command.len()) as u16;
+        }
     }
 
     pub(crate) fn watch(&mut self, ctx: &Ctx, on: On, who: Vec<u32>, what: &str, this_turn: bool) {
@@ -198,7 +210,7 @@ impl<'a> Game<'a> {
             "you control a whale and haven't begun an extra turn this game" => {
                 self.ext.later.extra_turn & 1 << (p % 8) == 0 && self.perms.iter().filter(mine).any(|x| sub(x, "whale"))
             }
-            _ => false,
+            _ => self.mbc_cond(what, p, src),
         }
     }
 
@@ -292,6 +304,7 @@ impl<'a> Game<'a> {
         }
         let Some(i) = self.idx(id) else { return };
         let me = self.perms[i].ctrl as usize;
+        self.mbc_entering(id);
         self.enters_choosing(id, me);
         self.enters_as_copy(id, me);
         let Some(i) = self.idx(id) else { return };
@@ -329,6 +342,9 @@ impl<'a> Game<'a> {
         }
         if creature {
             plus += self.statics(me, Some(id), "other creatures you control enter with an additional +1/+1 counter");
+        }
+        if creature {
+            plus += self.mbc_plus(i);
         }
         if plus > 0 {
             let k = self.counters_put_by(me, me, creature, CounterKind::Plus, plus);
@@ -610,6 +626,7 @@ impl<'a> Game<'a> {
             }
         }
         self.ext.later.untapped.clear();
+        self.mbc_cleanup();
     }
 
     /// All the counters on creatures player `p` controls.
@@ -790,12 +807,16 @@ impl<'a> Game<'a> {
         let gain = matches!(a.trig, Trig::Event(Ev::GainLife, _));
         let crushers = if gain { self.statics(p, None, "if you gaining life causes a triggered ability") } else { 0 };
         let troi = self.ext.later.twice.iter().filter(|t| t.1 == src && self.idx(t.0).is_some_and(|i| self.perms[i].tapped));
-        crushers as usize + troi.count()
+        let jabs = self.jabs(p, live.or(pend.snapshot.as_ref()));
+        crushers as usize + troi.count() + jabs as usize
     }
 
     /// "Once during each of your turns, you may cast an artifact spell from the top of your
     /// library" (Zefram Cochrane): may player `p` cast `card` from there now?
     pub(crate) fn top_artifact(&self, p: usize, card: &SimCard) -> bool {
+        if self.ext.later.on && !card.is(T_LAND) && self.top_any(p) {
+            return true;
+        }
         self.ext.later.on
             && self.active == p
             && self.ext.later.cast_top & (1 << (p % 8)) == 0
@@ -809,7 +830,8 @@ impl<'a> Game<'a> {
         if !self.players[me].alive {
             return;
         }
-        let what = LATERS[(pend.ability - LATER_BASE) as usize];
+        let k = (pend.ability - LATER_BASE) as usize;
+        let Some(&what) = LATERS.iter().chain(super::mbc::LATERS).nth(k) else { return };
         self.note(|| format!("P{me} resolves a delayed trigger: {what}"));
         let ctx = Ctx {
             ctrl: me,
@@ -898,7 +920,7 @@ impl<'a> Game<'a> {
                     .collect();
                 self.sacrifice_all(&mine);
             }
-            _ => debug_assert!(false, "no code for {what}"),
+            _ => self.mbc_later(&ctx, what),
         }
         self.recalc();
     }

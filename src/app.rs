@@ -626,9 +626,7 @@ impl App {
                 .unwrap_or(false);
         }
         if t == "fits" {
-            return identity
-                .map(|id| c.identity().is_subset_of(id))
-                .unwrap_or(true);
+            return identity.is_none() || self.deck.allows(&self.db, c);
         }
         if t == "avail" {
             return self.available(c) > 0;
@@ -732,7 +730,7 @@ impl App {
             println!("  {}", s.good("Can be your commander."));
         }
         if let Some(id) = self.deck.identity(&self.db) {
-            if !c.identity().is_subset_of(id) {
+            if !self.deck.allows(&self.db, &c) {
                 println!(
                     "  {}",
                     s.bad(&format!("Outside your commander's identity ({}).", id))
@@ -1502,7 +1500,7 @@ impl App {
         let Some(c) = self.resolve(&q) else { return };
         if self.rules.enforce_color_identity {
             if let Some(id) = self.deck.identity(&self.db) {
-                if !c.identity().is_subset_of(id) {
+                if !self.deck.allows(&self.db, &c) {
                     println!(
                         "{} is {} but your commander's identity is {} - not added.",
                         c.name,
@@ -2928,11 +2926,7 @@ impl App {
         if !owned_lands.is_empty() {
             println!("Nonbasic lands you own:");
             for c in owned_lands {
-                let fits = self
-                    .deck
-                    .identity(&self.db)
-                    .map(|id| c.identity().is_subset_of(id))
-                    .unwrap_or(true);
+                let fits = self.deck.allows(&self.db, c);
                 // Colours any spell can use, within the deck's identity; mana restricted to
                 // some spells (Avengers Tower: Heroes) is noted, not counted.
                 let id = self
