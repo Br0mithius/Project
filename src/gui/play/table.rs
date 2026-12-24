@@ -281,11 +281,15 @@ fn pay_reason(prompt: &str, cost: &str, question: &str, seat: usize) -> Option<S
 }
 
 /// Which option of a choice is the card in this slot of your hand: the k-th copy in hand is
-/// the k-th matching option.
-fn hand_option(options: &[String], hand: &[String], slot: usize) -> Option<usize> {
+/// the k-th matching option. None when the choice isn't among your hand: a card there may
+/// share its name with a land on the battlefield or a card in the graveyard.
+fn hand_option(prompt: &str, options: &[String], hand: &[String], slot: usize) -> Option<usize> {
+    if !all_in_hand(prompt, options, hand) {
+        return None;
+    }
     let name = hand.get(slot)?;
     let nth = hand[..slot].iter().filter(|h| *h == name).count();
-    let mut same = (0..options.len()).filter(|&k| options[k].split(" (").next().unwrap_or("").trim() == name);
+    let mut same = (0..options.len()).filter(|&k| options[k] == *name);
     let first = same.next()?;
     Some(if nth == 0 { first } else { same.nth(nth - 1).unwrap_or(first) })
 }
@@ -1771,12 +1775,18 @@ impl GuiApp {
                         groups.sort_by(|a, b| a.1.cmp(&b.1).then(a.0.cmp(&b.0)));
                         let mut rest: Vec<(&PermView, f32, usize)> =
                             back.iter().map(|x| (*x, 0.8, 1)).collect();
-                        // A stack stands for the land in it that the question is about, if any.
-                        let asked = |x: &&&PermView| {
-                            matches!(ask, Some(Ask::Pick { perms, .. }) if option_of(perms, x.id).is_some())
+                        // A stack stands for the land in it that is chosen, or else one that the
+                        // question is about, if any.
+                        let picks = &self.play.picks;
+                        let asked = |x: &PermView| match ask {
+                            Some(Ask::Pick { perms, .. }) => option_of(perms, x.id)
+                                .map_or(0, |k| if picks.get(k) == Some(&true) { 2 } else { 1 }),
+                            _ => 0,
                         };
                         rest.extend(groups.iter().map(|g| {
-                            (*g.2.iter().find(asked).unwrap_or(&g.2[0]), 0.7, g.2.len())
+                            let best = g.2.iter().map(|x| asked(x)).max().unwrap_or(0);
+                            let x = g.2.iter().find(|x| asked(x) == best).unwrap_or(&g.2[0]);
+                            (*x, 0.7, g.2.len())
                         }));
                         let lead: Vec<(&PermView, f32, usize)> =
                             front.iter().map(|x| (*x, 1.0, 1)).collect();
@@ -2645,7 +2655,7 @@ impl GuiApp {
                         }
                     })
                     .find(|c| *c != Color32::TRANSPARENT),
-                Some(Ask::Pick { options, .. }) => hand_option(options, &held, slots[k]).map(|o| {
+                Some(Ask::Pick { prompt, options, .. }) => hand_option(prompt, options, &held, slots[k]).map(|o| {
                     if picks.get(o) == Some(&true) { SELECT } else { Color32::from_gray(200) }
                 }),
                 _ => None,
@@ -3240,9 +3250,9 @@ impl GuiApp {
         };
         match c {
             Click::Hand(slot, name) => {
-                if let Ask::Pick { options, min, max, .. } = ask {
+                if let Ask::Pick { prompt, options, min, max, .. } = ask {
                     let hand = v.players.get(v.seat).map_or(&[][..], |p| &p.hand[..]);
-                    if let Some(k) = hand_option(options, hand, slot) {
+                    if let Some(k) = hand_option(prompt, options, hand, slot) {
                         self.choose(k, *min, *max);
                     }
                     return;
@@ -3553,9 +3563,13 @@ mod tests {
         assert!(all_in_hand("Discard a card", &names(&["Opt"]), &hand));
         assert!(!all_in_hand("Discard a card", &names(&["Opt", "Opt"]), &hand), "only one Opt");
         assert!(!all_in_hand("Search your library for a card", &names(&["Plains"]), &hand));
-        assert_eq!(hand_option(&hand, &hand, 2), Some(2), "the second Plains");
-        assert_eq!(hand_option(&names(&["Opt", "Plains"]), &hand, 0), Some(1));
-        assert_eq!(hand_option(&names(&["Opt"]), &hand, 0), None);
+        assert_eq!(hand_option("Discard a card", &hand, &hand, 2), Some(2), "the second Plains");
+        assert_eq!(hand_option("Discard a card", &names(&["Opt", "Plains"]), &hand, 0), Some(1));
+        assert_eq!(hand_option("Discard a card", &names(&["Opt"]), &hand, 0), None);
+        let lands = names(&["Plains (P0)", "Plains (P0)"]);
+        assert_eq!(hand_option("Sacrifice a land", &lands, &hand, 0), None, "the battlefield's Plains");
+        let library = names(&["Plains"]);
+        assert_eq!(hand_option("Search your library for a card", &library, &hand, 0), None);
     }
 
     #[test]
