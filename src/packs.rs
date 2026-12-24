@@ -80,7 +80,7 @@ pub fn set_name(code: &str) -> &'static str {
         "HOB" => "The Hobbit",
         "FRA" => "Reality Fracture",
         "FDN" => "Foundations",
-        _ => "Nauctis: The Sunken Realms",
+        _ => crate::sets::name(code).unwrap_or("Nauctis: The Sunken Realms"),
     }
 }
 
@@ -290,9 +290,11 @@ pub fn spread_odds(p: f32, mine: u32, others: &[u32], table: usize) -> (f32, f32
 
 /// The Nauctis set code, once its cards have been added (Settings > Update card database).
 pub fn nauctis_code(db: &CardDb) -> Option<String> {
-    const KNOWN: [&str; 6] = ["MSH", "HOB", "FRA", "FDN", "LEAGUE", "CMR"];
+    const KNOWN: [&str; 7] = ["MSH", "HOB", "FRA", "FDN", "LEAGUE", "CMR", "SPG"];
     db.cards
         .iter()
+        // (Not the cards of a new set that is switched on: `sets`.)
+        .filter(|c| !db.is_extra(c))
         .map(|c| c.set.as_str())
         .find(|s| !s.is_empty() && !KNOWN.contains(s))
         .map(String::from)
