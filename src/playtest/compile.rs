@@ -3238,10 +3238,6 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     let vitriol = hurts_then_picks_a_card(&ab.text)
         && matches!(ab.effects.as_slice(), [Effect::Drain { amount, each: false }, Effect::Discard { opponents: true }] if !amount.x);
     let pair = pits_two_targets(&ab.text) || moves_target_equipment(&ab.text);
-    let copies_kicked = ab.effects.len() > 1
-        && ab.effects.iter().all(|e| matches!(e, Effect::ItemTokens { kind, amount } if kind == "copy" && !amount.x))
-        && ab.text.starts_with("create a token that's a copy of target creature. if ~ was kicked, create ")
-        && ab.text.matches("target").count() == 1;
     let rebuke = matches!(ab.effects.as_slice(), [Effect::Bounce(t)] if bounces_all_of_target_player(&ab.text, t))
         || shrinks_a_players_creatures(&ab.text);
     let draw_lose = draws_and_loses(&ab.text)
@@ -3515,13 +3511,6 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
         }
         if draw_lose {
             out.push(slot(&*TARGET_PLAYER, false, if k == 0 { SlotKind::Player } else { SlotKind::Same }));
-            continue;
-        }
-        // "Create a token that's a copy of target creature. If ~ was kicked, create five of
-        // those tokens instead" (Rite of Replication, kicked): five copies of one target.
-        if copies_kicked {
-            let kind = if k == 0 { SlotKind::Perm } else { SlotKind::Same };
-            out.push(slot(&*ANY_CREATURE, false, kind));
             continue;
         }
         if rebuke {
@@ -6629,6 +6618,14 @@ fn compile_abilities(parsed: &abilities::Parsed) -> Vec<SimAbility> {
             let base = out[i - 1].text.clone();
             let alt = out[i].text.clone();
             out[i].text = format!("{} {}", base, alt).into();
+            // (One effect that makes them all, so that they enter together, CR 603.6a.)
+            if let [Effect::ItemTokens { kind, amount }, rest @ ..] = out[i].effects.as_slice() {
+                if kind == "copy" && !amount.x && rest.iter().all(|e| *e == out[i].effects[0]) {
+                    let mut amount = amount.clone();
+                    amount.n *= 1 + rest.len() as i32;
+                    out[i].effects = vec![Effect::ItemTokens { kind: kind.clone(), amount }];
+                }
+            }
         }
     }
     // "Whenever you attack while creatures you control have total power 8 or greater, ...".

@@ -1073,21 +1073,34 @@ impl<'a> Game<'a> {
 
     /// A token copy of card `r` for player `me`, changed by `but` before it enters; its own
     /// enters abilities trigger.
-    fn token_of(&mut self, me: usize, r: CardRef, but: impl FnOnce(&mut Perm)) -> Option<u32> {
+    fn token_of(&mut self, me: usize, r: CardRef, but: impl Fn(&mut Perm)) -> Option<u32> {
+        self.tokens_of_card(me, r, 1, but).pop()
+    }
+
+    /// `n` such tokens, created together (CR 603.6a).
+    pub(crate) fn tokens_of_card(&mut self, me: usize, r: CardRef, n: i32, but: impl Fn(&mut Perm)) -> Vec<u32> {
+        let mut made = Vec::new();
+        self.enter_together(|g| {
+            for _ in 0..n {
+                let Some(i) = g.new_token(me, me, Some(r), Tok::Other) else { break };
+                but(&mut g.perms[i]);
+                let id = g.perms[i].id;
+                g.as_it_enters(i, me, r);
+                g.ext.arriving.get_or_insert_default().push(id);
+                made.push(id);
+            }
+        });
         let c = self.card(r);
-        let i = self.new_token(me, me, Some(r), Tok::Other)?;
-        but(&mut self.perms[i]);
-        let id = self.perms[i].id;
-        self.as_it_enters(i, me, r);
-        self.after_enter(self.idx(id)?);
-        for (k, a) in c.abilities.iter().enumerate() {
-            if matches!(a.trig, Trig::Enters) {
-                let mut q = self.pending_of(me, r, k as u16);
-                q.source = Some(id);
-                self.pending.push(q);
+        for &id in &made {
+            for (k, a) in c.abilities.iter().enumerate() {
+                if matches!(a.trig, Trig::Enters) {
+                    let mut q = self.pending_of(me, r, k as u16);
+                    q.source = Some(id);
+                    self.pending.push(q);
+                }
             }
         }
-        Some(id)
+        made
     }
 
     /// Ability `k` of card `r`, player `me`'s, about to go on the stack.
@@ -1183,7 +1196,7 @@ impl<'a> Game<'a> {
         let Some(r) = self.made_ref(by, name) else { return Vec::new() };
         let creature = self.card(r).is(T_CREATURE);
         let n = self.tokens_made(me, n, creature);
-        (0..n).filter_map(|_| self.token_of(me, r, |x| x.tapped = tapped)).collect()
+        self.tokens_of_card(me, r, n, |x| x.tapped = tapped)
     }
 
     /// Player `p` may forage: exile three cards from their graveyard or sacrifice a Food.
@@ -1657,12 +1670,11 @@ impl<'a> Game<'a> {
             "special: two 2/2 copies of the dead" => {
                 let died = |g: &Self| g.ext.mbc.died.iter().rev().find(|d| Some(d.0) == ctx.subject).map(|d| d.1);
                 let Some(r) = died(self) else { return };
-                for _ in 0..self.tokens_made(me, 2, true) {
-                    self.token_of(me, r, |x| {
-                        (x.base_p, x.base_t, x.p, x.t) = (2, 2, 2, 2);
-                        x.types &= !T_LEGENDARY;
-                    });
-                }
+                let n = self.tokens_made(me, 2, true);
+                self.tokens_of_card(me, r, n, |x| {
+                    (x.base_p, x.base_t, x.p, x.t) = (2, 2, 2, 2);
+                    x.types &= !T_LEGENDARY;
+                });
                 self.recalc();
             }
             // The Weaver King. (Of each opponent, the best creature.)

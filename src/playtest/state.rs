@@ -6257,13 +6257,16 @@ impl<'a> Game<'a> {
 
     /// What `look` finds as the permanent `i` enters: those entering with it aren't on the
     /// battlefield yet (CR 614.12a), so nobody controls them for this look.
-    fn before_the_others<T>(&mut self, i: usize, look: impl FnOnce(&Self) -> T) -> T {
-        let with: Vec<(usize, u8)> = match &self.ext.arriving {
-            Some(ids) => (0..self.perms.len())
-                .filter(|&k| k != i && ids.contains(&self.perms[k].id))
+    pub(crate) fn before_the_others<T>(&mut self, i: usize, look: impl FnOnce(&Self) -> T) -> T {
+        let (one, two) = (&self.ext.arriving, &self.ext.later.together);
+        let with: Vec<(usize, u8)> = if one.is_some() || two.is_some() {
+            let ids = |id: u32| one.iter().chain(two).any(|x| x.contains(&id));
+            (0..self.perms.len())
+                .filter(|&k| k != i && ids(self.perms[k].id))
                 .map(|k| (k, self.perms[k].ctrl))
-                .collect(),
-            None => Vec::new(),
+                .collect()
+        } else {
+            Vec::new()
         };
         for &(k, _) in &with {
             self.perms[k].ctrl = u8::MAX;
@@ -6405,24 +6408,17 @@ impl<'a> Game<'a> {
         // "Each other Angel you control enters with an additional +1/+1 counter on it for each
         // Angel you already control" (Giada).
         if c.subtypes.iter().any(|s| s == "angel") {
-            let givers = self
-                .perms
-                .iter()
-                .filter(|y| y.ctrl as usize == ctrl && y.id != id)
-                .filter(|y| {
-                    self.abilities_of(y).iter().any(|a| {
+            let (givers, angels) = self.before_the_others(i, |g| {
+                let mine = || g.perms.iter().filter(|y| y.ctrl as usize == ctrl && y.id != id);
+                let givers = mine().filter(|y| {
+                    g.abilities_of(y).iter().any(|a| {
                         matches!(a.trig, Trig::Static)
                             && has!(a.text, "each other angel you control enters with an additional +1/+1 counter")
                     })
-                })
-                .count() as i16;
-            let angels = self
-                .perms
-                .iter()
-                .filter(|y| {
-                    y.ctrl as usize == ctrl && y.id != id && y.subtypes.iter().any(|s| s == "angel")
-                })
-                .count() as i16;
+                });
+                let angels = mine().filter(|y| y.subtypes.iter().any(|s| s == "angel"));
+                (givers.count() as i16, angels.count() as i16)
+            });
             self.perms[i].counters = stat_add(self.perms[i].counters, (givers * angels) as i32);
         }
         // "Enters with N (or X) +1/+1 counters": on it as it arrives, before it could die
@@ -6442,7 +6438,7 @@ impl<'a> Game<'a> {
                                 .any(|a| has!(a.text, "if you cast it from your hand")))
                 }
                 Cond::Teamwork | Cond::Gift | Cond::CastFromGraveyard => false,
-                c => self.cond_holds(c, ctrl, Some(i)),
+                c => self.before_the_others(i, |g| g.cond_holds(c, ctrl, Some(i))),
             };
             if !ok {
                 continue;
@@ -6493,7 +6489,12 @@ impl<'a> Game<'a> {
                     }
                 }
             }
-            self.recalc();
+            // (With others entering at the same time, the board stays as it was before them
+            // until all are in: a creature as big as the number of creatures you control
+            // hasn't grown yet, CR 614.12a. `after_enter_together` recalculates.)
+            if self.ext.arriving.is_none() {
+                self.recalc();
+            }
         }
     }
 
@@ -6529,6 +6530,18 @@ impl<'a> Game<'a> {
     /// triggers and events, with the others already on the battlefield (CR 603.6a: abilities
     /// that trigger on the event see every permanent that entered with it).
     pub fn after_enter_together(&mut self, ids: &[u32]) {
+        if self.ext.later.on {
+            let outer = self.ext.arriving.replace(ids.to_vec());
+            for &id in ids {
+                self.later_entering(id);
+            }
+            self.ext.arriving = outer;
+        }
+        self.entered_together(ids);
+    }
+
+    /// `after_enter_together` for permanents `later_entering` has seen.
+    pub(crate) fn entered_together(&mut self, ids: &[u32]) {
         if self.auditing() {
             for &id in ids {
                 if let Some(i) = self.idx(id) {

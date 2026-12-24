@@ -366,3 +366,128 @@ fn copies_created_together_dont_see_one_another() {
     let made: Vec<i16> = g.perms.iter().filter(|x| x.is_token()).map(|x| x.counters).collect();
     assert_eq!(made, [4; 5], "{:?}", g.log);
 }
+
+/// Rite of Replication kicked, as printed: five copies that enter together (CR 603.6a), beside
+/// a creature as big as the number of creatures its controller has. With three such 3/3s in
+/// play each Speaker gets three counters, and each Angel beside Giada one.
+#[test]
+fn a_kicked_rites_five_copies_enter_together() {
+    let mut cards = vec![
+        card("Speaker", "{2}{G}{U}", "Creature — Merfolk", "This creature enters with X +1/+1 counters on it, where X is the greatest power among other creatures you control.", Some(("1", "1"))),
+        card("Horde", "{1}{G}", "Creature — Bear", "Horde's power and toughness are each equal to the number of creatures you control.", Some(("*", "*"))),
+    ];
+    cards.push(card("Seraph", "{W}", "Creature — Angel", "", Some(("1", "1"))));
+    cards.extend(["Rite of Replication", "Giada, Font of Hope"].map(|n| db().get(n).unwrap().clone()));
+    let d = deck_and(&[], cards);
+    let at = |n: &str| d.cards.iter().position(|c| c.name == n).unwrap() as u16;
+    for (of, beside, n, kicker, want) in [
+        ("Speaker", "Horde", 3, true, vec![3; 5]),
+        ("Speaker", "Horde", 3, false, vec![3]),
+        ("Seraph", "Giada, Font of Hope", 1, true, vec![1; 5]),
+    ] {
+        let mut g = table(&d, 2);
+        for _ in 0..n {
+            put(&mut g, 0, at(beside));
+        }
+        put(&mut g, 1, at(of));
+        let _asks = super::human_tests::human(&mut g, move |a, _| match a {
+            super::human::Ask::Pick { options, .. } => {
+                super::human::Answer::Pick(options.iter().position(|o| o.contains(of)).into_iter().collect())
+            }
+            _ => super::human::Answer::Auto,
+        });
+        cast(&mut g, at("Rite of Replication"), CastOpts { free: true, kicker, ..plain() });
+        let made: Vec<i16> = g.perms.iter().filter(|x| x.is_token()).map(|x| x.counters).collect();
+        assert_eq!(made, want, "{of}: {:?}", g.log);
+    }
+}
+
+/// CR 707.5: the offspring token enters as the card would, and so do the tokens the Mystery
+/// Booster cards make; two made together don't count one another.
+#[test]
+fn offspring_and_made_tokens_enter_as_the_card_would() {
+    let d = deck_and(
+        &[],
+        vec![
+            card("Kit", "{G}", "Creature — Cat", "Offspring {1}\nThis creature enters with two +1/+1 counters on it.", Some(("1", "1"))),
+            card("Speaker", "{2}{G}{U}", "Creature — Merfolk", "This creature enters with X +1/+1 counters on it, where X is the greatest power among other creatures you control.", Some(("1", "1"))),
+        ],
+    );
+    let mut g = table(&d, 2);
+    cast(&mut g, 7, CastOpts { offspring: true, ..CastOpts::default() });
+    let kits: Vec<(bool, i16)> = g.perms.iter().filter(|x| x.is_creature()).map(|x| (x.is_token(), x.counters)).collect();
+    assert_eq!(kits.len(), 2, "{:?}", g.log);
+    assert!(kits.iter().all(|k| k.1 == 2) && kits.iter().any(|k| k.0), "{kits:?}: {:?}", g.log);
+
+    let mut g = table(&d, 0);
+    put(&mut g, 0, CUB);
+    let made = g.tokens_of_card(0, (0, 8), 3, |_| {});
+    let counters: Vec<i16> = made.iter().map(|&id| perm(&g, id).counters).collect();
+    assert_eq!(counters, [2; 3], "{:?}", g.log);
+}
+
+/// CR 614.12a: the number an entering permanent counts leaves out what enters with it.
+#[test]
+fn a_count_leaves_out_what_enters_at_the_same_time() {
+    let mut cards = vec![card("Flock", "{2}{G}", "Creature — Bird", "This creature enters with a +1/+1 counter on it for each creature you control.", Some(("1", "1")))];
+    cards.push(card("Quintet", "{2}{U}{U}", "Sorcery", "Create five tokens that are copies of target creature.", None));
+    let d = deck_and(&[], cards);
+    let mut g = table(&d, 0);
+    put(&mut g, 0, 7);
+    let alone = {
+        let id = put(&mut g, 0, 7);
+        let n = perm(&g, id).counters;
+        g.perms.retain(|x| x.id != id);
+        n
+    };
+    g.recalc();
+    cast(&mut g, 8, CastOpts { free: true, ..plain() });
+    let made: Vec<i16> = g.perms.iter().filter(|x| x.is_token()).map(|x| x.counters).collect();
+    assert_eq!(made, vec![alone; 5], "{:?}", g.log);
+}
+
+/// A wipe gains no life for the creatures it can't destroy: of five, two are indestructible,
+/// and the life for three is not enough at -4.
+#[test]
+fn a_wipe_counts_only_what_it_destroys() {
+    let d = deck_and(
+        &["Georgiou, Terran Emperor"],
+        vec![
+            card("Fumes", "{3}{W}{W}", "Sorcery", "Destroy all creatures. You gain 1 life for each creature destroyed this way.", None),
+            card("Ogre", "{2}{R}", "Creature — Ogre", "", Some(("4", "4"))),
+            card("Statue", "{2}", "Artifact Creature — Golem", "Indestructible", Some(("1", "4"))),
+        ],
+    );
+    // (Georgiou and two Ogres die.)
+    for (its_life, regret) in [(-2, false), (-4, true)] {
+        let mut g = table(&d, 2);
+        put(&mut g, 0, 7);
+        for _ in 0..2 {
+            put(&mut g, 1, 9);
+            put(&mut g, 1, 10);
+        }
+        g.players[0].life = its_life;
+        assert_eq!(super::ai::regrets(&g, 0, &d.cards[8]), regret, "at {its_life}");
+    }
+}
+
+/// Copies created with a Star Trek board: each Spacecraft gets Zefram Cochrane's two charge
+/// counters, each creature Deanna Troi's +1/+1 counter; copies of Troi herself give one
+/// another nothing, as they enter together.
+#[test]
+fn created_copies_get_the_boards_counters() {
+    let d = deck(&["Zefram Cochrane, Warp Pioneer", "Deanna Troi, Psychic Counsel", "D-7 Battle Cruiser"]);
+    for (lord, of, want) in [(7, 9, (0, 2)), (8, CUB, (1, 0)), (8, 8, (1, 0))] {
+        let mut g = table(&d, 0);
+        g.ext.later.on = true;
+        put(&mut g, 0, lord);
+        if of != lord {
+            put(&mut g, 0, of);
+        }
+        let made = g.tokens_of_card(0, (0, of), 3, |x| x.types &= !T_LEGENDARY);
+        for id in made {
+            let x = perm(&g, id);
+            assert_eq!((x.counters, x.other_counters), want, "{of}: {:?}", g.log);
+        }
+    }
+}
