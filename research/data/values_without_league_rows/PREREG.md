@@ -20,6 +20,8 @@ Against it: main's values file. Both on main's bot once PR 298 (learned bot) has
 dropped. One commit for all runs, written here before the first one. The opponents come from main's file for both
 (`REF_VALUES`).
 
+**Commit for all runs: a222ce44** (SIM 87, the learned bot merged; written 24 Dec before the first game).
+
 ## Tests: all three must pass
 1. **Headline: commanders outside the panel.** `builder_bench` with `BENCH_PANEL=commanders_<k>.txt`, 1,000 games, 2 pools, seeds
    1041-1048 for k = 1-8. Each seed has its own 32 commanders, 256 in all, drawn by `draw_commanders.py` from the 263 outside the

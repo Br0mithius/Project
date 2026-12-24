@@ -38,6 +38,63 @@ Plains.
 The plan changed after earlier results: under the first rule and bot the owned pick was Ravening Warg for
 Stasis Snare alone (reviewer +2.8 ± 0.3 / +1.0 ± 0.3). Each final number above comes from seeds fixed first.
 
+### Re-check on SIM 87 (24 Dec, learned bots at every seat)
+
+Paired against the Dec 24 list: 8 pre-stated seeds (41001-41008), 2,000 games per case, each table averaged over
+the table's focus on the owner, on Will and on nobody; ± is one standard error. The reviewer replicated the first
+row (seeds 33137-33144); the other rows are the author's alone. Tables and plan: project files,
+`trades/2026-12-24-sim87/`.
+
+| Change to the Dec 24 list | Realistic | Stress |
+|---|---|---|
+| Back to the Dec 17 list, reviewer | -4.8 ± 0.2 | +0.9 ± 0.2 |
+| Back to the Dec 17 list, author | -5.0 ± 0.1 | +0.8 ± 0.4 |
+| Undo Ravening Warg (Stasis Snare back) | -0.9 ± 0.2 | +0.3 ± 0.1 |
+| Undo Patient Instructor (Beorn's Hospitality) | -1.2 ± 0.1 | +0.4 ± 0.1 |
+| Undo Thor Odinson (Red Hulk) | -1.1 ± 0.2 | 0.0 ± 0.1 |
+| Undo Kree Commandos (Iron Man) | -0.2 ± 0.1 | +0.3 ± 0.2 |
+| Undo Vigorbloom Vanguard (Political Triumph) | -0.6 ± 0.2 | +0.4 ± 0.2 |
+| Three more Forests (for Island, Mountain, a Plains) | -0.4 ± 0.2 | +0.4 ± 0.2 |
+| Card-value draft (`deck_N30.txt`, PR 306) | +1.1 ± 0.4 | -0.2 ± 0.2 |
+| The same draft with Saheeli for Infinite Coursework | +0.4 ± 0.3 | -1.2 ± 0.3 |
+
+The five swaps still gain about 5 points at the realistic table. At the stress table they are now slightly behind the
+Dec 17 list, so they no longer pass the stress rule above. The older numbers had the focus on the owner only. Like
+for like, the gain fell from about 8 to 6 at the realistic table and from 1.4 to 0 at the stress table. The stress loss
+comes only when that table focuses on Will (-1.2, reviewer -1.7) or on nobody (-1.1, reviewer -0.9). No swap looks wrong:
+undoing any of them loses or ties on the average of the two tables. The draft misses the stress rule (lower
+bound -0.5). In a three-seed screen of its cards (41021-41023), cutting Saheeli gave most of its gain
+(+1.2 / +0.2), and the owner has chosen to keep her. So the list stays as it is.
+
+### Trade plan on SIM 87, from the Dec 24 list
+
+16 fresh seeds, 2,000 games per case, three focus settings per table: the author's 8 (41041-41048) and the reviewer's
+8 (33145-33152), which agree. ± is one standard error. The last column is the author's alone.
+
+| Trade | For | Cost | Alone, realistic / stress | Added to the other three |
+|---|---|---|---|---|
+| Smaug, Wicked Worm | Kree Commandos | 8 VP and a rare | +1.3 ± 0.1 / +1.7 ± 0.1 | +1.2 ± 0.2 / +1.3 ± 0.3 |
+| Drogskol Reaver | Vigorbloom Vanguard | 8 VP and a rare | +0.8 ± 0.1 / +2.7 ± 0.1 | +1.2 ± 0.3 / +3.2 ± 0.3 |
+| Exotic Orchard | a Plains | 9 VP, about 11 as the second node | +1.1 ± 0.1 / +1.2 ± 0.1 | +1.0 ± 0.3 / +1.0 ± 0.2 |
+| Fellwar Stone | Futurist Forge | 9 VP, about 11 as the second node | +1.4 ± 0.1 / +0.8 ± 0.1 | +1.7 ± 0.2 / +0.8 ± 0.3 |
+| **All four** | the four above | about 36 VP | **+4.5 ± 0.2 / +6.1 ± 0.2** | |
+
+With the focus on the owner, as in the older tests, all four together gain +5.8 / +6.3 (author). The older bots gave
+about +5 / +6 for the same step, so the trade plan did not lose value.
+
+Every trade earns its place, both alone and on top of the other three. **Buy Smaug and Drogskol Reaver first, then
+Exotic Orchard and Fellwar Stone.** This replaces the older order, which put Fellwar Stone first. By the rule set before
+the games (gain alone per VP, average of the two tables) Reaver is a little ahead of Smaug, but that is not settled:
++0.25 ± 0.14. Reaver's lead comes from the stress table, whose Will and Drake hold cards they don't own. At the realistic table
+it gains least of the four alone, so **if only one trade is possible, take Smaug**. Orchard and Fellwar Stone tie
+(+0.02 ± 0.10).
+
+Any three of the four gain +3.0 to +3.6 realistic and +2.9 to +5.2 stress, the least at the stress table without Reaver (author).
+Fallbacks, alone (author): Path of Ancestry for a Plains +0.9 ± 0.2 / +0.6 ± 0.1; Long-Bodied Grey Dog (2 VP) for
+Kree Commandos +0.6 ± 0.1 / +0.1 ± 0.2, which misses the stress rule.
+
+### Each trade on the older bots
+
 Each trade alone, on a list with Ravening Warg and Patient Instructor (seeds 40121-40128, standard bot,
 mean of three realistic cases / stress):
 
@@ -62,7 +119,6 @@ Read these with care:
 - The lists were chosen after many screens on other seeds; only the runs above are confirmations.
 - A full rebuild from owned cards (12 or more swaps) gained 12 to 20 points at the realistic table in a
   two-seed screen, and about nothing at the stress table, so it is not recommended.
-- Smaug and Reaver are large flyers, a kind of card the owner thinks the simulator overrates.
 
 ## 14 Dec, for the same list, against the older opponent decks (SIM 32)
 

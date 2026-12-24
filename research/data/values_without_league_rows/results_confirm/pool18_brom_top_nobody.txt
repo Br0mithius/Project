@@ -1,0 +1,10 @@
+card values: 1206 cards use stale values (measured on simulator version 30 or older; the code is at 88): re-measure to refresh them
+table 0 (weight 0.167, 333 games): league_data/decks/Will.txt, league_data/decks/Javi.txt, league_data/decks/JD.txt
+table 1 (weight 0.167, 333 games): league_data/decks/Will.txt, league_data/decks/Javi.txt, league_data/decks/Drake.txt
+table 2 (weight 0.167, 333 games): league_data/decks/Will.txt, league_data/decks/Javi.txt, league_data/decks/Thomas.txt
+table 3 (weight 0.167, 333 games): league_data/decks/Will.txt, league_data/decks/JD.txt, league_data/decks/Drake.txt
+table 4 (weight 0.167, 333 games): league_data/decks/Will.txt, league_data/decks/JD.txt, league_data/decks/Thomas.txt
+table 5 (weight 0.167, 333 games): league_data/decks/Will.txt, league_data/decks/Drake.txt, league_data/decks/Thomas.txt
+2000 games each vs a mix of 6 tables (research/tools/pods/brom_top_table.tsv), focus 1, seed 57018
+ 65.12%  +0.00 ± 0.00 vs the first  /tmp/C/out/decks/pool18_main.txt
+ 81.03%  +15.92 ± 1.22 vs the first  /tmp/C/out/decks/pool18_L.txt

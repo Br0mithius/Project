@@ -2133,7 +2133,7 @@ impl<'a> Game<'a> {
         if text.contains("target creatures controlled by different players") {
             return other.is_none_or(|o| o.ctrl != x.ctrl);
         }
-        if text.starts_with("choose target creature you own") {
+        if super::compile::targets_what_you_own(text) {
             return x.owner as usize == p;
         }
         if text.contains("target creatures and/or lands") {
@@ -3056,6 +3056,27 @@ impl<'a> Game<'a> {
                 }
             }
         }
+        out
+    }
+
+    /// The legal targets of "(another) target creature you own": the creatures `ctx.ctrl`
+    /// owns, whoever controls them. (A bot leaves out one whose ward it can't pay.)
+    pub(crate) fn owned_targets(&self, ctx: &Ctx) -> Vec<usize> {
+        let t = if ctx.text.contains("another target") {
+            &*super::compile::ANOTHER_CREATURE
+        } else {
+            &*super::compile::ANY_CREATURE
+        };
+        let before = self.ext.legal_check.replace(self.is_human(ctx.ctrl));
+        let mut out = self.candidates(ctx, t, false);
+        for i in self.candidates(ctx, t, true) {
+            if !out.contains(&i) {
+                out.push(i);
+            }
+        }
+        self.ext.legal_check.set(before);
+        out.retain(|&i| self.perms[i].owner as usize == ctx.ctrl);
+        out.sort_unstable();
         out
     }
 
@@ -7363,21 +7384,19 @@ impl<'a> Game<'a> {
             // At the beginning of the next upkeep, create a 4/4 Bird for each creature
             // returned this way" (The Eagles Are Coming!): the cheapest creature to replay.
             Effect::Bounce(_) if text.contains("return each chosen creature to your hand") => {
-                let pick = self
-                    .perms
-                    .iter()
-                    .enumerate()
-                    .filter(|(_, x)| {
-                        x.ctrl as usize == me && x.owner as usize == me && x.is_creature()
-                    })
+                // (One of ours that an opponent controls comes first: the best of those.)
+                let cands = self.owned_targets(ctx);
+                let pick = cands.iter().copied().min_by(|&a, &b| {
                     // (A token or a commander only when there is nothing else to choose.)
-                    .min_by(|&(a, x), &(b, y)| {
-                        let last = |x: &Perm| x.is_token() || x.commander > 0;
-                        last(x).cmp(&last(y)).then_with(|| {
-                            ai::perm_value(self, a).total_cmp(&ai::perm_value(self, b))
-                        })
-                    })
-                    .map(|(i, _)| i);
+                    let rank = |i: usize| {
+                        let x = &self.perms[i];
+                        let taken = x.ctrl as usize != me;
+                        let v = ai::perm_value(self, i);
+                        (x.is_token() || x.commander > 0 && !taken, !taken, if taken { -v } else { v })
+                    };
+                    let (a, b) = (rank(a), rank(b));
+                    (a.0, a.1).cmp(&(b.0, b.1)).then_with(|| a.2.total_cmp(&b.2))
+                });
                 self.ext.last_bounced = 0;
                 // (Announced as it was cast: those still ours and on the battlefield.)
                 let stored = (!self.ext.announcing && self.ext.stored_targets.is_some())
@@ -7394,19 +7413,14 @@ impl<'a> Game<'a> {
                         })
                         .collect()
                 } else if self.ext.resolving_kicked {
-                    let cands: Vec<usize> = (0..self.perms.len())
-                        .filter(|&i| {
-                            let x = &self.perms[i];
-                            x.owner as usize == me && x.is_creature() && x.commander == 0
-                        })
-                        .collect();
                     let bot: Vec<usize> = cands
                         .iter()
                         .copied()
                         .filter(|&i| {
                             let x = &self.perms[i];
                             Some(i) == pick
-                                || x.ctrl as usize == me && !x.is_token() && x.p + x.t <= 4
+                                || x.ctrl as usize != me
+                                || !x.is_token() && x.commander == 0 && x.p + x.t <= 4
                         })
                         .collect();
                     self.h_pick_many(me, &cands, "Return which creatures to your hand?", &bot)
@@ -7415,23 +7429,8 @@ impl<'a> Game<'a> {
                         .collect()
                 } else {
                     // (The player at the table picks among every creature they own.)
-                    let pick = if self.is_human(me) {
-                        let cands: Vec<usize> = (0..self.perms.len())
-                            .filter(|&i| {
-                                let x = &self.perms[i];
-                                x.owner as usize == me && x.is_creature()
-                            })
-                            .collect();
-                        self.h_pick(
-                            me,
-                            &cands,
-                            "Return which creature you own to your hand?",
-                            pick,
-                            false,
-                        )
-                    } else {
-                        pick
-                    };
+                    let ask = "Return which creature you own to your hand?";
+                    let pick = self.h_pick(me, &cands, ask, pick, false);
                     pick.map(|i| self.perms[i].id).into_iter().collect()
                 };
                 if self.ext.announcing {
@@ -10936,7 +10935,15 @@ impl<'a> Game<'a> {
                                 any,
                             )
                         };
-                        let chosen = if times == 1 {
+                        let chosen = if super::compile::targets_what_you_own(&text) {
+                            // "Another target creature you own" (Charming Prince): one an
+                            // opponent controls too.
+                            self.perm_target(ctx, &super::compile::ANOTHER_CREATURE, |g| {
+                                let cands = g.owned_targets(ctx);
+                                let bot = ai::owned_blink(g, me, &cands, !delayed).map(|x| x.1);
+                                g.h_pick(me, &cands, "Exile and return which creature you own?", bot, false)
+                            })
+                        } else if times == 1 {
                             self.blink_target(ctx, types, pick)
                         } else {
                             pick(self)

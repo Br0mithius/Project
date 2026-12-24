@@ -1,6 +1,7 @@
 purpose	first	last	used_by	date	note
-mulligan_study	75001	75006	keep or mulligan, SIM 72: Thanos 75 first, second and third hands (75001-03), Will, Drake and JD first hands (75004-06)	2026-12-24	the bot keeps too many slow first hands; next free 75015 (75999 was a smoke run)
+mulligan_study	75001	75006	keep or mulligan, SIM 72: Thanos 75 first, second and third hands (75001-03), Will, Drake and JD first hands (75004-06)	2026-12-24	the bot keeps too many slow first hands; next free 75017 (75999 was a smoke run)
 identity	75101	75102	Opening hands page (author): league 75101 and peer 75102 logs vs main 07cc412, 1,500 games each	2026-12-24	all identical
 mulligan_study	75007	75008	keep or mulligan again with creatures-first bots, SIM 78: Thanos 75 first and second hands	2026-12-24	the hand advice holds
 mulligan_study	75009	75011	keep or mulligan on the five-swap list, SIM 81: first (75009) and second hands (75010); Dec 17 list first hands (75011)	2026-12-24	two lands with a rock becomes a close call
 mulligan_study	75012	75014	second check on the five-swap list, SIM 82: second (75012), third (75013) and first hands (75014)	2026-12-24	the same; after a mulligan 3-5 lands is a clear keep
+mulligan_study	75015	75016	keep or mulligan on the five-swap list with the learned bots, SIM 87: first (75015) and second hands (75016)	2026-12-24	two lands with a rock is a keep again

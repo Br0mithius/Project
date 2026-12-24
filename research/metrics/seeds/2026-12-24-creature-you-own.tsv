@@ -1,0 +1,4 @@
+purpose	first	last	used_by	date	note
+baseline_log_hash	7001	7002	SIM 88 (author): the standing log comparison vs 47c6a546	2026-12-24	2 of 10k league and 113 of 10k peer logs change, wording aside
+checked_baseline	9564	9564	SIM 88 (author): 1,000 league and 1,000 peer games, Thanos Dec 24, verify-recalc	2026-12-24	no assertion failed
+fuzz	792	793	SIM 88 (author): checked human_fuzz 200 --random 60 each, nine league decks (792), JD with The Eagles Are Coming! (793)	2026-12-24	0 failures

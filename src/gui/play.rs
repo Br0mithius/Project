@@ -117,6 +117,12 @@ pub(super) struct PlayState {
     /// The bot is playing this phase for you (round, active player, phase): its small
     /// questions there are its own to answer. Never a question of a later phase or turn.
     bot_phase: Option<(u32, usize, String)>,
+    /// "Bot decides" at a chance to respond (round, active player, phase, and what you had on
+    /// the stack), until the next question that isn't about what it cast.
+    bot_response: Option<(u32, usize, String, Vec<String>)>,
+    /// You have a card out that cares about creatures becoming tapped (`cares_about_tapping`):
+    /// crewing is then a play of its own.
+    crew_pays: bool,
     /// The option last tapped in a one-card choice: a second tap confirms it.
     tapped: Option<usize>,
     /// A big notice across the table ("Your turn"), and when it was first shown.
@@ -271,8 +277,24 @@ impl PlayState {
     /// The answer to a question you needn't see: the bot's own small choices while it plays
     /// your phase, and steps where nothing calls for you (`every_step` off).
     fn auto_answer(&mut self, ask: &Ask, v: &GameView, every_step: bool) -> Option<Answer> {
+        // The bot pays for its own response and makes that spell's choices: asked to pay,
+        // "Cancel" stood where "Bot decides" was.
+        let mine = |n: &str| v.stack.iter().any(|s| s.ctrl == v.seat && s.name == n);
+        if let Some(b) = self.bot_response.take() {
+            let its_own = match ask {
+                Ask::Pay { prompt, auto_ok: true, .. } => prompt.starts_with("Pay for "),
+                Ask::Pick { prompt, .. } | Ask::YesNo { prompt, .. } | Ask::Number { prompt, .. } => {
+                    recap::prompt_card(prompt).is_some_and(|n| mine(n) && !b.3.iter().any(|old| old == n))
+                }
+                _ => false,
+            };
+            if its_own && (b.0, b.1, &b.2) == (v.round, v.active, &v.phase) {
+                self.bot_response = Some(b);
+                return Some(Answer::Auto);
+            }
+        }
         match ask {
-            Ask::Act { phase, window, .. } => {
+            Ask::Act { phase, window, actions, .. } => {
                 // The bot's phase lasts through the responses to its spells.
                 if !(*window && !v.stack.is_empty()) {
                     self.bot_phase = None;
@@ -281,7 +303,7 @@ impl PlayState {
                     && !every_step
                     && !self.opts.stop_every_window
                     && v.stack.is_empty()
-                    && quiet_step(phase, v)
+                    && (quiet_step(phase, v) || !self.crew_pays && only_crew(actions, v))
                     || !*window && !every_step && self.empty_main_2(ask, v);
                 skip.then_some(Answer::Pass)
             }
@@ -309,7 +331,7 @@ impl PlayState {
             && self.seen.as_ref().is_some_and(|s| {
                 s.round == v.round
                     && s.phase != v.phase
-                    && (!actions.iter().any(|a| a.payable || a.auto_ok)
+                    && (!actions.iter().any(|a| (a.payable || a.auto_ok) && (self.crew_pays || !is_crew(a)))
                         || s.phase == "Main phase 1"
                             && !can_attack(s)
                             && !land_drop_left(actions)
@@ -323,6 +345,13 @@ impl PlayState {
         self.bot_phase = match (&self.ask, &self.view) {
             (Some(Ask::Act { window: false, .. }), Some(v)) if *a == Answer::Auto => {
                 Some((v.round, v.active, v.phase.clone()))
+            }
+            _ => None,
+        };
+        self.bot_response = match (&self.ask, &self.view) {
+            (Some(Ask::Act { window: true, .. }), Some(v)) if *a == Answer::Auto => {
+                let mine = v.stack.iter().filter(|s| s.ctrl == v.seat).map(|s| s.name.clone());
+                Some((v.round, v.active, v.phase.clone(), mine.collect()))
             }
             _ => None,
         };
@@ -481,6 +510,29 @@ fn same_table(a: &GameView, b: &GameView) -> bool {
     perms(a) == perms(b) && life(a) == life(b) && hand(a) == hand(b)
 }
 
+/// "Whenever a creature you control becomes tapped, ..." (Hawkeye's Bow), or a card that
+/// cares about crewing itself.
+fn cares_about_tapping(text: &str) -> bool {
+    let t = text.to_lowercase();
+    ["becomes tapped", "become tapped", "becomes crewed", "crews a vehicle"].iter().any(|k| t.contains(k))
+}
+
+/// Crewing a vehicle ("Crew Dependable Quinjet (taps creatures with power 4)").
+fn is_crew(a: &ActOption) -> bool {
+    a.perm.is_some() && a.label.starts_with("Crew ")
+}
+
+/// All you could do is crew vehicles, and none could attack or block any more: your attack is
+/// declared, or it is an opponent's turn and no attack is on you, or they are tapped. (A vehicle on the table stopped the game at every end step.)
+fn only_crew(actions: &[ActOption], v: &GameView) -> bool {
+    let mut can = actions.iter().filter(|a| a.payable || a.auto_ok).peekable();
+    let attacked = v.perms.iter().any(|x| x.attacking && x.attack_target == Some(v.seat));
+    let tapped = |a: &ActOption| v.perms.iter().any(|x| Some(x.id) == a.perm && x.tapped);
+    // Your own attack is declared: too late for a vehicle to join it.
+    let late = v.active != v.seat || v.perms.iter().any(|x| x.attacking && x.ctrl == v.seat);
+    late && can.peek().is_some() && can.all(|a| is_crew(a) && (!attacked || tapped(a)))
+}
+
 /// A step where stopping seldom matters, although you hold something you could cast. Not
 /// quiet: anyone's attack, blocks (if something does block; your own attack always), and an
 /// opponent's end step. (Your main phases, an attack on you and your combat tricks ask in
@@ -592,7 +644,12 @@ impl GuiApp {
         if ui.button("Keep playing").clicked() {
             self.play.new_armed = false;
         }
-        ui.button(RichText::new("End this game").color(BAD)).clicked()
+        let end = ui.button(RichText::new("End this game").color(BAD)).clicked();
+        if end {
+            // ("Game started ..." stayed at the foot of the setup page.)
+            self.status.clear();
+        }
+        end
     }
 
     /// The test hook (`autoplay_hook`), read on the first frame: switches to the Play tab.
@@ -664,6 +721,9 @@ impl GuiApp {
                     self.play.log.extend(view.new_log.iter().cloned());
                     self.play.note_changes(&view);
                     let every = self.settings.play_every_step;
+                    self.play.crew_pays = view.perms.iter().any(|x| {
+                        x.ctrl == view.seat && self.db.get(&x.name).is_some_and(|c| cares_about_tapping(&c.oracle_text))
+                    });
                     if let Some(a) = self.play.auto_answer(&ask, &view, every) {
                         self.play.set_view(*view);
                         if let Some(h) = &self.play.handle {
@@ -1078,6 +1138,7 @@ impl GuiApp {
                         .clicked()
                     {
                         self.play.classic = false;
+                        self.play.new_armed = false;
                     }
                     self.play_side(ui)
                 });
@@ -1225,9 +1286,9 @@ impl GuiApp {
                     .collect();
                 let narrow = Self::narrow(ui);
                 for k in 0..3 {
-                    // A phone: the label over the box, which takes the screen's width.
-                    let row = |ui: &mut Ui| {
-                        ui.label(format!("Opponent P{}:", k + 1));
+                    // A phone: a short label, so "Start game" stays on the first screen.
+                    ui.horizontal(|ui| {
+                        ui.label(if narrow { format!("P{}", k + 1) } else { format!("Opponent P{}:", k + 1) });
                         let cur = self.play.pick[k] % names.len();
                         let w = ui.available_width().min(380.0);
                         egui::ComboBox::from_id_salt(("play_opp", k))
@@ -1239,12 +1300,7 @@ impl GuiApp {
                                     ui.selectable_value(&mut self.play.pick[k], i, n);
                                 }
                             });
-                    };
-                    if narrow {
-                        ui.vertical(row);
-                    } else {
-                        ui.horizontal(row);
-                    }
+                    });
                 }
             }
         }
@@ -2349,6 +2405,40 @@ mod tests {
     }
 
     #[test]
+    fn crewing_alone_stops_only_for_an_attack_on_you() {
+        let crew = ActOption { label: "Crew Dependable Quinjet (taps creatures with power 4)".into(), payable: true, perm: Some(3), ..Default::default() };
+        let answer = |actions: Vec<ActOption>, v: &GameView, every| {
+            let ask = Ask::Act { phase: v.phase.clone(), actions, window: true, suggested: None };
+            PlayState::default().auto_answer(&ask, v, every)
+        };
+        let mut v = view(1, "End of P1's turn");
+        assert_eq!(answer(vec![crew.clone()], &v, false), Some(Answer::Pass));
+        assert_eq!(answer(vec![crew.clone()], &v, true), None, "stop at every step");
+        let ask = Ask::Act { phase: v.phase.clone(), actions: vec![crew.clone()], window: true, suggested: None };
+        let mut bow = PlayState { crew_pays: true, ..Default::default() };
+        assert_eq!(bow.auto_answer(&ask, &v, false), None, "tapping a creature does something");
+        assert!(cares_about_tapping("Whenever equipped creature becomes tapped, it deals 1 damage to each opponent."));
+        assert!(!cares_about_tapping("Flying\nCrew 4 (Tap any number of creatures you control with total power 4 or more: This Vehicle becomes an artifact creature until end of turn.)"));
+        let cast = ActOption { label: "Cast Opt".into(), payable: true, ..Default::default() };
+        assert_eq!(answer(vec![crew.clone(), cast], &v, false), None, "a spell too");
+        v.phase = "Declare attackers step (P1's turn)".into();
+        v.perms.push(PermView { ctrl: 1, attacking: true, attack_target: Some(2), ..Default::default() });
+        assert_eq!(answer(vec![crew.clone()], &v, false), Some(Answer::Pass), "somebody else's attack");
+        v.perms[0].attack_target = Some(0);
+        assert_eq!(answer(vec![crew.clone()], &v, false), None, "it could block");
+        v.perms.push(PermView { id: 3, tapped: true, ..Default::default() });
+        assert_eq!(answer(vec![crew.clone()], &v, false), Some(Answer::Pass), "tapped, it can't");
+        v.perms.clear();
+        v.stack.push(StackView::default());
+        assert_eq!(answer(vec![crew.clone()], &v, false), None, "something to answer");
+        let mut mine = view(0, "Before combat");
+        assert_eq!(answer(vec![crew.clone()], &mine, false), None, "your own turn");
+        mine.phase = "Before blockers".into();
+        mine.perms.push(PermView { attacking: true, attack_target: Some(1), ..Default::default() });
+        assert_eq!(answer(vec![crew], &mine, false), Some(Answer::Pass), "too late to attack with it");
+    }
+
+    #[test]
     fn an_empty_second_main_phase_ends_the_turn() {
         let ask = |ok| {
             let mut a = act("Main phase 2", false);
@@ -2361,6 +2451,17 @@ mod tests {
         let mut s = PlayState { seen: Some(view(0, "Main phase 1")), ..Default::default() };
         assert_eq!(s.auto_answer(&ask(false), &v, false), Some(Answer::Pass));
         assert_eq!(s.auto_answer(&ask(false), &v, true), None, "stop at every step");
+        let mut crew = ask(true);
+        if let Ask::Act { actions, .. } = &mut crew {
+            actions[0] = ActOption { label: "Crew Dependable Quinjet (taps creatures with power 4)".into(), perm: Some(3), ..actions[0].clone() };
+        }
+        assert_eq!(s.auto_answer(&crew, &v, false), Some(Answer::Pass), "no attack left to crew for");
+        // (With a creature out, the button in the first main phase said "To combat".)
+        let one = GameView { perms: vec![PermView { creature: true, ..Default::default() }], ..view(0, "Main phase 1") };
+        s = PlayState { seen: Some(one), crew_pays: true, ..Default::default() };
+        assert_eq!(s.auto_answer(&crew, &v, false), None, "tapping a creature does something");
+        s.crew_pays = false;
+        assert_eq!(s.auto_answer(&crew, &v, false), Some(Answer::Pass));
         // With nobody to attack with, "End turn" in the first main phase meant this one too.
         let me = |hand: &[&str]| PlayerView { hand: hand.iter().map(|h| h.to_string()).collect(), ..Default::default() };
         let bear = PermView { creature: true, ..Default::default() };
@@ -2439,5 +2540,33 @@ mod tests {
         s.view = Some(view(1, "Upkeep (P1's turn)"));
         s.set_bot_phase(&Answer::Auto);
         assert_eq!(s.auto_answer(&edict(), &view(1, "Upkeep (P1's turn)"), false), None);
+        // But the bot pays for what it cast there.
+        let pay = |prompt: &str| Ask::Pay { prompt: prompt.into(), cost: "{W}".into(), missing: "{W}".into(), auto_ok: true };
+        let v = view(1, "Upkeep (P1's turn)");
+        s.set_bot_phase(&Answer::Auto);
+        assert_eq!(s.auto_answer(&pay("Pay for Panther Pounce"), &v, false), Some(Answer::Auto));
+        assert_eq!(s.auto_answer(&edict(), &v, false), None);
+        assert_eq!(s.auto_answer(&pay("Pay for Panther Pounce"), &v, false), None, "after another question it's yours");
+        // And chooses for it, not for a spell of yours or an opponent's.
+        let target = |card: &str| {
+            let Ask::Pick { options, min, max, suggested, perms, .. } = edict() else { unreachable!() };
+            Ask::Pick { prompt: format!("{}: Choose a target", card), options, min, max, suggested, perms }
+        };
+        let on = |ctrl, name: &str| StackView { ctrl, name: name.into(), ability: false };
+        let mut stack = view(1, "Upkeep (P1's turn)");
+        stack.stack = vec![on(0, "Opt")];
+        s.view = Some(stack.clone());
+        stack.stack.extend([on(0, "Panther Pounce"), on(1, "Burn")]);
+        for (card, says) in [("Panther Pounce", Some(Answer::Auto)), ("Opt", None), ("Burn", None)] {
+            s.set_bot_phase(&Answer::Auto);
+            assert_eq!(s.auto_answer(&target(card), &stack, false), says, "{card}");
+        }
+        s.view = Some(v.clone());
+        s.set_bot_phase(&Answer::Auto);
+        assert_eq!(s.auto_answer(&pay("Pay a cost"), &v, false), None, "not a spell of its own");
+        s.set_bot_phase(&Answer::Auto);
+        assert_eq!(s.auto_answer(&pay("Pay for Opt"), &view(2, "Upkeep (P2's turn)"), false), None);
+        s.set_bot_phase(&Answer::Pass);
+        assert_eq!(s.auto_answer(&pay("Pay for Opt"), &v, false), None, "you passed");
     }
 }

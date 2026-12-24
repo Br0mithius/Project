@@ -2332,10 +2332,40 @@ scored on held-out hands (10-fold). Points of win rate per hand.
   a mulligan 3-5 lands and two lands with a rock are clear keeps. Two lands without a rock leans keep:
   z = 2.7 and 2.8 against a bar of 2.8 set for ten readings. The Dec 17 list was not repeated on
   SIM 82, nor was the stress table played.
+- Again with the learned bots at every seat (SIM 87, a222ce44; same list, table and method; seeds
+  75015, 1,000 first hands, and 75016, 600 second hands; raw output in `mulligan/sim87/`). First hand,
+  mulligan worth 57.5: 3-5 lands no rock -1.4 ± 0.5 (five lands -5.4 ± 1.0), one rock +7.5 ± 0.7;
+  two lands no rock -6.9 ± 1.0, **one rock +4.3 ± 1.1**. Second hand, mulligan worth 49.1: 3-5 lands
+  no rock +7.6 ± 0.6; two lands no rock +2.7 ± 0.9, one rock +13.1 ± 1.5. Bar set beforehand: 2.7 SE
+  for seven readings. Both earlier close
+  calls now pass as keeps. Two lands with a rock on the first hand (z 4.1) moved from +1.4 and +2.2;
+  against those two pooled the change is z 1.9, so the new bot may have helped, which is not shown.
+  Two lands without a rock after a mulligan (z 3.2) did not move (+2.8 on SIM 82): it confirms the
+  earlier lean. The five-land figure is extra, not one of the seven readings.
 - This does not contradict the 13 Dec audit (`ai/mulligan_audit.md`): that compared averages by
   land count, where good and bad hands with the same lands cancel out.
 - A lead, not a rule: the features were chosen after seeing these hands. A bot rule needs
   `policy_ab` on fresh seeds (pilot thread).
+
+## 24 Dec: last try for the new card values: closed, main keeps its values
+
+`data/values_without_league_rows/RESULT_confirm.md`, SIM 88. The same file as in the next section, judged by the new Thanos rule (`METHODOLOGY.md` §4b).
+
+- **Thanos from Brom's pool at the stress tables: -0.46 ± 0.12, fails.** At the realistic tables +6.11 ± 0.09.
+- Thanos from 32 fresh pools: +13.42 ± 0.57 realistic, +1.40 ± 0.45 stress, passes. The peer-field gate, for information: -0.92 ± 0.13.
+- 256 other commanders, played by the reviewer: +0.98 ± 0.20 (t 4.8), passes. All parts had to pass, so nothing ships.
+- Stress results depend on whom the table aims at: on us +0.11, on nobody -0.64, on Will -0.86. Judge drafts at all three.
+
+## 24 Dec: the same values without the league decks' own rows: better on average, but the Thanos gate says no
+
+A separate test with its own rule (`data/values_without_league_rows/`, SIM 87). **Not shipped: main keeps its values.**
+
+- 256 commanders outside the bench panel: +1.06 ± 0.16 (t 6.8, bar 3.34). The panel's 22: +0.56 ± 0.10. Ahead on all 16 seeds; 170 of the
+  256 commanders and 10 of the 22 gained.
+- Thanos gate, paired: **-0.65 ± 0.07, behind on all 6 seeds: fails.** The same two drafts at Brom's realistic tables: +7.30 ± 0.16; at
+  the stress tables -0.05 ± 0.27. The gate and the realistic tables disagree on Thanos.
+- Elrond, Ramos, Super-Skrull, Gandalf and Thorin, who lost their own rows, gained 2 to 17 points (one seed each). All the other
+  values changed too, so that can't be pinned on the own rows; only Smaug's were tested apart (PR 306).
 
 ## 24 Dec: new card values (SIM 72 campaign): fail the bench, main keeps its values
 

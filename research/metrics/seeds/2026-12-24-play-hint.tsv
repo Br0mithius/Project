@@ -4,3 +4,6 @@ play_hint_ab	300100	300499	What should I play: settings (author), Thanos Dec 24 
 play_hint_ab	301000	301399	What should I play: confirmation (author), Thanos Dec 24, 400 paired games, 32 deals, 1 round	2026-12-24	pre-stated 11:20 UTC: ship if the 95% interval of hint minus bot is above 0
 play_hint_ab	301400	301999	What should I play: Drake, Will, Andrew, Spencer, 150 paired games each, same settings	2026-12-24	pre-stated: their mean must not be below 0; single decks are too noisy to judge
 web play	302001	302001	What should I play: time and look in the web build (author)	2026-12-24	one game at phone and desktop size
+play_hint_ab	303000	303399	What should I play: review of PR 308 (reviewer), Thanos Dec 24 200, JD 100, John 100	2026-12-24	+13.0 / +16.0 / +12.0
+play_hint_ab	304000	304599	What should I play: nothing more leads over an ability no better (author), Thanos Dec 24 400, JD 200, old build against new	2026-12-24	pre-stated 12:35 UTC: adopt if new minus old is at least -1.0 points and its 95% interval is not wholly below 0. Result -2.2 (95% -4.1 to -0.2; Thanos -0.3, JD -6.0): not adopted
+play_hint_ab	305000	305999	What should I play: again on SIM 87 (author), Thanos Dec 24 400, Drake, Will, Andrew, Spencer 150 each, 32 deals, 1 round	2026-12-24	pre-stated 13:00 UTC: same rule as 301000-301999. Thanos +11.8, the others' mean +13.5
