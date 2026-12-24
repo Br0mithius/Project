@@ -464,7 +464,71 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    Andrew 15.33 -> 16.16 (se 0.55), no other deck moves by more than 0.6.
 // 72: The eight league opponents rebuilt from cards each player can own (trade log and pack
 //    openings, research/opponent_decks_2026-12-23.md); no engine change.
-pub const SIM_VERSION: u32 = 72;
+// 73: Darksteel Colossus and Progenitus, on their way to a graveyard, are shuffled into their
+//    owner's library even if something else would exile them (Garruk, Veiled Butcher, a finality
+//    counter, Rest in Peace): the affected permanent's controller, or the card's owner, chooses
+//    (CR 616.1). Play tab: Biogenic Upgrade may target any creature, one whose ward can't be
+//    paid too.
+//    A token copy of one is shuffled away too, so it doesn't die; one that has lost its
+//    abilities goes to the graveyard.
+//    vs SIM 72 (07cc412): 0 of 10k league and 23 of 10k peer logs change (7001 / 7002).
+// 75: Created creature tokens have the colours their text gives them, and so has Jace (CR 111.3;
+//    token_color_tests.rs): Heraldic Banner, Linden, Knight of Grace, Terminal Criticism and
+//    protection count them. Mischievous Mystic's text was missing "creature": its Faerie is one.
+//    vs SIM 73 (b231151d): 77 of 4k league and 168 of 4k peer logs change (7001 / 7002) by
+//    colours; the Mystic's text alone makes that 643 and 459. No deck moves by more than 0.3.
+// 76: Cards against their official rulings (rulings_tests.rs). A spell does all it says and is put
+//    into its graveyard before state-based actions and what it set off (CR 608.2m, 704.3). The X
+//    chosen, and an Adventure's own cost, count in a spell's mana value (The Scarlet Witch, Thor,
+//    Ovika, Loki). What an effect puts onto the battlefield at once enters at once (Genesis Wave,
+//    Supper for Spiders); a returned card has its counters and types as it enters (Thunderbolts
+//    Conspiracy). Robot Domination counts cards put there together once; Head of the Hunt and
+//    Necrodominance exile what dies with them; Iron Man and Avengers Assemble! remember what left;
+//    Ares returns the card that died; Wolverine takes damage dealt together in full; Ultron's copy
+//    enters as an artifact; Chaos Warp leaves an Aura with nothing to enchant on the library; a
+//    token's mana value is 0 for Lunar Insight.
+//    vs SIM 75 (8b5c1a1): 2,120 of 10k league and 5,310 of 10k peer logs change (7001 / 7002); no
+//    league deck moves by more than 0.4, Thanos 75 as hero 49.52 -> 49.56 (20k paired, se 0.35).
+// 78: Bots cast the creatures in their hand before their other plays of the turn
+//    (`exp::CREATURES_FIRST`), and a deck whose commander has a power-up no longer puts card
+//    draw first. One seat: Thanos 75 +3.9 at the realistic table, the league decks +1.5 on
+//    average at league tables (`exp::ADOPTED`).
+//    vs the same build with both switched off: all of 10k league and 10k peer logs change
+//    (7001 / 7002; the logs also show the higher values).
+// 79: A creature tapped for convoke pays for one mana of its colour too, not only {1} (CR
+//    702.51a: Winter, Team Player), and one that taps for mana, or such an artifact with
+//    improvise, pays once, not twice. Our own creature that can't be targeted (Progenitus)
+//    isn't chosen to fight, to bite, or for Equipment or counters.
+//    vs SIM 73 (b231151): 0 of 10k league and 10k peer logs change (7001 / 7002).
+// 80: Second batch of rulings (rulings_marvel_tests.rs) and card texts brought up to Scryfall's:
+//    Vraska's Sculpture Treasures make mana (curly quotes hid it); Glóin the Mighty and
+//    Glamdring, Foe-hammer added; deathtouch damage counts only the first time it is looked at
+//    (CR 704.5h); Reptil's new creature types replace Human (CR 205.1a); "enters tapped unless"
+//    lands don't count lands entering with them.
+//    vs SIM 76: no league deck's result changes (7001, 5k games, the logs differ only by Clash of
+//    Elements' words); 1,402 of 5k peer logs change (7002), no deck by more than 0.8; Thanos 75 as
+//    hero 26.41 -> 26.16 (9603, 10k paired, league and peer decks, se 0.44).
+// 81: Attackers tap before an attack tax is paid (CR 508.1f, 508.1i: Propaganda, Dáin), so an
+//    attacking mana creature doesn't pay for it; one with vigilance that does still attacks.
+//    Play tab: teamwork, convoke and improvise offered only with something to tap for them;
+//    choices and attack targets name their permanents (`Ask::Pick::perms`).
+//    vs SIM 80 (22553852): 133 of 10k league and 363 of 10k peer logs change (7001 / 7002); no
+//    league deck moves by more than 0.11.
+// 82: Bots cast one-for-one removal after the turn's other plays and aim removal at the opponent
+//    likeliest to win (`exp::REMOVAL_LAST`); a counterspell answers any spell that would take
+//    the last of its holder's life (`exp::COUNTER_LETHAL`). One seat, reviewer's seeds: +0.21 on
+//    average over nine decks, Thanos 75 +0.6 at the realistic table, +0.2 at the stress table
+//    (`exp::ADOPTED`).
+//    vs the same build with both switched off: 8,949 of 9k league and peer logs change
+//    (110151-110153; the logs also show the changed worths).
+// 84: "That player" is the one the trigger is about at a table of three or more: Scrawling
+//    Crawler, Gideon the Oathless and Mindsparker could hurt another opponent. Elrond and Gone
+//    Fishing give a stolen permanent back to its owner; whoever controls a prepared creature
+//    can cast its prepare spell (the Play tab crashed on a stolen one).
+//    vs SIM 82 (daa7b13b): 1,328 of 10k league and 584 of 10k peer logs change (7001 / 7002),
+//    mostly Andrew's Crawler: Spencer 11.86 -> 11.30 in the league, Andrew 6.91 -> 6.08
+//    against peers, no other deck by more than 0.62.
+pub const SIM_VERSION: u32 = 84;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
@@ -776,6 +840,15 @@ impl SimValues {
             own
         };
         Some(combine(&use_))
+    }
+
+    /// `land_power` from `commander`'s own decks only: another deck's colours say little
+    /// about what a land is worth in this one.
+    pub fn own_land_power(&self, card: &str, commander: Option<&str>) -> Option<Power> {
+        let c = commander?;
+        let own: Vec<&Measurement> =
+            self.lands.get(card)?.iter().filter(|m| m.deck.contains(c)).collect();
+        (!own.is_empty()).then(|| combine(&own))
     }
 
     /// A card's power for a deck led by `commander`: the measurements in decks with that

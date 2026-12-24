@@ -1,0 +1,198 @@
+//! Whose it is: the player a trigger is about, the owner a card goes back to, and a stolen
+//! creature's prepare spell (tables of three, where picking "an opponent" can be wrong).
+
+use super::tests::*;
+use super::*;
+use crate::card::Card;
+
+fn real(n: &str) -> Card {
+    db().get(n).unwrap_or_else(|| panic!("{n}")).clone()
+}
+
+fn beast(name: &str, power: &str) -> Card {
+    card(name, "{3}{G}", "Creature — Beast", "", Some((power, power)))
+}
+
+/// Three players with card `lib` as library and `hand` cards of it in hand.
+fn table<'a>(d: &'a Prepared, lib: u16, hand: usize) -> Game<'a> {
+    let mut g = game(&[d, d, d]);
+    g.active = 0;
+    for p in 0..3 {
+        g.players[p].library = vec![lib; 40].into();
+        g.players[p].hand = vec![lib; hand];
+    }
+    g
+}
+
+fn lives(g: &Game) -> Vec<i32> {
+    g.players.iter().map(|p| p.life).collect()
+}
+
+fn steal(g: &mut Game, id: u32) {
+    let i = g.idx(id).unwrap();
+    g.gain_control(i, 0, state::ControlEnds::Never);
+    g.recalc();
+}
+
+/// Scrawling Crawler: "whenever an opponent draws a card, that player loses 1 life", with
+/// both opponents drawing seven for Dragon Mage (CR 603.7c).
+#[test]
+fn each_draw_costs_the_player_who_drew() {
+    let d = prep(&[real("Scrawling Crawler"), real("Dragon Mage"), Card::basic_land("Island", 'U')]);
+    let mut g = table(&d, 2, 2);
+    put(&mut g, 0, 0);
+    let mage = put(&mut g, 0, 1);
+    g.damage_step(0, &attack_on(&[mage], 1), false);
+    g.run_pending();
+    assert_eq!(lives(&g), [30, 30 - 5 - 7, 30 - 7]);
+}
+
+/// "... deals N damage to that player": the opponent whose creature entered (Gideon), who
+/// used a planeswalker (Gideon) or cast the spell (Mindsparker), not the bot's pick.
+#[test]
+fn damage_to_that_player_hits_the_one_it_is_about() {
+    let d = prep(&[
+        real("Gideon the Oathless"),
+        real("Mindsparker"),
+        beast("Ape", "3"),
+        card("Walk", "{2}{W}", "Legendary Planeswalker — Karn", "[+1]: Surveil 1.", None),
+        card("Muse", "{U}", "Instant", "Draw a card.", None),
+        Card::basic_land("Island", 'U'),
+    ]);
+    // (Whoever is lower on life is the usual pick, so try both.)
+    for (who, low) in [(1, 1), (1, 2), (2, 1), (2, 2)] {
+        let start = |k: u16| {
+            let mut g = table(&d, 5, 0);
+            put(&mut g, 0, k);
+            g.players[low].life = 12;
+            g
+        };
+        let expect = |g: &Game, before: &[i32], n: i32, what: &str| {
+            let lost: Vec<i32> = lives(g).iter().zip(before).map(|(a, b)| b - a).collect();
+            let mut want = vec![0; 3];
+            want[who] = n;
+            assert_eq!(lost, want, "{what}: player {who}, {low} is low");
+        };
+        let mut g = start(0);
+        let before = lives(&g);
+        put(&mut g, who, 2);
+        expect(&g, &before, 1, "a creature enters");
+
+        let mut g = start(0);
+        g.active = who;
+        let w = put(&mut g, who, 3);
+        let i = g.idx(w).unwrap();
+        g.perms[i].loyalty = 3;
+        let before = lives(&g);
+        assert!(g.activate(who, w, 0));
+        g.run_pending();
+        expect(&g, &before, 1, "a loyalty ability");
+
+        let mut g = start(1);
+        let before = lives(&g);
+        g.players[who].hand = vec![4];
+        let free = CastOpts { free: true, ..Default::default() };
+        assert!(g.cast(who, Src::Hand(0), free));
+        g.run_pending();
+        expect(&g, &before, 2, "a blue instant");
+    }
+}
+
+/// Elrond, Moon-Reader and Gone Fishing (Lake-town Mariners): "under their owner's control" gives a stolen
+/// creature back.
+#[test]
+fn a_stolen_creature_blinked_returns_to_its_owner() {
+    let d = prep(&[
+        real("Elrond, Moon-Reader"),
+        beast("Ape", "3"),
+        Card::basic_land("Island", 'U'),
+        real("Lake-town Mariners"),
+    ]);
+    let mut g = table(&d, 2, 0);
+    g.ext.step = priority::Step::Setup;
+    let elrond = put(&mut g, 0, 0);
+    let ape = put(&mut g, 1, 1);
+    steal(&mut g, ape);
+    let text = |g: &Game, id: u32| {
+        g.activatable(perm(g, id)).map(|(k, a)| (k, a.text.to_string())).collect::<Vec<_>>()
+    };
+    let k = text(&g, elrond).iter().find(|x| x.1.contains("up to two")).unwrap().0;
+    human_tests::human(&mut g, |ask, _| match ask {
+        human::Ask::Pick { options, .. } if options.iter().any(|o| o.contains("Ape")) => {
+            let at = options.iter().position(|o| o.contains("Ape")).unwrap();
+            human::Answer::Pick(vec![at])
+        }
+        _ => human::Answer::Auto,
+    });
+    lands(&mut g, 0, 7, 'U');
+    assert!(g.activate(0, elrond, k));
+    g.run_pending();
+    assert!(g.idx(ape).is_none(), "exiled");
+    g.finish_turn(0);
+    g.run_pending();
+    let back: Vec<u8> = g.perms.iter().filter(|x| g.perm_name(x) == "Ape").map(|x| x.ctrl).collect();
+    assert_eq!(back, [1], "Elrond");
+
+    let mut g = table(&d, 2, 0);
+    let ape = put(&mut g, 1, 1);
+    steal(&mut g, ape);
+    // (Gone Fishing takes two: the only two there are.)
+    put(&mut g, 0, 2);
+    g.players[0].hand = vec![3];
+    let fish = CastOpts { back: true, free: true, ..Default::default() };
+    assert!(g.cast(0, Src::Hand(0), fish));
+    g.run_pending();
+    assert!(g.idx(ape).is_none(), "Gone Fishing exiles both");
+    let back: Vec<u8> = g.perms.iter().filter(|x| g.perm_name(x) == "Ape").map(|x| x.ctrl).collect();
+    assert_eq!(back, [1], "Gone Fishing");
+}
+
+/// A stolen prepared creature: whoever controls it may cast its prepare spell (the Play tab
+/// crashed on it, its card being in another player's list, and bots never cast it).
+#[test]
+fn a_stolen_creatures_prepare_spell_can_be_cast() {
+    // (Its place in its owner's deck is past the end of the thief's.)
+    let mut cards: Vec<Card> = (0..30).map(|k| beast(&format!("Filler {k}"), "2")).collect();
+    cards.push(real("Vigorbloom Vanguard"));
+    let theirs = prep(&cards);
+    let mine = prep(&[Card::basic_land("Forest", 'G')]);
+    for person in [false, true] {
+        let mut g = game(&[&mine, &theirs]);
+        g.active = 0;
+        g.ext.step = priority::Step::Main1;
+        g.players[0].library = vec![0; 20].into();
+        g.players[0].hand.clear();
+        let v = put(&mut g, 1, 30);
+        steal(&mut g, v);
+        lands(&mut g, 0, 2, 'G');
+        assert!(perm(&g, v).prepared);
+        if person {
+            let asks = human_tests::human(&mut g, |_, _| human::Answer::Auto);
+            g.human_main(0, false);
+            let asks = asks.borrow();
+            assert!(asks.iter().any(|a| matches!(a, human::Ask::Act { actions, .. }
+                if actions.iter().any(|o| o.label.contains("Seed Suture")))));
+        } else {
+            ai::main_phase(&mut g, 0, false);
+        }
+        g.run_pending();
+        let x = perm(&g, v);
+        assert!(!x.prepared && x.counters == 1, "person: {person}");
+        assert_eq!(lives(&g), [31, 30], "person: {person}");
+    }
+}
+
+/// "That player" is fixed as the ability triggers (CR 603.7c): Gideon's damage goes to the
+/// opponent the creature entered under, even if another player takes it in response.
+#[test]
+fn that_player_stays_when_the_creature_changes_hands() {
+    let d = prep(&[real("Gideon the Oathless"), beast("Ape", "3"), Card::basic_land("Island", 'U')]);
+    let mut g = table(&d, 2, 0);
+    put(&mut g, 0, 0);
+    let i = g.enter_card(1, 1, 1, false).unwrap();
+    assert!(!g.pending.is_empty(), "triggered, not resolved");
+    g.gain_control(i, 2, state::ControlEnds::Never);
+    g.recalc();
+    g.run_pending();
+    assert_eq!(lives(&g), [30, 29, 30]);
+}

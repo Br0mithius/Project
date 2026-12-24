@@ -10,6 +10,12 @@ on:
   push:
     branches: [main]
     tags: ["v*"]
+    # As in test.yml. GitHub doesn't apply path filters to tags.
+    paths-ignore:
+      - "**.md"
+      - research/audit/**
+      - research/metrics/*.tsv
+      - research/metrics/seeds/*.tsv
   pull_request:
     paths:
       - .github/workflows/release.yml
@@ -65,6 +71,8 @@ jobs:
         with:
           targets: ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
+        with:
+          key: release
       # The release profile (LTO, stripped): the same binary a local `cargo build --release` makes.
       - name: Build the app and the CLI
         run: cargo build --release --locked --bins ${{ matrix.target && format('--target {0}', matrix.target) }}

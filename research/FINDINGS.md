@@ -2250,3 +2250,115 @@ spare cards in for Ninja of the Hand), 4,000 paired games each at five tables, S
   6,000 games). The weight was picked on this data, so PR 240 tests it on fresh seeds.
 
 No single swap is confirmed here; the leads went to the Thanos list work.
+
+## Creatures first (24 Dec 2026, SIM 78)
+
+`exp::CREATURES_FIRST`: a creature spell from hand worth casting gets +50 in the turn's plan, so
+creatures come before every other play. With it, a power-up commander's deck no longer puts card
+draw first (`NO_POWERUP_DRAW`). The play guide thread saw it first (+4.1 ± 0.2, its own seeds);
+this is the replication, with the rule and seeds written down before the runs. One seat, paired.
+
+| Test | Gain | Seeds above 0 |
+|---|---|---|
+| **Thanos 75, realistic table, focus 1.3** (150002-150009, 6,000 games each) | **+3.79 ± 0.17** | 8 of 8 |
+| Thanos 75, stress table (150011-150014, 4,000) | +0.88 ± 0.37 | 4 of 4 |
+| **Mean of the 8 league decks at league tables** (150041-150048, 1,500 a deck) | **+1.77 ± 0.13** | 8 of 8 |
+| 60 decks built from random pools against each other (150051, 500 a deck) | +0.64 ± 0.27 | one seed |
+| Mean of the 12 peer decks against the peer field (150071-150074, 800 a deck) | +0.70 ± 0.26 | 4 of 4 |
+| Thanos 75 against the peer field (same) | +0.8 ± 0.8 | 3 of 4 |
+| Every seat plays it, one league seat stops (150061-150064) | -1.68 ± 0.15 | 0 of 4 |
+
+- By league deck: Andrew +4.5, John +3.9, Drake +2.0, JD +1.7, Javi +1.4, Thomas +1.3, Will +0.4,
+  Spencer -0.9 ± 0.4. When everyone plays it Spencer's win rate falls from 13.7% to 11.1%, mostly
+  because the others improve: his own loss **didn't hold up** (reviewer, fresh seeds: -0.10 ± 0.18).
+- **Reviewer's fresh seeds (the headline)**: Thanos 75 +3.91 ± 0.37 realistic (8 of 8 seeds),
+  +0.92 ± 0.33 stress (6 of 8); mean of the eight league decks +1.53 ± 0.14 (8 of 8). For Thanos,
+  creatures first alone gives +1.47 and no draw-first alone +1.75. Builder gate no worse.
+- Win rates with every seat changed (10,000 league games, seed 7001) otherwise move by 1.5 points at most;
+  Thanos 69.9 to 70.0.
+- A smaller bonus (2, 5, 10) or stopping after round 6 or 10 screened no better (seed 150031,
+  2,000 games a deck), so the simplest form was kept.
+- **Not adopted: a commander that stops waiting for its power-up mana** (`NO_POWERUP_WAIT`). On top
+  it gives the Thanos 75 list +1.70 ± 0.09 more (8 of 8) and +0.7 ± 0.4 at the stress table, but
+  JD -0.16, and four built power-up decks -0.2 to -1.8 (one seed). It is a step of its own.
+- The every-seat runs had that second change on too; it only matters for JD (Thanos is not in the mean).
+- Earlier "hand rules are at their ceiling" was wrong. That audit replayed one decision at a time with
+  the old bot playing on; this habit pays only when it is kept up all game.
+
+## 24 Dec: which opening hands to keep (`examples/mulligan_study.rs`, SIM 72)
+
+Random hands of a deck, 192 games each, against what a mulligan is worth (24,000 games; the
+bot's rule decides from the next hand on). Thanos 75 at `brom_top_table.tsv`, focus 1.3; Will, Drake
+and JD each against Thanos and the other two, focus 1. Seeds 75001-75006. "Ceiling": the better answer
+picked on half of a hand's games and scored on the other half, minus the bot's rule.
+"Features": a linear rule on lands, rocks, colours, plays up to mana value 3 and big cards,
+scored on held-out hands (10-fold). Points of win rate per hand.
+
+| Deck, hand | Hands | Mulligan worth | Ceiling | Features |
+| --- | --- | --- | --- | --- |
+| Thanos, first (free mulligan) | 1,000 | 41.8 | +2.88 ± 0.19 | +1.00 ± 0.20 |
+| Thanos, second | 400 | 34.8 | +1.86 ± 0.28 | +0.64 ± 0.26 |
+| Thanos, third | 300 | 27.0 | +1.83 ± 0.32 | +0.92 ± 0.33 |
+| Drake, first | 300 | 19.3 | +1.26 ± 0.19 | +0.67 ± 0.19 |
+| JD, first | 300 | 9.3 | +0.74 ± 0.14 | +0.34 ± 0.15 |
+| Will, first | 300 | 6.1 | +0.55 ± 0.10 | +0.43 ± 0.10 |
+
+- The bot is not picky enough while the mulligan is free. Thanos, first hand, 3-5 lands: no mana
+  rock -2.0 ± 0.5 against a mulligan, one rock +7.5 ± 0.7, two +13.9 ± 2.0. Two lands: no rock
+  -8.1 ± 1.2, one +3.1 ± 1.3. Once a mulligan costs a card, 3-5 lands is a clear keep.
+- Repeated with bots that cast creatures first (SIM 78, fresh seeds 75007-75008, same list and
+  table): the advice holds. Thanos, first hand, 3-5 lands: no mana rock -1.5 ± 0.5 (399 hands),
+  one +9.0 ± 0.7 (207), two +13.5 ± 1.8 (34); two lands: no rock -9.1 ± 1.0 (123), one
+  +4.8 ± 1.2 (97). Four lands without a rock is a toss-up (-0.4 ± 1.0, 144 hands). A mulligan
+  is worth 45.7% (was 41.8) and the next one 37.7% (was 34.8). On the second hand 3-5 lands
+  without a rock is still a keep (+5.6 ± 0.8). The ceiling over the bot's rule is unchanged:
+  +2.76 ± 0.19 a first hand.
+- On the five-swap list Brom chose (24 Dec), realistic table, focus 1.3. Points against taking the
+  mulligan; ± here includes the mulligan's own error. Raw output, plans and script: project folder,
+  `mulligan/sim81/` and `sim82/`.
+
+  | Hand | First, SIM 81 | First, SIM 82 | Second, SIM 82 | Third, SIM 82 |
+  | --- | --- | --- | --- | --- |
+  | Mulligan worth | 54.6 | 58.8 | 50.5 | 40.7 |
+  | 3-5 lands, no rock | -1.3 ± 0.6 | -1.4 ± 0.6 | +6.8 ± 0.6 | +7.7 ± 0.8 |
+  | 3-5 lands, one rock | +5.2 ± 0.7 | +5.4 ± 0.7 | +15.0 ± 0.7 | +11.2 ± 1.2 |
+  | 2 lands, no rock | -7.0 ± 1.1 | -7.1 ± 0.9 | +2.8 ± 1.0 | +4.5 ± 1.6 |
+  | 2 lands, one rock | +1.4 ± 1.2 | +2.2 ± 1.1 | +11.0 ± 1.0 | +15.2 ± 1.9 |
+
+  Seeds 75009, 75014, 75012, 75013 (1,000, 1,000, 1,000 and 400 hands). One piece of the advice
+  changes: two lands with a rock is a close call on the first hand, no longer a clear keep (the
+  Dec 17 list on the same SIM 81 bots, seed 75011: +3.2 ± 1.2). The play guide's test, another
+  method (each deal both kept and shipped, 48,000 deals, seed 70391), gives +1.2 ± 1.1 there. After
+  a mulligan 3-5 lands and two lands with a rock are clear keeps. Two lands without a rock leans keep:
+  z = 2.7 and 2.8 against a bar of 2.8 set for ten readings. The Dec 17 list was not repeated on
+  SIM 82, nor was the stress table played.
+- This does not contradict the 13 Dec audit (`ai/mulligan_audit.md`): that compared averages by
+  land count, where good and bad hands with the same lands cancel out.
+- A lead, not a rule: the features were chosen after seeing these hands. A bot rule needs
+  `policy_ab` on fresh seeds (pilot thread).
+
+## 24 Dec: does the bot waste removal, counterspells and wipes? (SIM 82)
+
+Asked because the whole-deck search kept swapping removal for creatures. Everything here is one seat
+on top of creatures first (SIM 78); Thanos 75 at the realistic and stress tables with focus 1.3, the
+league decks at league tables. Seeds and plan: `metrics/seeds/2026-12-24-removal-habits.tsv`.
+
+- **Not any more.** With the old bot Thanos won as often when he might not cast his removal
+  spells. With creatures first, forbidding them costs 2.2 ± 0.5, 1.6 ± 0.5 and 1.8 ± 0.4 points at the
+  realistic table and 2.3 ± 0.6 at the stress table. The look-ahead bot gets the same from them
+  (+12.4 with, +10.7 without, each ± 0.7; 6,000 games).
+- Never wiping costs Thanos 3.9 ± 0.4 (stress 1.5 ± 0.4). Never countering costs Drake 1.8 ± 0.5 and
+  Andrew 1.6 ± 0.3.
+- **Headline (reviewer's fresh seeds, 125008-125015, both rules against neither): +0.21 ± 0.05 over
+  nine decks, 8 of 8 seeds; Thanos +0.59 ± 0.18 realistic, +0.23 ± 0.29 stress.** The author's
+  numbers below ran higher, as a rule picked from 18 habits does.
+- **Adopted: removal last, at the leader** (`REMOVAL_LAST`). Eight pre-stated seeds, 4,000 games a
+  deck: mean of nine decks +0.32 ± 0.03, 8 of 8. Thanos +0.91 ± 0.19 realistic, +0.20 ± 0.21 stress;
+  Andrew +0.72, Javi +0.39, Spencer +0.31, Will +0.27, John +0.19, JD +0.15, Thomas +0.10,
+  Drake -0.13 ± 0.11. Last alone +0.13, the leader alone +0.17. Every seat: a seat that stops -0.23 ± 0.09.
+- **Fixed: lethal spells are countered** (`COUNTER_LETHAL`). A counterspell never looked at its
+  holder's life. Rare: 1 game in 5,000 changed for Andrew, none for Drake or John.
+- Screened with no clear gain (one or two seeds each): removal worth 1.5 times as much, no hold-back,
+  only from round 6, only big targets, instants kept for the opponent's turn, only after combat, only
+  what threatens us, commanders counted less, wipes at 0.5 or 1.5 times, counters more or less often.
+- These are fixed habits. A smarter choice in single cases could still gain something.

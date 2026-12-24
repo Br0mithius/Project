@@ -5,9 +5,11 @@ use super::ai;
 use super::compile::*;
 use super::human::Pile;
 use super::state::*;
+use super::textfind::Txt;
 use crate::abilities::{Amount, Effect, Kind, Target, Whose};
 use crate::has;
 use crate::restrict;
+use std::rc::Rc;
 
 /// The modes `modes` of a modal ability as the log names them, without the ability's own
 /// text they start with.
@@ -61,6 +63,16 @@ pub struct Ctx<'a> {
     pub teamwork: bool,
     /// The player the triggering event was about ("that player loses 5 life").
     pub about: Option<usize>,
+}
+
+/// "... that player loses 1 life", "whenever an opponent ..., ~ deals 2 damage to that
+/// player": the player the trigger is about, not one its controller chooses. (With a target
+/// player, "that player" is the target.)
+fn hurts_that_player(text: &str) -> bool {
+    text.contains("that player loses")
+        || text.starts_with("whenever ")
+            && text.contains(" damage to that player")
+            && !text.contains("target ")
 }
 
 /// "Exile ... until ~ leaves the battlefield": the source holds the card (CR 610.3).
@@ -311,6 +323,9 @@ pub const RULES_NOT_PLAYED: &[(&str, &str)] = &[
 /// How the simulator handles an `Effect::Rule` label: ("exact" / "approximated" /
 /// "no effect", note).
 pub fn rule_handling(label: &str) -> (&'static str, &'static str) {
+    if super::special::is(label) {
+        return ("exact", "played by its own code (`special`)");
+    }
     if let Some(&(_, exact, how)) = RULES_ELSEWHERE.iter().find(|r| r.0 == label) {
         return (if exact { "exact" } else { "approximated" }, how);
     }
@@ -374,6 +389,16 @@ const COUNT_FACTS: &[&str] = &[
     "basic ",
     "attacking",
     "with a +1/+1 counter",
+    "differently named land",
+    "dilemma",
+    "creature types among",
+];
+
+/// Subtypes a creature can have that aren't creature types (CR 205.3).
+pub(crate) const OTHER_SUBTYPES: &[&str] = &[
+    "aura", "saga", "equipment", "vehicle", "spacecraft", "communicator", "treasure", "food", "clue",
+    "map", "blood", "heartwood", "infinity", "stone", "plains", "island", "swamp", "mountain", "forest",
+    "gate", "cave", "town", "desert", "planet",
 ];
 
 /// The index of `phrase` in `COUNT_FACTS`, worked out by the compiler.
@@ -401,15 +426,15 @@ const _: () = assert!(COUNT_FACTS.len() <= 64);
 /// punctuation, without "the number of", " plus ..." or " and its ..."), and one bit per
 /// entry of `COUNT_FACTS` it contains. Searched for once per distinct phrase and thread, then
 /// remembered: the same few hundred phrases are counted thousands of times a game.
-fn counted(phrase: &str) -> (&str, u64) {
+fn counted(phrase: &str) -> (&str, u64, Rc<CountNoun>) {
     use std::cell::RefCell;
     use std::collections::HashMap;
     thread_local! {
-        static SEEN: RefCell<HashMap<Box<str>, (u32, u32, u64)>> = RefCell::new(HashMap::new());
+        static SEEN: RefCell<HashMap<Box<str>, (u32, u32, u64, Rc<CountNoun>)>> = RefCell::new(HashMap::new());
     }
-    let (from, to, facts) = SEEN.with(|seen| {
+    let (from, to, facts, noun) = SEEN.with(|seen| {
         if let Some(known) = seen.borrow().get(phrase) {
-            return *known;
+            return known.clone();
         }
         let p = phrase
             .split(['.', ',', ';', '"', '('])
@@ -433,11 +458,201 @@ fn counted(phrase: &str) -> (&str, u64) {
         } else {
             p.as_ptr() as usize - phrase.as_ptr() as usize
         };
-        let known = (from as u32, (from + p.len()) as u32, facts);
-        seen.borrow_mut().insert(phrase.into(), known);
+        let noun = Rc::new(CountNoun::read(p));
+        let known = (from as u32, (from + p.len()) as u32, facts, noun);
+        seen.borrow_mut().insert(phrase.into(), known.clone());
         known
     });
-    (&phrase[from as usize..to as usize], facts)
+    (&phrase[from as usize..to as usize], facts, noun)
+}
+
+/// The wordings `Game::candidates` looks for in the text of an effect with a target
+/// (`aim_words`).
+pub(super) mod aim {
+    /// "That player controls", after a trigger on combat damage to a player.
+    pub const HIT_PLAYERS: u16 = 1;
+    pub const EXCEPT_TOKENS: u16 = 1 << 1;
+    /// "Other than enchanted creature".
+    pub const OTHER_THAN: u16 = 1 << 2;
+    /// "Equipped creature" or "enchanted creature", after the trigger.
+    pub const ATTACHED: u16 = 1 << 3;
+    /// "Another", said of the target.
+    pub const ANOTHER: u16 = 1 << 4;
+    pub const ANY_TARGET_AND: u16 = 1 << 5;
+    /// "Up to one other target", the only target.
+    pub const ONE_OTHER: u16 = 1 << 6;
+    pub const EACH_OTHER: u16 = 1 << 7;
+    pub const DEFENDING: u16 = 1 << 8;
+    pub const EQUIPMENT: u16 = 1 << 9;
+}
+
+/// Which `aim` wordings `text` has, read once per distinct text and thread (`counted`).
+pub(super) fn aim_words(text: &str) -> u16 {
+    use std::cell::RefCell;
+    use std::collections::HashMap;
+    thread_local! {
+        static SEEN: RefCell<HashMap<Box<str>, u16>> = RefCell::new(HashMap::new());
+    }
+    SEEN.with(|seen| {
+        if let Some(&known) = seen.borrow().get(text) {
+            return known;
+        }
+        let words = read_aim_words(text);
+        seen.borrow_mut().insert(text.into(), words);
+        words
+    })
+}
+
+fn read_aim_words(text: &str) -> u16 {
+    // ("Whenever equipped creature attacks, tap target creature defending player controls":
+    // the trigger names it, the effect doesn't.)
+    let body = &text[trigger_part(text).len()..];
+    // ("Another target creature": not the source. "Whenever another Villain you control
+    // enters, ... target creature you control" - Swordsman - and "sacrifice another
+    // creature: target ..." may target the source: that "another" is the trigger's or
+    // the cost's.)
+    // (`trigger_part` of an ability without a trigger is all of it.)
+    let effect = if body.is_empty() { text } else { body };
+    let does = effect
+        .split_once(": ")
+        .filter(|(cost, _)| !cost.contains('"'))
+        .map_or(effect, |x| x.1);
+    // (With a target in it, only "another target ..." means the target: "give that permanent
+    // or player another counter of that kind" - Powerful Broker - and "if that creature is
+    // another Hero" - Wakandan Royal Guard - may target the source.)
+    let word = if does.contains("target") { "another target" } else { "another" };
+    [
+        (
+            aim::HIT_PLAYERS,
+            text.contains("that player controls")
+                && trigger_part(text).contains("deals combat damage to a player"),
+        ),
+        (aim::EXCEPT_TOKENS, text.contains("except for tokens you control")),
+        (
+            aim::OTHER_THAN,
+            text.contains("other than enchanted creature")
+                || text.contains("other than equipped creature"),
+        ),
+        (
+            aim::ATTACHED,
+            body.contains("equipped creature") || body.contains("enchanted creature"),
+        ),
+        (aim::ANOTHER, does.contains(word)),
+        (aim::ANY_TARGET_AND, does.contains("damage to any target and ")),
+        (
+            aim::ONE_OTHER,
+            does.contains("up to one other target") && does.matches("target").count() == 1,
+        ),
+        (
+            aim::EACH_OTHER,
+            text.contains("each other ") || text.contains("all other "),
+        ),
+        (aim::DEFENDING, text.contains("defending player")),
+        (aim::EQUIPMENT, text.contains("target equipment")),
+    ]
+    .iter()
+    .fold(0, |m, &(bit, has)| if has { m | bit } else { m })
+}
+
+/// Card types named as whole words ("an Island" isn't a land word).
+fn type_words(w: &str) -> u16 {
+    let mut bits = 0;
+    for word in w.split(|c: char| !c.is_alphanumeric()) {
+        let word = word.strip_suffix('s').unwrap_or(word);
+        bits |= match word {
+            "creature" => T_CREATURE,
+            "artifact" => T_ARTIFACT,
+            "enchantment" => T_ENCHANTMENT,
+            "planeswalker" => T_PLANESWALKER,
+            "land" => T_LAND,
+            "instant" => T_INSTANT,
+            "sorcery" | "sorcerie" => T_SORCERY,
+            "permanent" => !(T_INSTANT | T_SORCERY),
+            _ => 0,
+        };
+    }
+    bits
+}
+
+/// Is `low` the lower case of `name`? (`to_lowercase` without building it.)
+fn is_lowercase_of(low: &str, name: &str) -> bool {
+    let same = low.chars().eq(name.chars().flat_map(char::to_lowercase));
+    #[cfg(any(test, feature = "verify-facts"))]
+    assert_eq!(same, name.to_lowercase() == low, "{name}");
+    same
+}
+
+/// What a phrase counts on the battlefield: card types, or else a creature type, land type
+/// or name.
+struct CountNoun {
+    types: u16,
+    /// "Artifact creature": both types.
+    both: bool,
+    /// "Officer token": tokens only.
+    token: bool,
+    sub: Option<String>,
+}
+
+impl CountNoun {
+    fn read(p: &str) -> CountNoun {
+        let noun_part = p
+            .split(" named ")
+            .next()
+            .unwrap_or(p)
+            .split(" you control")
+            .next()
+            .unwrap_or(p)
+            .split(" your opponents control")
+            .next()
+            .unwrap_or(p)
+            .split(" opponents control")
+            .next()
+            .unwrap_or(p)
+            .split(" on the battlefield")
+            .next()
+            .unwrap_or(p)
+            .split(" you don't control")
+            .next()
+            .unwrap_or(p);
+        let mut words: Vec<&str> = noun_part.split_whitespace().collect();
+        let token = words.last().is_some_and(|w| matches!(*w, "token" | "tokens"));
+        if token {
+            words.pop();
+        }
+        words.retain(|w| {
+            ![
+                "other",
+                "another",
+                "attacking",
+                "tapped",
+                "untapped",
+                "nontoken",
+                "legendary",
+                "basic",
+                "a",
+                "an",
+            ]
+            .contains(w)
+        });
+        let types = type_words(&words.join(" "));
+        // A creature type or a land type ("Forests", "Elves", "Gates", "Merfolk"), or a name.
+        let sub: Option<String> = if types == 0 {
+            let w = words.join(" ");
+            let w = w.split(" with ").next().unwrap_or(&w).trim().to_string();
+            Some(if w.ends_with("ves") {
+                format!("{}f", &w[..w.len() - 3])
+            } else if w.ends_with("ies") {
+                format!("{}y", &w[..w.len() - 3])
+            } else if w.ends_with('s') && !w.ends_with("ss") {
+                w[..w.len() - 1].to_string()
+            } else {
+                w
+            })
+        } else {
+            None
+        };
+        CountNoun { types, both: p.contains("artifact creature"), token, sub }
+    }
 }
 
 /// The most tokens one player controls (`Game::tokens_made`): a safety net against
@@ -461,7 +676,7 @@ impl<'a> Game<'a> {
         ctx.src.and_then(|id| self.idx(id))
     }
 
-    fn src_perm(&self, ctx: &Ctx) -> Option<Perm> {
+    pub(crate) fn src_perm(&self, ctx: &Ctx) -> Option<Perm> {
         self.src_idx(ctx)
             .map(|i| self.perms[i].clone())
             .or_else(|| ctx.snap.clone())
@@ -553,7 +768,7 @@ impl<'a> Game<'a> {
         if n <= 0 {
             return n;
         }
-        let mut plus: i64 = 0;
+        let mut plus: i64 = self.ext.later.extra_kinds[p % 8].into();
         let mut f: i64 = 1;
         for x in &self.perms {
             let ctrl = x.ctrl as usize;
@@ -586,7 +801,14 @@ impl<'a> Game<'a> {
                 {
                     continue;
                 }
-                let applies = if t.contains("if you would put") {
+                // Lt. Cmdr. Geordi La Forge: "charge counters on an artifact you control".
+                if t.contains("would put one or more charge counters") && kind != CounterKind::Charge {
+                    continue;
+                }
+                let applies = if t.contains("if you would put") && t.contains("you control, put twice") {
+                    // (... or "on a creature you control": Dr. Joseph M'Benga.)
+                    by == ctrl && ctrl == p && (creature || !t.contains("on a creature you control"))
+                } else if t.contains("if you would put") {
                     // Vorinclex: counters its controller puts, on anything.
                     by == ctrl
                 } else if t.contains("you control") {
@@ -652,7 +874,7 @@ impl<'a> Game<'a> {
     /// "If one or more artifact tokens would be created under your control, that many 5/5
     /// red Dragon creature tokens with flying are created instead" (Draconic Visitor): the
     /// creature token player `p`'s artifact tokens become.
-    pub fn artifact_tokens_become(&self, p: usize) -> Option<(i32, i32, u32, Vec<String>)> {
+    pub fn artifact_tokens_become(&self, p: usize) -> Option<(i32, i32, u32, Vec<String>, u8)> {
         self.tokens_become(p, true, false)
     }
 
@@ -660,13 +882,13 @@ impl<'a> Game<'a> {
     /// that many 5/5 Dragons instead" (Draconic Visitor), "creature tokens would be created
     /// under your control, that many 4/4 white Angel creature tokens with flying are created
     /// instead" (Divine Visitation): what a token of player `p` that is an artifact and/or a
-    /// creature becomes.
+    /// creature becomes (its size, keywords, kind and colours).
     pub fn tokens_become(
         &self,
         p: usize,
         artifact: bool,
         creature: bool,
-    ) -> Option<(i32, i32, u32, Vec<String>)> {
+    ) -> Option<(i32, i32, u32, Vec<String>, u8)> {
         self.perms
             .iter()
             .filter(|x| x.ctrl as usize == p)
@@ -700,6 +922,7 @@ impl<'a> Game<'a> {
                         t.parse().ok()?,
                         kw,
                         vec![kind.to_string()],
+                        colors_in(kinds),
                     ))
                 })
             })
@@ -793,14 +1016,13 @@ impl<'a> Game<'a> {
                 self.count_lki(ctx, me, m)
             } else if m.starts_with("your life total") {
                 Some(self.players[me].life)
+            } else if m.starts_with("one plus the amount of life you gained this turn") {
+                Some(1 + self.players[me].life_gained_turn)
             } else if m.starts_with("amount of life you gained this turn") {
                 Some(self.players[me].life_gained_turn)
-            } else if m.starts_with("amount of mana spent to cast that spell") {
-                // What was actually paid (nothing for a free spell, less with a discount).
-                self.casting.map(|_| self.ext.mana_spent_cast)
-            } else if m.starts_with("that spell's mana value") {
-                self.casting
-                    .map(|(r, _)| self.card(r).mv as i32 + self.cur_x.unwrap_or(0))
+            } else if super::compile::asks_about_the_cast(m) {
+                // Noted as the spell was cast (`Game::cast_number`).
+                ctx.x
             } else if m.starts_with("difference") {
                 // "If you have fewer than ten cards in hand, draw cards equal to the difference".
                 Some((10 - self.players[me].hand.len() as i32).max(0))
@@ -884,11 +1106,10 @@ impl<'a> Game<'a> {
             || t.contains("equal to the power")
         {
             subject_or_src(&|x| x.p as i32).unwrap_or(a.n)
-        } else if t.contains("that spell's mana value") && self.casting.is_some() {
+        } else if let Some(n) = ctx.x.filter(|_| super::compile::asks_about_the_cast(t)) {
             // "Whenever you cast a noncreature spell, ~ deals damage equal to that spell's
-            // mana value" (Thor, God of Thunder): the spell being cast, X included.
-            let (r, _) = self.casting.unwrap();
-            self.card(r).mv as i32 + self.cur_x.unwrap_or(0)
+            // mana value" (Thor, God of Thunder).
+            n
         } else if t.contains("mana value") {
             ctx.subject
                 .and_then(|id| self.idx(id))
@@ -931,7 +1152,7 @@ impl<'a> Game<'a> {
     pub fn count_of(&self, me: usize, src: Option<u32>, phrase: &str) -> Option<i32> {
         // The part of the phrase that says what to count, and which of the wordings looked
         // for below it holds: worked out once per distinct phrase (`counted`).
-        let (p, facts) = counted(phrase);
+        let (p, facts, noun) = counted(phrase);
         macro_rules! pc {
             ($lit:literal) => {{
                 const I: usize = count_fact($lit);
@@ -941,27 +1162,13 @@ impl<'a> Game<'a> {
                 holds
             }};
         }
+        if self.ext.later.on {
+            if let Some(n) = self.mbc_count(me, src, p) {
+                return Some(n);
+            }
+        }
         let pl = &self.players[me];
         let alive = |o: usize| self.players[o].alive;
-        // Card types named as whole words ("an Island" isn't a land word).
-        let type_words = |w: &str| -> u16 {
-            let mut bits = 0;
-            for word in w.split(|c: char| !c.is_alphanumeric()) {
-                let word = word.strip_suffix('s').unwrap_or(word);
-                bits |= match word {
-                    "creature" => T_CREATURE,
-                    "artifact" => T_ARTIFACT,
-                    "enchantment" => T_ENCHANTMENT,
-                    "planeswalker" => T_PLANESWALKER,
-                    "land" => T_LAND,
-                    "instant" => T_INSTANT,
-                    "sorcery" | "sorcerie" => T_SORCERY,
-                    "permanent" => !(T_INSTANT | T_SORCERY),
-                    _ => 0,
-                };
-            }
-            bits
-        };
         let cards_matching = |cards: &[u16], list: &[SimCard], types: u16| -> i32 {
             cards
                 .iter()
@@ -1014,6 +1221,9 @@ impl<'a> Game<'a> {
         if pc!("cards drawn this way") {
             return Some(self.last_drawn);
         }
+        if pc!("dilemma") {
+            return Some(pl.px.dilemmas_turn as i32);
+        }
         if pc!("you've discarded this turn") || pc!("you discarded this turn") {
             return Some(pl.discarded_turn as i32);
         }
@@ -1038,6 +1248,11 @@ impl<'a> Game<'a> {
         }
         if pc!("in your hand") {
             return Some(cards_matching(&pl.hand, pl.cards, type_words(p)));
+        }
+        // (Ravenous Cosmozoan.)
+        if p == "noncreature" && phrase.starts_with("noncreature, nonland card in your graveyard") {
+            let other = |&&c: &&u16| !pl.cards[c as usize].is(T_CREATURE | T_LAND);
+            return Some(pl.graveyard.iter().filter(other).count() as i32);
         }
         if pc!("in your graveyard") {
             return Some(cards_matching(&pl.graveyard, pl.cards, type_words(p)));
@@ -1089,6 +1304,37 @@ impl<'a> Game<'a> {
             }
             return Some(n);
         }
+        // "Differently named lands you control" (strange new worlds).
+        if pc!("differently named land") {
+            let mut seen: Vec<String> = self
+                .perms
+                .iter()
+                .filter(mine)
+                .filter(|x| x.is(T_LAND))
+                .map(|x| match x.card {
+                    // (A token copy has the card's name.)
+                    Some(r) if !x.transformed => self.card(r).name.clone(),
+                    _ => self.perm_name(x),
+                })
+                .collect();
+            seen.sort();
+            seen.dedup();
+            return Some(seen.len() as i32);
+        }
+        // "Creature types among non-Borg creatures you control" (federation).
+        if pc!("creature types among") {
+            let mut seen: Vec<&str> = self
+                .perms
+                .iter()
+                .filter(mine)
+                .filter(|x| x.is_creature() && !x.subtypes.iter().any(|s| s == "borg"))
+                .flat_map(|x| x.subtypes.iter().map(String::as_str))
+                .filter(|s| !OTHER_SUBTYPES.contains(s))
+                .collect();
+            seen.sort();
+            seen.dedup();
+            return Some(seen.len() as i32);
+        }
         if pc!("different power") {
             let mut seen: Vec<i16> = self
                 .perms
@@ -1102,13 +1348,9 @@ impl<'a> Game<'a> {
             return Some(seen.len() as i32);
         }
         if pc!("different mana value") {
-            let mut seen: Vec<u8> = self
-                .perms
-                .iter()
-                .filter(mine)
-                .filter(|x| !x.is(T_LAND) && x.card.is_some())
-                .map(|x| self.card(x.card.unwrap()).mv)
-                .collect();
+            // (A token that isn't a copy has mana value 0, CR 202.3b: a value like any other.)
+            let mut seen: Vec<u8> =
+                self.perms.iter().filter(mine).filter(|x| !x.is(T_LAND)).map(|x| x.mv).collect();
             seen.sort();
             seen.dedup();
             return Some(seen.len() as i32);
@@ -1149,41 +1391,6 @@ impl<'a> Game<'a> {
             return None;
         };
         let other = p.starts_with("other ") || p.starts_with("another ");
-        let noun_part = p
-            .split(" named ")
-            .next()
-            .unwrap_or(p)
-            .split(" you control")
-            .next()
-            .unwrap_or(p)
-            .split(" your opponents control")
-            .next()
-            .unwrap_or(p)
-            .split(" opponents control")
-            .next()
-            .unwrap_or(p)
-            .split(" on the battlefield")
-            .next()
-            .unwrap_or(p)
-            .split(" you don't control")
-            .next()
-            .unwrap_or(p);
-        let mut words: Vec<&str> = noun_part.split_whitespace().collect();
-        words.retain(|w| {
-            ![
-                "other",
-                "another",
-                "attacking",
-                "tapped",
-                "untapped",
-                "nontoken",
-                "legendary",
-                "basic",
-                "a",
-                "an",
-            ]
-            .contains(w)
-        });
         // "Named ~": copies of this card.
         let named = pc!(" named ~");
         let src_card = src_perm.and_then(|x| x.card);
@@ -1215,23 +1422,7 @@ impl<'a> Game<'a> {
         let basic = pc!("basic ");
         let attacking = pc!("attacking");
         let with_counter = pc!("with a +1/+1 counter");
-        let types = type_words(&words.join(" "));
-        // A creature type or a land type ("Forests", "Elves", "Gates", "Merfolk"), or a name.
-        let sub: Option<String> = if types == 0 {
-            let w = words.join(" ");
-            let w = w.split(" with ").next().unwrap_or(&w).trim().to_string();
-            Some(if w.ends_with("ves") {
-                format!("{}f", &w[..w.len() - 3])
-            } else if w.ends_with("ies") {
-                format!("{}y", &w[..w.len() - 3])
-            } else if w.ends_with('s') && !w.ends_with("ss") {
-                w[..w.len() - 1].to_string()
-            } else {
-                w
-            })
-        } else {
-            None
-        };
+        let CountNoun { types, both, token, sub } = &*noun;
         let n = self
             .perms
             .iter()
@@ -1243,16 +1434,18 @@ impl<'a> Game<'a> {
                         && x.card.map(|r| &self.card(r).name)
                             == src_card.map(|r| &self.card(r).name)
             })
+            .filter(|x| !*token || x.is_token())
             .filter(|x| !legendary || x.is(T_LEGENDARY))
             .filter(|x| !basic || x.is(T_BASIC))
             .filter(|x| !attacking || x.attacking)
             .filter(|x| !with_counter || x.counters > 0)
-            .filter(|x| match &sub {
-                None => x.fits_types(types),
+            .filter(|x| match sub {
+                None if *both => x.is(T_ARTIFACT) && x.is_creature(),
+                None => x.fits_types(*types),
                 Some(s) => {
                     x.subtypes.iter().any(|t| t == s)
                         || x.card
-                            .is_some_and(|r| self.card(r).name.to_lowercase() == *s)
+                            .is_some_and(|r| is_lowercase_of(s, &self.card(r).name))
                 }
             })
             .count() as i32;
@@ -1280,18 +1473,19 @@ impl<'a> Game<'a> {
     /// Permanents an effect could hit. `harmful`: for "any" targets, the AI points harmful
     /// effects at opponents and helpful ones at itself.
     pub fn candidates(&self, ctx: &Ctx, t: &Target, harmful: bool) -> Vec<usize> {
-        let mut c = self.candidates_all(ctx, t, harmful);
+        let words = aim_words(ctx.text);
+        let mut c = self.candidates_all(ctx, t, harmful, words);
         // "Each of up to two other targets" (Drakuseth): not what the ability already hit.
         if !self.ext.not_targets.is_empty() {
             c.retain(|&i| !self.ext.not_targets.contains(&self.perms[i].id));
         }
+        if self.ext.later.on {
+            self.mbc_worth_it(ctx, &mut c);
+        }
         // "Whenever ~ deals combat damage to a player, ... target artifact or enchantment
         // that player controls" (Trygon Predator): a player it dealt combat damage to this
         // turn, not any opponent.
-        if !t.mass
-            && ctx.text.contains("that player controls")
-            && trigger_part(ctx.text).contains("deals combat damage to a player")
-        {
+        if !t.mass && words & aim::HIT_PLAYERS != 0 {
             // (The player it hit as it triggered, CR 603.7c; else, the players it hit
             // this turn.)
             let hit = match self.ext.that_player {
@@ -1301,29 +1495,21 @@ impl<'a> Game<'a> {
             c.retain(|&i| hit & (1 << self.perms[i].ctrl.min(7)) != 0);
         }
         // "Each creature except for tokens you control" (Ajani Unrelenting).
-        if t.mass && ctx.text.contains("except for tokens you control") {
+        if t.mass && words & aim::EXCEPT_TOKENS != 0 {
             c.retain(|&i| !(self.perms[i].is_token() && self.perms[i].ctrl as usize == ctx.ctrl));
         }
         c
     }
 
-    fn candidates_all(&self, ctx: &Ctx, t: &Target, harmful: bool) -> Vec<usize> {
+    fn candidates_all(&self, ctx: &Ctx, t: &Target, harmful: bool, words: u16) -> Vec<usize> {
         let me = ctx.ctrl;
         let src_colors = ctx.card.map(|c| c.colors).unwrap_or(0);
         let src_id = ctx.src;
-        let text = ctx.text;
         // "equipped creature" / "enchanted creature": what the source is attached to ("target
         // creature other than enchanted creature": anything but that).
         let attached = self.src_perm(ctx).and_then(|s| s.attached);
-        let other_than = text.contains("other than enchanted creature")
-            || text.contains("other than equipped creature");
-        // ("Whenever equipped creature attacks, tap target creature defending player
-        // controls": the trigger names it, the effect doesn't.)
-        let body = &text[trigger_part(text).len()..];
-        if (body.contains("equipped creature") || body.contains("enchanted creature"))
-            && !t.mass
-            && !other_than
-        {
+        let other_than = words & aim::OTHER_THAN != 0;
+        if words & aim::ATTACHED != 0 && !t.mass && !other_than {
             if let Some(a) = attached {
                 return self.idx(a).into_iter().collect();
             }
@@ -1331,31 +1517,16 @@ impl<'a> Game<'a> {
         if t.kind == Kind::It {
             return self.src_idx(ctx).into_iter().collect();
         }
-        // ("Another target creature": not the source. "Whenever another Villain you control
-        // enters, ... target creature you control" - Swordsman - and "sacrifice another
-        // creature: target ..." may target the source: that "another" is the trigger's or
-        // the cost's.)
-        // (`trigger_part` of an ability without a trigger is all of it.)
-        let effect = if body.is_empty() { text } else { body };
-        let does = effect
-            .split_once(": ")
-            .filter(|(cost, _)| !cost.contains('"'))
-            .map_or(effect, |x| x.1);
-        // (With a target in it, only "another target ..." means the target: "give that permanent
-        // or player another counter of that kind" - Powerful Broker - and "if that creature is
-        // another Hero" - Wakandan Royal Guard - may target the source.)
-        let word = if does.contains("target") { "another target" } else { "another" };
         // ("4 damage to any target and 3 damage to each of up to two other targets" -
         // Drakuseth: other than the first target, `GameExtra::not_targets`; the source may be one.)
-        let another = t.other && !does.contains("damage to any target and ")
-            || does.contains(word) && !t.mass
+        let another = t.other && words & aim::ANY_TARGET_AND == 0
+            || words & aim::ANOTHER != 0 && !t.mass
             // ("The owner of up to one other target nonland permanent": Plan for All Outcomes.)
-            || does.contains("up to one other target") && does.matches("target").count() == 1 && !t.mass;
+            || words & aim::ONE_OTHER != 0 && !t.mass;
         let r = &t.restr;
         let d = self.dyn_values(r, Some(ctx), me, src_id);
         // (Asked once here, not once per permanent below.)
-        let others_named =
-            !t.other && (text.contains("each other ") || text.contains("all other "));
+        let others_named = !t.other && words & aim::EACH_OTHER != 0;
         // "... target player controls": one player's things (an opponent's, to harm).
         let one_player = (r.has(restrict::ONE_PLAYER) && t.mass).then(|| {
             if harmful {
@@ -1369,7 +1540,7 @@ impl<'a> Game<'a> {
         });
         // "Tap target creature defending player controls": the player the attacker (the one
         // the trigger is about) attacks.
-        let defending = if text.contains("defending player") && !self.ext.attack_def.is_empty() {
+        let defending = if words & aim::DEFENDING != 0 && !self.ext.attack_def.is_empty() {
             let ad = &self.ext.attack_def;
             ctx.subject
                 .or(src_id)
@@ -1384,7 +1555,7 @@ impl<'a> Game<'a> {
         let discounted = src_id.is_none() && !t.mass && !self.ext.legal_check.get();
         let mut out = Vec::new();
         for (i, x) in self.perms.iter().enumerate() {
-            if t.kind == Kind::Artifact && text.contains("target equipment") && !x.is(T_EQUIPMENT) {
+            if t.kind == Kind::Artifact && words & aim::EQUIPMENT != 0 && !x.is(T_EQUIPMENT) {
                 continue;
             }
             if defending.is_some_and(|d| x.ctrl as usize != d) {
@@ -1398,7 +1569,9 @@ impl<'a> Game<'a> {
             }
             // A list of card types ("artifact, enchantment, or creature with flying") decides
             // the kind by itself.
+            // (Not "a creature or Spacecraft": `perm_ok` knows it's either.)
             let listed = r.any_types != 0
+                && !(t.kind == Kind::Permanent && r.has(restrict::SUB_OR_TYPE))
                 && matches!(
                     t.kind,
                     Kind::Creature | Kind::Permanent | Kind::NonlandPermanent | Kind::Other
@@ -1458,7 +1631,20 @@ impl<'a> Game<'a> {
                 }
                 // Protection from a colour: no source of that colour targets it, its
                 // controller's included (CR 702.16b).
-                if x.protection & src_colors != 0 {
+                if x.protection & src_colors != 0 || ctx.card.is_some_and(|c| self.type_protected(x, &c.subtypes)) {
+                    continue;
+                }
+                // "~ can't be the target of abilities from artifact sources your opponents
+                // control" (Species 8472; an artifact spell targets nothing).
+                if !mine
+                    && self.ext.later.on
+                    && self
+                        .src_perm(ctx)
+                        .map_or(ctx.card.is_some_and(|c| c.is(T_ARTIFACT)), |s| {
+                            s.is(T_ARTIFACT)
+                        })
+                    && self.static_holds(i, |t| t.starts_with(super::later::NO_ARTIFACTS))
+                {
                     continue;
                 }
                 // Protection from everything: no one can target it, its controller either.
@@ -1529,16 +1715,15 @@ impl<'a> Game<'a> {
         if w.discard_or_mana {
             return mana_ok || discard_ok;
         }
-        let mine = self
-            .perms
-            .iter()
-            .filter(|y| y.ctrl as usize == me && y.commander == 0)
-            .count();
+        // (Counted only for a ward that asks for it: this runs for every candidate target.)
+        let mine = || {
+            self.perms.iter().filter(|y| y.ctrl as usize == me && y.commander == 0).count()
+        };
         mana_ok
             && (!w.discard || discard_ok)
             && (w.life == 0 || pl.life > w.life as i32 + 5)
             && (w.poison == 0 || (pl.poison as u32 + w.poison as u32) < 10)
-            && (w.sacrifice == 0 || mine > w.sacrifice as usize + 2)
+            && (w.sacrifice == 0 || mine() > w.sacrifice as usize + 2)
     }
 
     /// Pays the ward of permanent `i` targeted by `me`. False if it can't be paid (the
@@ -1749,7 +1934,7 @@ impl<'a> Game<'a> {
         to: &Target,
         until_eot: bool,
     ) -> (i16, i16, bool, bool, Option<i16>) {
-        let text = ctx.text;
+        let text = Txt(ctx.text);
         let n = stat(self.x_value(ctx, amount));
         // "Gets -3/-1": the power part can differ.
         let np = text
@@ -1784,6 +1969,7 @@ impl<'a> Game<'a> {
             None => {
                 let modes = self.pick_modes(ctx, ab);
                 self.mark_modes(ctx, ab, &modes);
+                self.face_dilemma(ctx.ctrl, &modes);
                 modes
             }
         };
@@ -1799,6 +1985,11 @@ impl<'a> Game<'a> {
         let mut held = Vec::new();
         for m in modes {
             let v = &ab.mode_views[m];
+            if let ([Effect::Rule(l)], Some(src)) = (&v.effects[..], ctx.src) {
+                if l == super::special::COUNTER_ABILITY {
+                    self.target_ability(ctx.ctrl, src);
+                }
+            }
             let slots = mode_slots(v).unwrap_or_default();
             if slots.is_empty() || out.warded {
                 held.push((m, 0));
@@ -1824,6 +2015,10 @@ impl<'a> Game<'a> {
 
     /// The modes chosen for a modal ability now, in the order printed (CR 700.2).
     fn pick_modes(&mut self, ctx: &Ctx, ab: &SimAbility) -> Vec<usize> {
+        #[cfg(test)]
+        if let Some(modes) = super::trk_simple_tests::asked_modes() {
+            return modes;
+        }
         // "Choose one that hasn't been chosen" (Demonic Pact): each mode once.
         // "... that hasn't been chosen this turn" (The Vision): each turn anew.
         let source = ctx.src.and_then(|id| self.idx(id));
@@ -1835,6 +2030,16 @@ impl<'a> Game<'a> {
         let mut modes = self.h_modes(ctx, ab, used);
         modes.sort_unstable();
         modes
+    }
+
+    /// Player `p` chose `modes` for a spell or ability: one or more of them is a dilemma
+    /// faced, one however many modes (CR 700.17).
+    fn face_dilemma(&mut self, p: usize, modes: &[usize]) {
+        if modes.is_empty() {
+            return;
+        }
+        self.players[p].px.dilemmas_turn = self.players[p].px.dilemmas_turn.saturating_add(1);
+        self.emit(Ev::Dilemma, p, None);
     }
 
     /// Remembers the modes chosen, for "choose one that hasn't been chosen".
@@ -2248,6 +2453,8 @@ impl<'a> Game<'a> {
         let outer_kind = self.effect_kind;
         let mixed = ctx.text.contains("up to") && !super::compile::first_target_optional(ctx.text);
         let outer_needs = self.ext.needs_target;
+        // The second target of an effect that chose both as it ran for the first.
+        let mut second: Option<Vec<u32>> = None;
         for (n, slot) in slots.iter().enumerate() {
             self.ext.needs_target = mixed && n == 0;
             let (t, harmful, kind) = (slot.target, slot.harmful, slot.kind);
@@ -2335,9 +2542,20 @@ impl<'a> Game<'a> {
                 | SlotKind::Player
                 | SlotKind::Keywords
                 | SlotKind::Perm => {
-                    self.ext.announce_out.clear();
-                    self.apply(ctx, effect);
-                    std::mem::take(&mut self.ext.announce_out)
+                    if let Some(ids) = second.take() {
+                        ids
+                    } else {
+                        self.ext.announce_out.clear();
+                        self.apply(ctx, effect);
+                        let mut ids = std::mem::take(&mut self.ext.announce_out);
+                        // (A player and a permanent of one effect: Rules of Acquisition.)
+                        let both = matches!(effect, Effect::Rule(l) if l.starts_with("special: "))
+                            && slots.get(n + 1).is_some_and(|s| s.effect == slot.effect);
+                        if both {
+                            second = Some(ids.split_off(ids.len().min(1)));
+                        }
+                        ids
+                    }
                 }
                 // Damage chooses its own way (what dies to it, a player's face): the
                 // effect itself runs up to its choice and what targeting sets off, and
@@ -2423,7 +2641,7 @@ impl<'a> Game<'a> {
     /// The next announced target of the ability resolving now, if it has announced
     /// targets: one entry per target it asks for, in order. Once they are used up,
     /// whatever else it chooses, it chooses as it resolves.
-    fn take_stored_slot(&mut self) -> Option<Vec<u32>> {
+    pub(crate) fn take_stored_slot(&mut self) -> Option<Vec<u32>> {
         if self.ext.announcing {
             return None;
         }
@@ -2544,7 +2762,7 @@ impl<'a> Game<'a> {
     /// returns (owner, place): announced, the card chosen then if it is still there (CR
     /// 608.2b); while announcing, chosen as the effect chooses and kept (nothing returns
     /// yet); otherwise chosen now.
-    fn grave_target(
+    pub(crate) fn grave_target(
         &mut self,
         ctx: &Ctx,
         choose: impl FnOnce(&Self) -> Option<(usize, usize)>,
@@ -2862,13 +3080,15 @@ impl<'a> Game<'a> {
                     let x = &self.perms[i];
                     x.ctrl as usize == me && if walker { x.is(T_PLANESWALKER) } else { x.is_creature() }
                 });
+                let now = now
+                    .filter(|&i| self.legal_now(ctx, super::compile::biter(ctx.text), self.perms[i].id));
                 if now.is_none() && !ids.is_empty() {
                     self.note(|| "    (its creature is gone or no longer legal)".into());
                 }
                 return now;
             }
         }
-        let (mine, best, ask) = self.biters(me, ctx.text);
+        let (mine, best, ask) = self.biters(ctx, ctx.text);
         let pick = self.h_pick(me, &mine, ask, best, false);
         if self.ext.announcing {
             if let Some(i) = pick {
@@ -2888,21 +3108,28 @@ impl<'a> Game<'a> {
         pick
     }
 
+    /// The creatures of the ability's controller, without the permanent `not`, that it can
+    /// target (not a Progenitus: protection from everything).
+    fn own_targets(&self, ctx: &Ctx, not: Option<u32>) -> Vec<usize> {
+        let mut mine = self.own_creatures(ctx.ctrl, not);
+        mine.retain(|&i| self.legal_now(ctx, &super::compile::OWN_CREATURE, self.perms[i].id));
+        mine
+    }
+
     /// Who could deal a bite's damage (`compile::bites`), the best of them and the question:
     /// creatures, or planeswalkers where the text says so (Compel Brutality).
-    fn biters(&self, me: usize, text: &str) -> (Vec<usize>, Option<usize>, &'static str) {
+    fn biters(&self, ctx: &Ctx, text: &str) -> (Vec<usize>, Option<usize>, &'static str) {
         if super::compile::walker_bites(text) {
             let mine: Vec<usize> = (0..self.perms.len())
-                .filter(|&i| self.perms[i].ctrl as usize == me && self.perms[i].is(T_PLANESWALKER))
+                .filter(|&i| self.perms[i].ctrl as usize == ctx.ctrl && self.perms[i].is(T_PLANESWALKER))
+                .filter(|&i| self.legal_now(ctx, super::compile::biter(text), self.perms[i].id))
                 .collect();
             let best = mine.iter().copied().max_by_key(|&i| self.perms[i].loyalty);
             return (mine, best, "Which of your planeswalkers deals the damage?");
         }
-        (
-            self.own_creatures(me, None),
-            ai::best_fighter(self, me),
-            "Which of your creatures deals the damage?",
-        )
+        let mine = self.own_targets(ctx, None);
+        let best = ai::best_of(self, &mine);
+        (mine, best, "Which of your creatures deals the damage?")
     }
 
     /// The owner of an announced single target has answered, or not: they aren't asked again
@@ -2959,7 +3186,7 @@ impl<'a> Game<'a> {
     /// targets: announced, the one chosen then if still in the game (CR 608.2b); while
     /// announcing, chosen as the effect chooses, made a target, and kept (nothing happens
     /// yet); otherwise chosen now.
-    fn player_target(
+    pub(crate) fn player_target(
         &mut self,
         ctx: &Ctx,
         choose: impl FnOnce(&Self) -> Option<usize>,
@@ -3388,6 +3615,7 @@ impl<'a> Game<'a> {
         // until it is done; then the outer resolution's again.)
         let outer_that = std::mem::replace(&mut self.ext.that_player, pend.that_player);
         self.ext.resolving_depth += 1;
+        self.ext.mbc.event = self.ext.mbc.event.wrapping_add(self.ext.later.on as u32);
         if total == 1 {
             if let Some(ab) = own_ability {
                 if pend.reflexive {
@@ -3399,7 +3627,17 @@ impl<'a> Game<'a> {
                 }
             }
         }
-        self.resolve_pending_inner(pend);
+        let steps = self.steps_after(&pend);
+        let me = pend.ctrl as usize;
+        let watched = self.jester_watches(me);
+        if steps == 0 {
+            self.resolve_pending_inner(pend);
+        } else {
+            self.resolve_steps(pend, steps);
+        }
+        if let Some(before) = watched {
+            self.jester_saw(me, before);
+        }
         self.ext.resolving_depth -= 1;
         self.ext.that_player = outer_that;
         if let Some(id) = src {
@@ -3417,7 +3655,83 @@ impl<'a> Game<'a> {
         self.cause = outer;
     }
 
+    /// How many abilities right after `pend`'s are further steps of it (`Trig::Then`).
+    fn steps_after(&self, pend: &Pending) -> u16 {
+        if pend.ability >= EMBLEM_BASE || pend.reflexive {
+            return 0;
+        }
+        (1..)
+            .take_while(|&k| {
+                let next = pend.ability + k;
+                self.pending_step(pend, next).is_some_and(|a| a.trig == Trig::Then)
+            })
+            .count() as u16
+    }
+
+    /// Ability `k` of the object `pend` comes from.
+    fn pending_step(&self, pend: &Pending, k: u16) -> Option<&'a SimAbility> {
+        if pend.card.1 != NO_CARD && !pend.back && self.card(pend.card).back.is_none() {
+            return self.card(pend.card).abilities.get(k as usize);
+        }
+        self.pending_ability(&Pending { ability: k, ..pend.clone() })
+    }
+
+    /// An ability read step by step resolves: each step in order, with its own condition
+    /// as things are then, and the targets chosen for it as the ability went on the stack.
+    fn resolve_steps(&mut self, pend: Pending, steps: u16) {
+        let mut held = std::mem::take(&mut self.ext.step_now);
+        // (With targets, none of which is legal any more, none of it happens: CR 608.2b.)
+        if !held.is_empty() && self.ext.stored_targets.as_ref().is_none_or(|a| a.slots.iter().all(|s| s.is_empty())) {
+            let any = held.iter().any(|(_, a)| a.slots.iter().any(|s| !s.is_empty()));
+            let legal = held.iter().any(|(k, a)| {
+                a.warded
+                    || self.pending_step(&pend, *k).is_some_and(|ab| {
+                        let ctx = self.announce_ctx(&pend, ab);
+                        let slots = announce_slots(ab).unwrap_or_default();
+                        a.slots.iter().zip(&slots).any(|(ids, s)| {
+                            ids.iter().any(|&id| self.target_legal_now(&ctx, s.target, id))
+                        })
+                    })
+            });
+            if any && !legal || held.iter().any(|(_, a)| a.warded) {
+                self.ext.not_resolving = true;
+                self.note(|| "    (none of its targets is legal any more: it doesn't resolve)".into());
+                return;
+            }
+        }
+        for k in 0..=steps {
+            if k > 0 {
+                let at = held.iter().position(|e| e.0 == pend.ability + k);
+                self.ext.stored_targets = at.map(|i| held.swap_remove(i).1);
+            }
+            self.resolve_pending_inner(Pending {
+                ability: pend.ability + k,
+                ..pend.clone()
+            });
+            if self.ext.not_resolving {
+                break;
+            }
+        }
+    }
+
+    /// Resolves one ability; a token it makes to "sacrifice it at the beginning of the next
+    /// end step" (D-7 Battle Cruiser) or to exile then is marked for that.
     fn resolve_pending_inner(&mut self, pend: Pending) {
+        let outer = self.ext.end_step_mark.take();
+        self.resolve_pending_body(pend);
+        if let Some((from, exiled)) = std::mem::replace(&mut self.ext.end_step_mark, outer) {
+            let made = self.perms.iter().filter(|x| x.id >= from && x.is_token()).map(|x| x.id).collect::<Vec<_>>();
+            for id in made {
+                if exiled {
+                    self.ext.exile_at_end.push(id);
+                } else if let Some(i) = self.idx(id) {
+                    self.perms[i].sac_at_end = true;
+                }
+            }
+        }
+    }
+
+    fn resolve_pending_body(&mut self, pend: Pending) {
         let me = pend.ctrl as usize;
         if !self.players.get(me).is_some_and(|p| p.alive) {
             return;
@@ -3525,7 +3839,8 @@ impl<'a> Game<'a> {
             0
         };
         // Who a cast trigger's "that player" is (the spell's stand-in carries its caster).
-        let about = pend.subject.and_then(|id| {
+        let about = pend.that_player.map(usize::from).or_else(|| {
+            let id = pend.subject?;
             if id == u32::MAX {
                 self.ext.cast_probe.as_ref().map(|x| x.ctrl as usize)
             } else if let Some(o) = subject_player(id) {
@@ -3560,7 +3875,8 @@ impl<'a> Game<'a> {
         };
         // "Whenever ~ attacks while you control a creature with power 4 or greater"
         // (Wilderland Scrounger): checked as it attacks (combat), not again here.
-        let holds = holds || matches!(ab.trig, Trig::Attacks) && has!(ab.text, " attacks while ");
+        let holds = holds || matches!(ab.trig, Trig::Attacks) && has!(ab.text, " attacks while ")
+            || has!(ab.text, "whenever you attack while ");
         // (The condition was the first part's: a reflexive trigger has none of its own.)
         let holds = holds || pend.reflexive;
         // "{3}{U}{U}: Until end of turn, whenever ~ deals combat damage to a player, draw two
@@ -3598,6 +3914,11 @@ impl<'a> Game<'a> {
             teamwork: pend.teamwork,
             about,
         };
+        if has!(ab.text, "sacrifice it at the beginning of the next end step") {
+            self.ext.end_step_mark = Some((self.next_id, false));
+        } else if has!(ab.text, "exile those tokens at the beginning of the next end step") {
+            self.ext.end_step_mark = Some((self.next_id, true));
+        }
         // Step S3a, CR 608.2b: a spell with targets, none of which is legal any more,
         // doesn't resolve: none of its effects happen, targeted or not.
         // (The reflexive part of a paid ability announced what follows "when you do".)
@@ -3671,7 +3992,7 @@ impl<'a> Game<'a> {
         // "Put a +1/+1 counter on him. When you do, ..." (no cost): the reflexive trigger is
         // made by doing the effects before it (CR 603.12).
         let reflexive_at = if ab.pay.is_none() {
-            super::compile::reflexive_split(ab)
+            ab.split()
         } else {
             None
         };
@@ -3706,7 +4027,7 @@ impl<'a> Game<'a> {
                     let have = self
                         .perms
                         .iter()
-                        .filter(|x| x.ctrl as usize == me && x.tok == Tok::Treasure)
+                        .filter(|x| x.ctrl as usize == me && x.is_treasure())
                         .count();
                     have + made >= *n as usize
                 }
@@ -3845,6 +4166,7 @@ impl<'a> Game<'a> {
             }
             if !was_announced {
                 self.mark_modes(&ctx, ab, &modes);
+                self.face_dilemma(me, &modes);
             }
             // A mode with a cost of its own happens only if it's paid.
             let modes: Vec<usize> = modes
@@ -4421,6 +4743,36 @@ impl<'a> Game<'a> {
             if let Some(a) = announced {
                 self.ext.ability_targets.push((id, a));
             }
+            // The targets of its further steps, chosen now too (CR 603.3d).
+            let StackKind::Ability(pend) = &self.stack.last().unwrap().kind else {
+                continue;
+            };
+            let steps = self.steps_after(pend);
+            if steps == 0 {
+                continue;
+            }
+            let pend = pend.clone();
+            let oi = self.ext.announcing_id.replace(id);
+            let mut gone = false;
+            for k in 1..=steps {
+                let step = Pending { ability: pend.ability + k, ..pend.clone() };
+                let Some(ab) = self.pending_ability(&step) else { continue };
+                if !ab.text.contains("target") {
+                    continue;
+                }
+                let card = (pend.card.1 != NO_CARD).then(|| self.card(pend.card));
+                gone |= !self.ability_targets_exist(pend.ctrl as usize, card, pend.source, ab);
+                if let Some(a) = self.announce_on_stack(&step) {
+                    self.ext.step_targets.push((id, step.ability, a));
+                }
+            }
+            self.ext.announcing_id = oi;
+            if gone {
+                self.note(|| "    (it has no legal target: removed from the stack)".into());
+                self.ext.unresolved.push(id);
+                self.stack.retain(|x| x.id != id);
+                self.forget_ability_targets();
+            }
         }
     }
 
@@ -4430,7 +4782,8 @@ impl<'a> Game<'a> {
         'a: 'c,
     {
         // The creature the event was about, as it is or as it last was.
-        let about = pend.subject.and_then(|id| {
+        let about = pend.that_player.map(usize::from).or_else(|| {
+            let id = pend.subject?;
             if id == u32::MAX {
                 self.ext.cast_probe.as_ref().map(|x| x.ctrl as usize)
             } else if let Some(o) = subject_player(id) {
@@ -4531,15 +4884,19 @@ impl<'a> Game<'a> {
         // Who gets priority first: the active player (CR 117.3b), or the player who just
         // acted (117.3c).
         let mut from = self.active;
+        // Between a spell's own abilities: nothing else happens there.
+        let mut mid_spell = false;
         loop {
-            self.put_triggers_on_stack();
+            if !mid_spell {
+                self.put_triggers_on_stack();
+            }
             if self.stack.len() <= base {
                 break;
             }
             // Players get priority with the ability on the stack: the bots' hook (S5, off by
             // default). Not while a spell is cast or something resolves. A bot that acted
             // may have set off more triggers: they go on the stack first.
-            if base == 0 && guard <= 60 && self.ext.resolving_depth == 0 {
+            if base == 0 && guard <= 60 && self.ext.resolving_depth == 0 && !mid_spell {
                 if let Some(actor) = self.bot_priority(super::priority::Window::Stack, from) {
                     from = actor;
                     guard += 1;
@@ -4572,16 +4929,49 @@ impl<'a> Game<'a> {
                 self.sba();
                 continue;
             }
+            if let Some(k) = self
+                .ext
+                .later
+                .countered
+                .iter()
+                .position(|&id| id == stack_id)
+            {
+                self.ext.later.countered.swap_remove(k);
+                self.ext.unresolved.push(stack_id);
+                self.forget_ability_targets();
+                continue;
+            }
+            if pend.ability >= super::later::LATER_BASE {
+                self.resolve_later(&pend);
+                self.sba();
+                continue;
+            }
             let ended = self.end_turn;
+            // Its announced targets, taken as it leaves the stack: resolving it an additional
+            // time below can cast a spell, which runs triggers of its own (Kuroki).
+            let stored = self.ext.ability_targets.iter().position(|e| e.0 == stack_id);
+            let stored = stored.map(|k| self.ext.ability_targets.swap_remove(k).1);
             // Bifur: the Dwarf's ability triggered an additional time.
             if self.triggers_twice(&pend) {
                 self.resolve_pending(pend.clone());
                 self.sba();
             }
+            // (Dr. Beverly Crusher, Lwaxana Troi: once more for each.)
+            for _ in 0..self.triggers_again(&pend) {
+                self.resolve_pending(pend.clone());
+                self.sba();
+            }
             // ("Whenever one or more creatures die" triggers once for a wrath.)
             let from = self.pending.len();
-            if let Some(k) = self.ext.ability_targets.iter().position(|e| e.0 == stack_id) {
-                self.ext.ability_stored = Some(self.ext.ability_targets.swap_remove(k).1);
+            if stored.is_some() {
+                self.ext.ability_stored = stored;
+            }
+            self.ext.step_now.clear();
+            if !self.ext.step_targets.is_empty() {
+                let (now, rest): (Vec<_>, Vec<_>) =
+                    std::mem::take(&mut self.ext.step_targets).into_iter().partition(|e| e.0 == stack_id);
+                self.ext.step_targets = rest;
+                self.ext.step_now = now.into_iter().map(|e| (e.1, e.2)).collect();
             }
             // One of a spell's own abilities (CR 608.2b): when the one that targets found none
             // of its targets legal, the spell doesn't resolve, so its other abilities are
@@ -4600,7 +4990,17 @@ impl<'a> Game<'a> {
                 }
             }
             self.batch_one_or_more(from);
-            self.sba();
+            // A spell does all it says and is put into its graveyard before state-based
+            // actions are performed and what it set off goes on the stack (CR 608.2m, 704.3):
+            // its own abilities follow each other here, and `resolve_spell_inner` does the
+            // rest once the card has left the stack.
+            mid_spell = cast_own && !self.end_turn;
+            if mid_spell && self.stack.len() <= base {
+                break;
+            }
+            if !mid_spell {
+                self.sba();
+            }
             // Time Stop exiles the rest of the stack.
             if self.end_turn && !ended {
                 self.stack.truncate(base);
@@ -4622,6 +5022,9 @@ impl<'a> Game<'a> {
         let stack = &self.stack;
         self.ext
             .ability_targets
+            .retain(|e| stack.iter().any(|x| x.id == e.0));
+        self.ext
+            .step_targets
             .retain(|e| stack.iter().any(|x| x.id == e.0));
     }
 
@@ -4713,6 +5116,7 @@ impl<'a> Game<'a> {
                     | Trig::Event(..)
                     | Trig::Chapter(_)
                     | Trig::Reflexive
+                    | Trig::Then
             )
         })
     }
@@ -4753,8 +5157,24 @@ impl<'a> Game<'a> {
         self.emit_about(Ev::Counters, p, &snap);
     }
 
+    /// How many counters of `kind` (not +1/+1 or -1/-1) an effect that would put `n` on
+    /// permanent `i` puts there (`counters_put`).
+    pub(crate) fn others_put(&self, i: usize, kind: &str, n: i32) -> i32 {
+        let x = &self.perms[i];
+        let kind = if kind == "charge" && x.is(T_ARTIFACT) {
+            CounterKind::Charge
+        } else {
+            CounterKind::Other
+        };
+        self.counters_put(x.ctrl as usize, x.is_creature(), kind, n)
+    }
+
     /// Plan, lore and other counters; fires "when the Nth counter is put" abilities.
     pub fn add_other_counters(&mut self, i: usize, n: i16) {
+        if self.ext.later.on && n > 0 {
+            let n = self.others_put(i, "", n as i32);
+            return self.add_other_counters_raw(i, stat(n));
+        }
         // Doc Samson: "that many plus one of each of those kinds of counters".
         let n = if n > 0 && self.rules[self.perms[i].ctrl as usize % 8] & R_EXTRA_ANY_COUNTER != 0 {
             n + 1
@@ -4850,6 +5270,9 @@ impl<'a> Game<'a> {
     /// A token for `ctrl` (`new_perm`), or None at the cap (`TOKEN_CAP`): every token is
     /// created through here, `make_token` or `make_item`.
     pub fn new_token(&mut self, ctrl: usize, owner: usize, card: Option<CardRef>, tok: Tok) -> Option<usize> {
+        if self.ext.later.on && self.mbc_token(ctrl, &tok) {
+            return None;
+        }
         self.token_room(ctrl).then(|| self.new_perm(ctrl, owner, card, tok))
     }
 
@@ -4863,6 +5286,12 @@ impl<'a> Game<'a> {
         subtypes: Vec<String>,
     ) -> Option<usize> {
         let i = self.new_token(ctrl, ctrl, None, Tok::Creature)?;
+        let illusion = self.tokens_are_illusions(ctrl);
+        let (p, t, kw) = if illusion { (3, 3, 0) } else { (p, t, kw) };
+        let subtypes = if illusion { vec!["illusion".into()] } else { subtypes };
+        if illusion {
+            self.perms[i].types |= T_ARTIFACT;
+        }
         let x = &mut self.perms[i];
         x.base_p = stat(p);
         x.base_t = stat(t);
@@ -4882,8 +5311,10 @@ impl<'a> Game<'a> {
 
     /// `make_item`, entering tapped or not; returns the token's id.
     pub fn make_item_tapped(&mut self, ctrl: usize, kind: &str, tapped: bool) -> Option<u32> {
-        if let Some((p, t, kw, subs)) = self.artifact_tokens_become(ctrl) {
+        let become_illusions = self.tokens_are_illusions(ctrl).then(|| (3, 3, 0, Vec::new(), 0));
+        if let Some((p, t, kw, subs, colors)) = become_illusions.or_else(|| self.artifact_tokens_become(ctrl)) {
             let i = self.make_token(ctrl, p, t, kw, subs)?;
+            self.perms[i].colors = colors;
             self.perms[i].tapped = tapped;
             let id = self.perms[i].id;
             self.after_enter(i);
@@ -4897,6 +5328,7 @@ impl<'a> Game<'a> {
             "blood" => Tok::Blood,
             "heartwood" => Tok::Heartwood,
             "lotus" => Tok::Lotus,
+            "planet" => Tok::NewPlanet,
             // "An Equipment artifact token named Axe with 'Equipped creature gets +1/+0'".
             k if k.starts_with("equipment") => {
                 let pt: Vec<i8> = k
@@ -4914,7 +5346,7 @@ impl<'a> Game<'a> {
             _ => Tok::Other,
         };
         let i = self.new_token(ctrl, ctrl, None, tok)?;
-        self.perms[i].tapped = tapped;
+        self.perms[i].tapped = tapped && !(tok == Tok::NewPlanet && self.lands_enter_untapped(i));
         let id = self.perms[i].id;
         self.after_enter(i);
         Some(id)
@@ -5026,6 +5458,7 @@ impl<'a> Game<'a> {
         });
         self.casting = Some((r, false));
         self.cur_x = None;
+        self.ext.mana_spent_cast = 0;
         self.on_cast(me, c);
         self.drive_copy(id);
         self.run_pending();
@@ -5035,9 +5468,12 @@ impl<'a> Game<'a> {
     /// its enter triggers queued.
     pub(crate) fn enter_token_copy(&mut self, me: usize, r: CardRef) -> Option<usize> {
         let c = self.card(r);
+        self.ext.mbc.becomes = self.ext.later.on;
         let t = self.new_token(me, me, Some(r), Tok::Other)?;
         let id = self.perms[t].id;
-        self.after_enter(t);
+        // (It enters as the card would: its counters and choices, CR 707.5.)
+        self.as_it_enters(t, me, r);
+        self.after_enter(self.idx(id)?);
         for (k, a) in c.abilities.iter().enumerate() {
             if matches!(a.trig, Trig::Enters) {
                 self.pending.push(Pending {
@@ -5179,6 +5615,7 @@ impl<'a> Game<'a> {
                     t,
                     kw,
                     subtypes,
+                    colors,
                     ..
                 } => {
                     if !self.players[ctrl as usize].alive {
@@ -5186,14 +5623,19 @@ impl<'a> Game<'a> {
                     }
                     let n = self.tokens_made(ctrl as usize, n as i32, true);
                     let angels = self.tokens_become(ctrl as usize, false, true);
+                    let n = self.mbc_tokens(ctrl as usize, n, &Tok::Creature);
                     for _ in 0..n.min(20) {
-                        let (p, t, kw, subs) =
-                            angels
-                                .clone()
-                                .unwrap_or((p as i32, t as i32, kw, subtypes.clone()));
+                        let (p, t, kw, subs, colors) = angels.clone().unwrap_or((
+                            p as i32,
+                            t as i32,
+                            kw,
+                            subtypes.clone(),
+                            colors,
+                        ));
                         let Some(i) = self.make_token(ctrl as usize, p, t, kw, subs) else {
                             break;
                         };
+                        self.perms[i].colors = colors;
                         self.after_enter(i);
                     }
                 }
@@ -5209,7 +5651,7 @@ impl<'a> Game<'a> {
     /// (Cloak and Dagger): whichever is worth more.
     fn reveal_and_take(&mut self, ctx: &Ctx, o: usize) {
         let me = ctx.ctrl;
-        let text = ctx.text;
+        let text = Txt(ctx.text);
         let exile = text.contains("exile that card") || text.contains("exile a nonland card");
         let mut revealed: Vec<usize> = Vec::new();
         let pick = if text.contains("reveals a number of cards") {
@@ -5329,12 +5771,12 @@ impl<'a> Game<'a> {
                 };
                 let options = || {
                     let pl = &self.players[o];
-                    pick.map(|h| format!("{} (from the hand)", pl.cards[pl.hand[h] as usize].name))
+                    pick.map(|h| (format!("{} (from the hand)", pl.cards[pl.hand[h] as usize].name), None))
                         .into_iter()
-                        .chain(cands.iter().map(|&i| self.perm_desc(&self.perms[i])))
+                        .chain(cands.iter().map(|&i| (self.perm_desc(&self.perms[i]), Some(self.perms[i].id))))
                         .collect()
                 };
-                match self.h_choose(
+                match self.h_choose_of(
                     me,
                     "Exile which: the card or a creature?",
                     options,
@@ -5412,6 +5854,7 @@ impl<'a> Game<'a> {
             return;
         }
         self.players[p].grave_push(c);
+        self.mbc_discarded(p, c);
         self.emit(Ev::Discard, p, None);
         self.to_graveyard(p, &[c]);
         let card = &self.players[p].cards[c as usize];
@@ -5449,6 +5892,9 @@ impl<'a> Game<'a> {
             if let Some(c) = self.players[p].library.pop() {
                 self.players[p].grave_push(c);
                 self.players[p].px.milled_turn += 1;
+                if self.ext.later.on {
+                    self.ext.mbc.milled.push((p as u8, c));
+                }
                 milled.push(c);
             }
         }
@@ -5456,7 +5902,7 @@ impl<'a> Game<'a> {
     }
 
     /// Fetches a land from the library (one adding a colour the hand needs).
-    fn fetch_land(&mut self, p: usize, to_battlefield: bool, tapped: bool, basic_only: bool) {
+    pub(crate) fn fetch_land(&mut self, p: usize, to_battlefield: bool, tapped: bool, basic_only: bool) {
         let Some(k) = self.h_land_to_fetch(p, basic_only) else {
             return;
         };
@@ -5470,7 +5916,7 @@ impl<'a> Game<'a> {
         }
         if to_battlefield {
             if let Some(i) = self.enter_card(p, c, p, false) {
-                if tapped {
+                if tapped && !self.lands_enter_untapped(i) {
                     self.perms[i].tapped = true;
                 }
             }
@@ -5480,7 +5926,7 @@ impl<'a> Game<'a> {
     }
 
     /// Deals noncombat damage from a source to a permanent.
-    fn hurt(&mut self, ctx: &Ctx, id: u32, n: i32) {
+    pub(crate) fn hurt(&mut self, ctx: &Ctx, id: u32, n: i32) {
         // (Announcing a spell chooses targets; nothing is dealt until it resolves.)
         debug_assert!(!self.ext.announcing, "damage dealt while a spell is being announced");
         // "Prevent all damage that would be dealt by" the source (Old Fat Spider).
@@ -5498,6 +5944,14 @@ impl<'a> Game<'a> {
         let src = self.src_perm(ctx);
         let deathtouch = src.as_ref().is_some_and(|s| s.has(DEATHTOUCH));
         if self.perms[i].protection & (ctx.card.map(|c| c.colors).unwrap_or(0) | PROT_ALL) != 0 {
+            return;
+        }
+        if self.safe_from_creatures(i) && src.as_ref().is_some_and(|s| s.is_creature()) {
+            return;
+        }
+        // Protection from a creature type stops its damage too (CR 702.16e).
+        let kinds = src.as_ref().map(|s| &s.subtypes).or(ctx.card.map(|c| &c.subtypes));
+        if self.ext.later.on && kinds.is_some_and(|k| self.type_protected(&self.perms[i], k)) {
             return;
         }
         // Crystal Barricade: noncombat damage to its controller's other creatures.
@@ -5533,6 +5987,7 @@ impl<'a> Game<'a> {
             .map_or(0, |s| s.eff_kw & (WITHER | INFECT))
             | if deathtouch { DEATHTOUCH } else { 0 };
         let dealt = self.damage_perm_kw(i, stat(n), kw);
+        self.mbc_dealt(ctx.ctrl, ctx.src, None, dealt as i32);
         if let Some(s) = self.src_idx(ctx) {
             self.perms[s].dealt_damage = true;
         }
@@ -5594,7 +6049,7 @@ impl<'a> Game<'a> {
             .sum()
     }
 
-    fn hurt_player(&mut self, ctx: &Ctx, o: usize, n: i32) {
+    pub(crate) fn hurt_player(&mut self, ctx: &Ctx, o: usize, n: i32) {
         debug_assert!(!self.ext.announcing, "damage dealt while a spell is being announced");
         if self
             .src_idx(ctx)
@@ -5602,9 +6057,13 @@ impl<'a> Game<'a> {
         {
             return;
         }
+        if self.ext.later.shielded & 1 << (o % 8) != 0 {
+            return;
+        }
         let n = self.modified_damage(ctx.ctrl, ctx.src, o, n);
         let infect = self.src_perm(ctx).is_some_and(|s| s.has(INFECT));
         self.damage_player(ctx.ctrl, o, n, 0, infect);
+        self.mbc_dealt(ctx.ctrl, ctx.src, Some(o), n);
         // (Damage a player deals to themselves counts for their opponents' "whenever an
         // opponent is dealt noncombat damage": Massacre Girl, Most Wanted.)
         if n > 0 {
@@ -5740,7 +6199,7 @@ impl<'a> Game<'a> {
 
     fn apply_inner(&mut self, ctx: &Ctx, e: &Effect) {
         let me = ctx.ctrl;
-        let text = ctx.text;
+        let text = Txt(ctx.text);
         match e {
             Effect::Destroy(_) if text.contains("odd or even") => {
                 // Thanos: pick the parity that hurts the table most and spares the most of
@@ -5850,7 +6309,7 @@ impl<'a> Game<'a> {
             // to that creature" (Fiery Annihilation): the most valuable Equipment on the
             // creature just damaged.
             Effect::Exile { .. }
-                if super::compile::exiles_its_equipment(text) =>
+                if super::compile::exiles_its_equipment(&text) =>
             {
                 let hosts: Vec<u32> = self
                     .ext
@@ -5906,20 +6365,22 @@ impl<'a> Game<'a> {
                     let alive: Vec<usize> = (0..self.players.len())
                         .filter(|&p| self.players[p].alive)
                         .collect();
-                    for p in alive {
-                        let creatures: Vec<u16> = self.players[p]
-                            .hand
-                            .iter()
-                            .copied()
-                            .filter(|&c| self.players[p].cards[c as usize].is(T_CREATURE))
-                            .collect();
-                        for c in creatures {
-                            if let Some(h) = self.players[p].hand.iter().position(|&x| x == c) {
-                                self.players[p].hand.remove(h);
-                                self.enter_card(p, c, p, false);
+                    self.enter_together(|g| {
+                        for p in alive {
+                            let creatures: Vec<u16> = g.players[p]
+                                .hand
+                                .iter()
+                                .copied()
+                                .filter(|&c| g.players[p].cards[c as usize].is(T_CREATURE))
+                                .collect();
+                            for c in creatures {
+                                if let Some(h) = g.players[p].hand.iter().position(|&x| x == c) {
+                                    g.players[p].hand.remove(h);
+                                    g.enter_card(p, c, p, false);
+                                }
                             }
                         }
-                    }
+                    });
                     for (o, c) in exiled {
                         if let Some(k) = self.players[o].exile.iter().rposition(|&x| x == c) {
                             self.players[o].exile.remove(k);
@@ -5939,7 +6400,7 @@ impl<'a> Game<'a> {
                 let outer_spare = std::mem::replace(&mut self.ext.ward_spare, spare);
                 // "All attacking creatures target player controls" (Settle the Wreckage): the
                 // player, announced as it is cast; for the bot, the one attacking.
-                if super::compile::exiles_a_players_attackers(text) {
+                if super::compile::exiles_a_players_attackers(&text) {
                     let o = self.player_target(ctx, |g| {
                         if g.is_human(me) {
                             return g.h_choose_opponent(me, 0, true);
@@ -5997,9 +6458,18 @@ impl<'a> Game<'a> {
                         // card, they put it onto the battlefield" (Chaos Warp).
                         if text.contains("reveals the top card of their library") {
                             if let Some(&c) = self.players[o].library.last() {
-                                if self.players[o].cards[c as usize].is_permanent() {
+                                // (An Aura with nothing to enchant can't enter: it stays on
+                                // top of the library.)
+                                let host = self.players[o].cards[c as usize]
+                                    .is_permanent()
+                                    .then(|| self.aura_host_on_entering(o, (o as u8, c)))
+                                    .flatten();
+                                if let Some(host) = host {
                                     self.players[o].library.pop();
-                                    self.enter_card(o, c, o, false);
+                                    let entered = self.enter_card(o, c, o, false);
+                                    if let (Some(i), Some(h)) = (entered, host) {
+                                        self.attach_to(i, h);
+                                    }
                                 }
                             }
                         }
@@ -6050,13 +6520,13 @@ impl<'a> Game<'a> {
                     self.fetch_land(p, true, true, true);
                 }
             }
-            // "Its owner may put it on the top of their library. If they do, ~ deals 2 damage
+            // "Its owner may put it on top of their library. If they do, ~ deals 2 damage
             // to them" (Clash of Elements): part of the choice (`Effect::Bounce`).
-            Effect::Damage { .. } if text.contains("may put it on the top of their library") => {}
+            Effect::Damage { .. } if text.contains("may put it on top of their library") => {}
             // "When one or more Equipment become attached to that creature this way, that creature
             // deals damage equal to its power to up to one target creature" (Thorin): the
             // creature the trigger is about, as it is or as it last was (CR 608.2h).
-            Effect::Damage { to, .. } if super::compile::bites_once_equipped(text) => {
+            Effect::Damage { to, .. } if super::compile::bites_once_equipped(&text) => {
                 self.last_excess = 0;
                 self.recalc();
                 let Some(b) = ctx.subject.and_then(|id| {
@@ -6096,7 +6566,7 @@ impl<'a> Game<'a> {
             Effect::Damage { to, .. }
                 if text.contains("creature you control deals damage equal to")
                     || text.contains("that creature deals damage equal to its power")
-                    || super::compile::walker_bites(text) =>
+                    || super::compile::walker_bites(&text) =>
             {
                 self.last_excess = 0;
                 // (The counter just put on it counts towards its power.)
@@ -6109,8 +6579,8 @@ impl<'a> Game<'a> {
                     .flatten();
                 // (A bite announced: its creature was chosen by its own slot, and the
                 // victim is this slot's.)
-                let grows = super::compile::grows_then_bites(text);
-                let announced = (bites(text) || grows)
+                let grows = super::compile::grows_then_bites(&text);
+                let announced = (bites(&text) || grows)
                     && (self.ext.announcing || self.ext.stored_targets.is_some());
                 let b = if announced && self.ext.announcing {
                     self.ext.announced_fighter.and_then(|id| self.idx(id))
@@ -6122,10 +6592,10 @@ impl<'a> Game<'a> {
                 } else {
                     chosen.or_else(|| {
                         // (Flourishing Grapple announced it, after the one it hurts.)
-                        if super::compile::blanks_and_bites(text) {
+                        if super::compile::blanks_and_bites(&text) {
                             return self.bite_fighter(ctx);
                         }
-                        let (mine, best, ask) = self.biters(me, text);
+                        let (mine, best, ask) = self.biters(ctx, &text);
                         self.h_pick(me, &mine, ask, best, false)
                     })
                 };
@@ -6140,11 +6610,11 @@ impl<'a> Game<'a> {
                     return;
                 };
                 // ("... to that permanent", which is gone: nothing else is hurt.)
-                if super::compile::blanks_and_bites(text) && self.last_targets.is_empty() {
+                if super::compile::blanks_and_bites(&text) && self.last_targets.is_empty() {
                     return;
                 }
                 // (Announcing Felling Blow: with the counter it will have by then.)
-                let p = if super::compile::walker_bites(text) {
+                let p = if super::compile::walker_bites(&text) {
                     self.perms[b].loyalty as i32
                 } else {
                     (self.perms[b].p + (grows && self.ext.announcing) as i16).max(0) as i32
@@ -6213,7 +6683,7 @@ impl<'a> Game<'a> {
                 if n <= 0 {
                     return;
                 }
-                if let Some(o) = self.exact_life_target(me, text) {
+                if let Some(o) = self.exact_life_target(me, &text) {
                     if let Some(o) = o {
                         self.hurt_player(ctx, o, n);
                     }
@@ -6649,7 +7119,7 @@ impl<'a> Game<'a> {
                     .then(|| self.last_targets.iter().find_map(|&id| self.idx(id)))
                     .flatten();
                 // (Both announced in one slot: our fighter, then its opponent.)
-                let pair = super::compile::pits_two_targets(text);
+                let pair = super::compile::pits_two_targets(&text);
                 let mut both = if pair { self.take_stored_slot() } else { None };
                 let mine = if it.is_some() {
                     it
@@ -6664,24 +7134,24 @@ impl<'a> Game<'a> {
                     }
                     i.and_then(|id| self.idx(id))
                 } else if other_fighter {
-                    let mine = self.own_creatures(me, ctx.src);
+                    let mine = self.own_targets(ctx, ctx.src);
                     self.h_pick(
                         me,
                         &mine,
                         "Which of your creatures fights?",
-                        ai::best_fighter_except(self, me, ctx.src),
+                        ai::best_of(self, &mine),
                         false,
                     )
                 } else {
                     self.src_idx(ctx)
                         .filter(|&i| self.perms[i].is_creature())
                         .or_else(|| {
-                            let mine = self.own_creatures(me, None);
+                            let mine = self.own_targets(ctx, None);
                             self.h_pick(
                                 me,
                                 &mine,
                                 "Which of your creatures fights?",
-                                ai::best_fighter(self, me),
+                                ai::best_of(self, &mine),
                                 false,
                             )
                         })
@@ -6798,11 +7268,17 @@ impl<'a> Game<'a> {
                     let pa = pa.saturating_mul(self.damage_times(ca, Some(my_id), cb) as i16);
                     let pb = pb.saturating_mul(self.damage_times(cb, Some(id), ca) as i16);
                     self.perms[b].hurt_by = my_id;
-                    self.damage_perm_kw(b, pa, da);
+                    let (pa, pb) = (
+                        if self.safe_from_creatures(b) || self.type_protected(&self.perms[b], &self.perms[a].subtypes) { 0 } else { pa },
+                        if self.safe_from_creatures(a) || self.type_protected(&self.perms[a], &self.perms[b].subtypes) { 0 } else { pb },
+                    );
+                    let dealt = self.damage_perm_kw(b, pa, da);
+                    self.mbc_dealt(ca, Some(my_id), None, dealt as i32);
                     if !text.contains("deals damage equal to its power") || text.contains("fight") {
                         if let Some(a) = self.idx(my_id) {
                             self.perms[a].hurt_by = id;
-                            self.damage_perm_kw(a, pb, db);
+                            let dealt = self.damage_perm_kw(a, pb, db);
+                            self.mbc_dealt(cb, Some(id), None, dealt as i32);
                         }
                     }
                 }
@@ -6815,7 +7291,7 @@ impl<'a> Game<'a> {
                 let harmful = to.whose != Whose::Yours;
                 // "Creatures target player controls get -1/-1" (Gnashing of Teeth): the
                 // player, announced as it was cast, and only the creatures' effect.
-                if super::compile::shrinks_a_players_creatures(text) {
+                if super::compile::shrinks_a_players_creatures(&text) {
                     if !to.mass {
                         return;
                     }
@@ -6868,18 +7344,16 @@ impl<'a> Game<'a> {
                     .iter()
                     .enumerate()
                     .filter(|(_, x)| {
-                        x.ctrl as usize == me
-                            && x.owner as usize == me
-                            && x.is_creature()
-                            && !x.is_token()
-                            && x.commander == 0
+                        x.ctrl as usize == me && x.owner as usize == me && x.is_creature()
                     })
-                    .map(|(i, _)| i)
-                    .min_by(|&a, &b| {
-                        ai::perm_value(self, a)
-                            .partial_cmp(&ai::perm_value(self, b))
-                            .unwrap()
-                    });
+                    // (A token or a commander only when there is nothing else to choose.)
+                    .min_by(|&(a, x), &(b, y)| {
+                        let last = |x: &Perm| x.is_token() || x.commander > 0;
+                        last(x).cmp(&last(y)).then_with(|| {
+                            ai::perm_value(self, a).total_cmp(&ai::perm_value(self, b))
+                        })
+                    })
+                    .map(|(i, _)| i);
                 self.ext.last_bounced = 0;
                 // (Announced as it was cast: those still ours and on the battlefield.)
                 let stored = (!self.ext.announcing && self.ext.stored_targets.is_some())
@@ -6952,7 +7426,7 @@ impl<'a> Game<'a> {
             // "Choose two target creatures controlled by different players. Return those
             // creatures to their owners' hands" (Run Away Together): both chosen as it is
             // cast; the ones still legal return (CR 608.2b).
-            Effect::Bounce(_) if super::compile::bounces_two_players_creatures(text) => {
+            Effect::Bounce(_) if super::compile::bounces_two_players_creatures(&text) => {
                 let any = &*super::compile::ANY_CREATURE;
                 let ids: Vec<u32> = if !self.ext.announcing && self.ext.stored_targets.is_some() {
                     let mut ids = self.take_stored_slot().unwrap_or_default();
@@ -7017,18 +7491,18 @@ impl<'a> Game<'a> {
                 } else {
                     Zone::Hand
                 };
-                // "Its owner may put it on the top of their library. If they do, ~ deals 2
+                // "Its owner may put it on top of their library. If they do, ~ deals 2
                 // damage to them. If they didn't ..., on the bottom": the top (and the damage)
                 // while they can spare the life.
-                let top_for_damage = text.contains("may put it on the top of their library");
+                let top_for_damage = text.contains("may put it on top of their library");
                 let mut n = 0;
                 // "Return up to one other target permanent you control to its owner's hand"
                 // (Mirkwood Nurturer): the bot picks a cheap permanent or nothing, never
                 // its best.
-                let cheap = to == Zone::Hand && bounce_picks_cheap(text, t);
+                let cheap = to == Zone::Hand && bounce_picks_cheap(&text, t);
                 // "Return all nonland permanents target player controls" (River's Rebuke):
                 // the player, announced as it was cast (CR 601.2c), still in the game now.
-                if super::compile::bounces_all_of_target_player(text, t) {
+                if super::compile::bounces_all_of_target_player(&text, t) {
                     let o = self.player_target(ctx, |g| {
                         if g.is_human(me) {
                             g.h_choose_opponent(me, 0, true)
@@ -7364,10 +7838,10 @@ impl<'a> Game<'a> {
             }
             // Countering happens when the spell is cast (see `ai::respond_to_spell`).
             Effect::CounterSpell => {}
-            Effect::Draw { you: true, .. } | Effect::Loot if draw_then_discard(text).is_some() => {
+            Effect::Draw { you: true, .. } | Effect::Loot if draw_then_discard(&text).is_some() => {
                 // "Draw two cards, then discard a card", "draw three cards. Then discard two
                 // cards unless ...": both halves (the reader keeps only the net card count).
-                let (d, k) = draw_then_discard(text).unwrap_or((1, 1));
+                let (d, k) = draw_then_discard(&text).unwrap_or((1, 1));
                 let d = if d < 0 {
                     self.x_value(ctx, &Amount { n: 3, x: true })
                 } else {
@@ -7476,7 +7950,7 @@ impl<'a> Game<'a> {
                 match self.h_hand_card(
                     me,
                     &cands,
-                    "Put which card onto the battlefield? (or none: draw a card)",
+                    "Put which card from your hand onto the battlefield? (or none: draw a card)",
                     best,
                 ) {
                     Some(h) => {
@@ -7514,7 +7988,7 @@ impl<'a> Game<'a> {
                 self.last_drawn = n as i32;
                 self.draw(me, n);
             }
-            Effect::Draw { amount, .. } if super::compile::draws_for_a_milled_player(text) => {
+            Effect::Draw { amount, .. } if super::compile::draws_for_a_milled_player(&text) => {
                 let all: Vec<usize> = (0..self.players.len())
                     .filter(|&o| self.players[o].alive && (o == me || !self.player_hexproof(o)))
                     .collect();
@@ -7707,7 +8181,7 @@ impl<'a> Game<'a> {
                 // "Then up to one target creature you control connives" (Trickster's
                 // Stratagem): announced as it is cast; with none, or none left, no connive.
                 let mut conniver = None;
-                if super::compile::tucks_and_connives(text) {
+                if super::compile::tucks_and_connives(&text) {
                     let own = &*super::compile::OWN_CREATURE;
                     let pick = self.perm_target(ctx, own, |g| {
                         let mine = g.candidates(ctx, own, false);
@@ -7723,7 +8197,7 @@ impl<'a> Game<'a> {
                     let clause = text
                         .split(". ")
                         .find(|s| s.contains(" connive"))
-                        .unwrap_or(text);
+                        .unwrap_or(&text);
                     if clause.contains("target ")
                         && !self
                             .perms
@@ -7770,6 +8244,8 @@ impl<'a> Game<'a> {
                                 0,
                                 vec!["human".into(), "soldier".into()],
                             ) {
+                                // (A white one.)
+                                self.perms[i].colors = 1;
                                 self.after_enter(i);
                             }
                         }
@@ -7783,7 +8259,7 @@ impl<'a> Game<'a> {
             // "Choose target opponent and up to one target creature they control" (Cloak and
             // Dagger): both announced in one slot.
             Effect::Discard { opponents: true }
-                if super::compile::picks_an_opponent_and_a_creature(text)
+                if super::compile::picks_an_opponent_and_a_creature(&text)
                     && (self.ext.announcing || self.ext.stored_targets.is_some()) =>
             {
                 if self.ext.announcing {
@@ -8049,7 +8525,8 @@ impl<'a> Game<'a> {
                     self.x_value(ctx, amount).max(0)
                 };
                 let kw = keyword_bits(keywords);
-                let subs = token_subtypes(text);
+                let subs = token_subtypes(&text);
+                let colors = token_colors(&text);
                 // "At the beginning of the next upkeep, create a 4/4 Bird ...".
                 if text.contains("at the beginning of the next upkeep, create") {
                     if n > 0 {
@@ -8061,11 +8538,13 @@ impl<'a> Game<'a> {
                             t: *toughness as i8,
                             kw,
                             subtypes: subs,
+                            colors,
                         });
                     }
                     return;
                 }
                 n = self.tokens_made(me, n, true);
+                n = self.mbc_tokens(me, n, &Tok::Creature);
                 let mut made = Vec::new();
                 let artifact = text.contains("artifact creature token");
                 // Verdant Kraken's Forest Tentacles: lands too, that tap for mana (`sources`).
@@ -8073,7 +8552,7 @@ impl<'a> Game<'a> {
                 // Abilities in quotes, a name ("Zabu, a legendary ... token"): the card's token.
                 let quoted = ctx
                     .card_ref
-                    .filter(|_| text.contains('"') || text.contains(", a legendary "))
+                    .filter(|_| text.contains("\"") || text.contains(", a legendary "))
                     .filter(|&r| self.card(r).token.is_some());
                 // Draconic Visitor's Dragons, Divine Visitation's Angels.
                 let dragons = self.tokens_become(me, artifact, true);
@@ -8085,10 +8564,11 @@ impl<'a> Game<'a> {
                     20
                 };
                 for _ in 0..n.min(cap) {
-                    if let Some((p, t, kw, subs)) = dragons.clone() {
+                    if let Some((p, t, kw, subs, colors)) = dragons.clone() {
                         let Some(i) = self.make_token(me, p, t, kw, subs) else {
                             break;
                         };
+                        self.perms[i].colors = colors;
                         made.push(self.perms[i].id);
                         self.after_enter(i);
                         continue;
@@ -8096,6 +8576,7 @@ impl<'a> Game<'a> {
                     let Some(i) = self.make_token(me, *power, *toughness, kw, subs.clone()) else {
                         break;
                     };
+                    self.perms[i].colors = colors;
                     if artifact {
                         self.perms[i].types |= T_ARTIFACT;
                     }
@@ -8182,6 +8663,14 @@ impl<'a> Game<'a> {
                 // be tapped for mana until their controller's next untap step.
                 let tapped = text.contains(&format!("tapped {}", kind));
                 let mut made = Vec::new();
+                let tok = match kind.as_str() {
+                    "food" => Tok::Food,
+                    "blood" => Tok::Blood,
+                    "map" => Tok::Map,
+                    "clue" => Tok::Clue,
+                    _ => Tok::Other,
+                };
+                let n = self.mbc_tokens(to, n, &tok);
                 for _ in 0..n.min(10) {
                     made.extend(self.make_item_tapped(to, &kind, tapped));
                 }
@@ -8276,7 +8765,7 @@ impl<'a> Game<'a> {
             // "Distribute three +1/+1 counters among one, two, or three target creatures"
             // (Biogenic Upgrade): the bot's best creature gets them all. The share of a target
             // no longer legal goes nowhere (CR 608.2d).
-            Effect::PlusCounters { amount, to } if super::compile::distributes_counters(text) => {
+            Effect::PlusCounters { amount, to } if super::compile::distributes_counters(&text) => {
                 let any = &*super::compile::ANY_CREATURE;
                 let division = self.ext.stored_targets.as_ref().map(|a| a.division.clone());
                 let plan: Vec<(u32, i32)> = if let Some(ids) = self.take_stored_slot() {
@@ -8285,13 +8774,9 @@ impl<'a> Game<'a> {
                     let own = self.candidates(ctx, to, false);
                     let best = ai::choose_friends(self, me, &own, 1);
                     let bot: Vec<(u32, i32)> = best.iter().map(|&i| (self.perms[i].id, amount.n)).collect();
-                    let mut all = own;
-                    for i in self.candidates(ctx, any, true) {
-                        if !all.contains(&i) {
-                            all.push(i);
-                        }
-                    }
-                    let all: Vec<u32> = all.iter().map(|&i| self.perms[i].id).collect();
+                    // (The player at the table may also choose any other legal target.)
+                    let more = self.other_legal_targets(ctx, any, &own);
+                    let all: Vec<u32> = own.iter().chain(&more).map(|&i| self.perms[i].id).collect();
                     self.h_divide(me, &all, amount.n, "+1/+1 counters", 1, 3, bot)
                 };
                 if self.ext.announcing {
@@ -8314,11 +8799,11 @@ impl<'a> Game<'a> {
             Effect::PlusCounters { amount, to } => {
                 let n = self.x_value(ctx, amount);
                 // (Trickster's Stratagem: `Effect::Loot` put it on the creature that connived.)
-                if super::compile::tucks_and_connives(text) {
+                if super::compile::tucks_and_connives(&text) {
                     return;
                 }
                 // "Each creature target player controls" (Twisted Fates): ourselves.
-                if super::compile::destroys_and_grows_a_team(text)
+                if super::compile::destroys_and_grows_a_team(&text)
                     && self.player_target(ctx, |_| Some(me)).is_none()
                 {
                     return;
@@ -8516,7 +9001,7 @@ impl<'a> Game<'a> {
                         .and_then(|h| h.rsplit(". ").next())
                         .is_some_and(|prev| prev.contains("target "));
                 // "Any number of target creatures you control" (Divine Resilience, kicked).
-                let any_number = super::compile::protects_any_number(text);
+                let any_number = super::compile::protects_any_number(&text);
                 if any_number && self.ext.announcing {
                     let own = &*super::compile::OWN_CREATURE;
                     let all = self.candidates(ctx, own, false);
@@ -8585,7 +9070,7 @@ impl<'a> Game<'a> {
             // "Target player gains 2 life, then searches their library for a basic land card,
             // puts it onto the battlefield tapped" (Restorative Technique): the bot names
             // itself. The search is that player's.
-            Effect::GainLife(n) if super::compile::gains_then_searches(text) => {
+            Effect::GainLife(n) if super::compile::gains_then_searches(&text) => {
                 let k = self.x_value(ctx, n);
                 let alive: Vec<usize> = (0..self.players.len())
                     .filter(|&o| self.players[o].alive && (o == me || !self.player_hexproof(o)))
@@ -8616,7 +9101,7 @@ impl<'a> Game<'a> {
                     for p in 0..self.players.len() {
                         self.gain_life(p, k);
                     }
-                } else if super::compile::target_player_gains(text) {
+                } else if super::compile::target_player_gains(&text) {
                     // "Target player gains 2 life" (Meager Meal): the bot names itself.
                     if let Some(o) = self.player_target(ctx, |_| Some(me)) {
                         self.gain_life(o, k);
@@ -8632,7 +9117,7 @@ impl<'a> Game<'a> {
                 let n = self.x_value(ctx, amount);
                 let mut victims: Vec<usize> = if *each {
                     self.opponents(me)
-                } else if let Some(exact) = self.exact_life_target(me, text) {
+                } else if let Some(exact) = self.exact_life_target(me, &text) {
                     // (Chosen as it is cast, whatever their life then; checked now.)
                     let o = self.player_target(ctx, |g| {
                         if g.is_human(me) {
@@ -8648,9 +9133,10 @@ impl<'a> Game<'a> {
                     o.filter(|&o| Some(self.players[o].life) == at).into_iter().collect()
                 } else if let Some(o) = ctx
                     .about
-                    .filter(|&o| o != me && text.contains("that player loses"))
+                    .filter(|&o| o != me && hurts_that_player(&text))
                 {
-                    // "Whenever an opponent casts a spell, that player loses 5 life".
+                    // "Whenever an opponent casts a spell, that player loses 5 life",
+                    // "... enters, ~ deals 1 damage to that player".
                     vec![o]
                 } else if targets_one_player(ctx.text, e)
                     || super::compile::hurts_then_picks_a_card(ctx.text)
@@ -8847,7 +9333,7 @@ impl<'a> Game<'a> {
             // "Draw a card, then discard a card. If you discard a land card this way, put it
             // from your graveyard onto the battlefield tapped" (Silvan Reveler).
             // (Done with the life gain: Restorative Technique.)
-            Effect::FetchLand { .. } if super::compile::gains_then_searches(text) => {}
+            Effect::FetchLand { .. } if super::compile::gains_then_searches(&text) => {}
             Effect::FetchLand { .. } if text.contains("if you discard a land card this way") => {
                 if let Some(&c) = self.players[me].graveyard.last() {
                     if self.players[me].cards[c as usize].is(T_LAND) {
@@ -9025,16 +9511,23 @@ impl<'a> Game<'a> {
                 // Cultivate: "put one onto the battlefield tapped and the other into your hand".
                 let split = text.contains("and the other into your hand");
                 let tapped = text.contains("battlefield tapped") || text.contains("tapped and");
-                self.ext.fetch_gates = text.contains("and/or gate cards");
+                self.ext.fetch_also = if text.contains("and/or gate cards") {
+                    Some("gate")
+                } else {
+                    Some("planet").filter(|_| text.contains("basic land card or planet card"))
+                };
                 // "A Forest card" (Wood Elves): any land with that type, basic or not.
                 self.ext.fetch_type = ["plains", "island", "swamp", "mountain", "forest"]
                     .into_iter()
-                    .find(|w| text.contains(&format!("for a {} card", w)));
+                    .find(|w| {
+                        text.contains(&format!("for a {} card", w))
+                            || text.contains(&format!("for a basic {} card", w))
+                    });
                 let first_new = self.next_id;
                 for k in 0..n {
                     self.fetch_land(me, *battlefield && (!split || k == 0), tapped, basic);
                 }
-                self.ext.fetch_gates = false;
+                self.ext.fetch_also = None;
                 self.ext.fetch_type = None;
                 // "You may behold an Elf. If you do, untap that land" (Elven Passage): with an
                 // Elf on the battlefield or an Elf card in hand.
@@ -9076,28 +9569,29 @@ impl<'a> Game<'a> {
                     .filter(|x| x.tok == Tok::None && x.owner as usize != me)
                     .filter_map(|x| x.card)
                     .collect();
-                for (o, c) in died {
-                    let o = o as usize;
-                    let Some(k) = self.players[o].graveyard.iter().rposition(|&g| g == c) else {
-                        continue;
-                    };
-                    if !self.players[o].cards[c as usize].is(T_CREATURE) {
-                        continue;
+                self.enter_together(|g| {
+                    for (o, c) in died {
+                        let o = o as usize;
+                        let Some(k) = g.players[o].graveyard.iter().rposition(|&x| x == c) else {
+                            continue;
+                        };
+                        if !g.players[o].cards[c as usize].is(T_CREATURE) {
+                            continue;
+                        }
+                        g.players[o].graveyard.remove(k);
+                        g.emit(Ev::LeavesGraveyard, o, None);
+                        // (They are Food artifacts as they enter: `Ext::enter_as_food`.)
+                        g.ext.enter_as_food = text.contains("food artifacts");
+                        g.enter_card(o, c, me, false);
+                        g.ext.enter_as_food = false;
                     }
-                    self.players[o].graveyard.remove(k);
-                    self.emit(Ev::LeavesGraveyard, o, None);
-                    // (They are Food artifacts as they enter: `Ext::enter_as_food`.)
-                    self.ext.enter_as_food = text.contains("food artifacts");
-                    self.enter_card(o, c, me, false);
-                    self.ext.enter_as_food = false;
-                }
-                self.recalc();
+                });
             }
             // "Return ~ from your graveyard to the battlefield attached to target creature you
             // control with power 1 or less" (Eagle's Rescue): the creature, chosen as the
             // ability is activated (`aura_host` when it resolves).
             Effect::Reanimate
-                if super::compile::returns_attached_to_a_target(text) && self.ext.announcing =>
+                if super::compile::returns_attached_to_a_target(&text) && self.ext.announcing =>
             {
                 self.aura_host(ctx);
             }
@@ -9160,7 +9654,7 @@ impl<'a> Game<'a> {
                         .is(T_AURA)
                     {
                         let small = text.contains("power 1 or less");
-                        let named = super::compile::returns_attached_to_a_target(text);
+                        let named = super::compile::returns_attached_to_a_target(&text);
                         let pick = self
                             .perms
                             .iter()
@@ -9195,7 +9689,11 @@ impl<'a> Game<'a> {
                         let name = &self.players[o].cards[c as usize].name;
                         self.note(|| format!("  {} returns from the graveyard", name));
                     }
-                    if let Some(i) = self.enter_card(o, c, me, false) {
+                    // (Tapped, attached, with its counters and types - "a Hero in addition to
+                    // its other types" - as it enters: its enter triggers come after.)
+                    let outer = self.ext.arriving.replace(Vec::new());
+                    let entered = self.enter_card(o, c, me, false);
+                    if let Some(i) = entered {
                         if text.contains("tapped") {
                             self.perms[i].tapped = true;
                         }
@@ -9223,7 +9721,11 @@ impl<'a> Game<'a> {
                         }
                         // "With an additional +1/+1 counter", "with a finality counter".
                         self.reborn_details(ctx, i);
-                        let id = self.perms[i].id;
+                    }
+                    let id = entered.map(|i| self.perms[i].id);
+                    let ids = std::mem::replace(&mut self.ext.arriving, outer).unwrap_or_default();
+                    self.after_enter_together(&ids);
+                    if let Some(id) = id {
                         self.last_targets.push(id);
                         // Back by its own ability: the rest of it ("she gains haste") is
                         // about the returned permanent.
@@ -9278,7 +9780,7 @@ impl<'a> Game<'a> {
             // chosen as it goes on the stack (one slot of up to two ids), and the ones still
             // there return.
             Effect::Regrowth
-                if super::compile::returns_two_cards(text)
+                if super::compile::returns_two_cards(&text)
                     && (self.ext.announcing || self.ext.stored_targets.is_some()) =>
             {
                 if self.ext.announcing {
@@ -9346,8 +9848,18 @@ impl<'a> Game<'a> {
                     })
                     .map(|(_, k)| k)
                 } else if text.contains("return that card") || text.contains("return it") {
-                    // The card that just went there (e.g. the creature that died).
-                    self.players[me].graveyard.len().checked_sub(1)
+                    // The card that just went there (e.g. the creature that died): that one,
+                    // to its owner's hand, and nothing if it isn't there any more.
+                    match self.returned_card(ctx) {
+                        Some(Some((o, k))) if o != me => {
+                            let c = self.players[o].graveyard.remove(k);
+                            self.players[o].hand.push(c);
+                            self.emit(Ev::LeavesGraveyard, o, None);
+                            None
+                        }
+                        Some(found) => found.map(|(_, k)| k),
+                        None => self.players[me].graveyard.len().checked_sub(1),
+                    }
                 } else if text.contains("return those cards") {
                     // Modes that only name the targets (Call Damage Control: an artifact, a
                     // creature, an enchantment or a land card): the best card of a kind
@@ -9416,7 +9928,7 @@ impl<'a> Game<'a> {
             }
             Effect::Untap(t) => {
                 // "Untap up to two target lands" (Garruk): one slot of up to two ids.
-                let lands = super::compile::untaps_target_lands(text);
+                let lands = super::compile::untaps_target_lands(&text);
                 let stored = if lands && !self.ext.announcing && self.ext.stored_targets.is_some() {
                     self.take_stored_slot()
                 } else {
@@ -9458,8 +9970,8 @@ impl<'a> Game<'a> {
                     };
                     // (Chosen as the ability goes on the stack when it is the one target,
                     // `compile::untaps_one_target`, and still legal on resolution.)
-                    let pick = if super::compile::untaps_one_target(text)
-                        || super::compile::untaps_pumps_and_equips(text)
+                    let pick = if super::compile::untaps_one_target(&text)
+                        || super::compile::untaps_pumps_and_equips(&text)
                     {
                         let p = self.perm_target(ctx, t, choose);
                         if self.ext.announcing {
@@ -9694,7 +10206,7 @@ impl<'a> Game<'a> {
             }
             // "Target artifact you control becomes a copy of a second target artifact you
             // control" (Shuri): both chosen as the ability is activated.
-            Effect::Copy if super::compile::copies_a_second_target(text) && self.ext.pair.is_none() => {
+            Effect::Copy if super::compile::copies_a_second_target(&text) && self.ext.pair.is_none() => {
                 let own = &*super::compile::OWN_PERMANENT;
                 let pair = self.pair_target(ctx, own, |g| {
                     let all: Vec<usize> = (0..g.perms.len())
@@ -9831,7 +10343,7 @@ impl<'a> Game<'a> {
                     let any = !text.contains("you control");
                     let bot = ai::best_to_copy(self, me, any).filter(|&t| t != s);
                     // (Hall of Echoes: announced as the ability is activated.)
-                    let one = super::compile::copies_one_target(text);
+                    let one = super::compile::copies_one_target(&text);
                     let resolving = one && !self.ext.announcing && self.ext.stored_targets.is_some();
                     let pick = if resolving {
                         None
@@ -9892,6 +10404,8 @@ impl<'a> Game<'a> {
                                 kw: x.kw,
                                 mv: x.mv,
                                 transformed: x.transformed,
+                                tok: x.tok,
+                                tok_src: x.tok_src,
                                 keep_name: true,
                                 ends,
                             };
@@ -10042,6 +10556,8 @@ impl<'a> Game<'a> {
                         let Some(i) = self.new_token(me, me, None, Tok::Jace) else {
                             return;
                         };
+                        // ("A blue Jace planeswalker token".)
+                        self.perms[i].colors = 1 << 1;
                         self.after_enter(i);
                         self.perms
                             .iter()
@@ -10131,7 +10647,8 @@ impl<'a> Game<'a> {
                     other: false,
                     restricted: false,
                     restr: Default::default(),
-                    count: 1,
+                    // (Sifa Grent.)
+                    count: if text.contains("goad up to two target creatures") { 2 } else { 1 },
                 };
                 for id in self.choose(ctx, &t, true) {
                     if let Some(i) = self.idx(id) {
@@ -10326,15 +10843,15 @@ impl<'a> Game<'a> {
                 // of up to two, announced as the ability is activated (S3a).
                 let mut listed: Option<std::collections::VecDeque<u32>> = None;
                 // ("Exile two target creatures and/or lands you control" - Gone Fishing: two.)
-                let two = super::compile::blinks_two(text);
-                if two || super::compile::blinks_up_to_two(text) {
+                let two = super::compile::blinks_two(&text);
+                if two || super::compile::blinks_up_to_two(&text) {
                     let t: &Target = if two {
                         &super::compile::OWN_PERMANENT
                     } else {
                         &super::compile::OWN_OTHER_NONLAND
                     };
                     if self.ext.announcing {
-                        let types = blink_types(text);
+                        let types = blink_types(&text);
                         for _ in 0..times {
                             let pick = self.h_blink(me, ctx.src, types, !delayed, !two, &done, false);
                             let pick = pick.or_else(|| {
@@ -10367,7 +10884,7 @@ impl<'a> Game<'a> {
                         // "Exile (another / up to one) target creature you control": not
                         // itself.
                         let src = ctx.src.filter(|_| text.contains("target"));
-                        let types = blink_types(text);
+                        let types = blink_types(&text);
                         // "Target nontoken artifact or creature" (The Mighty Thor): not only
                         // your own - a player at the table may pick an opponent's (the bot
                         // keeps to its own permanents).
@@ -10420,7 +10937,9 @@ impl<'a> Game<'a> {
                     let owner = x.owner as usize;
                     let back_ctrl = if text.contains("under your control") {
                         me
-                    } else if text.contains("under its owner's control") {
+                    } else if text.contains("under its owner's control")
+                        || text.contains("under their owner's control")
+                    {
                         owner
                     } else {
                         x.ctrl as usize
@@ -10542,7 +11061,7 @@ impl<'a> Game<'a> {
                         self.emit(Ev::LeavesGraveyard, me, None);
                         Some(c)
                     }
-                    None => self.h_tutor(me, text, &ctx.card_restr).map(|k| {
+                    None => self.h_tutor(me, &text, &ctx.card_restr).map(|k| {
                         let c = self.players[me].library.remove(k);
                         let mut lib = std::mem::take(&mut self.players[me].library);
                         lib.shuffle(&mut self.rng);
@@ -10591,6 +11110,7 @@ impl<'a> Game<'a> {
                             let h = self.rand(n);
                             let c = self.players[me].hand.remove(h);
                             self.put_discarded(me, c);
+                            self.mbc_random(me);
                         }
                     }
                 }
@@ -10630,8 +11150,8 @@ impl<'a> Game<'a> {
             // at the top six cards ... you may cast a spell from among them" (Cosmic Cube),
             // "target opponent exiles the top five cards ... cast up to two" (Doom Reigns
             // Supreme): from those libraries, not the hand.
-            Effect::FreeSpell if free_from_top_of(text).is_some() => {
-                let spec = free_from_top_of(text).unwrap_or_default();
+            Effect::FreeSpell if free_from_top_of(&text).is_some() => {
+                let spec = free_from_top_of(&text).unwrap_or_default();
                 self.free_from_top(ctx, spec);
             }
             // Uldaros Theorix: "exile up to one target nonland card of each card type from
@@ -10687,7 +11207,7 @@ impl<'a> Game<'a> {
                         self.h_hand_card(
                             me,
                             &cands,
-                            "Cast which card without paying its mana cost? (or none)",
+                            "Cast which card from your hand without paying its mana cost? (or none)",
                             bot,
                         )
                     } else {
@@ -10782,7 +11302,7 @@ impl<'a> Game<'a> {
             // "Whenever enchanted creature attacks or blocks, attach any number of target
             // Equipment you control to it" (Super-Soldier Serum): your Equipment moves onto
             // the creature this Aura enchants.
-            Effect::Attach if super::compile::equips_its_host(text) => {
+            Effect::Attach if super::compile::equips_its_host(&text) => {
                 let Some(host) = self.src_perm(ctx).and_then(|s| s.attached) else {
                     return;
                 };
@@ -10801,7 +11321,7 @@ impl<'a> Game<'a> {
             // (Iron Hills Stalwart), "attach up to one target Equipment ... to target creature
             // ..." (Swordsman): both chosen as the trigger goes on the stack, one slot of two
             // ids; it moves only if both are still legal (CR 608.2b).
-            Effect::Attach if super::compile::moves_target_equipment(text) => {
+            Effect::Attach if super::compile::moves_target_equipment(&text) => {
                 let own = &*super::compile::OWN_CREATURE;
                 let any = &*super::compile::ANY_PERMANENT;
                 let (e, c) = if !self.ext.announcing && self.ext.stored_targets.is_some() {
@@ -10824,8 +11344,8 @@ impl<'a> Game<'a> {
                     let e = self.h_pick(me, &gear, "Attach which Equipment? (or none)", free, true);
                     let c = e.and_then(|e| {
                         let eid = self.perms[e].id;
-                        let mine = self.own_creatures(me, Some(eid));
-                        let best = ai::equip_target(self, me, eid);
+                        let mine = self.own_targets(ctx, Some(eid));
+                        let best = ai::equip_target(self, me, eid).filter(|c| mine.contains(c));
                         self.h_pick(
                             me,
                             &mine,
@@ -10853,7 +11373,7 @@ impl<'a> Game<'a> {
             // that creature deals damage equal to its power ..." (Thorin, Mountain-king): the
             // bot's best creature gets every Equipment that isn't on a creature. The damage is
             // a reflexive trigger's (`compile::reflexive_view`), if any became attached.
-            Effect::Attach if super::compile::equips_a_target(text) => {
+            Effect::Attach if super::compile::equips_a_target(&text) => {
                 let any = &*super::compile::ANY_PERMANENT;
                 self.ext.attached_this_way = 0;
                 // (One slot: the creature first. The player at the table may move Equipment
@@ -10924,7 +11444,7 @@ impl<'a> Game<'a> {
                 let Some(h) = self.h_hand_card(
                     me,
                     &cands,
-                    "Put which artifact onto the battlefield? (or none)",
+                    "Put which artifact from your hand onto the battlefield? (or none)",
                     best,
                 ) else {
                     return;
@@ -10976,10 +11496,10 @@ impl<'a> Game<'a> {
                 }
             }
             // "Attach ~ to up to one target creature you control" (Sting).
-            Effect::Attach if super::compile::hones_and_attaches(text) => {
+            Effect::Attach if super::compile::hones_and_attaches(&text) => {
                 let c = self.perm_target(ctx, &super::compile::OWN_CREATURE, |g| {
-                    let mine = g.own_creatures(me, None);
-                    let best = ctx.src.and_then(|s| ai::equip_target(g, me, s));
+                    let mine = g.own_targets(ctx, None);
+                    let best = ctx.src.and_then(|s| ai::equip_target(g, me, s)).filter(|c| mine.contains(c));
                     g.h_pick(me, &mine, "Attach it to which creature? (or none)", best, true)
                 });
                 if let (Some(c), Some(e), false) = (c, self.src_idx(ctx), self.ext.announcing) {
@@ -11066,8 +11586,8 @@ impl<'a> Game<'a> {
                 self.cast_or_else(ctx)
             }
             // Impulse draws: the cards are exiled and may be played for a while.
-            Effect::Dig if impulse_of(text).is_some() => {
-                let imp = impulse_of(text).unwrap_or_default();
+            Effect::Dig if impulse_of(&text).is_some() => {
+                let imp = impulse_of(&text).unwrap_or_default();
                 self.impulse(ctx, imp);
             }
             // (Handled with its "onto the battlefield" part: `dig_onto_battlefield`.)
@@ -11248,7 +11768,7 @@ impl<'a> Game<'a> {
                         if kept >> k & 1 == 1 {
                             self.players[me].hand.push(c);
                         } else if to_gy {
-                            self.players[me].grave_push(c);
+                            self.put_in_graveyard(me, c);
                         } else {
                             self.players[me].library.insert(0, c);
                         }
@@ -11279,18 +11799,17 @@ impl<'a> Game<'a> {
                 // "Put the rest / the other into your graveyard": the cards looked at go there.
                 if text.contains("into your graveyard") {
                     let looked = n.min(lib_before).saturating_sub(1);
-                    for _ in 0..looked {
-                        if !self.players[me].library.is_empty() {
-                            let c = self.players[me].library.remove(0);
-                            self.put_in_graveyard(me, c);
-                        }
+                    let looked = looked.min(self.players[me].library.len());
+                    let rest: Vec<u16> = self.players[me].library.drain(..looked).collect();
+                    for c in rest {
+                        self.put_in_graveyard(me, c);
                     }
                 }
             }
             // "Put a hone counter on ~ for each creature target opponent controls" (Sting):
             // the opponent with the most creatures, chosen as the trigger goes on the stack.
             Effect::OtherCounters(_)
-                if super::compile::hones_and_attaches(text) && self.ext.one_player_pick.is_none() =>
+                if super::compile::hones_and_attaches(&text) && self.ext.one_player_pick.is_none() =>
             {
                 let most = self
                     .opponents(me)
@@ -11332,7 +11851,7 @@ impl<'a> Game<'a> {
                         .filter(|&id| self.idx(id).is_some())
                         .collect();
                     let about_other = text.starts_with("whenever ")
-                        && !crate::playtest::compile::trigger_part(text).contains('~');
+                        && !crate::playtest::compile::trigger_part(&text).contains('~');
                     if !alive.is_empty() || self.targeted {
                         alive
                     } else if let Some(s) = ctx
@@ -11438,16 +11957,25 @@ impl<'a> Game<'a> {
                         // "Whenever ~ deals combat damage to a player, put that many
                         // incubation counters on it" (Drake Hatcher): the damage it dealt.
                         self.src_perm(ctx).map_or(1, |s| s.hit_amount.max(1) as i32)
+                    } else if text.starts_with(crate::abilities::STATION) {
+                        // The tapped creature's power now, or as it was tapped if it's gone.
+                        let live = ctx.subject.and_then(|c| self.idx(c)).map(|c| self.perms[c].p as i32);
+                        live.or(ctx.x).unwrap_or(0).max(0)
                     } else {
-                        1
+                        // "Put two charge counters on it".
+                        let head = text.split(&format!(" {} counters on ", kind)).next().unwrap_or("");
+                        head.strip_suffix(|c: char| c.is_alphanumeric())
+                            .and(head.rsplit(' ').next())
+                            .filter(|_| head.len() < text.len())
+                            .and_then(super::compile::number_word)
+                            .map_or(1, i32::from)
                     };
                     // Doubling Season, Doc Samson: any kind an effect puts on a permanent
                     // its controller controls (`counters_put`).
                     let amt = if kind == "finality" {
                         amt
                     } else {
-                        let p = self.perms[i].ctrl as usize;
-                        self.counters_put(p, false, CounterKind::Other, amt)
+                        self.others_put(i, kind, amt)
                     };
                     match kind.as_str() {
                         // Put on a returning card as it comes back (`reborn_details`).
@@ -11491,10 +12019,10 @@ impl<'a> Game<'a> {
                     // flashback" - Stingcaster Mage: ~ is only the trigger's.)
                     || text.contains("~")
                         && !text.contains("spell from your graveyard")
-                        && !super::compile::recasts_one_target(text);
+                        && !super::compile::recasts_one_target(&text);
                 // (Chosen as the ability went on the stack, `compile::recasts_one_target`: not
                 // asked again.)
-                let one_target = super::compile::recasts_one_target(text);
+                let one_target = super::compile::recasts_one_target(&text);
                 let announced =
                     one_target && !self.ext.announcing && self.ext.stored_targets.is_some();
                 let pick = if own && ctx.card.is_some() || announced {
@@ -11769,6 +12297,8 @@ impl<'a> Game<'a> {
                 }
         };
         let until = t.contains("until you reveal");
+        // "Until you reveal two land cards. Put those land cards onto the battlefield".
+        let two = until && t.contains("until you reveal two ");
         // "Reveal cards until you reveal a creature card. If its mana value is less than or
         // equal to the number of lands you control, put it onto the battlefield. Otherwise,
         // put it into your hand" (Part in Friendship): the first creature, either way.
@@ -11794,7 +12324,7 @@ impl<'a> Game<'a> {
         let revealed: Vec<u16> = if until {
             // Up to and including the first card that fits.
             let lib = &self.players[me].library;
-            let stop = (0..lib.len()).rev().find(|&j| stops(self, lib[j]));
+            let stop = (0..lib.len()).rev().filter(|&j| stops(self, lib[j])).nth(two as usize);
             match stop {
                 Some(j) => self.players[me].library.split_off(j),
                 None => self.players[me].library.take_all(),
@@ -11805,7 +12335,8 @@ impl<'a> Game<'a> {
         // "You may put a creature card ... If this spell was cast using teamwork, put any
         // number of creature cards ... instead" (Earth's Mightiest Heroes).
         let all = t.contains("any number of")
-            && (ctx.teamwork || !t.contains("cast using teamwork, put any number"));
+            && (ctx.teamwork || !t.contains("cast using teamwork, put any number"))
+            || two;
         // (Not "put the rest on the bottom of your library in a random order".)
         let random = t.contains("put a random ");
         let mut picks: Vec<u16> = revealed
@@ -11830,8 +12361,8 @@ impl<'a> Game<'a> {
         }
         // The player at the table takes the ones they want ("you may put", "any number of":
         // or none).
-        let may = all || t.contains("you may put") || t.contains("you may reveal a ");
-        if self.is_human(me) && !random && (may || could.len() > 1) {
+        let may = all && !two || t.contains("you may put") || t.contains("you may reveal a ");
+        if self.is_human(me) && !random && !two && (may || could.len() > 1) {
             let bot: Vec<usize> =
                 (0..could.len()).filter(|&j| all || picks.contains(&could[j])).take(if all { could.len() } else { 1 }).collect();
             picks = self
@@ -11871,17 +12402,22 @@ impl<'a> Game<'a> {
         // transforming Heroes have their bigger, costlier self on the back, so the bot
         // always does; the player at the table is asked.
         let may_transform = t.contains("if it's a double-faced card, you may transform it");
-        for c in picks {
-            if let Some(i) = self.enter_card(me, c, me, false) {
-                if tapped {
-                    self.perms[i].tapped = true;
-                }
-                let dfc = self.card((me as u8, c)).back.as_ref().is_some_and(|b| b.kind == BackKind::Transform);
-                if may_transform && dfc && self.h_yes(me, "Transform it?", true) {
-                    let id = self.perms[i].id;
-                    if let Some(i) = self.idx(id) {
-                        self.transform(i);
+        self.enter_together(|g| {
+            for &c in &picks {
+                if let Some(i) = g.enter_card(me, c, me, false) {
+                    if tapped && !g.lands_enter_untapped(i) {
+                        g.perms[i].tapped = true;
                     }
+                }
+            }
+        });
+        for c in picks.into_iter().filter(|_| may_transform) {
+            let r = (me as u8, c);
+            let dfc = self.card(r).back.as_ref().is_some_and(|b| b.kind == BackKind::Transform);
+            let there = self.perms.iter().any(|x| x.own_card() == Some(r));
+            if dfc && there && self.h_yes(me, "Transform it?", true) {
+                if let Some(i) = self.perms.iter().rposition(|x| x.own_card() == Some(r)) {
+                    self.transform(i);
                 }
             }
         }
@@ -12029,9 +12565,9 @@ impl<'a> Game<'a> {
     /// "Create a token that's a copy of ...": of target creature, of the card itself, of
     /// each creature a player controls; "except it has haste and 'at the beginning of the
     /// end step, sacrifice this token'", "except it isn't legendary".
-    fn token_copies(&mut self, ctx: &Ctx, n: i32) {
+    pub(crate) fn token_copies(&mut self, ctx: &Ctx, n: i32) {
         let me = ctx.ctrl;
-        let text = ctx.text;
+        let text = Txt(ctx.text);
         let mut models: Vec<(CardRef, Option<Perm>)> = Vec::new();
         let mut token_models: Vec<Perm> = Vec::new();
         let card_of = |x: &Perm| x.card.map(|r| (r, Some(x.clone())));
@@ -12042,7 +12578,47 @@ impl<'a> Game<'a> {
                     .filter(|x| x.ctrl as usize == me && x.is_creature() && !x.is_token())
                     .filter_map(card_of),
             );
-        } else if text.contains("for each creature target player controls") {
+        } else if text.contains("for each creature token you control") {
+            // The Chief Magistrate of Mercadia.
+            for x in self.perms.iter().filter(|x| x.ctrl as usize == me && x.is_creature() && x.is_token()) {
+                match card_of(x) {
+                    Some(m) => models.push(m),
+                    None => token_models.push(x.clone()),
+                }
+            }
+        } else if text.contains("choose x target creatures your opponents control") {
+            // Dominion Infiltration: the best X of them.
+            let t = &*super::compile::THEIR_CREATURE;
+            let picks = self.special_perms(ctx, t, |g| {
+                let mut cands = g.candidates(ctx, t, true);
+                let mut out = Vec::new();
+                for _ in 0..ctx.x.or(g.cur_x).unwrap_or(0) {
+                    let best = cands
+                        .iter()
+                        .copied()
+                        .max_by(|&a, &b| ai::perm_value(g, a).total_cmp(&ai::perm_value(g, b)));
+                    let Some(i) = g.h_pick(me, &cands, "Copy which creature?", best, false) else {
+                        break;
+                    };
+                    cands.retain(|&c| c != i);
+                    out.push(i);
+                }
+                out
+            });
+            if self.ext.announcing {
+                return;
+            }
+            for i in picks {
+                let x = &self.perms[i];
+                match card_of(x) {
+                    Some(m) => models.push(m),
+                    None => token_models.push(x.clone()),
+                }
+            }
+        } else if text.contains("for each creature target player controls")
+            || text.contains("for each creature target opponent controls")
+        {
+            let theirs = text.contains("for each creature target opponent controls");
             // The player whose creatures are worth the most (yourself included).
             let worth = |o: usize| -> f32 {
                 (0..self.perms.len())
@@ -12051,14 +12627,14 @@ impl<'a> Game<'a> {
                     .sum()
             };
             let best = (0..self.players.len())
-                .filter(|&o| self.players[o].alive && (o == me || !self.player_hexproof(o)))
+                .filter(|&o| self.players[o].alive && (o == me && !theirs || o != me && !self.player_hexproof(o)))
                 .max_by(|&a, &b| worth(a).partial_cmp(&worth(b)).unwrap());
             // (Announced as the spell is cast, S3a: `Game::player_target`, below. The player
             // at the table names the player.)
             let stored = !self.ext.announcing && self.ext.stored_targets.is_some();
             let best = if !stored && self.is_human(me) {
                 let who: Vec<usize> = (0..self.players.len())
-                    .filter(|&o| self.players[o].alive && (o == me || !self.player_hexproof(o)))
+                    .filter(|&o| self.players[o].alive && (o == me && !theirs || o != me && !self.player_hexproof(o)))
                     .collect();
                 self.h_choose(
                     me,
@@ -12164,15 +12740,15 @@ impl<'a> Game<'a> {
             // creature chosen as the spell was cast, if still a legal target.)
             // ("Another target nonland permanent you control" - Extravagant Replication:
             // announced too, `compile::copies_own_nonland`.)
-            let own_nonland = super::compile::copies_own_nonland(text);
+            let own_nonland = super::compile::copies_own_nonland(&text);
             let t = if own_nonland {
                 &*super::compile::OWN_OTHER_NONLAND
             } else if yours {
                 &*super::compile::OWN_CREATURE
             } else {
-                super::compile::copied_creature(text)
+                super::compile::copied_creature(&text)
             };
-            let announced = super::compile::copies_target_creature(text) || own_nonland;
+            let announced = super::compile::copies_target_creature(&text) || own_nonland;
             let choose = |g: &mut Self| -> Option<usize> {
                 if !g.is_human(me) {
                     if !announced {
@@ -12256,7 +12832,14 @@ impl<'a> Game<'a> {
                 _ => {}
             }
         }
-        let haste = text.contains("except it has haste") || text.contains("with haste");
+        // (Until end of turn, or no longer: they're gone by the next end step.)
+        let haste = text.contains("except it has haste")
+            || text.contains("with haste")
+            || text.contains("those tokens gain haste")
+            || text.contains("it gains haste until end of turn. sacrifice it at the beginning of the next end step");
+        // "Except it has menace" (Mirror Universe Intrusion).
+        let menace = if text.contains("except it has menace") { MENACE } else { 0 };
+        let changeling = text.contains("except it has changeling");
         let sac_at_end =
             text.contains("at the beginning of the end step") && text.contains("sacrifice");
         let not_legendary = text.contains("isn't legendary") || text.contains("aren't legendary");
@@ -12287,6 +12870,13 @@ impl<'a> Game<'a> {
         // many each model makes depends only on whether it's a creature (`tokens_made`).
         let (k_creature, k_other) = (self.tokens_made(me, n, true), self.tokens_made(me, n, false));
         let mut own_enters: Vec<(u32, CardRef)> = Vec::new();
+        // (Clues instead: Flitwing.)
+        let is = |c: bool| if c { k_creature } else { k_other };
+        let total: i32 = token_models.iter().map(|m| is(m.is(T_CREATURE))).sum::<i32>()
+            + models.iter().map(|m| is(self.card(m.0).is(T_CREATURE) || becomes.is_some())).sum::<i32>();
+        if self.mbc_tokens(me, total, &Tok::Other) < total {
+            return;
+        }
         for m in &token_models {
             let k = if m.is(T_CREATURE) { k_creature } else { k_other };
             for _ in 0..k.min(10) {
@@ -12294,7 +12884,7 @@ impl<'a> Game<'a> {
                     me,
                     m.base_p as i32,
                     m.base_t as i32,
-                    m.kw | if haste { HASTE } else { 0 },
+                    m.kw | menace | if haste { HASTE } else { 0 },
                     m.subtypes.clone(),
                 ) else {
                     break;
@@ -12304,6 +12894,9 @@ impl<'a> Game<'a> {
                 x.colors = m.colors;
                 x.types = m.types;
                 x.sac_at_end = sac_at_end;
+                if changeling {
+                    x.subtypes = CHANGELING_TYPES.iter().map(|s| s.to_string()).collect();
+                }
                 let id = x.id;
                 if unless_walker {
                     self.ext.sac_unless_walker.push(id);
@@ -12312,7 +12905,7 @@ impl<'a> Game<'a> {
             }
         }
         for (r, model) in &models {
-            let creature = self.card(*r).is(T_CREATURE) || becomes.is_some();
+            let creature = self.card(*r).is(T_CREATURE);
             let k = if creature { k_creature } else { k_other };
             for _ in 0..k.min(10) {
                 let Some(t) = self.new_token(me, me, Some(*r), Tok::Other) else {
@@ -12328,17 +12921,15 @@ impl<'a> Game<'a> {
                 if haste {
                     x.kw |= HASTE;
                 }
+                x.kw |= menace;
+                if changeling {
+                    x.subtypes.extend(CHANGELING_TYPES.iter().map(|s| s.to_string()));
+                }
                 if not_legendary {
                     x.types &= !T_LEGENDARY;
                 }
                 if nightmare {
                     x.subtypes.push("nightmare".into());
-                }
-                if let Some((p, t, kinds)) = becomes.as_ref().filter(|_| !x.is_creature()) {
-                    x.types |= T_CREATURE;
-                    x.base_p = *p;
-                    x.base_t = *t;
-                    x.subtypes.extend(kinds.iter().cloned());
                 }
                 x.sac_at_end = sac_at_end;
                 let id = x.id;
@@ -12350,6 +12941,20 @@ impl<'a> Game<'a> {
             }
         }
         self.after_enter_together(&made);
+        // "If the token isn't a creature, it becomes a 2/2 Robot Villain creature" (Ultron): once
+        // it has entered, so no creature entered.
+        if let Some((p, t, kinds)) = &becomes {
+            for &id in &made {
+                let Some(i) = self.idx(id).filter(|&i| !self.perms[i].is_creature()) else {
+                    continue;
+                };
+                let x = &mut self.perms[i];
+                x.types |= T_CREATURE;
+                (x.base_p, x.base_t) = (*p, *t);
+                x.subtypes.extend(kinds.iter().cloned());
+            }
+            self.recalc();
+        }
         for &(id, r) in &own_enters {
             {
                 // Its own enters abilities trigger too.
@@ -12410,7 +13015,10 @@ impl<'a> Game<'a> {
     /// named on their cards but don't move the simulation (see `RULES_MODELLED`).
     fn apply_rule(&mut self, ctx: &Ctx, label: &str) {
         let me = ctx.ctrl;
-        let text = ctx.text;
+        let text = Txt(ctx.text);
+        if super::special::is(label) {
+            return self.special(ctx, label);
+        }
         match label {
             // "Counter target noncreature spell. Its controller creates two Treasure
             // tokens" (An Offer You Can't Refuse): the countered spell's controller.
@@ -12502,7 +13110,7 @@ impl<'a> Game<'a> {
                 };
                 // "Target creature gets -5/-0" is one creature.
                 let mass = label == "weakens attackers" && !text.contains("target creature");
-                let one = super::compile::weakened_creature(text);
+                let one = super::compile::weakened_creature(&text);
                 let t = if mass { Target { mass, whose: Whose::Theirs, ..*one } } else { *one };
                 for id in self.choose(ctx, &t, true) {
                     if let Some(i) = self.idx(id) {
@@ -12514,18 +13122,10 @@ impl<'a> Game<'a> {
             // control" (Graft Surgeon): onto your biggest creature.
             "moves its counters" => {
                 let n = ctx.snap.as_ref().map_or(0, |s| s.counters.max(0) as i32);
-                let best = (0..self.perms.len())
-                    .filter(|&i| {
-                        let x = &self.perms[i];
-                        x.ctrl as usize == me && x.is_creature() && Some(x.id) != ctx.src
-                    })
-                    .max_by_key(|&i| self.perms[i].p);
                 // (Asked once, as the trigger goes on the stack: `Game::perm_target`.)
                 let best = self.perm_target(ctx, &super::compile::OWN_CREATURE, |g| {
-                    if !g.is_human(me) {
-                        return best;
-                    }
-                    let mine = g.own_creatures(me, ctx.src);
+                    let mine = g.own_targets(ctx, ctx.src);
+                    let best = mine.iter().copied().max_by_key(|&i| g.perms[i].p);
                     g.h_pick(me, &mine, "Put its counters on which creature?", best, false)
                 });
                 if let (true, Some(i)) = (n > 0, best) {
@@ -12589,7 +13189,7 @@ impl<'a> Game<'a> {
             "recycles a graveyard card" => {
                 // "Put target card from your graveyard on the bottom" (Paradox Shaper):
                 // announced; the bot takes the latest one.
-                let pick = if super::compile::recycles_one_card(text) {
+                let pick = if super::compile::recycles_one_card(&text) {
                     self.grave_target(ctx, |g| {
                         let all: Vec<usize> = (0..g.players[me].graveyard.len()).collect();
                         let last = all.last().copied();
@@ -12746,7 +13346,7 @@ impl<'a> Game<'a> {
             // "Target opponent gains control of target permanent you control" (Harmless
             // Offering): both chosen as it is cast, and it happens only if both are still
             // legal (CR 608.2b).
-            "gives a permanent away" if super::compile::gives_a_target_away(text) => {
+            "gives a permanent away" if super::compile::gives_a_target_away(&text) => {
                 let own = &*super::compile::OWN_PERMANENT;
                 if !self.ext.announcing && self.ext.stored_targets.is_some() {
                     let ids = self.take_stored_slot().unwrap_or_default();
@@ -12782,7 +13382,7 @@ impl<'a> Game<'a> {
                 }
             }
             "sets base power/toughness"
-                if base_pt_of(text).is_some()
+                if base_pt_of(&text).is_some()
                     || text.contains("equal to ~'s power and toughness") =>
             {
                 self.set_base_pt(ctx);
@@ -12898,7 +13498,7 @@ impl<'a> Game<'a> {
             "you get an emblem" => {
                 // The emblem abilities of the loyalty ability resolving.
                 let Some(r) = ctx.card_ref else { return };
-                let Some(k) = self.card(r).abilities.iter().position(|a| a.text == text) else {
+                let Some(k) = self.card(r).abilities.iter().position(|a| a.text == *text) else {
                     return;
                 };
                 let ks: Vec<u16> = self
@@ -12942,7 +13542,7 @@ impl<'a> Game<'a> {
             // The Sentry: The Void, a 5/5 flying indestructible token, for the opponent it
             // helps least.
             "an opponent creates a creature token" => {
-                let targeted = targets_one_player(text, &Effect::Rule(label.into()));
+                let targeted = targets_one_player(&text, &Effect::Rule(label.into()));
                 let pick = |g: &Self| {
                     // (A target: not a player with hexproof, CR 702.11c.)
                     let o = g
@@ -12979,14 +13579,15 @@ impl<'a> Game<'a> {
                     .iter()
                     .filter(|(k, _)| with.contains(k))
                     .fold(0, |m, (_, b)| m | b);
-                let Some(i) = self.make_token(o, p, t, kw, token_subtypes(text)) else {
+                let Some(i) = self.make_token(o, p, t, kw, token_subtypes(&text)) else {
                     return;
                 };
+                self.perms[i].colors = token_colors(&text);
                 // Abilities in quotes, a name ("The Void, a legendary ... token with "The
                 // Void attacks each combat if able""): the card's token.
                 if let Some(r) = ctx
                     .card_ref
-                    .filter(|_| text.contains('"') || text.contains(", a legendary "))
+                    .filter(|_| text.contains("\"") || text.contains(", a legendary "))
                     .filter(|&r| self.card(r).token.is_some())
                 {
                     let tk = self
@@ -13039,7 +13640,7 @@ impl<'a> Game<'a> {
                     x.temp_base_ts = ts;
                     x.grant_eot(kw, ts);
                     // "Becomes a 0/0 Elemental creature until end of turn" (Crawling Barrens).
-                    let (types, subs) = becomes_types(text);
+                    let (types, subs) = becomes_types(&text);
                     x.add_types_eot(types & !T_CREATURE, &subs);
                 } else {
                     x.types |= T_CREATURE;
@@ -13145,7 +13746,7 @@ impl<'a> Game<'a> {
                 let t = Target {
                     kind: Kind::Creature,
                     // ("Target creature": anyone's, though the bots keep to their own.)
-                    whose: if super::compile::lends_a_return(text) { Whose::Any } else { Whose::Yours },
+                    whose: if super::compile::lends_a_return(&text) { Whose::Any } else { Whose::Yours },
                     mass: false,
                     other: false,
                     restricted: false,
@@ -13283,7 +13884,8 @@ impl<'a> Game<'a> {
                 });
                 if let (Some(o), [p, t]) = (ctrl, pt.as_slice()) {
                     if self.players.get(o).is_some_and(|pl| pl.alive) {
-                        if let Some(i) = self.make_token(o, *p, *t, 0, token_subtypes(text)) {
+                        if let Some(i) = self.make_token(o, *p, *t, 0, token_subtypes(&text)) {
+                            self.perms[i].colors = token_colors(&text);
                             self.after_enter(i);
                         }
                     }
@@ -13302,10 +13904,10 @@ impl<'a> Game<'a> {
                 // Scavenging Ooze): the card chosen as the ability goes on the stack, exiled
                 // if it is still there (CR 608.2b).
                 let one_card = label == "exiles a graveyard card"
-                    && super::compile::exiles_one_graveyard_card(text);
+                    && super::compile::exiles_one_graveyard_card(&text);
                 // (Two in one slot: Soul-Shackled Zombie.)
                 let two_cards = label == "exiles a graveyard card"
-                    && super::compile::exiles_two_graveyard_cards(text);
+                    && super::compile::exiles_two_graveyard_cards(&text);
                 if (one_card || two_cards) && !self.ext.announcing && self.ext.stored_targets.is_some() {
                     self.ext.exiled_creatures = 0;
                     for id in self.take_stored_slot().unwrap_or_default() {
@@ -13325,7 +13927,7 @@ impl<'a> Game<'a> {
                 // ("Exile all cards from target player's graveyard" (Bojuka Bog): a target,
                 // chosen as the ability goes on the stack.)
                 let targeted = label == "exiles a graveyard"
-                    && targets_one_player(text, &Effect::Rule(label.into()));
+                    && targets_one_player(&text, &Effect::Rule(label.into()));
                 let stored = (targeted && !self.ext.announcing && self.ext.stored_targets.is_some())
                     .then(|| self.player_target(ctx, |_| None));
                 let o = if let Some(o) = stored {
@@ -13471,7 +14073,7 @@ impl<'a> Game<'a> {
             }
             "doubles counters" => {
                 let own = &*super::compile::OWN_PERMANENT;
-                let two = super::compile::doubles_two_targets(text);
+                let two = super::compile::doubles_two_targets(&text);
                 let stored = if two && !self.ext.announcing && self.ext.stored_targets.is_some() {
                     self.take_stored_slot()
                 } else {
@@ -13820,6 +14422,7 @@ pub struct Impulse {
 
 /// Reads an impulse draw (None for other "look at the top" texts).
 pub fn impulse_of(text: &str) -> Option<Impulse> {
+    let text = Txt(text);
     let plays = text.contains("you may play")
         || text.contains("you may cast that card")
         || text.contains("you may cast it this turn");
@@ -13872,6 +14475,7 @@ pub struct FreeTop {
 }
 
 pub fn free_from_top_of(text: &str) -> Option<FreeTop> {
+    let text = Txt(text);
     if !text.contains("without paying")
         || !(text.contains("from among them")
             || text.contains("from among those cards")
@@ -13918,7 +14522,7 @@ pub fn free_from_top_of(text: &str) -> Option<FreeTop> {
 /// "Has base power and toughness 4/5", "base power and toughness become 6/6".
 /// The card types and creature types a "becomes" names: "becomes a 0/0 Elemental creature",
 /// "becomes an artifact creature with base power ...", "becomes a Dinosaur Hero with base
-/// power ..." (CR 205.1b: in addition to its other types).
+/// power ..." (CR 205.1a-b).
 fn becomes_types(text: &str) -> (u16, Vec<String>) {
     let Some(rest) = text.split(" become").nth(1) else {
         return (0, Vec::new());
@@ -13997,15 +14601,15 @@ impl<'a> Game<'a> {
             }
         }
         let choice = if self.is_human(me) {
-            self.h_choose(
+            self.h_choose_of(
                 me,
                 "Become a copy of which creature until your next turn? (or none)",
                 || {
                     on.iter()
-                        .map(|&i| self.perm_desc(&self.perms[i]))
+                        .map(|&i| (self.perm_desc(&self.perms[i]), Some(self.perms[i].id)))
                         .chain(cards.iter().map(|&r| {
                             let c = self.card(r);
-                            format!("{} {}/{} (in a graveyard)", c.name, c.power, c.toughness)
+                            (format!("{} {}/{} (in a graveyard)", c.name, c.power, c.toughness), None)
                         }))
                         .collect()
                 },
@@ -14513,8 +15117,8 @@ impl<'a> Game<'a> {
     }
 
     fn set_base_pt(&mut self, ctx: &Ctx) {
-        let text = ctx.text;
-        let pt = match base_pt_of(text) {
+        let text = Txt(ctx.text);
+        let pt = match base_pt_of(&text) {
             Some(pt) => pt,
             None => match self.src_perm(ctx) {
                 Some(s) => (s.p, s.t),
@@ -14541,7 +15145,7 @@ impl<'a> Game<'a> {
             0
         };
         let ids: Vec<u32> =
-            if super::compile::makes_an_artifact_creature(text) {
+            if super::compile::makes_an_artifact_creature(&text) {
                 // One target, anyone's, announced as the spell is cast (S3a).
                 let t = &*super::compile::ARTIFACT_OR_CREATURE;
                 let picked = self.perm_target(ctx, t, |g| {
@@ -14666,7 +15270,12 @@ impl<'a> Game<'a> {
                 x.temp_base_ts = ts;
                 x.grant_eot(gains, ts);
                 // "Becomes a Dinosaur Hero" (Reptil), "an artifact creature" (I Am Iron Man).
-                let (types, subs) = becomes_types(text);
+                let (types, subs) = becomes_types(&text);
+                // "He'll no longer be Human" (release notes): the creature types it becomes
+                // replace the ones it had (CR 205.1a), unless they are added.
+                if !subs.is_empty() && !text.contains("in addition to its other") {
+                    x.lose_types_eot(&subs);
+                }
                 x.add_types_eot(types, &subs);
             } else {
                 x.base_p = pt.0;
@@ -14702,8 +15311,27 @@ fn type_ok(x: &Perm, phrase: &str) -> bool {
     !any
 }
 
+/// The colours named among `words` ("white", "black and green"), as a WUBRG mask.
+pub(super) fn colors_in(words: &str) -> u8 {
+    ["white", "blue", "black", "red", "green"]
+        .iter()
+        .enumerate()
+        .filter(|(_, c)| words.split([' ', ',']).any(|w| w == **c))
+        .fold(0, |m, (k, _)| m | 1 << k)
+}
+
+/// The colours of the creature token(s) `text` creates (CR 111.3): "create a 1/1 black and
+/// green Insect creature token".
+fn token_colors(text: &str) -> u8 {
+    text.split("create")
+        .skip(1)
+        .find_map(|made| made.split_once(" creature token"))
+        .map_or(0, |(made, _)| colors_in(made))
+}
+
 /// "Draw two cards, then discard a card" -> (2, 1); X draws are -1.
 fn draw_then_discard(text: &str) -> Option<(i32, i32)> {
+    let text = Txt(text);
     let word = |w: &str| -> Option<i32> {
         Some(match w {
             "a" | "one" => 1,

@@ -180,6 +180,54 @@ pub const SUBTYPES: &[&str] = &[
     "wurm",
     "yeti",
     "zombie",
+    // Star Trek.
+    "aenar",
+    "android",
+    "bajoran",
+    "betazoid",
+    "bolian",
+    "borg",
+    "brikar",
+    "cardassian",
+    "communicator",
+    "denobulan",
+    "el-aurian",
+    "excalbian",
+    "ferengi",
+    "gorn",
+    "hirogen",
+    "illyrian",
+    "jellyfish",
+    "jem'hadar",
+    "kelpien",
+    "klingon",
+    "kwejian",
+    "leech",
+    "medusan",
+    "melkotian",
+    "na'kuhl",
+    "officer",
+    "orion",
+    "planet",
+    "rebel",
+    "romulan",
+    "slug",
+    "spacecraft",
+    "talaxian",
+    "talosian",
+    "tamarian",
+    "tellarite",
+    "tholian",
+    "tribble",
+    "trill",
+    "vau-n'akat",
+    "vorta",
+    "vulcan",
+    "worm",
+    "wraith",
+    "xindi",
+    // Mystery Booster: Commander Edition.
+    "nephilim",
 ];
 
 /// The subtype a (possibly plural) word names: "Elves" -> elf, "Wolves" -> wolf, "Cats" -> cat.
@@ -189,7 +237,20 @@ pub fn subtype_word(word: &str) -> Option<u16> {
     if w.len() < 2 {
         return None;
     }
-    let find = |s: &str| SUBTYPES.iter().position(|x| *x == s).map(|i| i as u16 + 1);
+    let find = |s: &str| {
+        // (By length first: asked for every word of a text.)
+        type Known = Vec<Vec<(u16, &'static str)>>;
+        static BY_LENGTH: std::sync::OnceLock<Known> = std::sync::OnceLock::new();
+        let all = BY_LENGTH.get_or_init(|| {
+            let longest = SUBTYPES.iter().map(|s| s.len()).max().unwrap_or(0);
+            let mut all = vec![Vec::new(); longest + 1];
+            for (i, s) in SUBTYPES.iter().enumerate() {
+                all[s.len()].push((i as u16 + 1, *s));
+            }
+            all
+        });
+        all.get(s.len())?.iter().find(|x| x.1 == s).map(|x| x.0)
+    };
     let special = match w {
         "elves" => Some("elf"),
         "dwarves" => Some("dwarf"),
@@ -313,6 +374,8 @@ pub struct Restr {
     pub pt_or_max: Option<i8>,
     /// "Nonattacking creature".
     pub nonattacking: bool,
+    /// "With counters on them", of any kind.
+    pub any_counter: bool,
 }
 
 const FLAG_NAMES: &[(u32, &str)] = &[
@@ -441,6 +504,9 @@ impl std::fmt::Debug for Restr {
         if self.nonattacking {
             parts.push("nonattacking".into());
         }
+        if self.any_counter {
+            parts.push("with counters".into());
+        }
         write!(f, "Restr({})", parts.join(", "))
     }
 }
@@ -460,6 +526,8 @@ pub struct Obj<'a> {
     pub attacking: bool,
     pub blocking: bool,
     pub counters: i16,
+    /// Any kind of counter on it.
+    pub any_counter: bool,
     pub equipped: bool,
     pub entered: bool,
     pub damaged: bool,
@@ -755,6 +823,8 @@ impl Restr {
         }
         if with("+1/+1 counter on") || with("+1/+1 counters on") {
             r.flags |= COUNTER;
+        } else if with("counters on them") || with("with a counter on it") {
+            r.any_counter = true;
         }
         if with("entered this turn") || with("entered the battlefield this turn") {
             r.flags |= ENTERED;
@@ -947,6 +1017,9 @@ impl Restr {
         use crate::playtest::compile as k;
         let kw = |b: u32| o.kw & b != 0;
         if r.has(TAPPED) && !o.tapped || r.has(UNTAPPED) && o.tapped {
+            return false;
+        }
+        if r.any_counter && !o.any_counter {
             return false;
         }
         if r.nonattacking && o.attacking {

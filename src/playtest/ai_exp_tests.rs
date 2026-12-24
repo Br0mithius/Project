@@ -75,6 +75,81 @@ fn on_board(g: &Game, p: usize, name: &str) -> bool {
         .any(|x| x.ctrl as usize == p && g.perm_name(x) == name)
 }
 
+/// `exp::REMOVAL_LAST`: with mana for one of them, the bot plays its body and keeps the
+/// removal; with mana for both it does both, and aims at the opponent likeliest to win.
+#[test]
+fn removal_comes_last_and_hits_the_leader() {
+    let d = prep(&[
+        Card::basic_land("Swamp", 'B'),
+        card("Murder", "{1}{B}{B}", "Sorcery", "Destroy target creature.", None),
+        card("Relic", "{3}", "Artifact", "{T}: Draw a card.", None),
+        vanilla("Giant", "{4}{B}", "6", "6"),
+        vanilla("Ogre", "{3}{B}", "5", "5"),
+    ]);
+    let play = |flags: exp::Bits, n: usize| {
+        let mut g = game(&[&d, &d, &d], flags);
+        lands(&mut g, 0, n);
+        g.players[0].hand = vec![1, 2];
+        // Seat 1 has the biggest creature; seat 2 is far ahead on everything else.
+        let giant = put(&mut g, 1, 3);
+        let ogres = [put(&mut g, 2, 4), put(&mut g, 2, 4), put(&mut g, 2, 4)];
+        g.players[1].life = 5;
+        main_phase(&mut g, 0, false);
+        let relic = on_board(&g, 0, "Relic");
+        let gone = |id: u32| g.idx(id).is_none();
+        (relic, gone(giant), ogres.iter().any(|&o| gone(o)))
+    };
+    assert_eq!(play(0, 3), (true, false, false), "the Relic first");
+    assert_eq!(play(0, 6), (true, false, true), "then the leader's Ogre");
+    let old = play(exp::REMOVAL_LAST, 6);
+    assert!(old.1 && !old.2, "the old rule: the biggest creature, whoever has it: {old:?}");
+}
+
+/// `exp::COUNTER_LETHAL`: a counterspell answers what would take the last of our life.
+#[test]
+fn a_counterspell_answers_a_lethal_spell() {
+    let d = prep(&[
+        Card::basic_land("Island", 'U'),
+        card("Cancel", "{1}{U}{U}", "Instant", "Counter target spell.", None),
+        card(
+            "Drain All",
+            "{X}{U}{U}",
+            "Sorcery",
+            "Each opponent loses X life. You gain life equal to the life lost this way.",
+            None,
+        ),
+        card("Zap", "{U}", "Instant", "Zap deals 3 damage to any target.", None),
+        card(
+            "Charm",
+            "{U}",
+            "Instant",
+            "Charm deals 3 damage to target player or planeswalker.",
+            None,
+        ),
+    ]);
+    // Did seat 0 use its counterspell against `spell` (with `x`) at these life totals?
+    let countered = |flags: exp::Bits, spell: u16, x: Option<u16>, life: [i16; 3]| {
+        let mut g = game(&[&d, &d, &d], flags);
+        lands(&mut g, 0, 3);
+        lands(&mut g, 1, 8);
+        for (p, l) in life.iter().enumerate() {
+            g.players[p].life = (*l).into();
+        }
+        g.active = 1;
+        g.players[0].hand = vec![1];
+        g.players[1].hand = vec![spell];
+        assert!(g.cast(1, Src::Hand(0), CastOpts { x, ..Default::default() }));
+        g.players[0].hand.is_empty()
+    };
+    let old = exp::COUNTER_LETHAL;
+    assert!(countered(0, 2, Some(6), [6, 30, 30]), "exactly our last 6 life");
+    assert!(!countered(old, 2, Some(6), [6, 30, 30]), "the old rule let it resolve");
+    assert!(!countered(0, 2, Some(2), [6, 30, 30]), "not lethal");
+    assert!(countered(0, 3, None, [3, 30, 30]), "burn aimed at us");
+    assert!(countered(0, 4, None, [3, 30, 30]), "burn that can only hit a player");
+    assert!(!countered(0, 3, None, [3, 30, 2]), "burn aimed at someone else");
+}
+
 #[test]
 fn mulligan_flags_move_the_two_land_keep() {
     let d = prep(&[
@@ -178,6 +253,7 @@ fn thanos_cast(d: &Prepared, flags: exp::Bits, round: u32, recasts: u8) -> bool 
     g.perms.iter().any(|x| x.card == Some((0, 0)))
 }
 
+/// (Without `CREATURES_FIRST`, which adds as much to the creature.)
 #[test]
 fn draw_first_puts_card_draw_ahead() {
     let d = prep(&[
@@ -186,7 +262,7 @@ fn draw_first_puts_card_draw_ahead() {
         vanilla("Brute", "{2}{U}", "6", "6"),
     ]);
     let run = |flags: exp::Bits, round: u32| {
-        let mut g = game(&[&d, &d], flags);
+        let mut g = game(&[&d, &d], flags | exp::CREATURES_FIRST);
         lands(&mut g, 0, 3);
         g.round = round;
         g.players[0].hand = vec![1, 2];
@@ -210,6 +286,29 @@ fn powerup_commander_waits_by_default() {
         thanos_cast(&d, exp::NO_POWERUP_WAIT, 5, 0),
         "the off-switch: cast at once"
     );
+}
+
+/// Three mana for a 1/1 or for a sorcery the bot rates higher: the creature comes first;
+/// with mana for both the plan holds both.
+#[test]
+fn creatures_come_before_other_spells() {
+    let d = prep(&[
+        Card::basic_land("Island", 'U'),
+        card("Insight", "{2}{U}", "Sorcery", "Draw three cards.", None),
+        vanilla("Squire", "{2}{U}", "1", "1"),
+    ]);
+    let run = |flags: exp::Bits, n: usize| {
+        let mut g = game(&[&d, &d], flags);
+        lands(&mut g, 0, n);
+        g.players[0].hand = vec![1, 2];
+        g.active = 0;
+        main_phase(&mut g, 0, false);
+        main_phase(&mut g, 0, true);
+        (on_board(&g, 0, "Squire"), !g.players[0].hand.contains(&1))
+    };
+    assert_eq!(run(0, 3), (true, false), "default: the 1/1");
+    assert_eq!(run(exp::CREATURES_FIRST, 3), (false, true), "the bit: the cards");
+    assert_eq!(run(0, 6), (true, true), "mana for both: both");
 }
 
 // ---- Fourth batch (2026-11-30): deck-aware rules.
@@ -386,9 +485,10 @@ fn engine_early_casts_the_engine_commander_first() {
         ),
     ]);
     assert!(engine_card(&d.cards[2]) && !engine_card(&d.cards[4]));
-    // Five lands: the commander or the 12/12. True if the commander was cast.
+    // Five lands: the commander or the 12/12 (without `CREATURES_FIRST`, which adds as much to
+    // the 12/12). True if the commander was cast.
     let run = |flags: exp::Bits, commander: u16, round: u32| {
-        let mut g = game(&[&d, &d], flags);
+        let mut g = game(&[&d, &d], flags | exp::CREATURES_FIRST);
         lands(&mut g, 0, 3);
         for _ in 0..2 {
             put(&mut g, 0, 1);
@@ -453,7 +553,7 @@ fn finale_x_takes_the_draw_bonus_only_at_the_largest_x() {
     ]);
     // Five Islands, the X draw spell and a 2-mana 5/5; true if the 5/5 was cast too.
     let run = |flags: exp::Bits| {
-        let mut g = game(&[&d, &d], flags | exp::DRAW_FIRST);
+        let mut g = game(&[&d, &d], flags | exp::DRAW_FIRST | exp::CREATURES_FIRST);
         lands(&mut g, 0, 5);
         g.players[0].hand = vec![1, 2];
         g.active = 0;

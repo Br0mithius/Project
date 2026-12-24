@@ -201,6 +201,8 @@ pub fn rules_of(text: &str) -> u32 {
             R_OPP_NO_CAST_MY_TURN,
         ),
         ("you may play lands from your graveyard", R_LANDS_FROM_GY),
+        // (Its other permanent cards: `Game::holodeck`.)
+        (super::later::HOLODECK, R_LANDS_FROM_GY),
         (
             "you may play lands from the top of your library",
             R_LANDS_FROM_TOP,
@@ -262,7 +264,7 @@ pub fn rules_of(text: &str) -> u32 {
             R_EXTRA_ANY_COUNTER,
         ),
         (
-            "if an ability of a dwarf you control triggers, that ability triggers an additional time",
+            "if a triggered ability of a dwarf you control triggers, that ability triggers an additional time",
             R_DWARF_TRIGGERS_TWICE,
         ),
         (
@@ -496,6 +498,8 @@ pub enum Phase {
     Draw,
     /// "At the beginning of your (pre-combat / first) main phase".
     Main,
+    /// "At the beginning of your second main phase".
+    SecondMain,
     Combat,
     End,
 }
@@ -529,6 +533,8 @@ pub enum Ev {
     LeavesGraveyard,
     Bounced,
     Blocks,
+    /// Choosing one or more modes for a spell or ability ("you face a dilemma", CR 700.17).
+    Dilemma,
     /// One creature attacking ("whenever a white creature you control attacks"), per attacker.
     EachAttacker,
     /// Cards put into a graveyard from anywhere - dying, discarded, milled ("whenever one or
@@ -620,6 +626,8 @@ pub enum Trig {
     Chapter(u8),
     /// "When you do": fires from its card's counters or a choice (see `SimAbility::counter_goal`).
     Reflexive,
+    /// The next step of the ability before it (`When::Then`): resolved right after it.
+    Then,
     Static,
 }
 
@@ -634,6 +642,8 @@ pub struct ActCost {
     pub remove_plus: bool,
     /// "Remove any number of +1/+1 counters": all of them (X = how many).
     pub remove_all: bool,
+    /// "Remove three counters from among creatures you control": of any kinds.
+    pub remove_among: u8,
     /// "Put a stun counter on ~" (1) / "put a page counter on ~" (2).
     pub add_counter: u8,
     /// 'Equipped creature has "{1}, {T}, tap ~: ..."' (Fishing Pole): compiled onto the
@@ -644,12 +654,20 @@ pub struct ActCost {
     pub tap_others: u8,
     pub tap_types: u16,
     pub tap_subtype: Option<String>,
+    /// "Tap three untapped artifact creatures you control": both types at once.
+    pub tap_artifact_creatures: bool,
+    /// "Tap three untapped ..." (not "another"), no {T} beside it: the source may be one.
+    pub tap_source_too: bool,
+    /// Station (CR 702.184a): the tapped creature's power is what the ability counts.
+    pub station: bool,
     /// "Exile ~" (from the battlefield).
     pub exile_self: bool,
     /// "Return ~ to its owner's hand".
     pub return_self: bool,
     /// "Exile ~ from your graveyard": only works from the graveyard.
     pub from_graveyard: bool,
+    /// "Put ~ from your graveyard on the bottom of your library": the same, not exiled.
+    pub to_library: bool,
     /// "Exile ~ from your hand": only works from the hand.
     pub from_hand: bool,
     /// "Exile N other (creature) cards from your graveyard".
@@ -858,6 +876,10 @@ pub enum Cond {
     Gift,
     Storied,
     AttackedThisTurn,
+    /// "If ~ attacked this turn": the source itself did.
+    SourceAttacked,
+    /// A condition `Game::later_cond` answers: its place in `later::CONDS`.
+    Later(u8),
     CreatureDiedThisTurn,
     /// N or more cards in your graveyard (creature cards only if `creatures`).
     Graveyard(u8, bool),
@@ -892,6 +914,9 @@ pub enum Cond {
     Treasures(u8),
     /// You control at least N creatures (or permanents) of this type or subtype.
     ControlCount(u8, String),
+    /// At least this many of what `Game::count_of` counts ("differently named lands you
+    /// control", "dilemma you've faced this turn").
+    CountAtLeast(u8, String),
     /// Creatures you control have total power N or greater.
     TotalPower(u16),
     /// The source's power is N or greater.
@@ -1001,9 +1026,13 @@ pub enum Cond {
 /// a phrase missing from this list doesn't compile. Add a phrase here to use it; the order
 /// doesn't matter.
 pub const FACTS: &[&str] = &[
+    "add x mana of any one color, where x is",
+    "sacrifice it at the beginning of the next end step",
+    "exile those tokens at the beginning of the next end step",
     " alone",
     " and gains \"",
     " attacks while ",
+    "whenever you attack while ",
     " creature spell, it gains haste",
     " in addition to its other types",
     "+1/+1 counter",
@@ -1013,6 +1042,7 @@ pub const FACTS: &[&str] = &[
     "a player or permanent becomes",
     "activate only during your turn",
     "activate only if",
+    "lands you control enter untapped",
     "all other damage already dealt to him is healed",
     "an opponent controls",
     "any combination of colors",
@@ -1024,6 +1054,8 @@ pub const FACTS: &[&str] = &[
     "attached to target creature you control",
     "attacks a player alone",
     "attacks each combat if able",
+    "can block an additional",
+    "can block any number of creatures",
     "can't be blocked by more than one creature",
     "can't become untapped",
     "card with mana value x or less",
@@ -1050,6 +1082,7 @@ pub const FACTS: &[&str] = &[
     "double",
     "draw cards equal to the difference",
     "draw two cards instead",
+    "each opponent can't gain life",
     "each other angel you control enters with an additional +1/+1 counter",
     "each power-up ability of permanents you control can be activated an additional time",
     "enchanted permanent",
@@ -1104,6 +1137,7 @@ pub const FACTS: &[&str] = &[
     "phrase",
     "play an additional land on each of your turns",
     "player",
+    "players can't gain life",
     "prevent all damage that would be dealt by up to one target creature",
     "regenerate target creature",
     "regenerate ~",
@@ -1124,6 +1158,7 @@ pub const FACTS: &[&str] = &[
     "that you've put one or more +1/+1 counters on this turn",
     "their first noncreature spell each turn",
     "this ability costs {1} less to activate for each ",
+    "this ability costs {x} less to activate, where x is ",
     "those creatures",
     "time this ability has resolved this turn",
     "to an opponent or a permanent an opponent controls",
@@ -1144,6 +1179,7 @@ pub const FACTS: &[&str] = &[
     "would connive, instead you draw a card",
     "would deal noncombat damage to an opponent",
     "you and ",
+    "you can't gain life",
     "you control",
     "you control deals damage equal to",
     "you have hexproof",
@@ -1151,10 +1187,14 @@ pub const FACTS: &[&str] = &[
     "you may cast ~ for as long as it remains exiled",
     "you put",
     "your next instant or sorcery",
+    "your opponents can't gain life",
     "~ becomes a ",
     "~ can attack as though it didn't have defender",
     "~ can block an additional",
     "~ can block any number of creatures",
+    "~ can't attack alone",
+    "whenever a creature you control becomes the target",
+    "a creature you control with a counter on it",
     "~ can't attack unless",
     "~ can't be blocked by ",
     "~ from your graveyard",
@@ -1305,6 +1345,12 @@ impl AbText {
         &self.s
     }
 
+    /// The same answer as `str::contains` (see `textfind`). A phrase asked about often is
+    /// better in `FACTS`.
+    pub fn contains(&self, phrase: impl AsRef<str>) -> bool {
+        super::textfind::has_phrase(&self.s, phrase.as_ref())
+    }
+
     /// The trigger of a triggered ability without its effect: `trigger_part` of the text.
     pub fn trigger(&self) -> &str {
         &self.s[..self.trig_len as usize]
@@ -1451,6 +1497,8 @@ pub struct AbMemo {
     /// `TargetWords` of the whole text, then of each mode's.
     words: std::sync::OnceLock<Vec<TargetWords>>,
     body_free: std::sync::OnceLock<bool>,
+    split: std::sync::OnceLock<Option<usize>>,
+    statics: std::sync::OnceLock<Vec<(u16, u32)>>,
 }
 
 impl Clone for AbMemo {
@@ -1819,6 +1867,8 @@ fn blinks_one_target(text: &str) -> bool {
             || body.contains(". return it to the battlefield"))
 }
 
+/// Dominion Infiltration.
+pub const COPIES_X: &str = "choose x target creatures your opponents control. for each of them, create a token that's a copy of that creature";
 /// The target of a `SlotKind::Fighter` slot: a creature of the controller's.
 pub(crate) static OWN_CREATURE: std::sync::LazyLock<crate::abilities::Target> =
     std::sync::LazyLock::new(|| crate::abilities::Target {
@@ -2095,6 +2145,19 @@ pub fn divides_damage(text: &str) -> bool {
 }
 
 pub fn targets_one_player(text: &str, e: &Effect) -> bool {
+    // (Most effects asked about are of other kinds, or name no single player.)
+    let kind = matches!(
+        e,
+        Effect::Drain { each: false, .. }
+            | Effect::Mill { .. }
+            | Effect::Draw { .. }
+            | Effect::Discard { opponents: true }
+            | Effect::Edict { each_opponent: false }
+            | Effect::Rule(_)
+    );
+    if !kind || !text.contains("target") {
+        return false;
+    }
     let body = text.split_once(": ").map_or(text, |x| x.1);
     // (What a token's quoted ability says is not this ability's: The Void "attacks each
     // combat if able".)
@@ -2249,6 +2312,7 @@ pub(crate) static ANY_PERMANENT: std::sync::LazyLock<crate::abilities::Target> =
 /// (Face Yourself).
 pub(crate) fn copies_a_players_creatures(text: &str) -> bool {
     text.contains("for each creature target player controls, create a token that's a copy")
+        || text.contains("for each creature target opponent controls, create a token that's a copy")
 }
 
 /// "Exile up to two other target nonland permanents you control. Return those cards ..."
@@ -2387,10 +2451,10 @@ pub(crate) fn unblocks_the_untapped(text: &str) -> bool {
     text.trim_end_matches('.').ends_with("untap target attacking creature. it can't be blocked this turn")
 }
 
-/// "Choose target nonland permanent. Its owner may put it on the top of their library ..."
+/// "Choose target nonland permanent. Its owner may put it on top of their library ..."
 /// (Clash of Elements).
 fn offers_the_top(text: &str) -> bool {
-    text.starts_with("choose target nonland permanent. its owner may put it on the top of their library. ")
+    text.starts_with("choose target nonland permanent. its owner may put it on top of their library. ")
         && text.matches("target").count() == 1
 }
 
@@ -2762,6 +2826,7 @@ pub fn mode_slots(view: &SimAbility) -> Option<Vec<Slot<'_>>> {
     // player creates a 6/5 ... token" - Atlantis Attacks: that player is always its caster.)
     let nothing = !view.text.contains("target")
         || view.effects.as_slice() == [Effect::CounterSpell]
+        || matches!(&view.effects[..], [Effect::Rule(l)] if l == super::special::COUNTER_ABILITY)
         || view.text.starts_with("target player creates ") && view.text.matches("target").count() == 1;
     if nothing { Some(Vec::new()) } else { announce_slots(view) }
 }
@@ -3061,6 +3126,16 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     if ab.modal {
         return Err(G::Modal);
     }
+    // (An effect with code of its own says what it targets.)
+    if let Some(s) = super::special::slot_of(&ab.effects) {
+        if s.is_empty() {
+            return Err(G::NoEffect);
+        }
+        return Ok(s
+            .into_iter()
+            .map(|(kind, target, harmful)| Slot { effect: 0, target, harmful, kind })
+            .collect());
+    }
     // "Whenever ~ attacks, you may pay {R}. If you do, target creature can't block this
     // turn" (Frenzied Goblin): the target is chosen as the trigger goes on the stack (CR
     // 603.3d), the mana paid as it resolves. Only a plain mana payment before all of the
@@ -3238,7 +3313,7 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             // name" - Maelstrom Pulse: the destroy's own, no second target.)
             && !(**w == "all other permanents with the same name"
                 && matches!(ab.effects.as_slice(), [Effect::Destroy(_)]))
-            && !(**w == "target player" && copies_a_players_creatures(&ab.text))
+            && !((**w == "target player" || **w == "target opponent") && copies_a_players_creatures(&ab.text))
             // ("Destroy target land. Its controller may search ...": the destroy's own.)
             && !(**w == "controller may search"
                 && matches!(ab.effects.first(), Some(Effect::Destroy(_))))
@@ -3734,6 +3809,10 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             {
                 (weakened_creature(text), true, SlotKind::Pick)
             }
+            Effect::ItemTokens { kind, .. } if k == 0 && kind == "copy" && text.starts_with(COPIES_X) => {
+                out.push(slot(&*THEIR_CREATURE, true, SlotKind::Perm));
+                break;
+            }
             Effect::ItemTokens { kind, amount } if only && kind == "copy" && !amount.x && copies_target_creature(text) => {
                 out.push(slot(copied_creature(text), false, SlotKind::Perm));
                 continue;
@@ -3768,7 +3847,7 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
                 out.push(slot(&*GRAVEYARD_CARD, false, SlotKind::Card));
                 continue;
             }
-            // "Its owner may put it on the top of their library. If they do, ~ deals 2 damage to
+            // "Its owner may put it on top of their library. If they do, ~ deals 2 damage to
             // them" (Clash of Elements): the damage is the bounce's own.
             Effect::Bounce(t) if k == 0 && offers_the_top(text) => (t, true, SlotKind::Pick),
             Effect::Damage { .. } if offers_the_top(text) => continue,
@@ -3933,6 +4012,8 @@ pub fn cond_of_state(c: &Cond) -> bool {
         Cond::AnyPermanentColor(_)
         | Cond::AttackedOrEntered(_)
         | Cond::AttackedThisTurn
+        | Cond::SourceAttacked
+        | Cond::Later(_)
         | Cond::AttackerSubtype(_)
         | Cond::AttackersAtLeast(_)
         | Cond::AttackingPower(_)
@@ -3941,6 +4022,7 @@ pub fn cond_of_state(c: &Cond) -> bool {
         | Cond::CastNoncreatureThisTurn
         | Cond::Control(..)
         | Cond::ControlCount(..)
+        | Cond::CountAtLeast(..)
         | Cond::ControlLands(_)
         | Cond::ControlOtherPower(_)
         | Cond::ControlPower(_)
@@ -4036,6 +4118,7 @@ pub fn announces_on_stack(t: &Trig) -> bool {
             | Trig::Event(..)
             | Trig::Chapter(_)
             | Trig::Reflexive
+            | Trig::Then
             | Trig::Activated { .. }
             | Trig::Loyalty(_)
             | Trig::PowerUp(_)
@@ -4144,6 +4227,8 @@ pub enum BackKind {
     /// A transforming double-faced card (CR 712): only the front is cast; "transform ~"
     /// turns the permanent into its back face.
     Transform,
+    /// Cast only from its owner's graveyard, then exiled (Hela, Mistress of Darkness).
+    Grave,
     /// Other double-faced cards: the back's spell is cast once instead.
     Other,
 }
@@ -4241,6 +4326,11 @@ pub struct SimCard {
     /// "Equip—{2}, Pay 2 life".
     pub equip_life: u8,
     pub crew: Option<u8>,
+    /// The levels of a card's station symbols ("8+ |", CR 722.2), lowest first.
+    pub station: Vec<i16>,
+    /// The charge counters a Spacecraft needs to be a creature: its last station symbol, if
+    /// the card has a power and toughness (CR 722.2b). 0: never one this way.
+    pub station_at: i16,
     /// Cycling cost and what it finds: "" = draws a card, "land" = a basic land, or a
     /// land type / creature type ("mountain", "halfling").
     pub cycling: Option<(u8, String)>,
@@ -4251,9 +4341,17 @@ pub struct SimCard {
     /// "Flashback—{1}{U/R}{U/R}, Discard a card".
     pub flashback_discard: bool,
     pub kicker: Option<Mana>,
+    /// "Kicker—Sacrifice an artifact or creature" (Eject the Warp Core).
+    pub kick_extra: Option<Box<ExtraCost>>,
     pub overload: Option<Mana>,
     /// MSH Sneak: an alternative cost when you attacked this turn.
     pub sneak: Option<Mana>,
+    /// "Beam me up {cost}" (CR 702.196): castable from the graveyard for it and a creature
+    /// returned to its owner's hand.
+    pub beam: Option<Mana>,
+    /// "... can't be beamed up": 1 for the permanent this is attached to (Marooned), 2 for
+    /// itself, by its own ability (Scotty, whose graveyard cards have beam me up).
+    pub beam_rule: u8,
     pub teamwork: Option<u8>,
     pub offspring: Option<u8>,
     pub gift: bool,
@@ -4272,6 +4370,8 @@ pub struct SimCard {
     pub shuffles_from_graveyard: bool,
     /// "As ~ enters, choose a color" (Heraldic Banner, Uncharted Haven).
     pub chooses_color: bool,
+    /// Has an effect of `special`: the game keeps what such cards ask for (`later`).
+    pub special: bool,
     pub cant_be_countered: bool,
     /// An Aura that hurts what it enchants (cast on an opponent's creature).
     pub harmful_aura: bool,
@@ -4279,7 +4379,8 @@ pub struct SimCard {
     pub storied: bool,
     /// "Spells you cast cost {N} less" (with an optional subtype/type filter).
     pub cost_reduction: Option<(u8, Filter)>,
-    /// The reduction is "{X} less, where X is ~'s power" (The Scarlet Witch).
+    /// The reduction is "{X} less, where X is ~'s power" (The Scarlet Witch), or the equipped
+    /// creature's (Glamdring, Foe-hammer).
     pub reduction_by_power: bool,
     /// Only the first such spell each turn (Radagast: "the first creature spell you cast
     /// each turn costs {2} less").
@@ -4346,6 +4447,14 @@ pub struct SimCard {
     pub extra_cost: Option<ExtraCost>,
     /// A mana ability: {T}: Add ... (rocks, dorks, Treasures-like permanents).
     pub mana_ability: bool,
+    /// Used up for three mana of any one colour (Black Lotus, Abyssal Lotus): its ability.
+    pub lotus: Option<u8>,
+    /// The cards it conjures or makes tokens of (`mbc::add_made`), by name.
+    pub makes: Vec<&'static str>,
+    /// "Protection from Demons and from Dragons": creature types.
+    pub protected_from: Vec<String>,
+    /// One of those: not a card of the deck.
+    pub made: bool,
     /// What its mana ability counts ("Elf you control", "~'s power"), if it does.
     pub mana_count: Option<String>,
     /// "Remove N +1/+1 counters from ~: Add {W}{W}{U}{U}..." once each turn (Ramos):
@@ -4363,10 +4472,8 @@ pub struct SimCard {
     /// What its static abilities read apart from the battlefield (`READS_*`):
     /// `Game::recalc` compares only what a card in play reads.
     pub static_reads: u8,
-    /// It has a static ability that gives ward to the creature it's attached to, or to
-    /// "artifacts and creatures you control" (`Game::recalc` looks at no other card's).
-    pub gives_ward: bool,
-    pub gives_group_ward: bool,
+    /// The steps of `Game::recalc` that find something to do on this card (`WORK_*`).
+    pub static_work: u16,
     /// Counters it enters with: (kind - "+1/+1", "shield", other names -, amount, condition).
     pub enters_counters: Vec<(String, EntersCounters, Cond)>,
     /// Power and/or toughness defined by a count ("*/*": Crusader of Odric, Tarmogoyf).
@@ -4453,11 +4560,33 @@ impl SimAbility {
     }
 }
 
+/// "X is the mana value of that spell", "equal to that spell's mana value" (Ovika, Thor), "the
+/// amount of mana spent to cast that spell" (Uncover the Moon-Letters).
+pub(crate) fn asks_about_the_cast(t: &str) -> bool {
+    t.contains("that spell's mana value")
+        || t.contains("mana value of that spell")
+        || t.contains("mana spent to cast that spell")
+}
+
 impl SimCard {
+    /// The mana value of a spell cast as this face (an Adventure's is its own: CR 716.3b),
+    /// without the X chosen for it.
+    pub fn face_mv(&self, back: bool) -> u8 {
+        match &self.back {
+            Some(b) if back => b.cost.total() as u8,
+            _ => self.mv,
+        }
+    }
+
     /// Has it another face a player may choose to cast: an Adventure, or the back of a modal
     /// double-faced card (not of a transforming one, nor a prepare spell)?
     pub fn back_castable(&self) -> bool {
         self.back.as_ref().is_some_and(|b| matches!(b.kind, BackKind::Adventure | BackKind::Other))
+    }
+
+    /// Has it a back face to cast from the graveyard, and only from there?
+    pub fn grave_back(&self) -> bool {
+        self.back.as_ref().is_some_and(|b| b.kind == BackKind::Grave)
     }
 
     pub fn is(&self, t: u16) -> bool {
@@ -5050,6 +5179,24 @@ fn cond_from(t: &str) -> Cond {
     if t.contains("shield counter on") {
         return Cond::HasShield;
     }
+    if let Some(n) = number_before(t, " or more differently named lands") {
+        return Cond::CountAtLeast(n, "differently named lands you control".into());
+    }
+    if let Some(n) = number_before(t, " or fewer differently named lands") {
+        let c = Cond::CountAtLeast(n + 1, "differently named lands you control".into());
+        return Cond::Not(Box::new(c));
+    }
+    if t.contains("if you faced a dilemma this turn") {
+        return Cond::CountAtLeast(1, "dilemmas you've faced this turn".into());
+    }
+    for kind in ["charge", "quest", "promotion", "peace"] {
+        if let Some(n) = number_before(t, &format!(" or more {kind} counters on")) {
+            return Cond::OtherCountersAtLeast(n as i16);
+        }
+        if let Some(n) = number_before(t, &format!(" or fewer {kind} counters on")) {
+            return Cond::Not(Box::new(Cond::OtherCountersAtLeast(n as i16 + 1)));
+        }
+    }
     if t.contains("or more +1/+1 counters on") {
         return Cond::CountersAtLeast(number_before(t, " or more +1/+1").unwrap_or(3) as i16);
     }
@@ -5144,6 +5291,12 @@ fn cond_from(t: &str) -> Cond {
     if let Some(w) = word_after(t, "attacked with a ").filter(|_| t.contains(" entered")) {
         return Cond::AttackedOrEntered(w.to_string());
     }
+    if t.contains("you've cast a noncreature spell this turn") {
+        return Cond::CastNoncreatureThisTurn;
+    }
+    if let Some(k) = super::later::cond_index(t) {
+        return Cond::Later(k);
+    }
     // "If an artifact entered the battlefield under your control this turn" (Iron Man,
     // Master of Machines).
     if let Some(w) = t
@@ -5156,6 +5309,9 @@ fn cond_from(t: &str) -> Cond {
         if types != 0 {
             return Cond::TypeEnteredThisTurn(types);
         }
+    }
+    if t.trim_start_matches("if ").trim_end_matches(',') == "~ attacked this turn" {
+        return Cond::SourceAttacked;
     }
     if t.contains("attacked this turn")
         || t.contains("attacked with")
@@ -5200,6 +5356,12 @@ fn cond_from(t: &str) -> Cond {
     }
     if t.contains("or more life") {
         return Cond::LifeAtLeast(number_before(t, " or more life").unwrap_or(20) as i32);
+    }
+    // "If your life total is 0 or less" (Georgiou, Terran Emperor).
+    if let Some(rest) = t.split("your life total is ").nth(1).filter(|r| r.contains(" or less")) {
+        if let Ok(n) = rest.split(' ').next().unwrap_or("").parse::<i32>() {
+            return Cond::Not(Box::new(Cond::LifeAtLeast(n + 1)));
+        }
     }
     if t.contains("starting life total") {
         // "At least 10 life more than your starting life total" (Ayli), "at least 10
@@ -5261,6 +5423,9 @@ fn cond_from(t: &str) -> Cond {
 
 fn trig_of(w: &When, a: &abilities::Ability) -> Trig {
     let t = a.text.as_str();
+    if let Some(trig) = super::mbc::trigger_of(t) {
+        return trig;
+    }
     let head = trigger_part(t);
     match w {
         When::Spell => Trig::Spell,
@@ -5296,6 +5461,8 @@ fn trig_of(w: &When, a: &abilities::Ability) -> Trig {
                 || head.contains("beginning of each combat")
             {
                 Phase::Combat
+            } else if head.contains("second main phase") {
+                Phase::SecondMain
             } else if head.contains("main phase") {
                 Phase::Main
             } else {
@@ -5387,7 +5554,9 @@ fn trig_of(w: &When, a: &abilities::Ability) -> Trig {
                         Ev::NoncombatDamage
                     } else if t.contains("combat damage") || t.contains("deal damage to a player") {
                         Ev::CombatDamageAny
-                    } else if t.contains("leaves your graveyard") {
+                    } else if t.contains("whenever you face a dilemma") {
+                        Ev::Dilemma
+                    } else if t.contains("leaves your graveyard") || t.contains("cards leave your graveyard") {
                         Ev::LeavesGraveyard
                     } else if t.contains("owner's hand") {
                         Ev::Bounced
@@ -5545,6 +5714,7 @@ fn trig_of(w: &When, a: &abilities::Ability) -> Trig {
         When::Loyalty(n) => Trig::Loyalty((*n).clamp(-20, 20) as i8),
         When::Chapter(n) => Trig::Chapter((*n).min(10) as u8),
         When::Reflexive => Trig::Reflexive,
+        When::Then => Trig::Then,
         When::Static => Trig::Static,
     }
 }
@@ -5689,6 +5859,7 @@ fn act_cost(text: &str) -> ActCost {
             .filter(|s| s.eq_ignore_ascii_case("x"))
             .count() as u8,
         boast: text.contains("activate only if ~ attacked this turn"),
+        station: text.starts_with(abilities::STATION),
         ..Default::default()
     };
     for part in cost.split(", ") {
@@ -5705,7 +5876,9 @@ fn act_cost(text: &str) -> ActCost {
                 })
                 .unwrap_or(1)
         };
-        if let Some(rest) = p.strip_prefix("remove ") {
+        if let Some(rest) = p.strip_prefix("remove ").filter(|r| r.ends_with("counters from among creatures you control")) {
+            a.remove_among = count(rest);
+        } else if let Some(rest) = p.strip_prefix("remove ") {
             // "Remove three incubation counters from ~", "remove a +1/+1 counter from ~".
             a.remove = count(rest);
             a.remove_plus = rest.contains("+1/+1");
@@ -5717,7 +5890,12 @@ fn act_cost(text: &str) -> ActCost {
             a.tap_others = count(rest);
             let what = rest.split("untapped ").nth(1).unwrap_or("");
             let w = singular(what.split_whitespace().next().unwrap_or(""));
+            a.tap_source_too = !rest.starts_with("another") && !cost.contains("{t}");
             match w.as_str() {
+                "artifact" if what.starts_with("artifact creature") => {
+                    a.tap_types = T_CREATURE;
+                    a.tap_artifact_creatures = true;
+                }
                 "artifact" => a.tap_types = T_ARTIFACT,
                 "creature" => a.tap_types = T_CREATURE,
                 "land" => a.tap_types = T_LAND,
@@ -5731,6 +5909,9 @@ fn act_cost(text: &str) -> ActCost {
             a.discard_nonland = p.contains("discard a nonland");
         } else if p.starts_with("exile ~ from your graveyard") {
             a.from_graveyard = true;
+        } else if p == "put ~ from your graveyard on the bottom of your library" {
+            a.from_graveyard = true;
+            a.to_library = true;
         } else if p.starts_with("exile ~ from your hand")
             || p == "discard ~"
             || p == "discard this card"
@@ -5766,7 +5947,11 @@ fn pay_of(text: &str) -> Option<PayCost> {
         .min()?;
     // Gifts and overload have their own rules; "when the fourth plan counter is put on ~,
     // sacrifice it. When you do" is sacrificed as the counter goes on.
-    if text.contains("gift") || text.contains("overload") || text.contains(" counter is put on") {
+    if text.contains("gift")
+        || text.contains("overload")
+        || text.contains(" counter is put on")
+        || super::mbc::pays_itself(text)
+    {
         return None;
     }
     let before = &text[..end];
@@ -6291,7 +6476,8 @@ fn compile_abilities(parsed: &abilities::Parsed) -> Vec<SimAbility> {
                     at += modes[m] as usize;
                 }
             }
-            let event = matches!(trig, Trig::Event(..));
+            let event = matches!(trig, Trig::Event(..))
+                || trig == Trig::Then && a.text.starts_with("whenever ");
             // A trigger about another creature: "it"/"that creature" may be that one (not
             // when the trigger is about the card itself: "whenever ~ is dealt damage, put a
             // counter on him").
@@ -6445,6 +6631,14 @@ fn compile_abilities(parsed: &abilities::Parsed) -> Vec<SimAbility> {
             out[i].text = format!("{} {}", base, alt).into();
         }
     }
+    // "Whenever you attack while creatures you control have total power 8 or greater, ...".
+    for a in out.iter_mut() {
+        let Some(rest) = a.text.strip_prefix("whenever you attack while ") else { continue };
+        let when = rest.split(',').next().unwrap_or(rest);
+        if when.starts_with("creatures you control have total power ") {
+            a.cond = cond_from(when);
+        }
+    }
     // "II — This Saga gains 'Landfall — Whenever a land you control enters, create a 1/1
     // Elf'", "{1}{R}: If ~ is a Scout, it becomes a Human Faerie Detective and gains
     // 'Whenever ~ deals combat damage to a player, ...'": the granted trigger is the card's
@@ -6456,7 +6650,9 @@ fn compile_abilities(parsed: &abilities::Parsed) -> Vec<SimAbility> {
         };
         let inner = rest.rsplit_once('"').map_or(rest, |x| x.0);
         let body = inner.split(" — ").last().unwrap_or(inner);
-        if !(body.starts_with("when") || body.starts_with("at the beginning")) {
+        // (Nog as an Officer: two abilities that are simply there from then on.)
+        let stays = inner.split("\" and \"").all(|s| s.starts_with("you may play "));
+        if !(stays || body.starts_with("when") || body.starts_with("at the beginning")) {
             continue;
         }
         let from = match a.trig {
@@ -6467,7 +6663,7 @@ fn compile_abilities(parsed: &abilities::Parsed) -> Vec<SimAbility> {
                     // (A marker the permanent keeps once it has become that type: the
                     // ability has no duration and stays when its types change again -
                     // Kellan the Rogue keeps what Kellan the Detective gained.)
-                    match kind.split_whitespace().last() {
+                    match kind.split_whitespace().filter(|w| !w.contains('/')).last() {
                         Some(w) => Cond::SourceSubtype(format!("gained:{}", w)),
                         None => continue,
                     }
@@ -6478,11 +6674,14 @@ fn compile_abilities(parsed: &abilities::Parsed) -> Vec<SimAbility> {
         let card = Card {
             name: "\u{1}".into(),
             type_line: "Creature".into(),
-            oracle_text: inner.to_string(),
+            oracle_text: inner.replace("\" and \"", "\n"),
             ..Default::default()
         };
         for mut g in compile_abilities(&abilities::parse(&card)) {
             g.cond = from.clone();
+            if stays {
+                g.effects = vec![Effect::Rule(super::special::STATIC_LABEL.into())];
+            }
             granted.push(g);
         }
         a.effects = vec![Effect::Rule("grants an ability".into())];
@@ -6727,6 +6926,8 @@ fn back_face(card: &Card, parsed: &abilities::Parsed) -> Option<BackFace> {
     };
     let kind = if type_line.contains("Adventure") {
         BackKind::Adventure
+    } else if only_from_graveyard(raw) {
+        BackKind::Grave
     } else if card_text_transforms(&card.text_lower(), &card.name) && types & T_CREATURE != 0 {
         BackKind::Transform
     } else if parsed
@@ -6756,10 +6957,20 @@ fn back_face(card: &Card, parsed: &abilities::Parsed) -> Option<BackFace> {
     })
 }
 
+/// "(Cast only from your graveyard. Then exile it.)" on a back face (vengeance).
+fn only_from_graveyard(raw: &str) -> bool {
+    raw.contains("Cast only from your graveyard")
+}
+
 /// "{2}{R}{R}{G}{G}: Transform Bruce Banner": the front face turns into its back.
 fn card_text_transforms(text: &str, name: &str) -> bool {
     let front = text.split("// back face:").next().unwrap_or(text);
-    front.contains(&format!("transform {}", name.to_lowercase())) || front.contains("transform ~")
+    let name = name.to_lowercase();
+    // ("You may transform Magik", of Magik, Illyana Rasputin.)
+    let short = name.split(", ").next().unwrap_or(&name);
+    front.contains(&format!("transform {name}"))
+        || front.contains("transform ~")
+        || front.contains(&format!("you may transform {short}"))
 }
 
 /// Keyword-like abilities written as sentences ("Prevent all damage that would be dealt to
@@ -6887,6 +7098,7 @@ fn self_reduce_of(own_text: &str, kw_words: &[String]) -> Vec<SelfReduce> {
     let mut out = Vec::new();
     for line in own_text.lines() {
         let l = line.trim();
+        let l = ["strange new worlds — ", "fathomless descent — "].iter().find_map(|w| l.strip_prefix(w)).unwrap_or(l);
         let Some(rest) = l
             .strip_prefix("this spell costs {")
             .or_else(|| l.strip_prefix("~ costs {"))
@@ -6896,8 +7108,16 @@ fn self_reduce_of(own_text: &str, kw_words: &[String]) -> Vec<SelfReduce> {
         let Some((n, rest)) = rest.split_once("} less to cast") else {
             continue;
         };
-        let Ok(n) = n.parse::<u8>() else { continue };
         let rest = rest.trim().trim_end_matches('.');
+        // (Salinae, the Ocean Mother.)
+        if (n, rest) == ("x", ", where x is your devotion to blue") {
+            out.push(SelfReduce::Each(1, "devotion to blue".into()));
+        }
+        // "{X} less to cast, where X is the number of differently named lands you control".
+        if let ("x", Some(phrase)) = (n, rest.strip_prefix(", where x is the number of ")) {
+            out.push(SelfReduce::Each(1, phrase.to_string()));
+        }
+        let Ok(n) = n.parse::<u8>() else { continue };
         if let Some(phrase) = rest.strip_prefix("for each ") {
             out.push(SelfReduce::Each(n, phrase.to_string()));
         } else if let Some(clause) = rest.strip_prefix("if ") {
@@ -7074,6 +7294,8 @@ pub fn compile(card: &Card) -> SimCard {
                     0
                 }
         });
+    let station: Vec<i16> =
+        own_text.lines().filter_map(|l| l.split_once("+ | ")?.0.parse().ok()).collect();
     let mut abilities = compile_abilities(parsed);
     // 'Equipped creature gets +1/+0 and has flying and "Whenever this creature attacks, you
     // gain 1 life."' (Medic's Kitesail, Hunter's Axe): the quoted trigger is played as the
@@ -7258,6 +7480,7 @@ pub fn compile(card: &Card) -> SimCard {
                 mana: 0,
                 sac_self: false,
                 sac_other: false,
+                extra: ActCost { exile_self: false, .. },
                 ..
             }
         ) && a.effects.iter().any(|e| matches!(e, Effect::AddMana(_)))
@@ -7267,7 +7490,12 @@ pub fn compile(card: &Card) -> SimCard {
     } else {
         0
     };
-    if (types & T_LAND != 0 || mana_ability) && produces == 0 {
+    // (A land whose only mana is a plain "{T}: Add {C}" makes no colour, whatever its own is.)
+    let plain_colorless = {
+        let m = mana_lines(&own_text);
+        m.free == COLORLESS && !m.costed && m.cond == 0 && !m.identity && !m.opp_lands
+    };
+    if (types & T_LAND != 0 || mana_ability) && produces == 0 && !plain_colorless {
         // "A colour among..." sources: count as the card's colours.
         produces = if card.identity().0 != 0 && types & T_LAND != 0 {
             card.identity().0 & 0b11111
@@ -7388,10 +7616,12 @@ pub fn compile(card: &Card) -> SimCard {
             .chars()
             .take_while(|c| c.is_ascii_digit())
             .collect();
-        // "{X} less, where X is ~'s power" (The Scarlet Witch).
+        // "{X} less, where X is ~'s power" (The Scarlet Witch), "equipped creature's power"
+        // (Glamdring, Foe-hammer).
         let by_power = digits.is_empty()
             && a.text[i + 6..].starts_with("x}")
-            && a.text.contains("where x is ~'s power");
+            && (a.text.contains("where x is ~'s power")
+                || a.text.contains("where x is equipped creature's power"));
         let n: u8 = if by_power { 0 } else { digits.parse().ok()? };
         Some((n, more, by_power, filter_of(&a.text[..i])))
     };
@@ -7560,6 +7790,8 @@ pub fn compile(card: &Card) -> SimCard {
             .find(|k| k.starts_with("equip") && k.contains(" life"))
             .and_then(|k| number_after(k, "pay"))
             .unwrap_or(0),
+        station_at: station.last().copied().filter(|_| card.power.is_some()).unwrap_or(0),
+        station,
         crew: kw_words
             .iter()
             .any(|k| k.starts_with("crew"))
@@ -7580,8 +7812,20 @@ pub fn compile(card: &Card) -> SimCard {
             .iter()
             .any(|k| k.starts_with("flashback") && k.contains("discard")),
         kicker: keyword_cost(kw_words, "kicker"),
+        kick_extra: kw_words
+            .iter()
+            .find(|w| w.starts_with("kicker") && w.contains("sacrifice "))
+            .map(|w| Box::new(ExtraCost::Sacrifice(types_in(w)))),
         overload: keyword_cost(kw_words, "overload"),
         sneak: keyword_cost(kw_words, "sneak"),
+        beam: keyword_cost(kw_words, "beam me up"),
+        beam_rule: if front_text.contains("and can't be beamed up") {
+            1
+        } else if front_text.contains("each card in your graveyard has beam me up") {
+            2
+        } else {
+            0
+        },
         teamwork: kw_words
             .iter()
             .any(|k| k.starts_with("teamwork"))
@@ -7608,6 +7852,14 @@ pub fn compile(card: &Card) -> SimCard {
             }),
         shuffles_from_graveyard: own_text.contains("would be put into a graveyard from anywhere")
             && own_text.contains("shuffle it into its owner's library instead"),
+        special: super::mbc::needs(&own_text) || abilities.iter().any(|a| {
+            matches!(a.cond, Cond::Later(_)) ||
+            // (Triggers with a filter of their own: `Game::emit_inner`.)
+            ["whenever you attack while ", "whenever a creature you control becomes the target", "whenever a creature you control with a counter on it"]
+                .iter()
+                .any(|w| a.text.starts_with(w)) ||
+            a.effects.iter().any(|e| matches!(e, Effect::Rule(l) if super::special::is(l)))
+        }),
         chooses_color: own_text.contains("enters, choose a color"),
         cant_be_countered: own_text.contains("~ can't be countered"),
         harmful_aura,
@@ -7653,7 +7905,7 @@ pub fn compile(card: &Card) -> SimCard {
         ),
         gy_exile: gy_exile_of(&own_text),
         equipped_triggers_twice: own_text.contains(
-            "if an ability of equipped creature triggers, that ability triggers an additional time",
+            "if a triggered ability of equipped creature triggers, that ability triggers an additional time",
         ),
         combat_lock: own_text.contains(
             "during combat, players can't cast spells or activate abilities that aren't mana abilities",
@@ -7682,6 +7934,10 @@ pub fn compile(card: &Card) -> SimCard {
         power_up_less,
         extra_cost: extra_cost_of(&abilities),
         mana_ability,
+        lotus: super::mbc::lotus_of(&abilities),
+        makes: super::mbc::makes_of(&own_text.to_lowercase()),
+        protected_from: super::mbc::protected_from(&kw_words),
+        made: false,
         mana_count,
         counter_mana: counter_mana_of(&abilities),
         abilities,
@@ -7691,8 +7947,7 @@ pub fn compile(card: &Card) -> SimCard {
         gy_ev_mask: 0,
         has_static: false,
         static_reads: 0,
-        gives_ward: false,
-        gives_group_ward: false,
+        static_work: 0,
         enters_counters: enters_counters(&own_text),
         cda: cda_of(&own_text),
         spell_targets: 0,
@@ -7785,6 +8040,7 @@ pub fn compile(card: &Card) -> SimCard {
         // Its unrestricted mana: "{T}: Add {C}." next to the restricted one.
         sc.free_mask = if own_text.contains("{t}: add {c}.")
             && !own_text.contains("{t}: add {c}. this mana")
+            && !own_text.contains("{t}: add {c}. spend this mana")
         {
             COLORLESS
         } else {
@@ -7807,13 +8063,6 @@ pub fn compile(card: &Card) -> SimCard {
         _ => m,
     });
     sc.has_static = both().any(|a| a.trig == Trig::Static);
-    let statics = || sc.abilities.iter().filter(|a| a.trig == Trig::Static);
-    let gives_ward = statics().any(|a| {
-        (a.text.starts_with("equipped creature") || a.text.starts_with("enchanted creature"))
-            && a.text.ward().is_some()
-    });
-    let gives_group_ward = statics()
-        .any(|a| has!(a.text, "artifacts and creatures you control have ward {"));
     // (Every ability it can have in play: its own, and its back face's of any kind.)
     let back = sc.back.iter().flat_map(|b| b.abilities.iter());
     let mut reads = sc.abilities.iter().chain(back).fold(0, |m, a| m | a.static_reads());
@@ -7821,9 +8070,53 @@ pub fn compile(card: &Card) -> SimCard {
         reads |= READS_REST;
     }
     sc.static_reads = reads;
-    sc.gives_ward = gives_ward;
-    sc.gives_group_ward = gives_group_ward;
+    sc.static_work = static_work(&sc);
     sc
+}
+
+/// `SimCard::static_work`: it sets what it's attached to, or takes its abilities away.
+pub const WORK_ATTACHED: u16 = 1;
+/// "Is all creature types", or a creature type it has only while something holds.
+pub const WORK_TYPES: u16 = 1 << 1;
+/// Power and toughness by a count, or a static ability that changes some or gives keywords.
+pub const WORK_EFFECTS: u16 = 1 << 2;
+/// Gives ward to the creature it's attached to.
+pub const WORK_WARD: u16 = 1 << 3;
+/// Gives ward to "artifacts and creatures you control".
+pub const WORK_GROUP_WARD: u16 = 1 << 4;
+pub const WORK_RULES: u16 = 1 << 5;
+pub const WORK_STORIED: u16 = 1 << 6;
+/// Hone counters and Equipment tokens (set by `Game::recalc_reset`, never by a card).
+pub const WORK_EQUIPMENT: u16 = 1 << 7;
+
+/// What a finished card gives each step of `Game::recalc` to do, whichever face is up. (The
+/// steps still check each card themselves: these only say when a whole step can be left out.)
+fn static_work(c: &SimCard) -> u16 {
+    let own = || c.abilities.iter().filter(|a| a.trig == Trig::Static);
+    let back = c.back.iter().flat_map(|b| b.abilities.iter());
+    let mut work = 0;
+    let mut add = |bit: u16, if_so: bool| work |= if if_so { bit } else { 0 };
+    let salamander = c.special && own().any(|a| a.text.starts_with(super::later::SALAMANDER));
+    add(WORK_ATTACHED, c.attached_sets.is_some() || c.attached_blank || salamander);
+    add(WORK_TYPES, c.all_types_static || c.static_subtype.is_some());
+    add(
+        WORK_EFFECTS,
+        salamander || c.cda.is_some() || c.abilities.iter().chain(back).any(|a| !a.static_effects().is_empty()),
+    );
+    add(
+        WORK_WARD,
+        own().any(|a| {
+            (a.text.starts_with("equipped creature") || a.text.starts_with("enchanted creature"))
+                && a.text.ward().is_some()
+        }),
+    );
+    add(
+        WORK_GROUP_WARD,
+        own().any(|a| has!(a.text, "artifacts and creatures you control have ward {")),
+    );
+    add(WORK_RULES, c.rules != 0 || c.back.is_some());
+    add(WORK_STORIED, c.storied);
+    work
 }
 
 /// `SimCard::static_reads`: whose turn it is.
@@ -7856,6 +8149,42 @@ fn counts_only_the_board(phrase: &str) -> bool {
 }
 
 impl SimAbility {
+    /// The effects of a static ability that `Game::recalc` applies (power and toughness,
+    /// keywords, a lock on what it's attached to), each as its index and the keywords it
+    /// grants. Empty for every other ability.
+    pub fn static_effects(&self) -> &[(u16, u32)] {
+        let read = || {
+            let mut v = Vec::new();
+            if self.trig != Trig::Static {
+                return v;
+            }
+            for (k, e) in self.effects.iter().enumerate() {
+                match e {
+                    Effect::Pump { until_eot: false, .. }
+                    | Effect::Shrink { until_eot: false, .. }
+                    | Effect::Lock { lasting: true, .. } => v.push((k as u16, 0)),
+                    Effect::Grant { keywords, until_eot: false, .. } => {
+                        v.push((k as u16, keyword_bits(keywords)))
+                    }
+                    _ => {}
+                }
+            }
+            v
+        };
+        let held = self.memo.statics.get_or_init(read);
+        #[cfg(any(test, feature = "verify-facts"))]
+        assert_eq!(*held, read(), "a remembered static ability changed: {:?}", self.text);
+        held
+    }
+
+    /// `reflexive_split`, worked out once.
+    pub fn split(&self) -> Option<usize> {
+        let held = *self.memo.split.get_or_init(|| reflexive_split(self));
+        #[cfg(any(test, feature = "verify-facts"))]
+        assert_eq!(held, reflexive_split(self), "a remembered split changed: {:?}", self.text);
+        held
+    }
+
     /// What `Game::recalc` may read for this ability that isn't on the battlefield
     /// (`SimCard::static_reads`): nothing unless it is a static ability.
     fn static_reads(&self) -> u8 {
@@ -7952,6 +8281,8 @@ impl Cond {
             | Cond::HadOtherCounters
             | Cond::Harnessed => 0,
             Cond::AttackedThisTurn
+            | Cond::SourceAttacked
+            | Cond::Later(_)
             | Cond::CreatureDiedThisTurn
             | Cond::Graveyard(..)
             | Cond::OpponentLostLife
@@ -7977,6 +8308,7 @@ impl Cond {
             | Cond::AttackingCreatureToTarget(_)
             | Cond::GainedLifeAtLeast(_)
             | Cond::CastNoncreatureThisTurn
+            | Cond::CountAtLeast(..)
             | Cond::Chance(_) => READS_REST,
         }
     }

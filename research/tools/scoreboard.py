@@ -6,6 +6,8 @@
                                                     # (needs: cargo build --profile ci --example
                                                     #  sim_coverage --example baseline)
     python3 research/tools/scoreboard.py --live --record   # and append those rows
+    python3 research/tools/scoreboard.py --seeds [text]    # seed ranges already used, all ledger
+                                                    # files together (rows containing the text)
 
 Values come from research/metrics/scoreboard.tsv (one row per measurement; the newest row of
 a metric counts). A row is flagged STALE when it was measured on an older SIM_VERSION than the
@@ -14,11 +16,12 @@ or k < 8 seeds (or a calibration on fewer than 30 real games), and UNMEASURED wh
 calibration_heldout_logloss is MET only when its whole 95% interval is at or below the target, and OPEN
 when the value is but the interval still crosses it. In-sample calibration rows show FIT-CHECK. Run from the repo root.
 """
-import csv, datetime, math, os, re, shutil, subprocess, sys, tempfile
+import csv, datetime, glob, math, os, re, shutil, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 BOARD = os.path.join(ROOT, "research", "metrics", "scoreboard.tsv")
 LEDGER = os.path.join(ROOT, "research", "metrics", "seed_ledger.tsv")
+SEED_DIR = os.path.join(ROOT, "research", "metrics", "seeds")  # one file per pull request since 24 Dec 2026
 
 # name: (what it is, unit, target, higher is better, depends on game play)
 METRICS = {
@@ -26,6 +29,7 @@ METRICS = {
     "speed_games_min_core": ("games a minute on one thread, 75-card league field", "g/min", 2000.0, True, False),
     "pilot_regret_pct": ("sampled bot decisions with a confirmed better choice (bot_regret)", "%", 0.0, False, True),
     "pilot_vs_ref_pts": ("policy_ab: current pilot vs the frozen SIM 22 reference pilot, one seat, panel mean", "pts", 0.0, True, True),
+    "lookahead_gain_pts": ("policy_ab: look-ahead bot (off by default) vs the ordinary bot, one seat, panel mean", "pts", 0.0, True, True),
     "values_bench_gain": ("builder_bench: newest values vs the previous shipped, paired", "pts", 0.0, True, True),
     "values_method_typical_vs_vanilla": ("builder_bench: typical-card vs vanilla baseline campaign", "pts", 0.0, True, True),
     "builder_gap_thanos": ("builder_gate: Thanos auto-build vs the hand-tuned list", "pts", -0.5, True, True),
@@ -101,13 +105,34 @@ def status(r, cur_sim):
     return " ".join(flags)
 
 
+def ledger_rows():
+    """Every seed range used: the ledger to 24 Dec 2026, then one file per pull request."""
+    rows, columns = [], None
+    for path in [LEDGER] + sorted(glob.glob(os.path.join(SEED_DIR, "*.tsv"))):
+        name = os.path.relpath(path, ROOT)
+        with open(path, newline="") as f:
+            reader = csv.DictReader(f, delimiter="\t")
+            columns = columns or reader.fieldnames
+            if reader.fieldnames != columns:
+                sys.exit(f"{name}: the first line must be the tab-separated columns {columns}")
+            for r in reader:
+                try:
+                    r["first"], r["last"] = int(r["first"]), int(r["last"])
+                except (TypeError, ValueError):
+                    sys.exit(f"{name}, line {reader.line_num}: first and last must be whole numbers")
+                rows.append({**r, "file": name})
+    return rows
+
+
+def print_seeds(text):
+    rows = [r for r in ledger_rows() if text.lower() in " ".join(str(v) for v in r.values()).lower()]
+    for r in sorted(rows, key=lambda r: (r["purpose"], r["first"])):
+        print(f"{r['purpose']:<18} {r['first']:>9}-{r['last']:<9} {r['date']}  {r['used_by']}  [{os.path.basename(r['file'])}]")
+
+
 def next_free_seed(purpose="builder_bench"):
-    try:
-        with open(LEDGER, newline="") as f:
-            rows = [r for r in csv.DictReader(f, delimiter="\t") if r["purpose"] == purpose]
-        return max(int(r["last"]) for r in rows) + 2 if rows else None
-    except FileNotFoundError:
-        return None
+    last = [r["last"] for r in ledger_rows() if r["purpose"] == purpose]
+    return max(last) + 2 if last else None
 
 
 def data_dir():
@@ -165,6 +190,8 @@ def live(cur_sim, commit):
 
 def main():
     args = sys.argv[1:]
+    if "--seeds" in args:
+        return print_seeds(" ".join(args[args.index("--seeds") + 1:]))
     cur = sim_version()
     commit = head_commit()
     rows = read_board()
@@ -194,7 +221,7 @@ def main():
         print(f"  {name}: {desc}, {unit}{note}")
     nxt = next_free_seed()
     if nxt:
-        print(f"\nNext free builder_bench seed: {nxt} (record the seeds you use in research/metrics/seed_ledger.tsv)")
+        print(f"\nNext free builder_bench seed: {nxt} (record the seeds you use in a new file in research/metrics/seeds/)")
 
 
 if __name__ == "__main__":

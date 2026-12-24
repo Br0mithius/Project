@@ -1,4 +1,4 @@
-# Where everything stands (23 Dec 2026, SIM_VERSION 72)
+# Where everything stands (24 Dec 2026, SIM_VERSION 82)
 
 One page of what is true now. Dated evidence: `FINDINGS.md` (to 15 Dec) and the version log in
 `src/playtest/simvalues.rs` (one entry per SIM_VERSION, to today). What is left: `ROADMAP.md`.
@@ -9,13 +9,15 @@ history of the card-value campaigns to 12 Dec, is `audit/state_2026-12-11.md`.
 
 - 75-card singleton (commander included) from Session 6 on (`league_75_singleton_2026-12-11.md`).
   Session 6 was planned for 17 Dec and was not played, so no real 75-card game exists yet.
-- The owner's list: `league_data/decks/Brom - Thanos 75-card singleton (Dec 17).txt`. The 60-card
-  Session 5 and 6 lists in the same folder are history.
-- It wins about 44% of simulated games at his table mix and about 22% on the stress test (SIM 72,
+- The owner's list: `league_data/decks/Brom - Thanos 75-card singleton (Dec 24).txt`, five swaps from the
+  Dec 17 list, his choice on 24 Dec (`TRADE_TARGETS.md`: about +8 points at his table, +1 on the stress
+  test). The Dec 17 file stays as the fixed deck that tests, speed checks and the scoreboard use. The
+  60-card Session 5 and 6 lists in the same folder are history.
+- The Dec 17 list wins about 44% of simulated games at his table mix and about 22% on the stress test (SIM 72,
   `research/tools/pods/`), with the table aiming at Thanos more than at the others. Before SIM 72 it was
   about 19%, against opponents holding cards they do not own. It is not a prediction: the sim's Will is
   weaker than the real one (`opponent_decks_2026-12-23.md`).
-- Trade advice: `TRADE_TARGETS.md`, top section (14 Dec).
+- Trade advice: `TRADE_TARGETS.md`, top section (24 Dec).
 - Real results: 8 logged games, the last on 10 Dec (`league_data/real_games.tsv`). All are
   60-card games the simulator was fitted to, so it is unchecked on games it hasn't seen.
 
@@ -26,11 +28,12 @@ history of the card-value campaigns to 12 Dec, is `audit/state_2026-12-11.md`.
   played approximately: the bots don't copy an ability that is still on the stack.
 - Targets and modes are chosen as a spell or ability goes on the stack (SIM 38-60), and the pool's
   cards were tested against their printed text (SIM 61-70).
-- Speed: SIM 69 is about 20% slower than SIM 38 on the same machine (23 Dec audit), still above
-  the floor of 2,000 games a minute on one thread. The cause is rules text searched during
-  play by the target-announcement code (`compile::announce_slots_or_gap` and its helpers).
-- Until 23 Dec the CI speed gate compared the base build with itself, so no speed verdict on a pull
-  request before that date means anything.
+- Speed: SIM 69 was about 20% slower than SIM 38, because the target-announcement code searched
+  rules text during play. PR 237 (23 Dec) fixed it: 61.7M instructions a league game, against 88.1M at
+  SIM 69 and 76.3M at SIM 38. The floor is 2,000 games a minute on one thread.
+- The CI speed gate also times each pull request against a fixed older version
+  (`metrics/speed_reference.txt`). Until 23 Dec it compared the base build with itself, so no speed
+  verdict on a pull request before that date means anything.
 
 ## The bots
 

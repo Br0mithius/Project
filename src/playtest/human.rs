@@ -14,6 +14,7 @@
 //! its seed, decks and answers (`Report`, `replay`) - the way bug reports are reproduced.
 
 use super::ai;
+use super::audit::Cause;
 use super::combat::{Attack, Def};
 use super::compile::*;
 use super::resolve::Ctx;
@@ -47,6 +48,9 @@ pub struct PlayOptions {
     pub stop_every_window: bool,
     /// Pay costs automatically from your lands (no manual tapping).
     pub auto_mana: bool,
+    /// The bots look ahead in their main phases (`ai::exp::LOOKAHEAD`): stronger, and slower.
+    #[serde(default)]
+    pub tougher_bots: bool,
 }
 
 /// One thing the human may do now (main phase or an instant-speed window).
@@ -92,6 +96,10 @@ pub enum Ask {
         min: usize,
         max: usize,
         suggested: Vec<usize>,
+        /// The permanent each option is, by id (`None`: a player, a card elsewhere): two alike
+        /// have the same description. Empty when no option is one.
+        #[serde(default)]
+        perms: Vec<Option<u32>>,
     },
     YesNo {
         prompt: String,
@@ -108,6 +116,9 @@ pub enum Ask {
         attackers: Vec<(u32, String)>,
         defenders: Vec<String>,
         suggested: Vec<(u32, usize)>,
+        /// The planeswalker each defender is, by id (`None`: a player).
+        #[serde(default)]
+        walkers: Vec<Option<u32>>,
     },
     /// Declare blockers: each of our creatures (id, description, attackers it can block).
     Block {
@@ -463,7 +474,7 @@ pub struct HumanLink {
     /// Every answer the engine used, in order (replays the game with the same seed).
     pub transcript: RefCell<Vec<Answer>>,
     /// Decision review (`review`): once this many answers are in - right before the next
-    /// question, where the seat is about to act - the game takes a new random seed and every
+    /// question, or right after its answer where a new deal can't come sooner - the game takes a new random seed and every
     /// library is reshuffled: the same position played out with different luck
     /// (`Game::fork_check`). Before the decision, so that whatever each choice draws or
     /// rolls comes after the reshuffle in every line (after it, a line that draws this turn
@@ -480,6 +491,8 @@ pub struct HumanLink {
     /// "Sacrifice a creature or pay {3}{B}": how the player said they pay it for the spell
     /// being cast (the card, and true to sacrifice) - `Game::h_extra_pref`.
     sac_pref: Cell<Option<((usize, u16), bool)>>,
+    /// `Setup::looked`.
+    looked: Looked,
 }
 
 impl HumanLink {
@@ -497,6 +510,7 @@ impl HumanLink {
             transcript: RefCell::new(Vec::new()),
             fork: Cell::new(None),
             sac_pref: Cell::new(None),
+            looked: Looked::default(),
         }
     }
 }
@@ -512,9 +526,14 @@ enum HAct {
     ActivateVia(u32, usize, u32),
     ActivateGy(usize, usize),
     ActivateHand(usize, usize),
+    /// An exiled card's ability to copy it (`Game::copy_exiled`).
+    CopyExiled(usize),
     Equip(u32, u32),
     Cycle(usize),
     Crew(u32),
+    /// Saddles a Mount, turns a face-down creature up.
+    Saddle(u32),
+    TurnUp(u32),
 }
 
 /// "{2}{U}{U}" for a cost.
@@ -608,40 +627,78 @@ impl<'a> Game<'a> {
         self.human.as_ref().is_some_and(|h| h.seat == p)
     }
 
-    /// See `HumanLink::fork`. Called where the human seat is about to act and at the start
-    /// of every turn.
-    pub(crate) fn fork_check(&mut self) {
-        let Some(h) = &self.human else { return };
+    /// See `HumanLink::fork`. Called where the human seat is about to be asked for an action
+    /// (`asking`), and as soon as the game can take a new deal after another question (a
+    /// target, a card to discard): at every step, between a bot's actions and before a new
+    /// hand. There the fork waits until its question has been answered: a new deal before it
+    /// would change the bots' turns up to the question, and so the question. True if the
+    /// game forked.
+    pub(crate) fn fork_check(&mut self, asking: bool) -> bool {
+        let Some(h) = &self.human else { return false };
         let due = h
             .probe
             .borrow()
             .as_ref()
-            .is_some_and(|(k, _)| h.transcript.borrow().len() == *k);
+            .is_some_and(|(k, _)| asking && h.transcript.borrow().len() == *k);
         if due {
             let probe = h.probe.borrow_mut().take();
             if let Some((_, mut f)) = probe {
                 f(self);
             }
         }
-        let Some(h) = &self.human else { return };
+        let Some(h) = &self.human else { return false };
         let Some((k, seed)) = h.fork.get() else {
-            return;
+            return false;
         };
-        if h.transcript.borrow().len() < k {
-            return;
+        let answered = h.transcript.borrow().len();
+        if answered < k || answered == k && !asking {
+            return false;
         }
         h.fork.set(None);
         let hide = h.fork_fair.get().then_some(h.seat);
+        // (What follows is a play-out: nobody looks ahead in it.)
+        self.ext.playout = true;
         self.reshuffle(seed, hide);
+        true
+    }
+
+    /// The choice a bot made by looking ahead at this position, `find` making it the first
+    /// time (`Setup::looked`). `seed`: names the position between two answers.
+    pub(crate) fn looked(&self, seed: u64, find: impl FnOnce() -> usize) -> usize {
+        let Some(h) = &self.human else {
+            return find();
+        };
+        // (The browser plays on past its question to the end of the turn, and shows none of it.)
+        if h.io.finished() {
+            return 0;
+        }
+        let mut key = seed ^ 0xCBF2_9CE4_8422_2325;
+        for b in serde_json::to_vec(&*h.transcript.borrow()).unwrap_or_default() {
+            key = (key ^ b as u64).wrapping_mul(0x0000_0100_0000_01B3);
+        }
+        let known = h.looked.0.lock().unwrap().get(&key).copied();
+        if let Some(m) = known {
+            return m as usize;
+        }
+        let m = find();
+        h.looked.0.lock().unwrap().insert(key, m as u8);
+        m
     }
 
     /// The same position with different luck: a new random seed, every library reshuffled
     /// and, with `hide`, every hand but that seat's put back into its library first and
-    /// drawn again.
+    /// drawn again. A top card the deciding seat may look at (Vizier of the Menagerie) stays
+    /// on top: they know it, and its place in the menu has to be the same in every play-out.
     pub(crate) fn reshuffle(&mut self, seed: u64, hide: Option<usize>) {
         self.rng = Rng::new(seed);
+        let knows = hide.or(self.human.as_ref().map(|h| h.seat));
         for p in 0..self.players.len() {
             let mut lib = std::mem::take(&mut self.players[p].library);
+            let top = if knows == Some(p) && self.sees_own_top(p) {
+                lib.pop()
+            } else {
+                None
+            };
             // (Hands are card indices into the player's own list, like the library.) Only
             // hands are re-dealt: other hidden cards (face-down exile, e.g. foretold) stay
             // where they are, so the play-outs still know those.
@@ -653,14 +710,26 @@ impl<'a> Game<'a> {
             } else {
                 0
             };
+            // (From a fixed order, so that the deal can't depend on the real one.)
+            lib.sort_unstable();
             lib.shuffle(&mut self.rng);
             for _ in 0..hidden {
                 if let Some(c) = lib.pop() {
                     self.players[p].hand.push(c);
                 }
             }
+            lib.extend(top);
             self.players[p].library = lib;
         }
+    }
+
+    /// May player `p` look at, or play, the top card of their library at any time (Vizier of
+    /// the Menagerie, Ka-Zar, Zefram Cochrane)?
+    fn sees_own_top(&self, p: usize) -> bool {
+        self.controls_static(p, None, |t| {
+            t.contains("look at the top card of your library any time")
+                || t.contains("from the top of your library")
+        })
     }
 
     pub(crate) fn link(&self) -> &HumanLink {
@@ -1013,7 +1082,7 @@ impl<'a> Game<'a> {
         h.pool.set(pool);
     }
 
-    fn pool_get(&self) -> [u8; 6] {
+    pub(crate) fn pool_get(&self) -> [u8; 6] {
         self.human.as_ref().map_or([0; 6], |h| h.pool.get())
     }
 
@@ -1083,9 +1152,11 @@ impl<'a> Game<'a> {
 
     /// A source made its mana: tapped, sacrificed (Treasure) or its counters used (Ramos).
     fn mana_source_used(&mut self, i: usize) {
-        if matches!(self.perms[i].tok, Tok::Treasure | Tok::Lotus) {
+        let x = &self.perms[i];
+        self.named_source(x.ctrl as usize, x.card, x.transformed);
+        if let Some(to) = self.spent_for_mana(i) {
             self.leave_why = super::audit::LeaveWhy::ManaCost;
-            self.leave(i, Zone::Graveyard, true);
+            self.leave(i, to, to == Zone::Graveyard);
         } else if let Some((need, ..)) = self.perms[i]
             .card
             .and_then(|r| self.card(r).counter_mana)
@@ -1097,6 +1168,7 @@ impl<'a> Game<'a> {
             self.recalc();
         } else {
             self.perms[i].tapped = true;
+            self.mbc_tapped_for_mana(i);
         }
     }
 
@@ -1114,11 +1186,13 @@ impl<'a> Game<'a> {
         }
         self.pool_set(pool);
         self.players[p].pool = floating;
+        let one = self.one_color_filter(i);
         self.perms[i].tapped = true;
+        self.named_source(p, self.perms[i].card, self.perms[i].transformed);
         let mut pool = self.pool_get();
         for k in 0..made as usize {
             let c = colors
-                .get(k)
+                .get(if one { 0 } else { k })
                 .or(colors.first())
                 .copied()
                 .unwrap_or(5)
@@ -1220,7 +1294,7 @@ impl<'a> Game<'a> {
             } || attempt == 6;
             // A review's fork at this hand reshuffles here, so a mulligan draws a fresh hand
             // (no-op otherwise: `fork` is unset outside reviews).
-            self.fork_check();
+            self.fork_check(false);
             if !keep {
                 self.note(|| format!("P{} mulligans", p));
                 continue;
@@ -1254,6 +1328,7 @@ impl<'a> Game<'a> {
                         min: bottom,
                         max: bottom,
                         suggested: sug.clone(),
+                        perms: Vec::new(),
                     },
                     false,
                 ) {
@@ -1311,6 +1386,12 @@ impl<'a> Game<'a> {
             card,
             perm: None,
         }
+    }
+
+    /// The main phase menu's labels, in order.
+    #[cfg(test)]
+    pub(super) fn menu(&self, p: usize) -> Vec<String> {
+        self.human_actions(p, true).into_iter().map(|a| a.0.label).collect()
     }
 
     /// Everything the human may do now: in a main phase (`main`) or at instant speed.
@@ -1411,7 +1492,9 @@ impl<'a> Game<'a> {
                             " with sneak".into(),
                         ));
                     }
-                    if c.teamwork.is_some() {
+                    // (Only when enough power is there to tap; without it the spell is cast
+                    // the plain way.)
+                    if c.teamwork.is_some_and(|n| !ai::teamwork_tappers(self, p, n as i16).is_empty()) {
                         variants.push((
                             CastOpts {
                                 teamwork: true,
@@ -1435,14 +1518,14 @@ impl<'a> Game<'a> {
                             " with offspring".into(),
                         ));
                     }
-                    if c.convoke {
-                        variants.push((
-                            CastOpts {
-                                convoke: true,
-                                ..base
-                            },
-                            " with convoke".into(),
-                        ));
+                    // (Only when something can be tapped to help.)
+                    let helped = CastOpts { convoke: true, ..base };
+                    if (c.convoke || self.improvises(p, c))
+                        && self.cast_cost(p, src, helped).map(|m| m.total())
+                            != self.cast_cost(p, src, base).map(|m| m.total())
+                    {
+                        let how = if c.convoke { " with convoke" } else { " with improvise" };
+                        variants.push((helped, how.into()));
                     }
                 }
                 for (opts, how) in variants {
@@ -1481,6 +1564,10 @@ impl<'a> Game<'a> {
                 cast(&mut out, Src::Hand(h), idx, true, "");
             }
         }
+        // Vizier of the Menagerie, Zefram Cochrane: the top card of the library.
+        if let Some((idx, false)) = self.spell_card(p, Src::Top, CastOpts::default()) {
+            cast(&mut out, Src::Top, idx, false, " from the top of your library");
+        }
         for (k, &(idx, _)) in pl.command.iter().enumerate() {
             cast(
                 &mut out,
@@ -1513,6 +1600,9 @@ impl<'a> Game<'a> {
         }
         for (k, &idx) in pl.graveyard.iter().enumerate() {
             let c = &pl.cards[idx as usize];
+            if c.grave_back() {
+                cast(&mut out, Src::Graveyard(k), idx, true, " from your graveyard");
+            }
             if pl.recast.contains(&idx)
                 || c.flashback.is_some()
                 || self.graveyard_type_free(p, c).is_some()
@@ -1523,6 +1613,14 @@ impl<'a> Game<'a> {
                     idx,
                     false,
                     " from your graveyard",
+                );
+            } else if self.beam_cost(p, c).is_some() {
+                cast(
+                    &mut out,
+                    Src::Graveyard(k),
+                    idx,
+                    false,
+                    " from your graveyard (beam me up: return a creature you control to its owner's hand)",
                 );
             }
         }
@@ -1537,6 +1635,14 @@ impl<'a> Game<'a> {
         }
         // Yuriko, Blade of the Mighty: nothing but mana abilities during combat.
         let locked = self.combat_lock();
+        // (Q, Stacking the Deck.)
+        for (k, &r) in self.ext.later.copied_from_exile.iter().enumerate() {
+            if self.can_copy_exiled(p, k) {
+                let name = self.card(r).name.clone();
+                let label = format!("{name} (exiled): exile a card from your hand to copy it");
+                out.push((self.act_option(p, label, None, Purpose::Any, Some(name)), HAct::CopyExiled(k)));
+            }
+        }
         // Abilities of cards in hand and graveyard, cycling.
         for (h, &idx) in pl.hand.iter().enumerate() {
             if locked {
@@ -1593,10 +1699,33 @@ impl<'a> Game<'a> {
         }
         // Abilities of permanents, equip, crew.
         for (i, x) in self.perms.iter().enumerate() {
-            if x.ctrl as usize != p {
+            if x.ctrl as usize != p && !self.open_to_all(x) {
                 continue;
             }
             let name = self.perm_name(x);
+            if self.ext.later.on && x.ctrl as usize == p {
+                if main && !locked && !self.ext.mbc.saddled.contains(&x.id) && !self.saddlers(p, x.id).is_empty() {
+                    out.push((
+                        ActOption {
+                            label: format!("Saddle {} (taps creatures with power 2)", name),
+                            payable: true,
+                            auto_ok: true,
+                            perm: Some(x.id),
+                            ..Default::default()
+                        },
+                        HAct::Saddle(x.id),
+                    ));
+                }
+                if let Some(cost) = self.turn_up_cost(p, i) {
+                    let real = x.own_card().map(|r| self.card(r).name.clone());
+                    let label = format!("Turn {} face up", real.clone().unwrap_or_default());
+                    let mut o = self.act_option(p, label, Some(cost), Purpose::Any, real);
+                    o.perm = Some(x.id);
+                    if o.payable || o.auto_ok {
+                        out.push((o, HAct::TurnUp(x.id)));
+                    }
+                }
+            }
             // Jace's Machinations: this turn, a Jace's loyalty abilities at instant speed.
             let jace_now = self.players[p].px.jace_instant == self.ext.turn_no
                 && x.is(T_PLANESWALKER)
@@ -1699,6 +1828,18 @@ impl<'a> Game<'a> {
         out
     }
 
+    /// The human may cast the copy in place `k` of their playable cards (`Game::cast_copy_of`).
+    pub(crate) fn human_cast_copy(&mut self, p: usize, k: usize) {
+        let mut ways = self.human_actions(p, true);
+        ways.retain(|w| matches!(w.1, HAct::Cast(Src::Exile(j), _) if j == k));
+        let labels = || ways.iter().map(|w| format!("{} {}", w.0.label.replace(" from exile", " (a copy)"), w.0.cost)).collect();
+        let bot = (!ways.is_empty()).then_some(0);
+        if let Some(n) = self.h_choose(p, "Cast the copy?", labels, bot, true) {
+            let auto = self.link().opts.auto_mana;
+            self.human_do(p, ways[n].1, auto);
+        }
+    }
+
     /// Does what the human chose; `auto`: costs paid from untapped sources.
     fn human_do(&mut self, p: usize, act: HAct, auto: bool) -> bool {
         self.link().auto_pay.set(auto);
@@ -1763,9 +1904,12 @@ impl<'a> Game<'a> {
             HAct::ActivateVia(id, k, host) => self.activate_via(p, id, k, Some(host)),
             HAct::ActivateGy(gk, k) => self.activate_from_graveyard(p, gk, k),
             HAct::ActivateHand(h, k) => self.activate_from_hand(p, h, k),
+            HAct::CopyExiled(k) => self.copy_exiled(p, k),
             HAct::Equip(e, t) => self.equip(p, e, t),
             HAct::Cycle(h) => self.cycle(p, h),
             HAct::Crew(v) => self.crew(p, v),
+            HAct::Saddle(id) => self.saddle(p, id),
+            HAct::TurnUp(id) => self.turn_up(p, id),
         };
         self.link().auto_pay.set(false);
         self.run_pending();
@@ -1835,8 +1979,10 @@ impl<'a> Game<'a> {
         spell: &str,
         n: u32,
     ) -> bool {
+        // (A person who can't afford it isn't asked for the mana.)
+        let short = self.is_human(caster) && self.mana_available(caster) < n;
         let pays = !self.is_human(caster)
-            || self.mana_available(caster) < n
+            || short
             || self.h_yes(
                 caster,
                 &format!(
@@ -1845,7 +1991,7 @@ impl<'a> Game<'a> {
                 ),
                 true,
             );
-        let paid = pays && self.pay(caster, &Mana::generic(n));
+        let paid = pays && !short && self.pay(caster, &Mana::generic(n));
         self.note(|| {
             format!(
                 "  P{} {} {{{}}}",
@@ -1885,18 +2031,18 @@ impl<'a> Game<'a> {
                 && x.fits_types(types)
             {
                 ways.push(Ok(i));
-                options.push(format!("Sacrifice {}", self.perm_desc(x)));
+                options.push((format!("Sacrifice {}", self.perm_desc(x)), Some(x.id)));
             }
         }
         for h in 0..pl.hand.len() {
             let c = &pl.cards[pl.hand[h] as usize];
             if !nonland || !c.is(T_LAND) {
                 ways.push(Err(h));
-                options.push(format!("Discard {}", c.name));
+                options.push((format!("Discard {}", c.name), None));
             }
         }
         let bot = how.and_then(|w| ways.iter().position(|x| *x == w));
-        match self.h_choose(p, "Pay the cost how?", || options, bot, false) {
+        match self.h_choose_of(p, "Pay the cost how?", || options, bot, false) {
             Some(k) => ways.get(k).copied().or(how),
             None => how,
         }
@@ -2070,14 +2216,15 @@ impl<'a> Game<'a> {
 
     /// The human's main phase (`post`: after combat).
     pub(crate) fn human_main(&mut self, p: usize, post: bool) {
-        self.fork_check();
+        // (A copy taken now plays the phase as a bot: from its start.)
+        self.ext.at.new_main();
         let phase = if post { "Main phase 2" } else { "Main phase 1" };
         self.set_phase(phase);
         for _ in 0..500 {
             if !self.players[p].alive || self.alive_count() <= 1 {
                 break;
             }
-            self.fork_check();
+            self.fork_check(true);
             let acts = self.human_actions(p, true);
             let a = self.ask(
                 Ask::Act {
@@ -2122,18 +2269,21 @@ impl<'a> Game<'a> {
     /// An instant-speed window for the human (`what`: "end of P2's turn"). `bot` is what the
     /// AI would do in this window, for "let the bot decide".
     pub(crate) fn human_window(&mut self, p: usize, what: &str, bot: impl FnOnce(&mut Game<'a>)) {
-        self.fork_check();
+        self.fork_check(false);
         self.set_phase(what);
         let mut bot = Some(bot);
         for _ in 0..200 {
             if !self.players[p].alive || self.alive_count() <= 1 {
                 break;
             }
-            self.fork_check();
-            let acts = self.human_actions(p, false);
+            let mut acts = self.human_actions(p, false);
             let pool_empty = self.pool_get().iter().all(|&n| n == 0);
             if acts.is_empty() && pool_empty && !self.link().opts.stop_every_window {
                 break;
+            }
+            // (A new deal can change what the top of the library allows.)
+            if self.fork_check(true) {
+                acts = self.human_actions(p, false);
             }
             let a = self.ask(
                 Ask::Act {
@@ -2183,7 +2333,6 @@ impl<'a> Game<'a> {
     // ------------------------------------------------------------ combat
 
     pub(crate) fn human_attacks(&mut self, a: usize) -> Vec<(u32, Def)> {
-        self.fork_check();
         self.set_phase("Declare attackers");
         let cands: Vec<(u32, String)> = (0..self.perms.len())
             .filter(|&i| {
@@ -2206,6 +2355,7 @@ impl<'a> Game<'a> {
         if cands.is_empty() {
             return Vec::new();
         }
+        self.fork_check(true);
         let mut defs: Vec<Def> = Vec::new();
         let mut labels = Vec::new();
         for o in self.opponents(a) {
@@ -2225,6 +2375,13 @@ impl<'a> Game<'a> {
                 labels.push(format!("planeswalker {}", self.perm_desc(x)));
             }
         }
+        let walkers: Vec<Option<u32>> = defs
+            .iter()
+            .map(|d| match *d {
+                Def::Walker(id) => Some(id),
+                Def::Player(_) => None,
+            })
+            .collect();
         let ai_pick = ai::declare_attacks(self, a);
         let suggested: Vec<(u32, usize)> = ai_pick
             .iter()
@@ -2252,6 +2409,7 @@ impl<'a> Game<'a> {
                     attackers: cands.clone(),
                     defenders: labels.clone(),
                     suggested: suggested.clone(),
+                    walkers: walkers.clone(),
                 },
                 true,
             ) {
@@ -2292,7 +2450,6 @@ impl<'a> Game<'a> {
     }
 
     pub(crate) fn human_blocks(&mut self, d: usize, attacks: &[Attack]) -> Vec<(u32, u32)> {
-        self.fork_check();
         self.set_phase("Declare blockers");
         let atts: Vec<(u32, String)> = attacks
             .iter()
@@ -2332,6 +2489,7 @@ impl<'a> Game<'a> {
         if blockers.is_empty() || atts.is_empty() {
             return Vec::new();
         }
+        self.fork_check(true);
         let ai_pick = ai::declare_blocks(self, d, attacks);
         loop {
             match self.ask(
@@ -2455,6 +2613,7 @@ impl<'a> Game<'a> {
                 min,
                 max,
                 suggested,
+                perms: self.option_perms(cands),
             },
             false,
         ) {
@@ -2503,12 +2662,26 @@ impl<'a> Game<'a> {
                 min: 1,
                 max: 1,
                 suggested,
+                perms: cands.iter().map(|&(id, _)| Some(id)).collect(),
             },
             false,
         ) {
             Answer::Pick(v) => v.first().and_then(|&k| cands.get(k).copied()).or(ai_pick),
             _ => ai_pick,
         }
+    }
+
+    /// Which creature returns to its owner's hand for a beam me up cost.
+    pub(crate) fn h_beam_returns(&self, p: usize, given: bool) -> Option<usize> {
+        let ai_pick = ai::beam_returns(self, p, given);
+        let cands = self.beamable(p, given);
+        self.h_pick(
+            p,
+            &cands,
+            "Beam me up: return which creature to its owner's hand?",
+            ai_pick,
+            false,
+        )
     }
 
     /// Where damage goes ("deals 3 damage to any target").
@@ -2573,6 +2746,13 @@ impl<'a> Game<'a> {
                 min: !optional as usize,
                 max: 1,
                 suggested,
+                perms: hits
+                    .iter()
+                    .map(|h| match h {
+                        ai::Hit::Perm(id) => Some(*id),
+                        _ => None,
+                    })
+                    .collect(),
             },
             false,
         ) {
@@ -2611,6 +2791,7 @@ impl<'a> Game<'a> {
                 min: 0,
                 max: cands.len(),
                 suggested,
+                perms: self.option_perms(cands),
             },
             false,
         ) {
@@ -2637,6 +2818,7 @@ impl<'a> Game<'a> {
                 min: 1,
                 max: 1,
                 suggested,
+                perms: Vec::new(),
             },
             false,
         ) {
@@ -2682,6 +2864,7 @@ impl<'a> Game<'a> {
                 min: 1,
                 max: 1,
                 suggested,
+                perms: Vec::new(),
             },
             false,
         ) {
@@ -2767,6 +2950,7 @@ impl<'a> Game<'a> {
                 min: 1,
                 max: 1,
                 suggested: vec![if ai_pick.0 { 0 } else { 1 }],
+                perms: Vec::new(),
             },
             false,
         ) {
@@ -2907,7 +3091,10 @@ impl<'a> Game<'a> {
         }
         let t = ab.text.to_lowercase();
         let all = ab.mode_texts.len();
-        let (min, max) = if t.contains("one or more") || t.contains("any number") {
+        let one_only = ai::has_empty_hand_modes(ab) && !self.players[ctx.ctrl].hand.is_empty();
+        let (min, max) = if one_only {
+            (1, 1)
+        } else if t.contains("one or more") || t.contains("any number") {
             (1, all)
         } else if t.contains("one or both") {
             (1, 2.min(all))
@@ -2959,6 +3146,7 @@ impl<'a> Game<'a> {
                 min: min.min(max),
                 max,
                 suggested: ai_pick.clone(),
+                perms: Vec::new(),
             },
             false,
         ) {
@@ -2970,6 +3158,21 @@ impl<'a> Game<'a> {
                 if v.is_empty() && min > 0 { ai_pick } else { v }
             }
             _ => ai_pick,
+        }
+    }
+
+    /// "Discard a card", with what makes you: the hand limit, or the card that is acting
+    /// (the spell being cast, for a cost).
+    fn discard_prompt(&self, p: usize) -> String {
+        match self.cause {
+            Cause::Rule("hand size") => format!(
+                "Discard a card (your turn is over: down to {} cards)",
+                self.max_hand_size(p)
+            ),
+            Cause::Card(r, _) if r.1 != super::NO_CARD => {
+                format!("{}: discard a card", self.card(r).name)
+            }
+            _ => "Discard a card".into(),
         }
     }
 
@@ -2987,11 +3190,12 @@ impl<'a> Game<'a> {
             .collect();
         match self.ask(
             Ask::Pick {
-                prompt: "Discard a card".into(),
+                prompt: self.discard_prompt(p),
                 options,
                 min: 1,
                 max: 1,
                 suggested: ai_pick.into_iter().collect(),
+                perms: Vec::new(),
             },
             false,
         ) {
@@ -3031,6 +3235,7 @@ impl<'a> Game<'a> {
                     .and_then(|h| cands.iter().position(|&c| c == h))
                     .into_iter()
                     .collect(),
+                perms: Vec::new(),
             },
             false,
         ) {
@@ -3071,6 +3276,7 @@ impl<'a> Game<'a> {
                 min,
                 max,
                 suggested,
+                perms: Vec::new(),
             },
             false,
         ) {
@@ -3220,6 +3426,7 @@ impl<'a> Game<'a> {
                 min,
                 max,
                 suggested,
+                perms: self.option_perms(cands),
             },
             false,
         ) {
@@ -3250,10 +3457,27 @@ impl<'a> Game<'a> {
         ai_pick: Option<usize>,
         optional: bool,
     ) -> Option<usize> {
+        let options = || options().into_iter().map(|o| (o, None)).collect();
+        self.h_choose_of(me, prompt, options, ai_pick, optional)
+    }
+
+    /// `h_choose` where some options are permanents: each with its permanent's id
+    /// (`Ask::Pick::perms`).
+    pub(crate) fn h_choose_of(
+        &self,
+        me: usize,
+        prompt: &str,
+        options: impl FnOnce() -> Vec<(String, Option<u32>)>,
+        ai_pick: Option<usize>,
+        optional: bool,
+    ) -> Option<usize> {
         if !self.is_human(me) {
             return ai_pick;
         }
-        let options = options();
+        let (options, mut perms): (Vec<String>, Vec<Option<u32>>) = options().into_iter().unzip();
+        if perms.iter().all(|x| x.is_none()) {
+            perms.clear();
+        }
         if options.is_empty() {
             return ai_pick;
         }
@@ -3265,6 +3489,7 @@ impl<'a> Game<'a> {
                 min: if optional { 0 } else { 1 },
                 max: 1,
                 suggested: ai_pick.into_iter().collect(),
+                perms,
             },
             false,
         ) {
@@ -3301,6 +3526,7 @@ impl<'a> Game<'a> {
                 min,
                 max,
                 suggested: ai_picks.to_vec(),
+                perms: Vec::new(),
             },
             false,
         ) {
@@ -3396,6 +3622,7 @@ impl<'a> Game<'a> {
                 min,
                 max,
                 suggested,
+                perms: cands.iter().map(|&id| subject_player(id).is_none().then_some(id)).collect(),
             },
             false,
         ) {
@@ -3546,6 +3773,11 @@ impl<'a> Game<'a> {
             .collect()
     }
 
+    /// The ids of these permanents (board indices), for `Ask::Pick::perms`.
+    fn option_perms(&self, cands: &[usize]) -> Vec<Option<u32>> {
+        cands.iter().map(|&i| Some(self.perms[i].id)).collect()
+    }
+
     pub(crate) fn pick_perm(
         &self,
         cands: &[usize],
@@ -3571,6 +3803,7 @@ impl<'a> Game<'a> {
                 min: if optional { 0 } else { 1 },
                 max: 1,
                 suggested,
+                perms: self.option_perms(cands),
             },
             false,
         ) {
@@ -3593,14 +3826,14 @@ impl<'a> Game<'a> {
     }
 
     /// A card from `p`'s library (library index), among `cands`.
-    fn pick_library(
+    pub(crate) fn pick_library(
         &self,
         p: usize,
         cands: Vec<usize>,
         prompt: &str,
         ai_pick: Option<usize>,
     ) -> Option<usize> {
-        if cands.is_empty() {
+        if cands.is_empty() || !self.is_human(p) {
             return ai_pick;
         }
         let pl = &self.players[p];
@@ -3619,6 +3852,7 @@ impl<'a> Game<'a> {
                 min: 0,
                 max: 1,
                 suggested,
+                perms: Vec::new(),
             },
             false,
         ) {
@@ -3720,6 +3954,7 @@ impl<'a> Game<'a> {
                 min: !optional as usize,
                 max: 1,
                 suggested,
+                perms: Vec::new(),
             },
             false,
         ) {
@@ -3783,6 +4018,7 @@ impl<'a> Game<'a> {
                 min: 1,
                 max: 1,
                 suggested,
+                perms: Vec::new(),
             },
             false,
         ) {
@@ -3828,6 +4064,7 @@ impl<'a> Game<'a> {
                 min: 0,
                 max: k,
                 suggested: (0..k).collect(),
+                perms: Vec::new(),
             },
             false,
         ) {
@@ -3990,6 +4227,28 @@ pub struct Setup {
     pub rules: Rules,
     /// Deck lists (deck file text), seat by seat.
     pub decks: Vec<(String, String)>,
+    /// What the bots chose by looking ahead so far: playing the game again reads it here.
+    #[serde(default)]
+    pub looked: Looked,
+}
+
+/// The choices bots made by looking ahead (`PlayOptions::tougher_bots`), by position. The
+/// browser plays the whole game again after every answer, as do the deep hint and a bug
+/// report, and looking ahead again each time would take far too long. Clones share one list.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(from = "Vec<(u64, u8)>", into = "Vec<(u64, u8)>")]
+pub struct Looked(std::sync::Arc<std::sync::Mutex<std::collections::BTreeMap<u64, u8>>>);
+
+impl From<Vec<(u64, u8)>> for Looked {
+    fn from(v: Vec<(u64, u8)>) -> Looked {
+        Looked(std::sync::Arc::new(std::sync::Mutex::new(v.into_iter().collect())))
+    }
+}
+
+impl From<Looked> for Vec<(u64, u8)> {
+    fn from(l: Looked) -> Vec<(u64, u8)> {
+        l.0.lock().unwrap().iter().map(|(&k, &v)| (k, v)).collect()
+    }
 }
 
 /// A bug report: the setup, the answers up to the bug, and what the player saw.
@@ -4020,6 +4279,17 @@ pub fn play_forked(
     play_forked_with(setup, db, io, fork, false)
 }
 
+/// The decks as they are played: with `PlayOptions::tougher_bots`, every bot looks ahead.
+fn seats(setup: &Setup, decks: &[Deck], db: &CardDb) -> Vec<Prepared> {
+    let mut v: Vec<Prepared> = decks.iter().map(|d| Prepared::new(d, db)).collect();
+    if setup.opts.tougher_bots {
+        for (_, d) in v.iter_mut().enumerate().filter(|(p, _)| *p != setup.seat) {
+            d.ai_flags |= super::ai::exp::LOOKAHEAD;
+        }
+    }
+    v
+}
+
 /// Calls `f` with the game as it stands at question number `k` of the game `setup` played
 /// with `answers` (the first `k` are used), before that question is asked. False if the
 /// game never got there.
@@ -4035,14 +4305,15 @@ pub fn inspect_at(
         .iter()
         .map(|(name, text)| Deck::from_text(name, text, db))
         .collect();
-    let prepared: Vec<Prepared> = decks.iter().map(|d| Prepared::new(d, db)).collect();
+    let prepared = seats(setup, &decks, db);
     let refs: Vec<&Prepared> = prepared.iter().collect();
     let io = std::rc::Rc::new(ScriptIo {
         answers: RefCell::new(answers[..k.min(answers.len())].to_vec().into()),
         stop_when_done: true,
         ..Default::default()
     });
-    let link = HumanLink::new(setup.seat, setup.opts.clone(), Box::new(SharedIo(io)));
+    let mut link = HumanLink::new(setup.seat, setup.opts.clone(), Box::new(SharedIo(io)));
+    link.looked = setup.looked.clone();
     *link.probe.borrow_mut() = Some((k, f));
     let mut g = Game::new_human(&refs, &setup.rules, Rng::new(setup.seed), link);
     let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -4065,9 +4336,10 @@ pub fn play_forked_with(
         .iter()
         .map(|(name, text)| Deck::from_text(name, text, db))
         .collect();
-    let prepared: Vec<Prepared> = decks.iter().map(|d| Prepared::new(d, db)).collect();
+    let prepared = seats(setup, &decks, db);
     let refs: Vec<&Prepared> = prepared.iter().collect();
-    let link = HumanLink::new(setup.seat, setup.opts.clone(), io);
+    let mut link = HumanLink::new(setup.seat, setup.opts.clone(), io);
+    link.looked = setup.looked.clone();
     link.fork.set(fork);
     link.fork_fair.set(fair);
     let mut g = Game::new_human(&refs, &setup.rules, Rng::new(setup.seed), link);
@@ -4173,6 +4445,28 @@ impl HumanIo for ReplayIo {
             .borrow_mut()
             .pop_front()
             .unwrap_or(ToEngine::Answer(Answer::Auto))
+    }
+}
+
+/// The seconds the browser takes after each answer of a game played by the bot
+/// (`examples/web_answer_time`).
+pub fn web_waits(setup: &Setup, db: &CardDb) -> Vec<f64> {
+    let mut waits = Vec::new();
+    let mut sent: VecDeque<ToEngine> = VecDeque::new();
+    loop {
+        let (out, seen) = std::sync::mpsc::channel();
+        let io = ReplayIo {
+            queue: RefCell::new(sent.clone()),
+            out,
+            asked: Cell::new(false),
+        };
+        let t = web_time::Instant::now();
+        play_with(setup, db, Box::new(io));
+        waits.push(t.elapsed().as_secs_f64());
+        if !seen.try_iter().any(|m| matches!(m, FromEngine::Ask { .. })) {
+            return waits;
+        }
+        sent.push_back(ToEngine::Answer(Answer::Auto));
     }
 }
 

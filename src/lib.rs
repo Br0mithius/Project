@@ -11,6 +11,7 @@ pub mod colorpacks;
 pub mod db;
 pub mod deck;
 pub mod edhrec;
+pub mod gamenight;
 pub mod games;
 pub mod gui;
 pub mod interact;
@@ -23,12 +24,16 @@ pub mod optimize;
 pub mod packs;
 pub mod par;
 pub mod paths;
+pub mod picks;
 pub mod playtest;
 pub mod ranking;
 pub mod ratings;
+pub mod restate;
 pub mod restrict;
+pub mod rulebreaker;
 pub mod season;
 pub mod setdata;
+pub mod sets;
 pub mod table;
 pub mod tags;
 pub mod ui;
@@ -37,3 +42,9 @@ pub mod vfs;
 #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 pub mod webjobs;
 pub mod value;
+#[cfg(any(target_arch = "wasm32", test))]
+mod weballoc;
+
+#[cfg(target_arch = "wasm32")]
+#[global_allocator]
+static ALLOC: weballoc::SmallLists = weballoc::SmallLists::new();

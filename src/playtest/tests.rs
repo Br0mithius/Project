@@ -30,7 +30,11 @@ pub(super) fn card(name: &str, cost: &str, ty: &str, text: &str, pt: Option<(&st
 pub(super) fn prep(cards: &[Card]) -> Prepared {
     Prepared {
         family: crate::playtest::new_family(),
-        cards: cards.iter().map(compile).collect(),
+        cards: {
+            let mut all = cards.iter().map(compile).collect();
+            mbc::add_made(&mut all);
+            all
+        },
         library: Vec::new(),
         commanders: Vec::new(),
         ai_flags: 0,
@@ -89,6 +93,7 @@ pub(super) fn lands(g: &mut Game, p: usize, n: usize, color: char) {
     }
 }
 
+#[track_caller]
 pub(super) fn perm<'g>(g: &'g Game, id: u32) -> &'g Perm {
     &g.perms[g.idx(id).expect("still on the battlefield")]
 }
@@ -1123,7 +1128,7 @@ fn stats_are_capped_instead_of_wrapping() {
     g.perms[i].temp_t = 0;
     g.recalc();
     assert_eq!(ai::best_fighter(&g, 0), Some(i), "the capped Bear, not the 9/9");
-    assert_eq!(ai::best_fighter_except(&g, 0, Some(giant)), Some(i));
+    assert_eq!(ai::best_of(&g, &g.own_creatures(0, Some(giant))), Some(i));
     // Damage adds up to the cap, not past it.
     g.damage_perm_kw(i, 16_000, 0);
     g.damage_perm_kw(i, 16_000, 0);
@@ -1197,6 +1202,7 @@ pub(super) fn fire(g: &mut Game, id: u32, k: usize) {
 }
 
 /// The first ability of permanent `id` that `f` picks.
+#[track_caller]
 pub(super) fn ability_of(g: &Game, id: u32, f: impl Fn(&SimAbility) -> bool) -> usize {
     let i = g.idx(id).expect("on the battlefield");
     g.abilities_of(&g.perms[i])
@@ -4845,7 +4851,9 @@ fn ai_uses_thanos_power_up_the_turn_he_enters() {
         put(&mut g, 0, k);
     }
     g.players[0].command = vec![(0, 0)];
-    // A 3-drop competes for the mana left after Thanos.
+    // A 3-drop competes for the mana left after Thanos (it would come first by
+    // `CREATURES_FIRST`).
+    g.players[0].ai_flags = ai::exp::CREATURES_FIRST;
     g.players[0].hand = vec![8];
     let masque = put(&mut g, 1, 7);
     let masque2 = put(&mut g, 1, 7);
@@ -4950,6 +4958,8 @@ fn ai_uses_abilities_that_work_from_the_hand() {
     let mut g = game(&[&d, &d]);
     lands(&mut g, 0, 4, 'G');
     let drake = put(&mut g, 1, 2);
+    // (`CREATURES_FIRST` would cast the Sower.)
+    g.players[0].ai_flags = ai::exp::CREATURES_FIRST;
     g.players[0].hand = vec![1];
     ai::main_phase(&mut g, 0, false);
     assert!(g.idx(drake).is_none(), "{{3}}{{G}}, discard Sureshot Sower");
@@ -5624,6 +5634,7 @@ fn pool_review_readings() {
     let im = put(&mut g, 0, 0);
     let i = g.idx(im).unwrap();
     g.perms[i].entered_turn = false;
+    g.players[0].px.entered_types = 0;
     let k = ab_with(&g, im, "whenever ~ attacks");
     let cond = g.abilities_of(perm(&g, im))[k].cond.clone();
     assert_eq!(cond, Cond::TypeEnteredThisTurn(T_ARTIFACT));
@@ -13476,6 +13487,91 @@ fn recalc_runs_when_what_a_card_reads_changes() {
     }
 }
 
+/// The same for what whole games can't show, since something nearly always touches the board
+/// at the same moment: an enduring story, "this turn" facts, emblems and the lists of effects
+/// `Game::lists_read` watches.
+#[test]
+fn recalc_runs_for_stories_emblems_and_lasting_effects() {
+    let d = prep_db(
+        &db(),
+        &["Thorin Oakenshield", "Whiplash Wordsmith", "Forest", "Fíli the Pathfinder"],
+    );
+    // Changes something (`change`) on a settled board and says how many recalcs were skipped
+    // in the one call after it.
+    fn skipped(g: &mut Game, change: impl Fn(&mut Game)) -> u64 {
+        for _ in 0..3 {
+            g.recalc();
+        }
+        let n = recalc_skips();
+        change(g);
+        g.recalc();
+        recalc_skips() - n
+    }
+    // The condition alone (Fíli: +1/+1 with an enduring story), then Thorin's wards.
+    let mut g = game(&[&d, &d]);
+    let fili = put(&mut g, 0, 3);
+    let p = perm(&g, fili).p;
+    assert_eq!(skipped(&mut g, |g| g.players[0].enduring_story = true), 0);
+    assert_eq!(perm(&g, fili).p, p + 1);
+
+    let mut g = game(&[&d, &d]);
+    let thorin = put(&mut g, 0, 0);
+    let vampire = put(&mut g, 0, 1);
+    assert_eq!(perm(&g, vampire).ward, 0);
+    assert_eq!(skipped(&mut g, |g| g.players[0].enduring_story = true), 0);
+    assert_eq!((perm(&g, thorin).ward, perm(&g, vampire).ward), (1, 1), "ward {{1}}");
+
+    assert!(!perm(&g, vampire).has(FLYING));
+    let hurt = |g: &mut Game| g.players[1].px.noncombat_damaged_turn = true;
+    assert_eq!(skipped(&mut g, hurt), 0);
+    assert!(perm(&g, vampire).has(FLYING), "an opponent was dealt noncombat damage");
+
+    // On a board whose cards read nothing: each list is seen as it fills, as what it reads
+    // changes, and as it empties.
+    let mut g = game(&[&d, &d]);
+    let land = put(&mut g, 0, 2);
+    let bear = token(&mut g, 0, 1);
+    assert_eq!(skipped(&mut g, |g| g.players[0].hand.push(2)), 1, "nothing reads a hand");
+    assert_eq!(skipped(&mut g, |g| g.ext.hand_power.push(bear)), 0);
+    assert_eq!(perm(&g, bear).p, 1);
+    assert_eq!(skipped(&mut g, |g| g.players[0].hand.extend([2, 2])), 0);
+    assert_eq!(perm(&g, bear).p, 3);
+    assert_eq!(skipped(&mut g, |g| g.ext.hand_power.clear()), 0);
+    assert_eq!(skipped(&mut g, |g| g.ext.land_pt.push(bear)), 0);
+    assert_eq!((perm(&g, bear).p, perm(&g, bear).t), (1, 1), "one land");
+    assert_eq!(skipped(&mut g, |g| g.ext.land_pt.clear()), 0);
+    let asleep = |g: &mut Game| {
+        g.ext.while_on.push(WhileOn { src: land, target: bear, what: WhileWhat::NoAbilities, ts: 1 })
+    };
+    assert_eq!(skipped(&mut g, asleep), 0);
+    assert!(perm(&g, bear).blank);
+    assert_eq!(skipped(&mut g, |g| g.ext.while_on.clear()), 0);
+    assert!(!perm(&g, bear).blank);
+}
+
+/// An emblem ("creatures you control get +2/+2", Ajani Resolute): the board is worked out again
+/// when a player gets it, and when it is gone.
+#[test]
+fn recalc_runs_when_a_player_gets_an_emblem() {
+    let d = prep_db(&db(), &["Ajani Resolute"]);
+    assert_eq!(d.cards[0].emblems.len(), 1);
+    let mut g = game(&[&d, &d]);
+    let bear = token(&mut g, 0, 1);
+    let p = perm(&g, bear).p;
+    for _ in 0..3 {
+        g.recalc();
+    }
+    let n = recalc_skips();
+    g.players[0].emblems.push(((0, 0), 0));
+    g.recalc();
+    assert_eq!((recalc_skips(), perm(&g, bear).p), (n, p + 2));
+    g.recalc();
+    let n = recalc_skips();
+    g.players[0].emblems.clear();
+    g.recalc();
+    assert_eq!((recalc_skips(), perm(&g, bear).p), (n, p));
+}
+
 /// Whole league games with every skipped `recalc` checked against doing the work.
 #[test]
 fn recalc_skips_change_no_whole_game() {
@@ -13516,6 +13612,7 @@ fn token_ability_table_matches_its_shortcut() {
         (Tok::Other, false),
         (Tok::Heartwood, false),
         (Tok::Lotus, false),
+        (Tok::NewPlanet, false),
         (Tok::Equip(1, 0), false),
     ];
     for (tok, has) in kinds {
