@@ -699,6 +699,7 @@ impl GuiApp {
                     self.play.note_changes(&view);
                     self.play.set_view(*view);
                     self.play.over = Some(winner);
+                    self.play.changed_at = Some(ctx.input(|i| i.time));
                     self.play.inspect = None;
                     self.save_game_record(winner, &transcript);
                     self.play.transcript = transcript;

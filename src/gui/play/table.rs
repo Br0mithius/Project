@@ -165,6 +165,22 @@ fn perm_card(db: &crate::db::CardDb, x: &PermView, art: Option<usize>) -> Card {
     token_card(x, art.and_then(|k| db_art.get(k)))
 }
 
+/// The chip on a card's top corner: its +1/+1 counters, other counters, and whether it is a
+/// commander (a star on a small card). In `short`, "+1" and "3".
+fn counter_chip(x: &PermView, short: bool, star: bool) -> String {
+    let mut top = Vec::new();
+    if x.counters != 0 {
+        top.push(if short { format!("{:+}", x.counters) } else { format!("{:+}/{:+}", x.counters, x.counters) });
+    }
+    if x.other_counters > 0 {
+        top.push(if short { x.other_counters.to_string() } else { format!("{} ctr", x.other_counters) });
+    }
+    if x.commander {
+        top.push(if star { "★" } else { "CMDR" }.into());
+    }
+    top.join(" ")
+}
+
 /// The simulator's own bookkeeping lines (board summaries, AI reasoning): shown in the text
 /// view, not on the table.
 pub(super) fn is_debug(line: &str) -> bool {
@@ -1006,7 +1022,16 @@ impl GuiApp {
                     });
                 }
                 ui.add_space(8.0);
+                // Asleep for a second: on a phone "Rematch" comes up where "Pass" was, and a
+                // tap meant for that threw the result away.
+                let wait = self.play.changed_at.map_or(0.0, |at| at + 1.0 - ui.input(|i| i.time));
+                if wait > 0.0 {
+                    ui.ctx().request_repaint_after(std::time::Duration::from_secs_f64(wait));
+                }
                 let buttons = |ui: &mut Ui| {
+                    if wait > 0.0 {
+                        ui.disable();
+                    }
                     if ui
                         .button(RichText::new("Rematch").strong())
                         .on_hover_text("Same decks, a new shuffle")
@@ -1772,6 +1797,8 @@ impl GuiApp {
                     .auto_shrink([false, false])
                     .max_height(room.y)
                     .show(ui, |ui| {
+                        // Room for the first row's outlines (within `fit_card_w`'s slack).
+                        ui.add_space(3.0);
                         // Creatures and planeswalkers first, then other permanents and land
                         // stacks: on one shared row when that gives bigger cards.
                         let mut groups: Vec<(String, bool, Vec<&PermView>)> = Vec::new();
@@ -2083,21 +2110,15 @@ impl GuiApp {
             );
         }
         // Counters, damage, loyalty, power/toughness.
-        let mut top = Vec::new();
-        if x.counters != 0 {
-            top.push(format!("{:+}/{:+}", x.counters, x.counters));
-        }
-        if x.other_counters > 0 {
-            top.push(format!("{} ctr", x.other_counters));
-        }
-        if x.commander {
-            // A small card has no room for the word next to its counters.
-            top.push(if w < 70.0 { "★" } else { "CMDR" }.into());
-        }
-        if !top.is_empty() {
-            let t = top.join(" ");
-            // As wide as its text, so nothing sticks out of the chip.
-            let text = painter.layout_no_wrap(t, small.clone(), Color32::WHITE);
+        let full = counter_chip(x, false, w < 70.0);
+        if !full.is_empty() {
+            // As wide as its text, so nothing sticks out of the chip; in short when the card is
+            // narrower than that ("+1/+1" cut at its left edge read as "-1/+1").
+            let lay = |t: String| painter.layout_no_wrap(t, small.clone(), Color32::WHITE);
+            let mut text = lay(full);
+            if text.size().x + 8.0 > w {
+                text = lay(counter_chip(x, true, true));
+            }
             let size = text.size() + vec2(6.0, 2.0);
             let r = Rect::from_min_size(rect.right_top() + vec2(-size.x - 2.0, 2.0), size);
             painter.rect_filled(r, CornerRadius::from(3.0), Color32::from_rgb(30, 90, 50));
@@ -2382,16 +2403,23 @@ impl GuiApp {
                         .collect();
                     let through: i32 = free.iter().map(|x| hits_for(x)).sum();
                     let deadly = finishes_you(v, &free);
+                    // The table isn't told which attackers go for a planeswalker of yours.
+                    let walker = v.perms.iter().any(|x| x.ctrl == v.seat && x.planeswalker);
                     let life = v.players.get(v.seat).map_or(0, |p| p.life);
                     let gets_through = |ui: &mut Ui| {
                         ui.label(
-                            RichText::new(format!("{} unblocked{}", through, if deadly { ": deadly" } else { "" }))
+                            RichText::new(match (walker, deadly) {
+                                (true, _) => format!("up to {} unblocked", through),
+                                (false, true) => format!("{} unblocked: deadly", through),
+                                (false, false) => format!("{} unblocked", through),
+                            })
                                 .small()
                                 .color(if deadly { BAD } else { Color32::LIGHT_GRAY }),
                         )
                         .on_hover_text(format!(
-                            "Damage from the attackers you don't block (double strike counted); you have {} life. 21 from one commander also ends your game. Trample adds to it.",
-                            life
+                            "Damage from the attackers you don't block (double strike counted); you have {} life. 21 from one commander also ends your game. Trample adds to it.{}",
+                            life,
+                            if walker { " Attackers going for your planeswalker are in this number too." } else { "" }
                         ));
                     };
                     // One button per attacker: the one your next creature blocks. (On the
@@ -3588,6 +3616,16 @@ mod tests {
         assert_eq!(option_player("P2 Smaug (36 life)", &v), Some(2));
         assert_eq!(option_player("P7 (36 life)", &v), None);
         assert_eq!(option_player("Pacifism (P2)", &v), None);
+    }
+
+    #[test]
+    fn counters_in_full_or_in_short() {
+        let mut x = PermView { counters: 2, commander: true, ..Default::default() };
+        assert_eq!(counter_chip(&x, false, false), "+2/+2 CMDR");
+        assert_eq!(counter_chip(&x, true, true), "+2 ★");
+        x = PermView { counters: -1, other_counters: 3, ..Default::default() };
+        assert_eq!(counter_chip(&x, false, true), "-1/-1 3 ctr");
+        assert_eq!(counter_chip(&x, true, true), "-1 3");
     }
 
     #[test]
