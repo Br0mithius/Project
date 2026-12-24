@@ -1,5 +1,5 @@
 //! New Magic sets kept apart from the league's cards. Each lives in its own file
-//! (`data/sets/<CODE>.json`, written by `examples/set_import.rs`) and stays out of the card
+//! (`sets/<CODE>.json`, written by `examples/set_import.rs`) and stays out of the card
 //! database, so out of every pool, deck, build and game, until the data folder has a
 //! `sets_on.txt` naming its code. Without that file nothing here changes anything.
 
@@ -7,7 +7,7 @@ use crate::card::Card;
 use crate::vfs as fs;
 use std::path::Path;
 
-// `BUILT_IN: &[(code, cards, tokens)]` and `INDEX`, from data/sets (build.rs): the app and the
+// `BUILT_IN: &[(code, cards, tokens)]` and `INDEX`, from `sets/` (build.rs): the app and the
 // web build carry the sets without extra files.
 include!(concat!(env!("OUT_DIR"), "/extra_sets.rs"));
 
@@ -112,7 +112,7 @@ fn file(data_dir: &Path, code: &str, ext: &str, built_in: fn(&(&str, &'static st
 /// The set's cards, on or off.
 pub fn cards(data_dir: &Path, code: &str) -> Result<Vec<Card>, String> {
     let text = file(data_dir, code, "json", |s| s.1)
-        .ok_or_else(|| format!("no cards for the set {} (data/sets/{}.json)", code, code))?;
+        .ok_or_else(|| format!("no cards for the set {} (sets/{}.json)", code, code))?;
     serde_json::from_str(&text).map_err(|e| format!("could not parse the set {}: {}", code, e))
 }
 
@@ -121,29 +121,51 @@ pub fn token_art(data_dir: &Path, code: &str) -> String {
     file(data_dir, code, "tokens.tsv", |s| s.2).unwrap_or_default()
 }
 
+/// What `add` put into the card list.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Added {
+    /// The sets that are on.
+    pub codes: Vec<String>,
+    /// Normalised names of the cards that came from them (not the league's own copies).
+    pub names: std::collections::HashSet<String>,
+}
+
 /// Adds the cards of the sets `codes` to `cards`. A card that is already there (a
-/// reprint) keeps the copy it has. Returns the codes that were added.
-pub fn add(
-    data_dir: &Path,
-    codes: &[String],
-    cards: &mut Vec<Card>,
-) -> Result<Vec<String>, String> {
-    let mut on = Vec::new();
+/// reprint) keeps the copy it has.
+pub fn add(data_dir: &Path, codes: &[String], cards: &mut Vec<Card>) -> Result<Added, String> {
+    let mut out = Added::default();
     if codes.is_empty() {
-        return Ok(on);
+        return Ok(out);
     }
     let mut have: std::collections::HashSet<String> =
         cards.iter().map(|c| crate::db::normalize(&c.name)).collect();
     for code in codes {
         for c in self::cards(data_dir, code)? {
+            let name = crate::db::normalize(&c.name);
             // (The database adds its own basic lands.)
-            if !c.is_basic() && have.insert(crate::db::normalize(&c.name)) {
+            if !c.is_basic() && have.insert(name.clone()) {
+                out.names.insert(name);
                 cards.push(c);
             }
         }
-        on.push(code.clone());
+        out.codes.push(code.clone());
     }
-    Ok(on)
+    Ok(out)
+}
+
+/// The sets that are on and can be read. One whose cards are gone (it joined the league, or
+/// its file was renamed) is left out with a note: it must not keep the league's cards from
+/// loading.
+pub fn readable(data_dir: &Path) -> Vec<String> {
+    let mut on = enabled(data_dir);
+    on.retain(|code| match cards(data_dir, code) {
+        Ok(_) => true,
+        Err(e) => {
+            eprintln!("{}: {} is skipped, {}", ON_FILE, code, e);
+            false
+        }
+    });
+    on
 }
 
 #[cfg(test)]
@@ -214,11 +236,60 @@ mod tests {
         let _ = std::fs::remove_file(dir.join(ON_FILE));
         let with = CardDb::load_with_sets(&path, &["XYZ"]).unwrap();
         assert_eq!(json(&with), json(&on));
+        assert!(CardDb::load_with_sets(&path, &["ZZZ"]).is_err());
         // Saving the database (a card typed in by hand) leaves the set in its own file.
         on.save(&path).unwrap();
         set_enabled(&dir, "XYZ", false).unwrap();
         assert!(enabled(&dir).is_empty());
         assert_eq!(json(&CardDb::load(&path).unwrap()), plain);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A set that is on but whose cards are gone is skipped; the rest still loads.
+    #[test]
+    fn a_set_without_cards_does_not_stop_the_database() {
+        let dir = folder("gone");
+        std::fs::write(dir.join(ON_FILE), "ZZZ\nXYZ\n").unwrap();
+        let db = CardDb::load(&dir.join("cards.json")).unwrap();
+        assert_eq!(db.extra_sets, ["XYZ"]);
+        assert!(db.get("Zz Test Ensign").is_some());
+        assert!(db.get("A.I.M. Labs").is_some());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// League cards of a set stay when the database is saved with that set's previews on.
+    #[test]
+    fn saving_keeps_league_cards_of_a_set_that_is_also_on() {
+        let dir = folder("save");
+        let path = dir.join("cards.json");
+        let mut league = CardDb::load(&path).unwrap();
+        league.cards.push(Card {
+            name: "Zz League Ensign".into(),
+            type_line: "Creature — Human".into(),
+            set: "XYZ".into(),
+            ..Default::default()
+        });
+        league.reindex();
+        league.save(&path).unwrap();
+        set_enabled(&dir, "XYZ", true).unwrap();
+        CardDb::load(&path).unwrap().save(&path).unwrap();
+        let off = CardDb::load_with_sets(&path, &[]).unwrap();
+        assert!(off.get("Zz League Ensign").is_some());
+        assert!(off.get("Zz Test Ensign").is_none());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Previews that are on are no booster set: Nauctis packs wait for the league's cards.
+    #[test]
+    fn previews_are_not_the_leagues_nauctis() {
+        let path = base().join("cards.json");
+        let off = CardDb::load_with_sets(&path, &[]).unwrap();
+        assert_eq!(crate::packs::nauctis_code(&off), None);
+        let on = CardDb::load_with_sets(&path, &["NAU", "TRK"]).unwrap();
+        assert_eq!(crate::packs::nauctis_code(&on), None);
+        let mut league = off.clone();
+        league.cards.push(Card { name: "Zz Eel".into(), set: "NAU".into(), ..Default::default() });
+        league.reindex();
+        assert_eq!(crate::packs::nauctis_code(&league).as_deref(), Some("NAU"));
     }
 }

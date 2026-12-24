@@ -15,8 +15,8 @@ there is a SIM bump. Batch that bump with the rules thread's next one.
 cargo run --profile ci --example set_import -- <CODE>
 ```
 
-It downloads the set from Scryfall (needs `api.scryfall.com`), and writes `data/sets/<CODE>.json`
-(cards), `<CODE>.tokens.tsv` (token art), the set's line in `data/sets/index.tsv`, and
+It downloads the set from Scryfall (needs `api.scryfall.com`), and writes `sets/<CODE>.json`
+(cards), `<CODE>.tokens.tsv` (token art), the set's line in `sets/index.tsv`, and
 `research/sets/<CODE>.md`: which cards the simulator reads in full, which partly, which not at
 all, and the new mechanics ranked by how many cards use each. "Read in full" is the parser's own
 verdict, so each of those cards still needs a test against its text (step 3).
