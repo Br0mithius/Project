@@ -88,7 +88,8 @@ Cost: how many times longer a game takes with every seat looking ahead.
 | Up to 8 plays, 2 deals | 41x | +8.6 ± 0.7 | +7.9 ± 0.9 | +4.4 ± 0.8 | +7.6 ± 0.9 | +5.6 ± 2.1 |
 | `exp::LOOKAHEAD` as it is (8 plays, 4 deals) | 69x | **+10.1 ± 0.7** | **+12.0 ± 0.9** | **+8.4 ± 0.9** | **+10.4 ± 0.9** | +7.6 ± 2.3 |
 
-Gain falls about in step with cost, so trimming buys nothing: "Tougher" keeps `LOOKAHEAD`. (The
+The middle sizes keep 42 to 86% of the gain at 39 to 59% of the cost, but none comes near the 5% limit
+for bulk games, and "Tougher" has time for the full one, so it keeps `LOOKAHEAD`. (The
 +18 for Thanos and +12 for league decks first reported on top of the network, seed 150205, were too
 high.) What else was tried, measured as the look-ahead's lead a decision in points on real decks no
 network trained on:

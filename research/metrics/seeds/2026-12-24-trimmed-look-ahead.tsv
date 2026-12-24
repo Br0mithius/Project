@@ -1,6 +1,6 @@
 purpose	first	last	used_by	date	note
 policy_ab	150301	150302	cheaper look-ahead on the learned pilot, first look	2026-12-24	exploration
-policy_ab	150311	150313	cheaper look-ahead, gain and cost curve (five sizes)	2026-12-24	not adopted; gain falls in step with cost
+policy_ab	150311	150313	cheaper look-ahead, gain and cost curve (five sizes)	2026-12-24	not adopted; none is cheap enough for bulk games
 teach_games	8101	8101	where the network and the look-ahead differ	2026-12-24	exploration
 teach_games	8201	8202	exam decks for retrained networks	2026-12-24	no network trained on these
 teach_games	8301	8301	exam decks for networks shown the board after a play	2026-12-24	no network trained on these

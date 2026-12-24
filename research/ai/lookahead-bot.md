@@ -123,5 +123,5 @@ size, CPU slowed 4 times, one full game each; no real phone tried).
 ## On top of the learned bot (SIM 87)
 
 Author's figures: +10.1 ± 0.7 for Thanos 75 at the realistic table, +12.0 ± 0.9 at the stress
-table, +8.4 ± 0.9 for the league decks. Cheaper versions gain less in step with their cost:
+table, +8.4 ± 0.9 for the league decks. Cheaper versions gain less, and none is cheap enough for bulk games:
 `learned-pilot.md`, "A cheaper look-ahead on top of it".
