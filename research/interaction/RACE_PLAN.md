@@ -11,7 +11,7 @@ its time budget. The search plays the player's table and half the peer field. Th
 the built-in gauntlet are kept for judging (8,000 games per set, seed 10000 + the pool seed).
 
 - Arm "optimised": today's Deep optimise, 2 rounds at the shipped plan.
-- Arm "race full": the new desktop plan (300,000 deck-games).
+- Arm "race full": the new desktop plan (450,000 deck-games; 300,000 until the change below).
 - Arm "race small": the new phone plan (120,000 deck-games).
 
 **Seeds.** Author 1403, 1405, 1407, 1409 (see "Changed" below). The reviewer picks at least four
@@ -47,6 +47,12 @@ four. In both, a stage's whole proposal (up to eight spells and three lands) gai
 points less than the sum of its one-card gains, while its better half gained about that sum. Now a
 stage checks six versions of its proposal (all, half and a quarter of the spells, two of them with
 lands, the lands alone) on the same games and plays the best two again on fresh ones.
+
+Two more settings were fixed at 05:25 UTC, before the author run started: the desktop plan plays
+450,000 deck-games (it had spent about a third of today's games; from `weak2`, 600,000 gave
+52.3 / 23.5 / 15.6 against 300,000's 51.7 / 23.8 / 14.7, realistic / stress / peers, seeds
+51316-51318), and the run uses SIM 78, where bots cast creatures first, because that is the bot
+the app will ship with.
 
 ## Thanos from two more poor starts (the first version of the race, before the change)
 

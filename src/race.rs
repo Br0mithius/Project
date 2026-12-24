@@ -55,7 +55,7 @@ pub struct Plan {
 impl Default for Plan {
     fn default() -> Plan {
         Plan {
-            games: 300_000,
+            games: 450_000,
             stages: 5,
             arms: 48,
             batch: 200,
@@ -69,7 +69,7 @@ impl Default for Plan {
 }
 
 impl Plan {
-    /// The phone and low-memory plan of the web app: two fifths of the full plan's games.
+    /// The phone and low-memory plan of the web app: about a quarter of the full plan's games.
     pub fn small() -> Plan {
         Plan {
             games: 120_000,

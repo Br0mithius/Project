@@ -649,16 +649,16 @@ fn deep_label() -> &'static str {
     if WEB {
         return "Deep optimise (card by card; the bar shows the time left)";
     }
-    "Deep optimise (card by card, about 10 min)"
+    "Deep optimise (card by card, about 15 min)"
 }
 
 fn deep_hover() -> &'static str {
     #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
     if crate::webjobs::is_small_device() {
-        return "Tries your available cards one swap at a time in real games, gives most games to the cards that might belong in the deck, and keeps only the swaps that hold on fresh games. On this device it plays two fifths of the full plan's games. Keep this page open and the screen on: a phone pauses a page in the background. The bar shows the time left.";
+        return "Tries your available cards one swap at a time in real games, gives most games to the cards that might belong in the deck, and keeps only the swaps that hold on fresh games. On this device it plays about a quarter of the full plan's games. Keep this page open and the screen on: a phone pauses a page in the background. The bar shows the time left.";
     }
     if WEB {
         return "Tries your available cards one swap at a time in real games, gives most games to the cards that might belong in the deck, and keeps only the swaps that hold on fresh games. Keep the page open and the screen on; the bar shows the time left.";
     }
-    "Tries your available cards one swap at a time in real games, gives most games to the cards that might belong in the deck, and keeps only the swaps that hold on fresh games. About 10 minutes on 4 cores; the bar shows the time left."
+    "Tries your available cards one swap at a time in real games, gives most games to the cards that might belong in the deck, and keeps only the swaps that hold on fresh games. About 15 minutes on 4 cores; the bar shows the time left."
 }
