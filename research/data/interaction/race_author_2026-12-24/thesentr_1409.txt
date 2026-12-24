@@ -1,0 +1,98 @@
+refine stage: 135 s, no change
+== The Sentry, Golden Guardian round 1 (533 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 5.73 with pairs (gamma 0.3, lambda 0.6181458745167394), 5.79 cards only, 10.09 predicting 0, noise floor 3.85
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.65, cards-only model 5.61, builder's scores 9.21 (rescaled 6.25), predicting 0 22.53. Pairs - cards +0.04 [95% -0.20, +0.28]; cards - builder -0.64 [95% -2.47, +1.28]
+Proposal (predicted +6.83 ± 2.18): out Crystal Barricade, Fateshaper Aspirant, Fíli the Pathfinder, Hedron Archive, Take Up the Shield, The Prismatic Piper | in Liliana the Faultless, Solemn Simulacrum, Surgical Precision, Mind Stone, Thought Vessel, Soul-Guide Lantern
+Confirmed on fresh games: +1.96 ± 0.52 -> kept
+  best bench cards (model): Liliana the Faultless +0.46; Soul-Guide Lantern +0.21; Mind Stone +0.13; Solemn Simulacrum +0.05; Thought Vessel -0.01; Monologue Tax -0.05
+  weakest deck cards (model): The Prismatic Piper -1.29; Crystal Barricade -1.00; Captain America's Shield -0.93; Fateshaper Aspirant -0.82; Fíli the Pathfinder -0.80; Hedron Archive -0.61
+  pair +0.14: out Take Up the Shield + in Mind Stone
+  pair +0.14: out Captain Marvel, Earth's Protector + in Mind Stone
+  pair +0.14: out Emrakul, the Exigent Doom + in Thought Vessel
+  pair +0.13: out Origin of the Avengers + in Healer's Hawk
+  pair +0.13: out Origin of the Avengers + in Soul-Guide Lantern
+  pair +0.13: in Mind Stone + in Soul-Guide Lantern
+  pair -0.12: out H.E.R.B.I.E. Scout Unit + in Mind Stone
+  pair -0.12: out Emrakul, the Exigent Doom + in Thalia, the Survivor
+== The Sentry, Golden Guardian round 2 (526 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 5.98 with pairs (gamma 0, lambda 1.5830109287737182), 5.98 cards only, 12.06 predicting 0, noise floor 4.17
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.60, cards-only model 4.60, builder's scores 15.38 (rescaled 6.56), predicting 0 32.08. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -1.96 [95% -3.46, -0.49]
+Proposal (predicted +2.37 ± 0.83): out Ancestor Dragon, Captain America's Shield, Thought Vessel | in Enlightened Confidant, Day of Judgment, Web Up
+Confirmed on fresh games: +1.63 ± 0.46 -> kept
+  best bench cards (model): Enlightened Confidant +0.37; Day of Judgment +0.29; Long-Bodied Grey Dog -0.01; Panther Pounce -0.07; Take Up the Shield -0.08; Worn Powerstone -0.09
+  weakest deck cards (model): Captain America's Shield -0.90; Ancestor Dragon -0.61; Thought Vessel -0.52; Surgical Precision -0.16; Liliana the Faultless -0.15; Archive Arbiter -0.12
+optimiser took 1193 s
+race full took 946 s
+Deck optimiser - The Sentry, Golden Guardian (946 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +0.5 ± 0.6 pts  out Fíli the Pathfinder, Fateshaper Aspirant, Take Up the Shield, The Prismatic Piper | in Tomik, Orzhov Lawmage, Mind Stone, Bilbo's Gambit, Repurposed Enforcer
+  +2.1 ± 0.5 pts  out Tomik, Orzhov Lawmage, Bilbo's Gambit, Ancestor Dragon | in Moment of Glory, Thalia, the Survivor, Swiftfoot Boots
+  +2.3 ± 0.5 pts  out Captain America's Shield, Crystal Barricade | in Bilbo's Gambit, Karn, Argent Defender
+  +0.4 ± 0.5 pts  out Repurposed Enforcer, Inspiring Overseer, Bilbo's Gambit | in Avengers Assemble!, Panther Pounce, Super Villain Lockup
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +4.2 ± 0.5 pts  (your table +3.0 ± 0.6 pts, peer field +4.8 ± 0.7 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Avengers Assemble!
+  + 1 Karn, Argent Defender
+  + 1 Mind Stone
+  + 1 Moment of Glory
+  + 1 Panther Pounce
+  + 1 Super Villain Lockup
+  + 1 Swiftfoot Boots
+  + 1 Thalia, the Survivor
+  - 1 Ancestor Dragon
+  - 1 Captain America's Shield
+  - 1 Crystal Barricade
+  - 1 Fateshaper Aspirant
+  - 1 Fíli the Pathfinder
+  - 1 Inspiring Overseer
+  - 1 Take Up the Shield
+  - 1 The Prismatic Piper
+
+Note: Stage 1: out Fíli the Pathfinder, Fateshaper Aspirant, Take Up the Shield, The Prismatic Piper | in Tomik, Orzhov Lawmage, Mind Stone, Bilbo's Gambit, Repurposed Enforcer: expected +1.25, measured +0.72 ± 0.49, kept
+Note: Stage 2: out Tomik, Orzhov Lawmage, Bilbo's Gambit, Ancestor Dragon | in Moment of Glory, Thalia, the Survivor, Swiftfoot Boots: expected +0.99, measured +1.46 ± 0.43, kept
+Note: Stage 3: out Crystal Barricade | in Divine Resilience: expected +0.30, measured +0.12 ± 0.31, not kept
+Note: Stage 4: out Captain America's Shield, Crystal Barricade | in Bilbo's Gambit, Karn, Argent Defender: expected +0.97, measured +1.97 ± 0.41, kept
+Note: Stage 5: out Repurposed Enforcer, Inspiring Overseer, Bilbo's Gambit | in Avengers Assemble!, Panther Pounce, Super Villain Lockup: expected +1.25, measured +0.58 ± 0.45, kept
+Note: Weakest cards left in: Super Villain Lockup -0.26; Archive Arbiter -0.24; H.E.R.B.I.E. Scout Unit -0.19; Thalia, the Survivor -0.15; Gilded Lotus -0.15; Moment of Glory -0.15
+Note: Best cards left out: Inspiring Overseer -0.20; Refute Destiny -0.22; Koth of the Homestead -0.22; Enlightened Confidant -0.23; Eye of Jace -0.25; Prayer of Binding -0.28
+race small took 257 s
+Deck optimiser - The Sentry, Golden Guardian (257 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +0.9 ± 0.8 pts  out Fíli the Pathfinder, Captain America's Shield, Take Up the Shield, Fateshaper Aspirant | in Tomik, Orzhov Lawmage, Thalia, the Survivor, Murdock's Crusade, Mind Stone
+  +2.4 ± 0.7 pts  out The Prismatic Piper, Tomik, Orzhov Lawmage | in Dazzling Angel, White Widow, Free Agent
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +3.3 ± 0.6 pts  (your table +3.2 ± 0.7 pts, peer field +3.4 ± 0.8 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Dazzling Angel
+  + 1 Mind Stone
+  + 1 Murdock's Crusade
+  + 1 Thalia, the Survivor
+  + 1 White Widow, Free Agent
+  - 1 Captain America's Shield
+  - 1 Fateshaper Aspirant
+  - 1 Fíli the Pathfinder
+  - 1 Take Up the Shield
+  - 1 The Prismatic Piper
+
+Note: Stage 2: out Fíli the Pathfinder, Captain America's Shield, Take Up the Shield, Fateshaper Aspirant | in Tomik, Orzhov Lawmage, Thalia, the Survivor, Murdock's Crusade, Mind Stone: expected +1.58, measured +1.60 ± 0.69, kept
+Note: Stage 3: out The Prismatic Piper, Tomik, Orzhov Lawmage | in Dazzling Angel, White Widow, Free Agent: expected +1.21, measured +1.95 ± 0.54, kept
+Note: Weakest cards left in: Mind Stone -0.20; Hedron Archive -0.16; Dazzling Angel -0.14; Political Triumph -0.10; Inspiring Overseer -0.09; Murdock's Crusade -0.01
+Note: Best cards left out: Take Up the Shield -0.34; Enlightened Confidant -0.36; Belladonna Took -0.37; Thorin's Last Stand -0.38; Savannah Lions -0.39; Hinterland Sanctifier -0.41
+judged [search opponents] optimised vs start: +5.23 ± 0.47 (table +3.95 ± 0.53, league +5.78 ± 0.63; 8000 games per set)
+judged [search opponents] race full vs start: +4.67 ± 0.46 (table +3.93 ± 0.51, league +4.99 ± 0.61; 8000 games per set)
+judged [search opponents] race small vs start: +3.38 ± 0.42 (table +3.08 ± 0.48, league +3.51 ± 0.57; 8000 games per set)
+judged [held-out peer half] optimised vs start: +3.60 ± 0.59 (table -, league +3.60 ± 0.59; 8000 games per set)
+judged [held-out peer half] race full vs start: +5.68 ± 0.57 (table -, league +5.68 ± 0.57; 8000 games per set)
+judged [held-out peer half] race small vs start: +2.88 ± 0.52 (table -, league +2.88 ± 0.52; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +3.20 ± 0.61 (table -, league +3.20 ± 0.61; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +1.92 ± 0.60 (table -, league +1.92 ± 0.60; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +4.11 ± 0.55 (table -, league +4.11 ± 0.55; 8000 games per set)

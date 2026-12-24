@@ -1,0 +1,86 @@
+refine stage: 416 s, changed the auto-build
+== Captain Marvel, Earth's Protector round 1 (712 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 4.60 with pairs (gamma 0.1, lambda 0.5847541320392259), 4.62 cards only, 10.54 predicting 0, noise floor 3.89
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.85, cards-only model 4.85, builder's scores 11.24 (rescaled 6.42), predicting 0 28.12. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -1.57 [95% -3.06, -0.14]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Exemplar of Light +0.01; Thalia, the Survivor -0.02; Day of Judgment -0.03; Hinterland Sanctifier -0.04; Healer's Hawk -0.09; Repurposed Enforcer -0.10
+  weakest deck cards (model): Captain America's Shield -0.88; Valkyrie's Call -0.78; Take Up the Shield -0.73; Arcane Signet -0.62; Ancestor Dragon -0.52; Gilded Lotus -0.50
+  pair +0.06: out Gilded Lotus + in Solemn Simulacrum
+  pair -0.06: out Political Triumph + in Solemn Simulacrum
+  pair +0.06: out Scrawling Crawler + in Exemplar of Light
+  pair +0.06: out Super-Adaptoid + in Repurposed Enforcer
+  pair +0.05: out Political Triumph + in Thought Vessel
+  pair -0.05: out Lyra Dawnbringer + out Scrawling Crawler
+  pair -0.05: out Generous Revival + in Mind Stone
+  pair -0.05: out Gilded Lotus + in Moment of Glory
+optimiser took 1128 s
+race full took 1402 s
+Deck optimiser - Captain Marvel, Earth's Protector (1402 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +0.4 ± 0.2 pts  out Castle Doom | in Plains
+  +2.0 ± 0.6 pts  out Ancestor Dragon, Basilisk Collar, Captain America's Shield, Crystal Barricade | in Lyra, Archangel of Dawn, Twinblade Blessing, Thalia, the Survivor, Hinterland Sanctifier
+  +1.9 ± 0.5 pts  out Twinblade Blessing, Valkyrie's Call | in Solemn Simulacrum, Thought Vessel
+  +2.3 ± 0.6 pts  out Ghalta the Immovable, Villainous Hideout, Secluded Courtyard | in Exemplar of Light, Evolving Wilds, Plains
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +4.0 ± 0.6 pts  (your table +3.3 ± 0.7 pts, peer field +4.2 ± 0.7 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Evolving Wilds
+  + 1 Exemplar of Light
+  + 1 Hinterland Sanctifier
+  + 1 Lyra, Archangel of Dawn
+  + 2 Plains
+  + 1 Solemn Simulacrum
+  + 1 Thalia, the Survivor
+  + 1 Thought Vessel
+  - 1 Ancestor Dragon
+  - 1 Basilisk Collar
+  - 1 Captain America's Shield
+  - 1 Castle Doom
+  - 1 Crystal Barricade
+  - 1 Ghalta the Immovable
+  - 1 Secluded Courtyard
+  - 1 Valkyrie's Call
+  - 1 Villainous Hideout
+
+Note: Stage 1: out Castle Doom | in Plains: expected +0.26, measured +0.40 ± 0.23, kept
+Note: Stage 2: out Ancestor Dragon, Basilisk Collar, Captain America's Shield, Crystal Barricade | in Lyra, Archangel of Dawn, Twinblade Blessing, Thalia, the Survivor, Hinterland Sanctifier: expected +0.98, measured +1.91 ± 0.50, kept
+Note: Stage 3: out Thalia, the Survivor, Valkyrie's Call | in Super Villain Lockup, Thought Vessel: expected +0.76, measured +0.04 ± 0.41, not kept
+Note: Stage 4: out Twinblade Blessing, Valkyrie's Call | in Solemn Simulacrum, Thought Vessel: expected +0.40, measured +1.74 ± 0.43, kept
+Note: Stage 5: out Ghalta the Immovable, Villainous Hideout, Secluded Courtyard | in Exemplar of Light, Evolving Wilds, Plains: expected +0.41, measured +2.12 ± 0.48, kept
+Note: Weakest cards left in: Thalia, the Survivor -0.26; Gilded Lotus -0.11; Lyra, Archangel of Dawn -0.06; Arcane Signet +0.01; Archive Arbiter +0.03; Thought Vessel +0.05
+Note: Best cards left out: Valkyrie's Call -0.40; Ancestor Dragon -0.41; Basilisk Collar -0.42; Crystal Barricade -0.42; Murdock's Crusade -0.52; Repurposed Enforcer -0.55
+race small took 324 s
+Deck optimiser - Captain Marvel, Earth's Protector (324 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.0 ± 0.6 pts  out Basilisk Collar | in Solemn Simulacrum
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +1.1 ± 0.4 pts  (your table +1.6 ± 0.4 pts, peer field +0.9 ± 0.6 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Solemn Simulacrum
+  - 1 Basilisk Collar
+
+Note: Stage 1: out Surveillance Room | in Plains: expected +0.60, measured -0.07 ± 0.24, not kept
+Note: Stage 2: out Secluded Courtyard | in Plains: expected +0.24, measured +0.07 ± 0.20, not kept
+Note: Stage 3: out Basilisk Collar | in Solemn Simulacrum: expected +0.44, measured +1.22 ± 0.49, kept
+Note: Weakest cards left in: Valkyrie's Call -0.48; Solemn Simulacrum -0.37; Hedron Archive -0.17; Arcane Signet -0.17; Gilded Lotus -0.15; Crystal Barricade -0.00
+Note: Best cards left out: Thalia, the Survivor -0.80; Charming Prince -0.82; Pacifism -0.89; Devout Decree -0.93; Crusader of Odric -0.94; Karn, Argent Defender -0.94
+judged [search opponents] optimised vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [search opponents] race full vs start: +4.60 ± 0.49 (table +4.70 ± 0.61, league +4.56 ± 0.65; 8000 games per set)
+judged [search opponents] race small vs start: +0.82 ± 0.29 (table +0.74 ± 0.30, league +0.86 ± 0.39; 8000 games per set)
+judged [search opponents] auto-build vs start: -2.48 ± 0.33 (table -1.58 ± 0.37, league -2.88 ± 0.44; 8000 games per set)
+judged [held-out peer half] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] race full vs start: +3.69 ± 0.60 (table -, league +3.69 ± 0.60; 8000 games per set)
+judged [held-out peer half] race small vs start: +1.36 ± 0.37 (table -, league +1.36 ± 0.37; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -1.69 ± 0.42 (table -, league -1.69 ± 0.42; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +2.11 ± 0.65 (table -, league +2.11 ± 0.65; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +1.29 ± 0.34 (table -, league +1.29 ± 0.34; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -1.88 ± 0.41 (table -, league -1.88 ± 0.41; 8000 games per set)

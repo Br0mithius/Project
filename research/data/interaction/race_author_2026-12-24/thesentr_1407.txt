@@ -1,0 +1,70 @@
+refine stage: 304 s, changed the auto-build
+== The Sentry, Golden Guardian round 1 (541 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 4.46 with pairs (gamma 1, lambda 0.4574977293611555), 4.63 cards only, 12.95 predicting 0, noise floor 4.06
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 3.64, cards-only model 3.62, builder's scores 15.95 (rescaled 7.50), predicting 0 36.54. Pairs - cards +0.02 [95% -0.29, +0.36]; cards - builder -3.88 [95% -6.48, -1.87]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Solemn Simulacrum +0.25; Mind Stone +0.06; Exemplar of Light -0.07; Worn Powerstone -0.18; Repurposed Enforcer -0.20; Divine Resilience -0.22
+  weakest deck cards (model): Captain America's Shield -0.87; Crystal Barricade -0.84; Archive Arbiter -0.68; Fíli the Pathfinder -0.49; Ghalta the Immovable -0.42; H.E.R.B.I.E. Scout Unit -0.20
+  pair -0.32: out Political Triumph + in Thalia, the Survivor
+  pair -0.28: out The Ten Rings + in Fateshaper Aspirant
+  pair -0.28: out Captain America, Super-Soldier + in The Prismatic Piper
+  pair -0.27: out Kindred Judgment + in Super-Soldier Serum
+  pair -0.27: in Long-Bodied Grey Dog + in Surgical Precision
+  pair -0.26: out Austere Command + in Web Up
+  pair -0.24: out Zetalpa, Primal Dawn + in Surgical Precision
+  pair +0.24: out Take Up the Shield + in Charming Prince
+optimiser took 845 s
+race full took 902 s
+Deck optimiser - The Sentry, Golden Guardian (902 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.0 ± 0.4 pts  out Take Up the Shield | in Karn, Argent Defender
+  +0.8 ± 0.4 pts  out Captain America's Shield, Castle Doom | in Banishing Light, Command Beacon
+  +0.6 ± 0.5 pts  out Archive Arbiter, Avengers Tower, Command Beacon | in Enlightened Confidant, Cryptic Caves, Plains
+  +1.1 ± 0.4 pts  out Crystal Barricade | in Roads Go Ever, Ever On
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +2.6 ± 0.5 pts  (your table +3.6 ± 0.6 pts, peer field +2.2 ± 0.7 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Banishing Light
+  + 1 Cryptic Caves
+  + 1 Enlightened Confidant
+  + 1 Karn, Argent Defender
+  + 1 Plains
+  + 1 Roads Go Ever, Ever On
+  - 1 Archive Arbiter
+  - 1 Avengers Tower
+  - 1 Captain America's Shield
+  - 1 Castle Doom
+  - 1 Crystal Barricade
+  - 1 Take Up the Shield
+
+Note: Stage 1: out Take Up the Shield | in Karn, Argent Defender: expected +0.08, measured +1.02 ± 0.39, kept
+Note: Stage 2: out Captain America's Shield, Castle Doom | in Banishing Light, Command Beacon: expected +0.74, measured +1.00 ± 0.34, kept
+Note: Stage 3: out Archive Arbiter, Avengers Tower, Command Beacon | in Enlightened Confidant, Cryptic Caves, Plains: expected +1.07, measured +0.70 ± 0.45, kept
+Note: Stage 4: out Crystal Barricade, Liliana the Faultless | in Fateshaper Aspirant, Roads Go Ever, Ever On: expected +0.55, measured +0.10 ± 0.41, not kept
+Note: Stage 5: out Crystal Barricade | in Roads Go Ever, Ever On: expected +0.27, measured +0.88 ± 0.34, kept
+Note: Weakest cards left in: Banishing Light -0.45; Ancestor Dragon -0.27; Captain Marvel, Earth's Protector -0.13; Roads Go Ever, Ever On -0.10; Enlightened Confidant -0.08; Ghalta the Immovable +0.01
+Note: Best cards left out: Make Your Move -0.43; The Echoverse Fulcrum -0.45; Heraldic Banner -0.50; Fateshaper Aspirant -0.53; Monologue Tax -0.53; Take Up the Shield -0.57
+race small took 165 s
+Deck optimiser - The Sentry, Golden Guardian (165 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+No change held up on fresh games: your deck is already the strongest found.
+
+Note: Weakest cards left in: Take Up the Shield -0.65; Archive Arbiter -0.47; Captain America's Shield -0.23; Ancestor Dragon -0.12; Hero in Training -0.05; Fellwar Stone -0.04
+Note: Best cards left out: Thrór's Map -0.76; Karn, Argent Defender -0.87; Enlightened Confidant -0.89; Medic's Kitesail -0.93; Felidar Cub -0.97; Worn Powerstone -0.99
+judged [search opponents] optimised vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [search opponents] race full vs start: +2.65 ± 0.46 (table +2.49 ± 0.50, league +2.72 ± 0.62; 8000 games per set)
+judged [search opponents] race small vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [search opponents] auto-build vs start: -2.69 ± 0.32 (table -1.72 ± 0.34, league -3.10 ± 0.44; 8000 games per set)
+judged [held-out peer half] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] race full vs start: +1.82 ± 0.59 (table -, league +1.82 ± 0.59; 8000 games per set)
+judged [held-out peer half] race small vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -2.58 ± 0.42 (table -, league -2.58 ± 0.42; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +1.02 ± 0.57 (table -, league +1.02 ± 0.57; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -1.20 ± 0.39 (table -, league -1.20 ± 0.39; 8000 games per set)

@@ -63,6 +63,25 @@ At 09:05 UTC more runners came free. A second run (`race_author_b_2026-12-24`) p
 and 1407 from the back, on the commit the first run was built from (aa4c618d), while the first
 goes on from the front; the first is stopped where they meet. No gain had been read.
 
+### The author's half (28 of 28 cells, read 24 Dec 14:55 UTC)
+
+Held-out gain in win-rate points, `race_author_2026-12-24`, seeds 1403, 1405, 1407, 1409:
+
+| | mean ± SE over 4 seeds | per seed |
+|---|---|---|
+| **race full minus today's search** | **+1.48 ± 0.26** (95% CI +0.66 to +2.30, one-sided bound +0.87) | +0.97, +1.11, +2.02, +1.82 |
+| race full over the start | +4.42 ± 0.55 | +2.98, +4.80, +5.62, +4.29 |
+| today's search over the start | +2.94 ± 0.42 | +2.01, +3.68, +3.61, +2.47 |
+| race small over the start | +1.88 ± 0.36 | +0.81, +2.24, +2.41, +2.08 |
+
+- Race full minus today's search per commander: Tatyova +2.7, Storm +2.3, Black Widow +2.1, The
+  Sentry +1.5, Thor +1.1, King T'Challa +0.6, Captain Marvel +0.2. It is ahead in 24 of 28 cells.
+- Time on the runners: 25.8 minutes a cell against 31.7 for today's search (19% less), but longer
+  in 6 of 28 cells.
+- The phone plan finds less than half of the full plan's gain. Its predecessor (`interact.rs`'s
+  small plan) wasn't played here, so there is no head-to-head for phones.
+- This half meets the rule on its own; the verdict waits for the reviewer's.
+
 Reviewer's half: pool seeds 1421, 1423, 1425 and 1427 (judged on 11421-11427), run 51552851287,
 on 1a614b6a (SIM 82), fixed before any result. The author's half is on SIM 78. Every run compares
 its arms under one bot, so the seed means are pooled as planned and the halves also shown apart.

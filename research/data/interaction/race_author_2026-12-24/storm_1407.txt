@@ -1,0 +1,123 @@
+refine stage: 487 s, changed the auto-build
+== Storm, Windrider round 1 (1227 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 3.85 with pairs (gamma 0.3, lambda 0.568274616967534), 3.88 cards only, 7.25 predicting 0, noise floor 4.74
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 3.46, cards-only model 3.48, builder's scores 7.77 (rescaled 4.41), predicting 0 11.44. Pairs - cards -0.02 [95% -0.09, +0.05]; cards - builder -0.93 [95% -2.00, +0.12]
+Proposal (predicted +6.14 ± 1.96): out Basilisk Collar, Ghalta the Immovable, Old Fat Spider, Ruric Thar, Magecrusher, The Ten Rings, White Widow, Free Agent, Plains | in Through the Forest Gate, Simulacrum Shaper, Attercop, Fynn, the Fangbearer, Thought Vessel, Stone by Sunlight, Forest
+Confirmed on fresh games: +3.57 ± 0.57 -> kept
+  best bench cards (model): Attercop +0.61; Fynn, the Fangbearer +0.49; Stone by Sunlight +0.32; Skyknight Squire +0.24; Thought Vessel +0.22; Through the Forest Gate +0.22
+  weakest deck cards (model): White Widow, Free Agent -0.51; Old Fat Spider -0.48; Basilisk Collar -0.47; Ghalta the Immovable -0.41; Scavenging Ooze -0.39; Ruric Thar, Magecrusher -0.36
+  pair +0.11: in Surgical Precision + out Plains
+  pair +0.11: in Surgical Precision + in Forest
+  pair -0.11: out Restore with Empathy + in Anthem of Champions
+  pair -0.11: in Surgical Precision + out Forest
+  pair -0.11: in Surgical Precision + in Plains
+  pair -0.11: out Quilled Greatwurm + in Enlightened Confidant
+  pair -0.10: out Primeval Bounty + in Enlightened Confidant
+  pair -0.10: out Spinner of Souls + in Sun-Blessed Healer
+== Storm, Windrider round 2 (1148 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 4.86 with pairs (gamma 0.1, lambda 1.4016896040491496), 4.87 cards only, 8.64 predicting 0, noise floor 5.04
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.29, cards-only model 5.25, builder's scores 7.68 (rescaled 7.71), predicting 0 19.67. Pairs - cards +0.04 [95% -0.07, +0.14]; cards - builder -2.46 [95% -4.34, -0.73]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Old Fat Spider +0.19; Doc Samson, Super Psychiatrist +0.16; Soul-Guide Lantern +0.09; Mind Stone +0.06; Arcane Signet -0.06; Skyknight Squire -0.06
+  weakest deck cards (model): Thought Vessel -0.61; Archive Arbiter -0.27; Stone by Sunlight -0.25; Scavenging Ooze -0.19; Fynn, the Fangbearer -0.08; Quilled Greatwurm -0.06
+  pair +0.03: in Political Triumph + out Forest
+  pair +0.03: in Political Triumph + in Plains
+  pair +0.02: out The Vision + out Forest
+  pair +0.02: out The Vision + in Plains
+  pair -0.02: out Fumigate + in Unflinching Courage
+  pair -0.02: out Inspiring Overseer + in Reclamation Sage
+  pair +0.02: out Sylvan Scavenging + out Forest
+  pair +0.02: out Sylvan Scavenging + in Plains
+optimiser took 2862 s
+race full took 2474 s
+Deck optimiser - Storm, Windrider (2474 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +2.3 ± 0.5 pts  out Basilisk Collar, White Widow, Free Agent | in Liliana the Faultless, Fynn, the Fangbearer
+  +1.3 ± 0.6 pts  out Archive Arbiter, Restore with Empathy, Avengers Tower | in Serpent Specialist, Attercop, Plains
+  +1.4 ± 0.6 pts  out Old Fat Spider, Scavenging Ooze, Castle Doom, Vigorbloom Annex, Secluded Courtyard | in Through the Forest Gate, Arcane Amphisbaena, Plains, Forest, Command Beacon
+  +1.3 ± 0.6 pts  out Arcane Amphisbaena, Sylvan Scavenging, Villainous Hideout | in Simulacrum Shaper, Day of Judgment, Hobbit Hole
+  +1.4 ± 0.6 pts  out Serpent Specialist, Day of Judgment, Ghalta the Immovable, Through the Forest Gate | in H.E.R.B.I.E. Scout Unit, Circuitous Route, Generous Revival, Soul-Guide Lantern
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +6.0 ± 0.6 pts  (your table +7.5 ± 0.7 pts, peer field +5.4 ± 0.8 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Attercop
+  + 1 Circuitous Route
+  + 1 Command Beacon
+  + 1 Forest
+  + 1 Fynn, the Fangbearer
+  + 1 Generous Revival
+  + 1 H.E.R.B.I.E. Scout Unit
+  + 1 Hobbit Hole
+  + 1 Liliana the Faultless
+  + 2 Plains
+  + 1 Simulacrum Shaper
+  + 1 Soul-Guide Lantern
+  - 1 Archive Arbiter
+  - 1 Avengers Tower
+  - 1 Basilisk Collar
+  - 1 Castle Doom
+  - 1 Ghalta the Immovable
+  - 1 Old Fat Spider
+  - 1 Restore with Empathy
+  - 1 Scavenging Ooze
+  - 1 Secluded Courtyard
+  - 1 Sylvan Scavenging
+  - 1 Vigorbloom Annex
+  - 1 Villainous Hideout
+  - 1 White Widow, Free Agent
+
+Note: Stage 1: out Basilisk Collar, White Widow, Free Agent | in Liliana the Faultless, Fynn, the Fangbearer: expected +0.99, measured +2.47 ± 0.44, kept
+Note: Stage 2: out Archive Arbiter, Restore with Empathy, Avengers Tower | in Serpent Specialist, Attercop, Plains: expected +2.33, measured +1.35 ± 0.51, kept
+Note: Stage 3: out Old Fat Spider, Scavenging Ooze, Castle Doom, Vigorbloom Annex, Secluded Courtyard | in Through the Forest Gate, Arcane Amphisbaena, Plains, Forest, Command Beacon: expected +1.61, measured +1.57 ± 0.51, kept
+Note: Stage 4: out Arcane Amphisbaena, Sylvan Scavenging, Villainous Hideout | in Simulacrum Shaper, Day of Judgment, Hobbit Hole: expected +2.20, measured +1.06 ± 0.52, kept
+Note: Stage 5: out Serpent Specialist, Day of Judgment, Ghalta the Immovable, Through the Forest Gate | in H.E.R.B.I.E. Scout Unit, Circuitous Route, Generous Revival, Soul-Guide Lantern: expected +1.38, measured +1.10 ± 0.53, kept
+Note: Weakest cards left in: Circuitous Route +0.04; Attercop +0.04; Way of the Paradox +0.09; H.E.R.B.I.E. Scout Unit +0.13; Primeval Bounty +0.17; Soul-Guide Lantern +0.18
+Note: Best cards left out: Restore with Empathy +0.23; Sylvan Scavenging +0.19; Arcane Signet +0.15; Mind Stone +0.14; Stone by Sunlight +0.13; Murdock's Crusade +0.13
+race small took 642 s
+Deck optimiser - Storm, Windrider (642 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +0.4 ± 0.4 pts  out Secluded Courtyard | in Plains
+  +4.2 ± 1.0 pts  out White Widow, Free Agent, Archive Arbiter, Ghalta the Immovable, Ajani, Caller of the Pride, Scavenging Ooze, Basilisk Collar | in Mold Adder, Liliana the Faultless, Skyknight Squire, Hero in Training, Fellwar Stone, Loot, the Nexus
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +3.3 ± 0.7 pts  (your table +4.7 ± 0.8 pts, peer field +2.7 ± 0.9 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Fellwar Stone
+  + 1 Hero in Training
+  + 1 Liliana the Faultless
+  + 1 Loot, the Nexus
+  + 1 Mold Adder
+  + 1 Plains
+  + 1 Skyknight Squire
+  - 1 Ajani, Caller of the Pride
+  - 1 Archive Arbiter
+  - 1 Basilisk Collar
+  - 1 Ghalta the Immovable
+  - 1 Scavenging Ooze
+  - 1 Secluded Courtyard
+  - 1 White Widow, Free Agent
+
+Note: Stage 1: out Secluded Courtyard | in Plains: expected +0.20, measured +0.43 ± 0.37, kept
+Note: Stage 2: out Forest | in Plains: expected +0.23, measured +0.17 ± 0.30, not kept
+Note: Stage 3: out White Widow, Free Agent, Archive Arbiter, Ghalta the Immovable, Ajani, Caller of the Pride, Scavenging Ooze, Basilisk Collar | in Mold Adder, Liliana the Faultless, Skyknight Squire, Hero in Training, Fellwar Stone, Loot, the Nexus: expected +5.24, measured +4.02 ± 0.83, kept
+Note: Weakest cards left in: Loot, the Nexus +0.08; Restore with Empathy +0.09; Fellwar Stone +0.10; Hero in Training +0.18; Liliana the Faultless +0.21; Regal Caracal +0.26
+Note: Best cards left out: Basilisk Collar +0.01; Enlightened Confidant -0.04; Mind Stone -0.19; Political Triumph -0.20; Old Thrush -0.21; Carnivorous Cultivator -0.22
+judged [search opponents] optimised vs start: +3.35 ± 0.49 (table +4.24 ± 0.58, league +2.98 ± 0.65; 8000 games per set)
+judged [search opponents] race full vs start: +5.98 ± 0.53 (table +8.76 ± 0.64, league +4.79 ± 0.71; 8000 games per set)
+judged [search opponents] race small vs start: +3.74 ± 0.49 (table +5.49 ± 0.58, league +2.99 ± 0.66; 8000 games per set)
+judged [search opponents] auto-build vs start: -2.28 ± 0.34 (table -0.72 ± 0.37, league -2.95 ± 0.46; 8000 games per set)
+judged [held-out peer half] optimised vs start: +2.47 ± 0.63 (table -, league +2.47 ± 0.63; 8000 games per set)
+judged [held-out peer half] race full vs start: +5.29 ± 0.68 (table -, league +5.29 ± 0.68; 8000 games per set)
+judged [held-out peer half] race small vs start: +3.56 ± 0.62 (table -, league +3.56 ± 0.62; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -3.60 ± 0.43 (table -, league -3.60 ± 0.43; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +5.05 ± 0.62 (table -, league +5.05 ± 0.62; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +5.36 ± 0.68 (table -, league +5.36 ± 0.68; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +2.71 ± 0.62 (table -, league +2.71 ± 0.62; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -1.49 ± 0.40 (table -, league -1.49 ± 0.40; 8000 games per set)

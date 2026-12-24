@@ -1,0 +1,100 @@
+refine stage: 323 s, changed the auto-build
+== King T'Challa round 1 (684 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 6.32 with pairs (gamma 0, lambda 0.14575582859883557), 6.32 cards only, 14.45 predicting 0, noise floor 4.72
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.93, cards-only model 4.93, builder's scores 7.34 (rescaled 6.60), predicting 0 19.95. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -1.68 [95% -3.35, -0.03]
+Proposal (predicted +11.17 ± 1.26): out Crystal Barricade, Master's Councillors, Mazemind Tome, Plunder the Trollshaws, The Ten Rings, Theorist's Proxy, Plains | in Charming Prince, Ravenhill Flock, Traxos, Academy Guardian, Surveillance Phantasm, Swords to Plowshares, Geist of Saint Thalia, Island
+Confirmed on fresh games: +4.98 ± 0.54 -> kept
+  best bench cards (model): Surveillance Phantasm +0.95; Traxos, Academy Guardian +0.74; Geist of Saint Thalia +0.62; Ravenhill Flock +0.48; Swords to Plowshares +0.48; Charming Prince +0.40
+  weakest deck cards (model): Mazemind Tome -1.66; The Ten Rings -1.16; Master's Councillors -1.13; Crystal Barricade -1.09; Plunder the Trollshaws -1.09; Theorist's Proxy -0.89
+== King T'Challa round 2 (621 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 8.50 with pairs (gamma 0.1, lambda 1.7860618710505003), 8.50 cards only, 13.65 predicting 0, noise floor 5.09
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 8.08, cards-only model 8.08, builder's scores 8.50 (rescaled 7.80), predicting 0 28.26. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder +0.28 [95% -1.82, +2.40]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Ancestor Dragon +0.44; Island +0.06; Sphinx's Approach -0.03; Arcane Signet -0.07; Archive Arbiter -0.07; Plains -0.13
+  weakest deck cards (model): Futurist Forge -0.36; Swords to Plowshares -0.33; Inspiring Overseer -0.19; Charming Prince -0.15; Protege's Awakening -0.15; Bilbo Baggins, Burglar -0.11
+  pair -0.03: out H.E.R.B.I.E. Scout Unit + in Opt
+  pair -0.03: in Mazemind Tome + out Plains
+  pair -0.03: in Mazemind Tome + in Island
+  pair -0.02: out Political Triumph + in Sphinx of False Conclusions
+  pair -0.02: out Kindred Judgment + in Stasis Snare
+  pair -0.02: out Emrakul, the Exigent Doom + out Island
+  pair -0.02: out Emrakul, the Exigent Doom + in Plains
+  pair +0.02: in Sphinx of False Conclusions + out Island
+optimiser took 1628 s
+race full took 1163 s
+Deck optimiser - King T'Challa (1163 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.8 ± 0.6 pts  out Hero in Training, Mazemind Tome | in Geist of Saint Thalia, Night Nurse, Healer of Heroes
+  +1.4 ± 0.5 pts  out Villainous Hideout, Fatehold Annex | in Island, Plains
+  +1.6 ± 0.5 pts  out Futurist Forge, Castle Doom | in Surgical Precision, Plains
+  +1.7 ± 0.6 pts  out Protege's Awakening, Master's Councillors, Secluded Courtyard | in Ancestor Dragon, S.H.I.E.L.D. Deployment Drone, Plains
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +5.3 ± 0.6 pts  (your table +8.6 ± 0.7 pts, peer field +3.8 ± 0.7 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Ancestor Dragon
+  + 1 Geist of Saint Thalia
+  + 1 Island
+  + 1 Night Nurse, Healer of Heroes
+  + 3 Plains
+  + 1 S.H.I.E.L.D. Deployment Drone
+  + 1 Surgical Precision
+  - 1 Castle Doom
+  - 1 Fatehold Annex
+  - 1 Futurist Forge
+  - 1 Hero in Training
+  - 1 Master's Councillors
+  - 1 Mazemind Tome
+  - 1 Protege's Awakening
+  - 1 Secluded Courtyard
+  - 1 Villainous Hideout
+
+Note: Stage 1: out Hero in Training, Mazemind Tome | in Geist of Saint Thalia, Night Nurse, Healer of Heroes: expected +0.26, measured +1.92 ± 0.47, kept
+Note: Stage 2: out Villainous Hideout, Fatehold Annex | in Island, Plains: expected +1.05, measured +1.19 ± 0.38, kept
+Note: Stage 3: out Theorist's Proxy, Plunder the Trollshaws, Castle Doom, Secluded Courtyard, Baxter Building | in Surgical Precision, Mister Fantastic, Reed Richards, Island, Plains, Fatehold Annex: expected +1.33, measured +0.52 ± 0.54, not kept
+Note: Stage 4: out Futurist Forge, Castle Doom | in Surgical Precision, Plains: expected +0.61, measured +1.49 ± 0.43, kept
+Note: Stage 5: out Protege's Awakening, Master's Councillors, Secluded Courtyard | in Ancestor Dragon, S.H.I.E.L.D. Deployment Drone, Plains: expected +2.41, measured +1.19 ± 0.52, kept
+Note: Weakest cards left in: Night Nurse, Healer of Heroes -0.09; Plunder the Trollshaws -0.08; Theorist's Proxy +0.10; Mind Stone +0.13; Surgical Precision +0.18; S.H.I.E.L.D. Deployment Drone +0.19
+Note: Best cards left out: Mister Fantastic, Reed Richards +0.15; Surveillance Phantasm +0.05; Arcane Signet +0.01; Fíli the Pathfinder +0.01; Make Your Move -0.02; Healer's Hawk -0.02
+race small took 341 s
+Deck optimiser - King T'Challa (341 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +0.5 ± 0.4 pts  out Villainous Hideout | in Plains
+  +0.9 ± 0.9 pts  out Mazemind Tome, Futurist Forge, Castle Doom, Surveillance Room | in Countersculpt, Ancestor Dragon, Plains, Island
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +2.1 ± 0.6 pts  (your table +3.7 ± 0.8 pts, peer field +1.4 ± 0.8 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Ancestor Dragon
+  + 1 Countersculpt
+  + 1 Island
+  + 2 Plains
+  - 1 Castle Doom
+  - 1 Futurist Forge
+  - 1 Mazemind Tome
+  - 1 Surveillance Room
+  - 1 Villainous Hideout
+
+Note: Stage 1: out Path of Ancestry | in Plains: expected +0.33, measured +0.21 ± 0.41, not kept
+Note: Stage 2: out Villainous Hideout | in Plains: expected +0.40, measured +0.39 ± 0.38, kept
+Note: Stage 3: out Mazemind Tome, Futurist Forge, Castle Doom, Surveillance Room | in Countersculpt, Ancestor Dragon, Plains, Island: expected +1.81, measured +1.51 ± 0.73, kept
+Note: Weakest cards left in: Theorist's Proxy -0.19; Countersculpt -0.03; Bilbo Baggins, Burglar +0.00; Ancestor Dragon +0.05; Crystal Barricade +0.10; The Lord of the Eagles +0.15
+Note: Best cards left out: Murdock's Crusade -0.05; Dazzling Angel -0.17; Surgical Precision -0.22; Way of the Mentor -0.29; Sphinx of False Conclusions -0.33; Worn Powerstone -0.36
+judged [search opponents] optimised vs start: +5.28 ± 0.47 (table +9.93 ± 0.60, league +3.29 ± 0.62; 8000 games per set)
+judged [search opponents] race full vs start: +5.49 ± 0.48 (table +9.57 ± 0.63, league +3.74 ± 0.64; 8000 games per set)
+judged [search opponents] race small vs start: +2.20 ± 0.44 (table +3.69 ± 0.54, league +1.56 ± 0.58; 8000 games per set)
+judged [search opponents] auto-build vs start: -1.61 ± 0.32 (table -1.80 ± 0.32, league -1.52 ± 0.43; 8000 games per set)
+judged [held-out peer half] optimised vs start: +1.64 ± 0.58 (table -, league +1.64 ± 0.58; 8000 games per set)
+judged [held-out peer half] race full vs start: +2.54 ± 0.60 (table -, league +2.54 ± 0.60; 8000 games per set)
+judged [held-out peer half] race small vs start: +1.06 ± 0.55 (table -, league +1.06 ± 0.55; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -0.90 ± 0.41 (table -, league -0.90 ± 0.41; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +4.30 ± 0.65 (table -, league +4.30 ± 0.65; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +5.31 ± 0.65 (table -, league +5.31 ± 0.65; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +2.60 ± 0.58 (table -, league +2.60 ± 0.58; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -0.61 ± 0.38 (table -, league -0.61 ± 0.38; 8000 games per set)

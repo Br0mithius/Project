@@ -1,0 +1,118 @@
+refine stage: 376 s, changed the auto-build
+== King T'Challa round 1 (703 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.44 with pairs (gamma 0.1, lambda 0.3673876847296134), 5.46 cards only, 16.27 predicting 0, noise floor 4.37
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 6.07, cards-only model 6.07, builder's scores 13.37 (rescaled 11.72), predicting 0 30.17. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -5.65 [95% -8.46, -3.07]
+Proposal (predicted +12.58 ± 1.96): out Arcane Epiphany, Hedron Archive, Jace's Machinations, Plunder the Trollshaws, Protege's Awakening, Sphinx of False Conclusions, Island | in Ravenhill Flock, Traxos, Academy Guardian, Dazzling Angel, Surveillance Phantasm, Geist of Saint Thalia, Ms. Marvel, Kamala Khan, Plains
+Confirmed on fresh games: +10.82 ± 0.53 -> kept
+  best bench cards (model): Surveillance Phantasm +1.28; Ms. Marvel, Kamala Khan +0.90; Dazzling Angel +0.83; Traxos, Academy Guardian +0.81; Geist of Saint Thalia +0.42; Ravenhill Flock +0.38
+  weakest deck cards (model): Arcane Epiphany -1.39; Protege's Awakening -1.28; Plunder the Trollshaws -1.17; Hedron Archive -1.14; Sphinx of False Conclusions -1.12; Jace's Machinations -0.88
+  pair +0.08: in Sphinx's Approach + in Soul-Guide Lantern
+  pair +0.07: in Precise Redaction + out Plains
+  pair +0.07: in Precise Redaction + in Island
+  pair -0.07: in Precise Redaction + out Island
+  pair -0.07: in Precise Redaction + in Plains
+  pair +0.07: out Sphinx of False Conclusions + in Ms. Marvel, Kamala Khan
+  pair -0.06: in Curator of Destinies + out Island
+  pair -0.06: in Curator of Destinies + in Plains
+== King T'Challa round 2 (652 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 4.51 with pairs (gamma 0.1, lambda 0.5566129417040007), 4.53 cards only, 14.03 predicting 0, noise floor 5.02
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 6.18, cards-only model 6.18, builder's scores 9.44 (rescaled 9.20), predicting 0 40.90. Pairs - cards +0.00 [95% -0.47, +0.46]; cards - builder -3.03 [95% -5.27, -0.82]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Surgical Precision +0.22; Island +0.10; Murdock's Crusade +0.02; Chart a Course -0.03; Plains -0.07; Stone by Sunlight -0.26
+  weakest deck cards (model): Extravagant Replication -0.69; Bilbo Baggins, Burglar -0.43; Mazemind Tome -0.42; Fblthp, Impossibly Lost -0.42; Theorist's Proxy -0.41; Ravenhill Flock -0.35
+  pair -0.05: in Sphinx's Approach + out Plains
+  pair -0.05: in Sphinx's Approach + in Island
+  pair -0.04: in Quick Study + in Curator of Destinies
+  pair -0.04: out The Mind Stone + in Curator of Destinies
+  pair -0.04: in Bold Biochemist + in Eaten by Piranhas
+  pair +0.04: out Traxos, Academy Guardian + out Plains
+  pair +0.04: out Traxos, Academy Guardian + in Island
+  pair +0.04: out Emrakul, the Exigent Doom + in Stone by Sunlight
+optimiser took 1731 s
+race full took 1275 s
+Deck optimiser - King T'Challa (1275 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +4.7 ± 0.6 pts  out Extravagant Replication, Plunder the Trollshaws, Castle Doom | in Fog Bank, Surveillance Phantasm, Island
+  +2.4 ± 0.6 pts  out Jace's Machinations, Master's Councillors | in Justice, Vance Astrovik, Prayer of Binding
+  +4.3 ± 0.6 pts  out Arcane Epiphany, Protege's Awakening, Mazemind Tome | in Traxos, Academy Guardian, Dazzling Angel, Night Nurse, Healer of Heroes
+  +0.5 ± 0.3 pts  out Fatehold Annex | in Plains
+  +0.9 ± 0.6 pts  out Prayer of Binding, Hedron Archive | in Precise Redaction, Ms. Marvel, Kamala Khan
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +10.1 ± 0.5 pts  (your table +16.9 ± 0.7 pts, peer field +7.2 ± 0.7 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Dazzling Angel
+  + 1 Fog Bank
+  + 1 Island
+  + 1 Justice, Vance Astrovik
+  + 1 Ms. Marvel, Kamala Khan
+  + 1 Night Nurse, Healer of Heroes
+  + 1 Plains
+  + 1 Precise Redaction
+  + 1 Surveillance Phantasm
+  + 1 Traxos, Academy Guardian
+  - 1 Arcane Epiphany
+  - 1 Castle Doom
+  - 1 Extravagant Replication
+  - 1 Fatehold Annex
+  - 1 Hedron Archive
+  - 1 Jace's Machinations
+  - 1 Master's Councillors
+  - 1 Mazemind Tome
+  - 1 Plunder the Trollshaws
+  - 1 Protege's Awakening
+
+Note: Stage 1: out Extravagant Replication, Plunder the Trollshaws, Castle Doom | in Fog Bank, Surveillance Phantasm, Island: expected +2.58, measured +4.53 ± 0.47, kept
+Note: Stage 2: out Jace's Machinations, Master's Councillors | in Justice, Vance Astrovik, Prayer of Binding: expected +1.47, measured +1.84 ± 0.49, kept
+Note: Stage 3: out Arcane Epiphany, Protege's Awakening, Mazemind Tome | in Traxos, Academy Guardian, Dazzling Angel, Night Nurse, Healer of Heroes: expected +1.70, measured +4.00 ± 0.51, kept
+Note: Stage 4: out Fatehold Annex | in Plains: expected +0.88, measured +0.59 ± 0.28, kept
+Note: Stage 5: out Prayer of Binding, Hedron Archive | in Precise Redaction, Ms. Marvel, Kamala Khan: expected +0.12, measured +0.56 ± 0.46, kept
+Note: Weakest cards left in: Precise Redaction -0.35; Confiscate +0.19; Self-Reflection +0.21; Theorist's Proxy +0.28; Charming Prince +0.28; Dazzling Angel +0.32
+Note: Best cards left out: Futurist Forge +0.02; Tomik, Orzhov Lawmage +0.02; Refute Destiny +0.01; Mazemind Tome -0.00; Hedron Archive -0.03; Worn Powerstone -0.06
+race small took 335 s
+Deck optimiser - King T'Challa (335 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +0.5 ± 0.3 pts  out Plains | in Island
+  +4.0 ± 0.9 pts  out Extravagant Replication, Master's Councillors, Sphinx of False Conclusions, Jace's Machinations | in Ruric Thar, Biomagus, Falcon, Winged Wonder, Hapatra, the Desert Frost, Ravenhill Flock
+  +0.9 ± 0.6 pts  out Castle Doom, Theorist's Sanctum | in Island, Cryptic Caves
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +5.3 ± 0.6 pts  (your table +5.4 ± 0.9 pts, peer field +5.2 ± 0.8 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Cryptic Caves
+  + 1 Falcon, Winged Wonder
+  + 1 Hapatra, the Desert Frost
+  + 2 Island
+  + 1 Ravenhill Flock
+  + 1 Ruric Thar, Biomagus
+  - 1 Castle Doom
+  - 1 Extravagant Replication
+  - 1 Jace's Machinations
+  - 1 Master's Councillors
+  - 1 Plains
+  - 1 Sphinx of False Conclusions
+  - 1 Theorist's Sanctum
+
+Note: Stage 1: out Plains | in Island: expected +0.42, measured +0.53 ± 0.26, kept
+Note: Stage 2: out Extravagant Replication, Master's Councillors, Sphinx of False Conclusions, Jace's Machinations | in Ruric Thar, Biomagus, Falcon, Winged Wonder, Hapatra, the Desert Frost, Ravenhill Flock: expected +1.38, measured +4.76 ± 0.74, kept
+Note: Stage 3: out Castle Doom, Theorist's Sanctum | in Island, Cryptic Caves: expected +0.83, measured +0.59 ± 0.47, kept
+Note: Weakest cards left in: Hapatra, the Desert Frost -0.19; Protege's Awakening +0.05; Bilbo Baggins, Burglar +0.15; Thalia, the Survivor +0.16; Archive Arbiter +0.20; H.E.R.B.I.E. Scout Unit +0.24
+Note: Best cards left out: Surveillance Phantasm -0.22; Traxos, Academy Guardian -0.27; Arcane Signet -0.31; Cancel -0.31; Thranduil's Decree -0.32; Sphinx of False Conclusions -0.32
+judged [search opponents] optimised vs start: +9.70 ± 0.46 (table +14.50 ± 0.61, league +7.64 ± 0.60; 8000 games per set)
+judged [search opponents] race full vs start: +10.39 ± 0.47 (table +17.12 ± 0.64, league +7.50 ± 0.62; 8000 games per set)
+judged [search opponents] race small vs start: +4.27 ± 0.45 (table +5.44 ± 0.61, league +3.77 ± 0.58; 8000 games per set)
+judged [search opponents] auto-build vs start: -1.77 ± 0.34 (table -2.83 ± 0.43, league -1.31 ± 0.45; 8000 games per set)
+judged [held-out peer half] optimised vs start: +5.66 ± 0.58 (table -, league +5.66 ± 0.58; 8000 games per set)
+judged [held-out peer half] race full vs start: +6.81 ± 0.59 (table -, league +6.81 ± 0.59; 8000 games per set)
+judged [held-out peer half] race small vs start: +2.64 ± 0.56 (table -, league +2.64 ± 0.56; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -2.00 ± 0.44 (table -, league -2.00 ± 0.44; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +10.80 ± 0.62 (table -, league +10.80 ± 0.62; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +10.60 ± 0.66 (table -, league +10.60 ± 0.66; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +4.88 ± 0.61 (table -, league +4.88 ± 0.61; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -2.92 ± 0.45 (table -, league -2.92 ± 0.45; 8000 games per set)
