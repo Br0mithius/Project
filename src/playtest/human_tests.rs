@@ -4164,6 +4164,39 @@ fn old_play_options_load() {
     assert!(o.stop_on_bot_spells && o.auto_mana && !o.tougher_bots);
 }
 
+/// A fork never changes its own question: when bots' turns lie between the last answer and
+/// question k, they go as they went.
+#[test]
+fn a_fork_leaves_its_question_alone() {
+    let db = db();
+    let setup = test_setup(&db, 24);
+    let io = Rc::new(ScriptIo::new(Vec::new()));
+    let (_, answers, _) = play_with(&setup, &db, Box::new(SharedIo(io.clone())));
+    let (log, at) = (io.log.borrow().clone(), io.log_at.borrow().clone());
+    // The questions with a draw between the last answer and them.
+    let later: Vec<usize> = (1..answers.len())
+        .filter(|&k| log[at[k - 1]..at[k]].iter().any(|l| l.contains(" draws ")))
+        .collect();
+    assert!(later.len() > 10, "{later:?}");
+    let changed: Vec<usize> = later
+        .iter()
+        .copied()
+        .filter(|&k| {
+            let io = Rc::new(ScriptIo {
+                answers: RefCell::new(answers[..k].to_vec().into()),
+                stop_when_done: true,
+                ..Default::default()
+            });
+            let shared = SharedIo(io.clone());
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                play_forked_with(&setup, &db, Box::new(shared), Some((k, 77)), true);
+            }));
+            io.log.borrow()[..] != log[..at[k]]
+        })
+        .collect();
+    assert!(changed.is_empty(), "changed: {changed:?} of {later:?}");
+}
+
 /// `inspect_at` looks at the game at a main-phase question, before it is asked.
 #[test]
 fn inspect_at_sees_the_game_at_a_question() {

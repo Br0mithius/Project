@@ -33,6 +33,10 @@ fn red_alert_is_cheap_only_for_the_player_attacked() {
         g.players[0].hand = vec![7];
         let price = |g: &Game| g.cast_cost(0, Src::Hand(0), plain()).unwrap().total();
         assert_eq!(price(&g), cost, "attacked: {def:?}");
+        // An attacker that is no longer attacking doesn't count, though combat goes on.
+        let i = g.idx(a).unwrap();
+        g.perms[i].attacking = false;
+        assert_eq!(price(&g), 3, "removed from combat");
         g.end_combat();
         for x in g.perms.iter_mut() {
             x.attacking = false;
@@ -157,6 +161,27 @@ fn the_bounty_goes_back_in_time_once() {
     g.take_turns(0, false);
     assert_eq!(g.ext.turn_no - turns, 2, "{:?}", g.log);
     assert!(g.players[1].life < 1000 - 3, "it attacked both times");
+}
+
+/// Georgiou dies as the last opponent does: her controller, at 0 life or less, has won (CR
+/// 104.2a). With another opponent left, the next check takes them.
+#[test]
+fn georgiou_dies_as_the_last_opponent_loses() {
+    let d = deck(&["Georgiou, Terran Emperor"]);
+    for others in [1, 2] {
+        let mut g = game(&vec![&d; 1 + others]);
+        g.log = Some(Vec::new());
+        let emp = put(&mut g, 0, 7);
+        g.players[0].life = -13;
+        g.sba();
+        assert!(g.players[0].alive);
+        g.players[1].life = 0;
+        let i = g.idx(emp).unwrap();
+        g.perms[i].damage = 20;
+        g.sba();
+        let alive: Vec<bool> = g.players.iter().map(|p| p.alive).collect();
+        assert_eq!(alive, if others == 1 { vec![true, false] } else { vec![false, false, true] }, "{:?}", g.log);
+    }
 }
 
 #[test]
@@ -378,7 +403,7 @@ fn permanents_that_ask_how_many_and_whose() {
 }
 
 /// Ability `k` of permanent `id`, on its way to resolve.
-fn pending_of(id: u32, card: CardRef, k: u16) -> Pending {
+pub(super) fn pending_of(id: u32, card: CardRef, k: u16) -> Pending {
     Pending {
         ctrl: 0,
         source: Some(id),

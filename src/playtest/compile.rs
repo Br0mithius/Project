@@ -1026,6 +1026,7 @@ pub enum Cond {
 /// a phrase missing from this list doesn't compile. Add a phrase here to use it; the order
 /// doesn't matter.
 pub const FACTS: &[&str] = &[
+    "add x mana of any one color, where x is",
     "sacrifice it at the beginning of the next end step",
     "exile those tokens at the beginning of the next end step",
     " alone",
@@ -1866,6 +1867,8 @@ fn blinks_one_target(text: &str) -> bool {
             || body.contains(". return it to the battlefield"))
 }
 
+/// Dominion Infiltration.
+pub const COPIES_X: &str = "choose x target creatures your opponents control. for each of them, create a token that's a copy of that creature";
 /// The target of a `SlotKind::Fighter` slot: a creature of the controller's.
 pub(crate) static OWN_CREATURE: std::sync::LazyLock<crate::abilities::Target> =
     std::sync::LazyLock::new(|| crate::abilities::Target {
@@ -2309,6 +2312,7 @@ pub(crate) static ANY_PERMANENT: std::sync::LazyLock<crate::abilities::Target> =
 /// (Face Yourself).
 pub(crate) fn copies_a_players_creatures(text: &str) -> bool {
     text.contains("for each creature target player controls, create a token that's a copy")
+        || text.contains("for each creature target opponent controls, create a token that's a copy")
 }
 
 /// "Exile up to two other target nonland permanents you control. Return those cards ..."
@@ -2822,6 +2826,7 @@ pub fn mode_slots(view: &SimAbility) -> Option<Vec<Slot<'_>>> {
     // player creates a 6/5 ... token" - Atlantis Attacks: that player is always its caster.)
     let nothing = !view.text.contains("target")
         || view.effects.as_slice() == [Effect::CounterSpell]
+        || matches!(&view.effects[..], [Effect::Rule(l)] if l == super::special::COUNTER_ABILITY)
         || view.text.starts_with("target player creates ") && view.text.matches("target").count() == 1;
     if nothing { Some(Vec::new()) } else { announce_slots(view) }
 }
@@ -3308,7 +3313,7 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
             // name" - Maelstrom Pulse: the destroy's own, no second target.)
             && !(**w == "all other permanents with the same name"
                 && matches!(ab.effects.as_slice(), [Effect::Destroy(_)]))
-            && !(**w == "target player" && copies_a_players_creatures(&ab.text))
+            && !((**w == "target player" || **w == "target opponent") && copies_a_players_creatures(&ab.text))
             // ("Destroy target land. Its controller may search ...": the destroy's own.)
             && !(**w == "controller may search"
                 && matches!(ab.effects.first(), Some(Effect::Destroy(_))))
@@ -3803,6 +3808,10 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
                     && (!text.contains("gets -x") || text.contains("where x is the number of cards in your graveyard")) =>
             {
                 (weakened_creature(text), true, SlotKind::Pick)
+            }
+            Effect::ItemTokens { kind, .. } if k == 0 && kind == "copy" && text.starts_with(COPIES_X) => {
+                out.push(slot(&*THEIR_CREATURE, true, SlotKind::Perm));
+                break;
             }
             Effect::ItemTokens { kind, amount } if only && kind == "copy" && !amount.x && copies_target_creature(text) => {
                 out.push(slot(copied_creature(text), false, SlotKind::Perm));
