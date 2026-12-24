@@ -2504,7 +2504,7 @@ pub mod exp {
     // LEARNED adopted at SIM_VERSION 85 (24 Dec; research/ai/learned-pilot.md), one seat: Thanos 75
     // +2.33 +- 0.26 at the realistic and +2.38 +- 0.41 at the stress table, mean of the eight
     // league decks +1.68 +- 0.21, 20 practice decks with commanders it never trained on +3.02 +-
-    // 0.11 (8 of 8 seeds each, 150211-150218); Will gains nothing. Every seat, a seat that stops:
+    // 0.11 (8 of 8 seeds each, 150211-150218); Will -0.4 +- 0.15 (reviewer). Every seat, a seat that stops:
     // -2.25, -2.16, -1.99, -3.34 (150221-150224). Speed: a few percent.
     // REMOVAL_LAST adopted at SIM_VERSION 82 (24 Dec; pilot), measured on top of
     // CREATURES_FIRST, one seat: mean of nine decks +0.32 +- 0.03 (8 of 8 pre-stated seeds,
