@@ -14,8 +14,8 @@
 By focus, stress tables: on us +0.11 ± 0.14, on nobody -0.64 ± 0.18, on Will -0.86 ± 0.17 (part 1); +2.68, +1.42 and +0.09 (part 2, each about ± 0.5).
 For information, `builder_gate` (6 seeds): -0.92 ± 0.13, behind on all 6. The first test read -0.65 ± 0.07 there.
 
-The plan said a fail at any part closes this file, whatever the reason, with no further try. Neither the bare lower bound nor the
-softer rule that was discussed would have let it pass. Raw output: `results_confirm/` (`summary.txt` from `analyse_confirm.py`). Nothing crashed.
+The plan said a fail at any part closes this file, whatever the reason, with no further try. The softer rule that
+was discussed (the lower bound only) would have failed it too. Raw output: `results_confirm/` (`summary.txt` from `analyse_confirm.py`). Nothing crashed.
 
 ## Read, not decided on
 - The drafts from Brom's pool are the same two decks as in `RESULT.md`. There they were compared only with the focus on us, where they are
