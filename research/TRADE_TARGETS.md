@@ -2,26 +2,35 @@
 
 ## Current: 24 Dec, for the 75-card Dec 17 list (SIM 72, opponents rebuilt from cards they can own)
 
-Gains are win-rate points against the Dec 17 list, mean ± SE over 8 pre-stated seeds (40221-40228, 3,000
-paired games each), focus 1.3, at the realistic table (`tools/pods/brom_top_table.tsv`) and the stress
-table (`stress_table.tsv`). Every seat casts creatures before other spells and has "draw first" off, the
-play planned for SIM 76. The Dec 17 list itself wins 48.5% / 24.1% there. Author's numbers; reviewer's
-replication pending.
+Gains are win-rate points against the Dec 17 list, reviewer's fresh games first: 4 seeds (33127-33130), 2,000
+paired games each, on the SIM 76 pull request, mean ± SE. The author's 8 pre-stated seeds (40221-40228,
+3,000 games each, the same play on SIM 72) are in brackets. Focus 1.3, at the realistic table
+(`tools/pods/brom_top_table.tsv`) and the stress table (`stress_table.tsv`). Every seat casts creatures
+before other spells and has "draw first" off (SIM 76). The Dec 17 list itself wins 48.4% / 24.4%.
 
 | List | Out | In | Realistic | Stress |
 |---|---|---|---|---|
-| Owned, five swaps (A5) | Stasis Snare, Beorn's Hospitality, Red Hulk, Iron Man, Political Triumph | Ravening Warg, Patient Instructor, Thor Odinson, Kree Commandos, Vigorbloom Vanguard | +8.2 ± 0.2 | +1.5 ± 0.2 |
-| Owned, six swaps (R6) | Stasis Snare, Extended Absence, Web Up, HULK SMASH!, Beorn's Hospitality, Red Hulk | the same five, Doc Samson | +10.6 ± 0.3 | +2.4 ± 0.4 |
-| With trades, about 36 VP (N_all) | the five of A5, Futurist Forge, a Plains | Ravening Warg, Patient Instructor, Thor Odinson, Fellwar Stone, Smaug, Exotic Orchard, Drogskol Reaver | +13.2 ± 0.3 | +7.1 ± 0.3 |
+| Owned, five swaps (A5) | Stasis Snare, Beorn's Hospitality, Red Hulk, Iron Man, Political Triumph | Ravening Warg, Patient Instructor, Thor Odinson, Kree Commandos, Vigorbloom Vanguard | +7.8 ± 0.5 (+8.2 ± 0.2) | +1.3 ± 0.5 (+1.5 ± 0.2) |
+| Owned, six swaps (R6) | Stasis Snare, Extended Absence, Web Up, HULK SMASH!, Beorn's Hospitality, Red Hulk | the same five, Doc Samson | +9.3 ± 0.6 (+10.6 ± 0.3) | +1.9 ± 0.6 (+2.4 ± 0.4) |
+| **With trades (N_all)** | the five of A5, Futurist Forge, a Plains | Ravening Warg, Patient Instructor, Thor Odinson, Fellwar Stone, Smaug, Exotic Orchard, Drogskol Reaver | +13.8 ± 0.6 (+13.2 ± 0.3) | +5.9 ± 0.6 (+7.1 ± 0.3) |
+| With trades, three removal cards cut (T_full) | Stasis Snare, Web Up, HULK SMASH!, Red Hulk, Futurist Forge, a Plains | Ravening Warg, Patient Instructor, Fellwar Stone, Smaug, Exotic Orchard, Drogskol Reaver | +13.5 ± 0.6 (+13.3 ± 0.2) | +8.1 ± 0.6 (+7.8 ± 0.3) |
+
+The four trades cost about 36 VP. Smaug and Drogskol Reaver are pool rares, so each also needs a rare traded
+in during the same round.
 
 The rule, written before the games: gain at the realistic table (Holm over 11 lists), stress mean of at
 least 0 with a one-sided lower bound of at least -0.25, then the highest average, where lists within one
 point tie and the one that cuts fewer removal cards wins. All 11 lists passed. The rule picks N_all with
-trades, which cuts one removal card, and R6 without. R6 cuts four, so the look-ahead bot, which uses
-removal better, decides between R6 and A5 (pending).
+trades: it cuts one removal card. T_full is the alternative, up to about 2 points better at the stress table for
+three removal cards.
 
-With today's bot instead, or creatures first at our seat only, an earlier set of trade lists with the same
-four trades gained 11 to 16 points and 5 to 7 (seeds 40181-40188).
+Without trades the rule picks R6, which cuts four removal cards. The look-ahead bot uses removal better, so
+it decides between R6 and A5 (rule added before those games: R6 only if it leads by more than one SE).
+After two reviewer seeds R6 does not lead: A5 +8.3 ± 1.8 / +0.7 ± 1.8, R6 +7.8 ± 1.9 / -0.7 ± 2.0. N_all
+gains +15.8 ± 2.0 / +8.7 ± 2.1 with that bot.
+
+The plan changed after earlier results: under the first rule and bot the owned pick was Ravening Warg for
+Stasis Snare alone (reviewer +2.8 ± 0.3 / +1.0 ± 0.3). Each final number above comes from seeds fixed first.
 
 Each trade alone, on a list with Ravening Warg and Patient Instructor (seeds 40121-40128, standard bot,
 mean of three realistic cases / stress):
