@@ -1,0 +1,37 @@
+All pairs of the Thanos 24 Dec list, SIM 89, author seeds 160111-160118 (24 Dec 2026)
+480000 games, 41 nonland cards, 820 pairs; two given cards both reached in 10.4% of games
+sizes read 15-25% too large (SYNERGY_ROADMAP, Status): use z to rank, the dealt test for a size
+average pair +0.00 when both are reached; typical error of one pair 0.42
+spread of true pair synergies: variance 0.65, with results shuffled between games 0.00 ± 0.01; so SD 0.80 points when both are reached (upper 95% 0.82), for a typical pair at most 0.09 on the deck's win rate
+bar for 820 pairs: |z| > 4.01
+  z -18.10    -7.6 ± 0.4  (-0.79 on the deck)  Arcane Signet + Dependable Quinjet
+  z +12.69    +5.3 ± 0.4  (+0.55 on the deck)  Sol Ring + Zetalpa, Primal Dawn
+  z -11.85    -5.0 ± 0.4  (-0.52 on the deck)  Sol Ring + Thought Vessel
+  z -10.28    -4.3 ± 0.4  (-0.45 on the deck)  Captain Marvel, Earth's Protector + Zetalpa, Primal Dawn
+  z +9.35    +3.9 ± 0.4  (+0.41 on the deck)  Doctor Doom + Sol Ring
+  z -8.93    -3.7 ± 0.4  (-0.39 on the deck)  Attercop + Sol Ring
+  z -8.92    -3.8 ± 0.4  (-0.39 on the deck)  Storm, Windrider + Zetalpa, Primal Dawn
+  z +7.80    +3.3 ± 0.4  (+0.34 on the deck)  Dependable Quinjet + Zetalpa, Primal Dawn
+  z +7.45    +3.1 ± 0.4  (+0.32 on the deck)  Arcane Signet + Zetalpa, Primal Dawn
+  z -7.40    -3.1 ± 0.4  (-0.33 on the deck)  Doctor Doom + Massacre Wurm
+  z -6.54    -2.7 ± 0.4  (-0.28 on the deck)  Ravening Warg + Sol Ring
+  z +6.36    +2.7 ± 0.4  (+0.28 on the deck)  Arcane Signet + Storm, Windrider
+  z +6.05    +2.5 ± 0.4  (+0.26 on the deck)  Captain Marvel, Earth's Protector + Sol Ring
+  z -5.72    -2.4 ± 0.4  (-0.25 on the deck)  Doctor Doom + Zetalpa, Primal Dawn
+  z +5.55    +2.3 ± 0.4  (+0.24 on the deck)  Dependable Quinjet + Doctor Doom
+  z -5.51    -2.3 ± 0.4  (-0.24 on the deck)  Doctor Doom + Thor, God of Thunder
+  z -5.43    -2.3 ± 0.4  (-0.24 on the deck)  Arcane Signet + Patient Instructor
+  z +5.37    +2.2 ± 0.4  (+0.23 on the deck)  Dáin, Lord of the Iron Hills + The Mind Stone
+  z -5.26    -2.2 ± 0.4  (-0.23 on the deck)  Storm, Windrider + Thor Odinson
+  z +5.22    +2.2 ± 0.4  (+0.23 on the deck)  Arbiter of Woe + Sol Ring
+  z -5.07    -2.1 ± 0.4  (-0.22 on the deck)  Arbiter of Woe + Zetalpa, Primal Dawn
+  z +4.93    +2.1 ± 0.4  (+0.22 on the deck)  Thought Vessel + Zetalpa, Primal Dawn
+  z +4.88    +2.1 ± 0.4  (+0.21 on the deck)  Arbiter of Woe + Ninja of the Hand
+  z +4.85    +2.0 ± 0.4  (+0.21 on the deck)  Arcane Signet + Doctor Doom
+  z -4.64    -1.9 ± 0.4  (-0.20 on the deck)  Thor Odinson + Zetalpa, Primal Dawn
+  z +4.64    +2.0 ± 0.4  (+0.20 on the deck)  Doctor Doom + Thought Vessel
+  z -4.63    -1.9 ± 0.4  (-0.20 on the deck)  Ninja of the Hand + Ravening Warg
+  z -4.63    -2.0 ± 0.4  (-0.20 on the deck)  Cloudblazer + Storm, Windrider
+  z +4.59    +1.9 ± 0.4  (+0.20 on the deck)  Doctor Doom + Dáin, Lord of the Iron Hills
+  z -4.55    -1.9 ± 0.4  (-0.20 on the deck)  Attercop + Thought Vessel
+group Fumigate: 21 pairs, +0.10 ± 0.09 a pair, z +1.08, +0.22 ± 0.20 on the deck (+0.06 with card averages out)

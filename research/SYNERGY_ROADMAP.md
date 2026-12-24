@@ -135,6 +135,12 @@ SIM 89, Thanos 24 Dec list, both tables, focus 1.3, main ec653fc.
 | All pairs, the deck alone | 8 seeds x 60,000 | 160111-160118 | screen for 10 pairs; spread of pair synergy; Fumigate with creatures |
 | Pack screen: 9 themes at 8 and 16, Jace at 4 | 80,000 games (40,000 a table) x 4 to 6 decks | 160201-160219 | names at most 6 pack sizes by gain in standard errors |
 
+| Dealt pairs: the 10 below | 4 seeds x 6,000 games x 4 deals a pair | 160221-160224, the same for every pair | first half of the confirmation; the reviewer plays 4 more seeds of the same size, the headline |
+
+The 10 pairs, fixed 24 Dec after the all-pairs screen and before any of their dealt games; the sign is the screen's and must hold:
+clashes Arcane Signet + Dependable Quinjet, Sol Ring + Thought Vessel, Captain Marvel + Zetalpa, Attercop + Sol Ring, Storm + Zetalpa,
+Doctor Doom + Massacre Wurm; helpers Sol Ring + Zetalpa, Doctor Doom + Sol Ring, Dependable Quinjet + Zetalpa, Arcane Signet + Zetalpa.
+
 Fumigate's creature group: the 21 creatures of the list, Thanos aside (he isn't in the library).
 
 ## Status
@@ -151,21 +157,36 @@ Thanos 24 Dec list, both tables pooled.
 | All pairs, planted minus unlinked | first of 820, z 11.1 | z 10.5 |
 | Its size on the deck, against the plain difference | +0.61 ± 0.05, +0.55 ± 0.04 | +0.59, +0.52 ± 0.05 |
 
-**Step 1 again on SIM 89** (author, seeds 160051 and 160061, `research/data/synergy_step1_sim89.txt`): passes. The dealt link reads
-+5.7 ± 0.3 (z 17.5); all pairs puts planted minus unlinked first of 820 at z 11.9; without the link -0.5 ± 0.9. Its size on the deck is
-+0.57 ± 0.05 against +0.46 ± 0.04 by plain win rates: 1.8 SE apart taken as independent, so inside the rule but on the high side.
-The league's opening draw is the likely reason (ten cards count as reached though three or more go back down).
-Sizes from the all-pairs test may read up to a quarter too large; its signs, ranks and z values don't depend on the curve's scale.
+**Step 1 again on SIM 89** (author, seeds 160051 and 160061, `research/data/synergy_step1_sim89.txt`): the signs, ranks and z values pass,
+the size check **fails**. The dealt link reads +5.7 ± 0.3 (z 17.5); all pairs puts planted minus unlinked first of 820 at z 11.9; without
+the link -0.5 ± 0.9. Its size on the deck is +0.57 by all pairs against +0.46 by plain win rates: +0.11 ± 0.03, because the two
+come from the same games (correlation 0.81; reviewer 1 found the same on SIM 88, +0.09 ± 0.04). The first reading here, 1.8 SE, took them as
+independent and was wrong.
 
-First hints from SIM 88, to be tested on fresh seeds:
+**So all-pairs sizes are never quoted as a gain** (changed after that result, before the all-pairs screen was read; agreed with
+reviewer 1). They read 15-25% too large on both SIM versions. Putting the true chance that both places are reached in the place of the product
+makes it worse (+11%), so that isn't the cause; a guess, not tested, is that a pair reached late is worth less than one reached early.
+The test only ranks: a pair's size comes from the dealt test on fresh seeds, and the spread of pair synergies and Fumigate's number are upper readings.
 
-- **The power-up is worth about 9 points realistic, 10 stress.** If every creature of ours had an even cost and nothing else
-  changed: +1.1 ± 0.5 / +3.2 ± 0.5; all odd: +1.4 ± 0.5 / -0.4 ± 0.5. That is a ceiling. The list has 12 even and 9 odd.
-- **Pairs are small.** The spread of true pair synergies read 0.65 points when both are reached on the author's games and less
-  on the reviewer's; about 0.5 together, some 0.05 on the deck for a typical pair. The author's largest pairs shrank on the reviewer's
-  seeds (Arcane Signet with Dependable Quinjet z -4.5, then -2.6; Arbiter of Woe with Celebrate the Mountain-king +3.9, then +1.5).
-- **One random pack in five looked like synergy** (reviewer's run of five unmatched placebos: +7.8 ± 2.7 at the realistic table), which is
-  why synergy is now judged against matched placebos.
-- Themes (tests 3 and 4) have only had a smoke run.
+**Thanos's power-up, odd and even: done** (SIM 89, 8 seeds x 10,000 games a deck; first number the reviewer's 4 seeds, the headline, second the author's).
 
-Next: the counted runs above, then confirmations with the reviewer.
+| Against the 24 Dec list | Reviewer | Author | Reviewer, realistic / stress |
+|---|---|---|---|
+| Without the power-up | -9.4 ± 0.3 | -9.8 ± 0.3 | -9.6 / -9.3 |
+| All creatures even | +2.9 ± 0.2 | +2.2 ± 0.2 | +1.9 / +3.9 |
+| All creatures odd | +1.4 ± 0.2 | +1.5 ± 0.2 | +3.3 / -0.4 |
+| Half and half, a control | +0.5 ± 0.2 | +0.1 ± 0.2 | +0.9 / +0.1 |
+| The part of "all even" that needs the power-up | +3.0 ± 0.2, z 13.3 | +2.0 ± 0.2 | +2.2 / +3.8 |
+| The part of "all odd" that needs the power-up | +2.0 ± 0.3, z 7.5 | +2.1 ± 0.3 | +3.5 / +0.4 |
+| The same part of the control | +1.2 ± 0.3 | +1.0 ± 0.3 | +1.3 / +1.2 |
+
+Both clear z 2.24, so the even and odd creature packs go to confirmation. They are ceilings: they change every creature's mana value for free, and
+the control shows that about 1 point of the part that needs the power-up isn't about matching. Real decks have to give up better cards to get there.
+
+**All pairs: screen done** (480,000 games, seeds 160111-160118, `research/data/synergy_pairs_sim89.txt`). Two given cards are both reached in
+10.4% of games. The spread of true pair synergies is 0.80 points when both are reached (shuffled games: 0.00), an upper reading:
+under 0.1 on the deck for a typical pair. At least 30 of 820 pairs clear z 4.01, and the pattern is the curve: rocks help the big creatures,
+rocks get in each other's way, and so do two big creatures. **Fumigate doesn't clash with our
+creatures**: +0.22 ± 0.20 on the deck over all 21, z 1.1 where a clash would be negative.
+
+Next: the 10 dealt pairs, and the pack screen running on GitHub, then the packs' confirmation with the reviewer.
