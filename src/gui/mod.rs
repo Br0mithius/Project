@@ -874,10 +874,8 @@ impl GuiApp {
         note: Option<String>,
     ) -> egui::Response {
         // (A phone has no pointer to rest, and the large copy is wider than its screen.)
-        if resp.ctx.content_rect().width() < NARROW_WIDTH {
-            return resp;
-        }
-        if !self.settings.hover_zoom {
+        let narrow = resp.ctx.content_rect().width() < NARROW_WIDTH;
+        if narrow || !self.settings.hover_zoom {
             return match note {
                 Some(n) => resp.on_hover_text(n),
                 None => resp,
@@ -1554,25 +1552,22 @@ impl GuiApp {
             ui.close();
         }
         ui.separator();
-        if ui
-            .checkbox(&mut self.settings.hover_zoom, "Zoom in on a card when the mouse rests on it")
-            .changed()
-        {
-            self.save_settings();
-        }
-        ui.add_enabled_ui(self.settings.hover_zoom, |ui| {
-            ui.label("Zoomed card size");
-            let v = &mut self.settings.zoom_width;
-            let changed = if narrow {
-                stepper(ui, v, 260.0..=620.0, 20.0, |v| format!("{:.0}", v))
-            } else {
-                ui.add(egui::Slider::new(v, 260.0..=620.0)).changed()
-            };
-            if changed {
+        // (Nothing rests on a card on a phone: see with_zoom.)
+        if !narrow {
+            if ui
+                .checkbox(&mut self.settings.hover_zoom, "Zoom in on a card when the mouse rests on it")
+                .changed()
+            {
                 self.save_settings();
             }
-        });
-        ui.separator();
+            ui.add_enabled_ui(self.settings.hover_zoom, |ui| {
+                ui.label("Zoomed card size");
+                if ui.add(egui::Slider::new(&mut self.settings.zoom_width, 260.0..=620.0)).changed() {
+                    self.save_settings();
+                }
+            });
+            ui.separator();
+        }
         ui.label(RichText::new("Readability").strong());
         let size = ui.horizontal_wrapped(|ui| {
             ui.label("Text and controls size");
