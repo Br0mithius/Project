@@ -11,7 +11,9 @@
 //! auto-build; `IX_REFINE=app`: the app's whole refine stage), `IX_THOROUGH=1` (also judge the
 //! app's thorough playtest optimiser from the same start; `IX_THOROUGH_BUDGET=<n|web>` with the
 //! app's budget), `IX_APP=quick` (0 rounds: the optimised deck is the app's quick optimiser's,
-//! `IX_APP_BUDGET`), `IX_DECK=<file>` (start from this deck instead).
+//! `IX_APP_BUDGET`), `IX_DECK=<file>` (start from this deck instead), `IX_RACE=<plans>` (also
+//! judge `race::optimize`'s decks from the same start, one per comma-separated plan: `full` and
+//! `small` as the app runs them, or a number of deck-games).
 use msh_deckbuilder::db::{CardDb, Collection};
 use msh_deckbuilder::deck::Deck;
 use msh_deckbuilder::interact::{Obs, Plan, design_for, finish, measure, variants};
@@ -327,11 +329,47 @@ fn main() {
         }
     }
     println!("optimiser took {:.0} s", t0.elapsed().as_secs_f32());
+    // `IX_RACE=<plans>`: the one-card swap race from the same start, judged alongside.
+    let mut raced: Vec<(String, Deck)> = Vec::new();
+    let races = std::env::var("IX_RACE").unwrap_or_default();
+    for name in races
+        .split(',')
+        .filter(|n| !n.is_empty() && judge_only.is_none())
+    {
+        let default = match name {
+            "full" => msh_deckbuilder::race::Plan::default(),
+            "small" => msh_deckbuilder::race::Plan::small(),
+            games => msh_deckbuilder::race::Plan {
+                games: games.parse().expect("IX_RACE"),
+                ..Default::default()
+            },
+        };
+        let race = msh_deckbuilder::race::Plan {
+            seed: plan.seed,
+            ..default
+        };
+        let r = msh_deckbuilder::race::optimize(
+            &start,
+            &db,
+            &coll,
+            &rules,
+            &opp,
+            &race,
+            &Progress::new(),
+        )
+        .expect("not cancelled");
+        println!("race {name} took {:.0} s\n{}", r.seconds, r.text());
+        raced.push((format!("race {name}"), r.best));
+    }
     // The decks are written before judging, so a crash while judging leaves them to
     // judge again.
     if let Ok(dirw) = std::env::var("IX_WRITE") {
         let _ = std::fs::create_dir_all(&dirw);
-        for (tag, d) in [("start", &start), ("optimised", &deck)] {
+        let raced = raced.iter().map(|(n, d)| (n.as_str(), d));
+        for (tag, d) in [("start", &start), ("optimised", &deck)]
+            .into_iter()
+            .chain(raced)
+        {
             let mut text = format!("Commander\n1 {}\n\nDeck\n", cmd.name);
             for (n, k) in &d.cards {
                 text += &format!("{} {}\n", k, n);
@@ -346,6 +384,7 @@ fn main() {
     let gate_games: u32 = env("IX_GATE_GAMES", 8000);
     let gate_seed: u64 = env("IX_GATE_SEED", 0x6A7Eu64);
     let mut judged: Vec<(String, Deck)> = vec![("optimised".into(), deck.clone())];
+    judged.extend(raced);
     // `IX_THOROUGH=1`: the app's existing playtest optimiser at its thorough effort (4
     // rounds) from the same start, judged alongside as the method to beat.
     if std::env::var_os("IX_THOROUGH").is_some() {

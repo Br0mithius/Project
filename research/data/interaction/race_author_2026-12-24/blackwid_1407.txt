@@ -1,0 +1,121 @@
+refine stage: 320 s, no change
+== Black Widow, Double Agent round 1 (1098 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 3.11 with pairs (gamma 0, lambda 0.7103506040177461), 3.11 cards only, 6.79 predicting 0, noise floor 2.82
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 3.39, cards-only model 3.39, builder's scores 8.09 (rescaled 6.73), predicting 0 12.11. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -3.34 [95% -5.46, -1.69]
+Proposal (predicted +6.34 ± 0.85): out Cast Away Doubt, Crystal Barricade, High-Society Hunter, Sanguine Indulgence, Visions of Villainy, Zombify | in Captain America's Shield, Origin of the Avengers, Cloak and Dagger, Entwined, Tinybones, Pocket Nuisance, Rank Rat, Desecration Demon
+Confirmed on fresh games: +4.11 ± 0.43 -> kept
+  best bench cards (model): Captain America's Shield +0.59; Cloak and Dagger, Entwined +0.40; Tinybones, Pocket Nuisance +0.38; Origin of the Avengers +0.21; Archive Arbiter +0.19; Rank Rat +0.19
+  weakest deck cards (model): Sanguine Indulgence -0.91; Cast Away Doubt -0.90; Visions of Villainy -0.80; High-Society Hunter -0.69; Zombify -0.62; Marauding Blight-Priest -0.50
+== Black Widow, Double Agent round 2 (1063 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 4.07 with pairs (gamma 0.1, lambda 0.6231862604104073), 4.08 cards only, 8.21 predicting 0, noise floor 3.15
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.49, cards-only model 4.55, builder's scores 7.65 (rescaled 7.37), predicting 0 16.02. Pairs - cards -0.06 [95% -0.14, +0.01]; cards - builder -2.82 [95% -5.07, -0.85]
+Proposal (predicted +4.08 ± 1.28): out Generous Revival, Ghalta the Immovable, Marauding Blight-Priest, Rank Rat, White Widow, Free Agent, Plains | in High-Society Hunter, Roads Go Ever, Ever On, Archive Arbiter, Exsanguinate, Basilisk Collar, Swamp
+Confirmed on fresh games: +1.98 ± 0.46 -> kept
+  best bench cards (model): Exsanguinate +0.54; High-Society Hunter +0.42; Roads Go Ever, Ever On +0.15; Archive Arbiter +0.04; Swamp +0.02; Soul-Guide Lantern -0.09
+  weakest deck cards (model): Marauding Blight-Priest -0.74; Rank Rat -0.66; Generous Revival -0.48; White Widow, Free Agent -0.42; Ghalta the Immovable -0.34; Way of the Mentor -0.29
+  pair -0.05: in Exsanguinate + in Prayer of Binding
+  pair +0.05: out Tinybones, Pocket Nuisance + in Prayer of Binding
+  pair -0.05: in Burglar Rat + out Swamp
+  pair -0.05: in Burglar Rat + in Plains
+  pair +0.04: in Crystal Barricade + out Plains
+  pair +0.04: in Crystal Barricade + in Swamp
+  pair -0.04: out Way of the Mentor + in Prayer of Binding
+  pair -0.04: in Gathering of Darkness + out Swamp
+optimiser took 2481 s
+race full took 1991 s
+Deck optimiser - Black Widow, Double Agent (1991 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +3.6 ± 0.6 pts  out Long-Bodied Grey Dog, Myojin of Night's Reach, Visions of Villainy, High-Society Hunter, Orzhov Guildgate, Castle Doom, Villainous Hideout | in Cloak and Dagger, Entwined, Captain America's Shield, Hinterland Sanctifier, Tinybones, Pocket Nuisance, Swamp, Hobbit Hole, Plains
+  +3.1 ± 0.6 pts  out Cast Away Doubt, Ghalta the Immovable, Generous Revival, Sanguine Indulgence, Crystal Barricade, Mazemind Tome, White Widow, Free Agent | in Dazzling Angel, Vampire Spawn, Diamond Mare, Break Under Pressure, Serra Angel, The Master of Lake-town, Prayer of Binding
+  +1.9 ± 0.6 pts  out Vampire Spawn, Diamond Mare, Hobbit Hole, Secluded Courtyard | in Too Evil to Stay Dead, Blasphemous Edict, Swamp, Plains
+  +0.3 ± 0.5 pts  out The Master of Lake-town, Marauding Blight-Priest | in Mazemind Tome, Exsanguinate
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +9.2 ± 0.5 pts  (your table +11.9 ± 0.8 pts, peer field +8.0 ± 0.6 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Blasphemous Edict
+  + 1 Break Under Pressure
+  + 1 Captain America's Shield
+  + 1 Cloak and Dagger, Entwined
+  + 1 Dazzling Angel
+  + 1 Exsanguinate
+  + 1 Hinterland Sanctifier
+  + 2 Plains
+  + 1 Prayer of Binding
+  + 1 Serra Angel
+  + 2 Swamp
+  + 1 Tinybones, Pocket Nuisance
+  + 1 Too Evil to Stay Dead
+  - 1 Cast Away Doubt
+  - 1 Castle Doom
+  - 1 Crystal Barricade
+  - 1 Generous Revival
+  - 1 Ghalta the Immovable
+  - 1 High-Society Hunter
+  - 1 Long-Bodied Grey Dog
+  - 1 Marauding Blight-Priest
+  - 1 Myojin of Night's Reach
+  - 1 Orzhov Guildgate
+  - 1 Sanguine Indulgence
+  - 1 Secluded Courtyard
+  - 1 Villainous Hideout
+  - 1 Visions of Villainy
+  - 1 White Widow, Free Agent
+
+Note: Stage 1: out Long-Bodied Grey Dog, Myojin of Night's Reach, Visions of Villainy, High-Society Hunter, Orzhov Guildgate, Castle Doom, Villainous Hideout | in Cloak and Dagger, Entwined, Captain America's Shield, Hinterland Sanctifier, Tinybones, Pocket Nuisance, Swamp, Hobbit Hole, Plains: expected +3.75, measured +4.65 ± 0.50, kept
+Note: Stage 2: out Cast Away Doubt, Ghalta the Immovable, Generous Revival, Sanguine Indulgence, Crystal Barricade, Mazemind Tome, White Widow, Free Agent | in Dazzling Angel, Vampire Spawn, Diamond Mare, Break Under Pressure, Serra Angel, The Master of Lake-town, Prayer of Binding: expected +2.23, measured +3.00 ± 0.51, kept
+Note: Stage 3: out Diamond Mare, Hobbit Hole | in Infestation Sage, Swamp: expected +0.85, measured +0.24 ± 0.40, not kept
+Note: Stage 4: out Vampire Spawn, Diamond Mare, Hobbit Hole, Secluded Courtyard | in Too Evil to Stay Dead, Blasphemous Edict, Swamp, Plains: expected +1.52, measured +1.97 ± 0.48, kept
+Note: Stage 5: out The Master of Lake-town, Marauding Blight-Priest | in Mazemind Tome, Exsanguinate: expected +0.44, measured +0.60 ± 0.41, kept
+Note: Weakest cards left in: Captain America's Shield +0.11; Prayer of Binding +0.14; Mazemind Tome +0.19; Blasphemous Edict +0.19; Mind Stone +0.20; Exsanguinate +0.26
+Note: Best cards left out: Gilded Lotus +0.10; Marauding Blight-Priest +0.08; Healer's Hawk +0.01; Burglar Rat +0.00; The Master of Lake-town -0.00; Thalia, the Survivor -0.01
+race small took 602 s
+Deck optimiser - Black Widow, Double Agent (602 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +2.4 ± 0.8 pts  out Myojin of Night's Reach, Visions of Villainy, Castle Doom, Fisk Tower | in Diamond Mare, Captain America's Shield, Swamp, Hobbit Hole
+  +4.7 ± 0.9 pts  out Cast Away Doubt, Hedron Archive, Long-Bodied Grey Dog, Ajani, Caller of the Pride, Way of the Mentor, Sanguine Indulgence | in Tinybones, Pocket Nuisance, Fíli the Pathfinder, Hinterland Sanctifier, Blasphemous Edict, Gathering of Darkness, Dazzling Angel
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +5.5 ± 0.6 pts  (your table +7.5 ± 0.9 pts, peer field +4.6 ± 0.7 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Blasphemous Edict
+  + 1 Captain America's Shield
+  + 1 Dazzling Angel
+  + 1 Diamond Mare
+  + 1 Fíli the Pathfinder
+  + 1 Gathering of Darkness
+  + 1 Hinterland Sanctifier
+  + 1 Hobbit Hole
+  + 1 Swamp
+  + 1 Tinybones, Pocket Nuisance
+  - 1 Ajani, Caller of the Pride
+  - 1 Cast Away Doubt
+  - 1 Castle Doom
+  - 1 Fisk Tower
+  - 1 Hedron Archive
+  - 1 Long-Bodied Grey Dog
+  - 1 Myojin of Night's Reach
+  - 1 Sanguine Indulgence
+  - 1 Visions of Villainy
+  - 1 Way of the Mentor
+
+Note: Stage 1: out Myojin of Night's Reach, Visions of Villainy, Castle Doom, Fisk Tower | in Diamond Mare, Captain America's Shield, Swamp, Hobbit Hole: expected +1.14, measured +2.64 ± 0.63, kept
+Note: Stage 2: out Cast Away Doubt, Hedron Archive, Long-Bodied Grey Dog, Ajani, Caller of the Pride, Way of the Mentor, Sanguine Indulgence | in Tinybones, Pocket Nuisance, Fíli the Pathfinder, Hinterland Sanctifier, Blasphemous Edict, Gathering of Darkness, Dazzling Angel: expected +1.70, measured +3.96 ± 0.70, kept
+Note: Stage 3: out Ghalta the Immovable, Generous Revival, Crystal Barricade, Kindred Judgment | in Lyra Dawnbringer, Prayer of Binding, Down, Down to Goblin-town, Gilded Lotus: expected +1.43, measured +0.61 ± 0.66, not kept
+Note: Weakest cards left in: Ghalta the Immovable -0.02; Generous Revival +0.10; Helpful Hunter +0.23; Crystal Barricade +0.24; Kindred Judgment +0.30; Captain America's Shield +0.34
+Note: Best cards left out: Lyra Dawnbringer +0.47; Prayer of Binding +0.43; Arcane Signet +0.33; Captain America, Super-Soldier +0.31; Reverent Howl +0.30; Monologue Tax +0.28
+judged [search opponents] optimised vs start: +6.08 ± 0.41 (table +8.32 ± 0.63, league +5.11 ± 0.52; 8000 games per set)
+judged [search opponents] race full vs start: +8.56 ± 0.43 (table +11.59 ± 0.67, league +7.26 ± 0.55; 8000 games per set)
+judged [search opponents] race small vs start: +4.72 ± 0.42 (table +7.55 ± 0.65, league +3.51 ± 0.52; 8000 games per set)
+judged [held-out peer half] optimised vs start: +5.58 ± 0.51 (table -, league +5.58 ± 0.51; 8000 games per set)
+judged [held-out peer half] race full vs start: +7.46 ± 0.54 (table -, league +7.46 ± 0.54; 8000 games per set)
+judged [held-out peer half] race small vs start: +3.33 ± 0.51 (table -, league +3.33 ± 0.51; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +3.12 ± 0.63 (table -, league +3.12 ± 0.63; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +6.41 ± 0.67 (table -, league +6.41 ± 0.67; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +5.14 ± 0.65 (table -, league +5.14 ± 0.65; 8000 games per set)

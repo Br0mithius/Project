@@ -1,0 +1,161 @@
+refine stage: 613 s, changed the auto-build
+== Tatyova, Benthic Druid round 1 (1114 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 4.21 with pairs (gamma 0, lambda 0.7350588409791159), 4.21 cards only, 10.84 predicting 0, noise floor 4.59
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.81, cards-only model 4.81, builder's scores 11.09 (rescaled 10.20), predicting 0 22.51. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -5.39 [95% -7.94, -2.97]
+Proposal (predicted +6.29 ± 0.98): out Greenhouse Propagator, Mister Fantastic, Reed Richards, Spinner of Souls, The Ten Rings, Theorist's Proxy, Thought Vessel | in Ravenhill Flock, Pym Particles, Tam's Resistance, Mischievous Mystic, Titanbones, Towering Heart, Run Away Together
+Confirmed on fresh games: +4.23 ± 0.52 -> kept
+  best bench cards (model): Ravenhill Flock +0.54; Titanbones, Towering Heart +0.54; Pym Particles +0.37; Mischievous Mystic +0.25; Run Away Together +0.16; Tam's Resistance +0.13
+  weakest deck cards (model): Mister Fantastic, Reed Richards -1.08; The Ten Rings -1.03; Thought Vessel -0.58; Spinner of Souls -0.57; Theorist's Proxy -0.53; Way of the Paradox -0.52
+== Tatyova, Benthic Druid round 2 (962 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 7.13 with pairs (gamma 0, lambda 1.927929621375306), 7.13 cards only, 11.98 predicting 0, noise floor 4.69
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 6.38, cards-only model 6.37, builder's scores 11.34 (rescaled 9.26), predicting 0 19.96. Pairs - cards +0.01 [95% -0.04, +0.05]; cards - builder -2.88 [95% -5.05, -0.99]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Mind Stone +0.63; Lunar Insight +0.43; The Wondrous Wasp +0.20; Traxos, Academy Guardian +0.13; Loot, Exuberant Explorer +0.10; Theorist's Proxy +0.04
+  weakest deck cards (model): H.E.R.B.I.E. Scout Unit -0.41; Grow from the Ashes -0.38; Restorative Technique -0.37; Arcane Signet -0.24; Self-Reflection -0.18; Plunder the Trollshaws -0.08
+optimiser took 2689 s
+race full took 2127 s
+Deck optimiser - Tatyova, Benthic Druid (2127 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +3.4 ± 0.7 pts  out Ruric Thar, Magecrusher, Mister Fantastic, Reed Richards, Thought Vessel, Simic Guildgate, Elvenking's Halls, Castle Doom | in Geist of Saint Thalia, Beorn's Hospitality, The Wondrous Wasp, Forest, Island, Uncharted Haven
+  +0.2 ± 0.6 pts  out Spinner of Souls, Uncharted Haven | in Lunar Insight, Forest
+  +2.2 ± 0.6 pts  out Theorist's Proxy, The Ten Rings, Transformative Commons | in Restore with Empathy, Justice, Vance Astrovik, Forest
+  +1.3 ± 0.6 pts  out Secret Invasion, Surveillance Phantasm, Villainous Hideout, Secluded Courtyard | in Precise Redaction, Heroic Feast, Forest, Island
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +6.8 ± 0.6 pts  (your table +3.3 ± 0.8 pts, peer field +8.2 ± 0.8 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Beorn's Hospitality
+  + 4 Forest
+  + 1 Geist of Saint Thalia
+  + 1 Heroic Feast
+  + 2 Island
+  + 1 Justice, Vance Astrovik
+  + 1 Lunar Insight
+  + 1 Precise Redaction
+  + 1 Restore with Empathy
+  + 1 The Wondrous Wasp
+  - 1 Castle Doom
+  - 1 Elvenking's Halls
+  - 1 Mister Fantastic, Reed Richards
+  - 1 Ruric Thar, Magecrusher
+  - 1 Secluded Courtyard
+  - 1 Secret Invasion
+  - 1 Simic Guildgate
+  - 1 Spinner of Souls
+  - 1 Surveillance Phantasm
+  - 1 The Ten Rings
+  - 1 Theorist's Proxy
+  - 1 Thought Vessel
+  - 1 Transformative Commons
+  - 1 Villainous Hideout
+
+Note: Stage 1: out Ruric Thar, Magecrusher, Mister Fantastic, Reed Richards, Thought Vessel, Simic Guildgate, Elvenking's Halls, Castle Doom | in Geist of Saint Thalia, Beorn's Hospitality, The Wondrous Wasp, Forest, Island, Uncharted Haven: expected +3.55, measured +3.55 ± 0.56, kept
+Note: Stage 2: out Spinner of Souls, Uncharted Haven | in Lunar Insight, Forest: expected +0.90, measured +0.51 ± 0.49, kept
+Note: Stage 3: out Theorist's Proxy, The Ten Rings, Transformative Commons | in Restore with Empathy, Justice, Vance Astrovik, Forest: expected +2.97, measured +2.74 ± 0.51, kept
+Note: Stage 4: out Secret Invasion, Surveillance Phantasm, Villainous Hideout, Secluded Courtyard | in Precise Redaction, Heroic Feast, Forest, Island: expected +1.42, measured +1.48 ± 0.53, kept
+Note: Stage 5: out Precise Redaction | in Icy Reception: expected +0.21, measured -0.03 ± 0.26, not kept
+Note: Weakest cards left in: Precise Redaction -0.29; Justice, Vance Astrovik -0.20; Ghalta, Primal Hunger -0.18; Worn Powerstone +0.03; H.E.R.B.I.E. Scout Unit +0.03; Old Fat Spider +0.26
+Note: Best cards left out: Mischievous Mystic +0.06; Pet Avengers -0.02; Traxos, Academy Guardian -0.03; Felling Blow -0.06; Pym Particles -0.08; Archive Arbiter -0.09
+race small took 601 s
+Deck optimiser - Tatyova, Benthic Druid (601 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.5 ± 0.8 pts  out Ruric Thar, Magecrusher, Way of the Paradox, Elvenking's Halls | in Heroic Feast, Master's Councillors, Island
+  +1.1 ± 0.6 pts  out Exotic Orchard, Thornwood Falls | in Forest, Island
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +1.3 ± 0.6 pts  (your table +0.1 ± 0.8 pts, peer field +1.9 ± 0.8 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Forest
+  + 1 Heroic Feast
+  + 2 Island
+  + 1 Master's Councillors
+  - 1 Elvenking's Halls
+  - 1 Exotic Orchard
+  - 1 Ruric Thar, Magecrusher
+  - 1 Thornwood Falls
+  - 1 Way of the Paradox
+
+Note: Stage 1: out Simic Guildgate, Thornwood Falls | in Island, Forest: expected +0.56, measured -0.07 ± 0.57, not kept
+Note: Stage 2: out Ruric Thar, Magecrusher, Way of the Paradox, Elvenking's Halls | in Heroic Feast, Master's Councillors, Island: expected +0.96, measured +1.68 ± 0.69, kept
+Note: Stage 3: out Exotic Orchard, Thornwood Falls | in Forest, Island: expected +0.46, measured +1.02 ± 0.52, kept
+Note: Weakest cards left in: Mister Fantastic, Reed Richards -0.19; Ghalta, Primal Hunger -0.11; Master's Councillors -0.00; Koma, World-Eater +0.02; Fynn, the Fangbearer +0.09; H.E.R.B.I.E. Scout Unit +0.10
+Note: Best cards left out: Loot, Exuberant Explorer -0.16; Prime Speaker Zegana -0.20; The Lord of the Eagles -0.26; Lull -0.27; Bejeweled Warg -0.28; Elementalist Adept -0.28
+judged [search opponents] optimised vs start: +3.44 ± 0.45 (table +1.44 ± 0.59, league +4.30 ± 0.59; 8000 games per set)
+judged [search opponents] race full vs start: +6.83 ± 0.49 (table +3.05 ± 0.64, league +8.45 ± 0.64; 8000 games per set)
+judged [search opponents] race small vs start: +0.60 ± 0.43 (table -0.64 ± 0.55, league +1.12 ± 0.57; 8000 games per set)
+judged [search opponents] auto-build vs start: -3.85 ± 0.39 (table -5.07 ± 0.51, league -3.33 ± 0.51; 8000 games per set)
+judged [held-out peer half] optimised vs start: +5.19 ± 0.59 (table -, league +5.19 ± 0.59; 8000 games per set)
+judged [held-out peer half] race full vs start: +8.44 ± 0.64 (table -, league +8.44 ± 0.64; 8000 games per set)
+judged [held-out peer half] race small vs start: +1.61 ± 0.55 (table -, league +1.61 ± 0.55; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -2.51 ± 0.50 (table -, league -2.51 ± 0.50; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +3.30 ± 0.63 (table -, league +3.30 ± 0.63; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +6.24 ± 0.69 (table -, league +6.24 ± 0.69; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +0.38 ± 0.58 (table -, league +0.38 ± 0.58; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -4.71 ± 0.53 (table -, league -4.71 ± 0.53; 8000 games per set)
+final deck (Tatyova, Benthic Druid):
+1 Arcane Signet
+1 Attercop
+1 Avengers Tower
+1 Baxter Building
+1 Castle Doom
+1 Circuitous Route
+1 Command Tower
+1 Confiscate
+1 Cultivate
+1 Elvenking's Halls
+1 Exotic Orchard
+1 Fblthp, Impossibly Lost
+1 Fellwar Stone
+8 Forest
+1 Fynn, the Fangbearer
+1 Ghalta, Primal Hunger
+1 Grow from the Ashes
+1 H.E.R.B.I.E. Scout Unit
+9 Island
+1 Kaito, Cunning Infiltrator
+1 Koma, World-Eater
+1 Leyline Axe
+1 Mischievous Mystic
+1 Multiversal Incursion
+1 Old Fat Spider
+1 Path of Ancestry
+1 Plunder the Trollshaws
+1 Propaganda
+1 Pym Particles
+1 Pym Technologies
+1 Quilled Greatwurm
+1 Ravenhill Flock
+1 Restorative Technique
+1 Rite of Replication
+1 Run Away Together
+1 Ruric Thar, Magecrusher
+1 Secluded Courtyard
+1 Secret Invasion
+1 Self-Reflection
+1 She-Hulk, Jade Defender
+1 Simic Guildgate
+1 Simulacrum Shaper
+1 Sire of Seven Deaths
+1 Sol Ring
+1 Springbloom Druid
+1 Surveillance Phantasm
+1 Surveillance Room
+1 Tam's Resistance
+1 The Theorist, Jace Beleren
+1 Theorist's Sanctum
+1 Thornweald Archer
+1 Thornwood Falls
+1 Titanbones, Towering Heart
+1 Transformative Commons
+1 Treetop Snarespinner
+1 Villainous Hideout
+1 Way of the Paradox
+1 Wood Elves
+1 Worn Powerstone
+

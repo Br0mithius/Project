@@ -1,0 +1,114 @@
+refine stage: 248 s, changed the auto-build
+== Storm, Windrider round 1 (200 s)
+240 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 8.48 with pairs (gamma 3, lambda 4.512262981364263), 8.67 cards only, 9.56 predicting 0, noise floor 7.83
+Held-out test (48 variants set aside before fitting; mean squared error of the paired gain): pairs model 6.57, cards-only model 6.67, builder's scores 9.56 (rescaled 7.01), predicting 0 9.28. Pairs - cards -0.10 [95% -0.24, +0.04]; cards - builder -0.34 [95% -1.71, +1.07]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Stone by Sunlight +0.40; Worn Powerstone +0.24; Felidar Savior +0.13; Exemplar of Light +0.13; Plains +0.11; Fynn, the Fangbearer +0.10
+  weakest deck cards (model): Darksteel Colossus -0.45; Ancestor Dragon -0.43; Preposterous Proportions -0.43; Treetop Snarespinner -0.24; Part in Friendship -0.23; Way of the Mentor -0.17
+  pair +0.22: out Darksteel Colossus + in Stone by Sunlight
+  pair +0.14: out Darksteel Colossus + out Loot, Exuberant Explorer
+  pair +0.14: in Soul-Guide Lantern + in Stone by Sunlight
+  pair +0.14: out Loot, Exuberant Explorer + in Mind Stone
+  pair +0.13: in Mold Adder + in Stone by Sunlight
+  pair -0.13: in Fateshaper Aspirant + in Mister Hyde, Monster Within
+  pair -0.13: out Spinner of Souls + in The Notary Hobbits
+  pair -0.13: out Thornweald Archer + in Linden, the Steadfast Queen
+optimiser took 448 s
+race small took 360 s
+Deck optimiser - Storm, Windrider (360 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +2.2 ± 0.9 pts  out Captain America's Shield, Darksteel Colossus, Secluded Courtyard | in Banishing Light, Mind Stone, Plains
+  +1.9 ± 0.8 pts  out Scavenging Ooze, Forest, Villainous Hideout | in Surgical Precision, Plains, Secluded Courtyard
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +3.6 ± 0.7 pts  (your table +1.8 ± 0.8 pts, peer field +4.4 ± 0.9 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Banishing Light
+  + 1 Mind Stone
+  + 2 Plains
+  + 1 Surgical Precision
+  - 1 Captain America's Shield
+  - 1 Darksteel Colossus
+  - 1 Forest
+  - 1 Scavenging Ooze
+  - 1 Villainous Hideout
+
+Note: Stage 1: out Captain America's Shield, Darksteel Colossus, Secluded Courtyard | in Banishing Light, Mind Stone, Plains: expected +0.45, measured +2.09 ± 0.73, kept
+Note: Stage 2: out Scavenging Ooze, Forest, Villainous Hideout | in Surgical Precision, Plains, Secluded Courtyard: expected +0.92, measured +2.53 ± 0.66, kept
+Note: Stage 3: out Ancestor Dragon, Banishing Light | in Attercop, Super Villain Lockup: expected +0.87, measured +0.31 ± 0.60, not kept
+Note: Weakest cards left in: Ancestor Dragon -0.08; Banishing Light +0.00; Ghalta the Immovable +0.07; The Vision +0.09; Old Fat Spider +0.16; Loot, Exuberant Explorer +0.16
+Note: Best cards left out: Attercop +0.26; Elvish Regrower +0.05; Hero in Training +0.03; Your Fate Ends Here +0.01; Fellwar Stone -0.02; Reclamation Sage -0.02
+judged [search opponents] optimised vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [search opponents] race small vs start: +3.63 ± 0.49 (table +2.03 ± 0.55, league +4.32 ± 0.66; 8000 games per set)
+judged [search opponents] auto-build vs start: -1.24 ± 0.36 (table -1.05 ± 0.36, league -1.32 ± 0.49; 8000 games per set)
+judged [held-out peer half] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] race small vs start: +2.80 ± 0.62 (table -, league +2.80 ± 0.62; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -3.10 ± 0.46 (table -, league -3.10 ± 0.46; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +2.47 ± 0.60 (table -, league +2.47 ± 0.60; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -0.24 ± 0.42 (table -, league -0.24 ± 0.42; 8000 games per set)
+final deck (Storm, Windrider):
+1 Ancestor Dragon
+1 Archive Arbiter
+1 Austere Command
+1 Avengers Tower
+1 Baxter Building
+1 Beorn the Fierce
+1 Birnin Zana Plaza
+1 Blossoming Sands
+1 Captain America's Shield
+1 Captain Marvel, Earth's Protector
+1 Castle Doom
+1 Command Tower
+1 Crystal Barricade
+1 Dancing from Dark to Dawn
+1 Darksteel Colossus
+1 Dáin, Lord of the Iron Hills
+1 Exotic Orchard
+1 Fierce Empath
+9 Forest
+1 Gathering Place
+1 Ghalta the Immovable
+1 Greenhouse Propagator
+1 Inspiring Overseer
+1 Kindred Judgment
+1 Loot, Exuberant Explorer
+1 Lull
+1 Old Fat Spider
+1 Overgrown Farmland
+1 Part in Friendship
+1 Path of Ancestry
+1 Pelakka Wurm
+7 Plains
+1 Preposterous Proportions
+1 Restore with Empathy
+1 Return to the Light Realms
+1 Ruric Thar, Magecrusher
+1 Scavenging Ooze
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Selesnya Guildgate
+1 Sol Ring
+1 Solarium Sentry
+1 Spinner of Souls
+1 Super-Adaptoid
+1 Surveillance Room
+1 Sylvan Scavenging
+1 Temple of Plenty
+1 Thalia, the Survivor
+1 The Mind Stone
+1 The Vision
+1 Thornweald Archer
+1 Through the Forest Gate
+1 Treetop Snarespinner
+1 Valkyrie's Call
+1 Verdant Kraken
+1 Vigorbloom Annex
+1 Villainous Hideout
+1 Way of the Mentor
+1 Way of the Paradox
+1 White Widow, Free Agent
+

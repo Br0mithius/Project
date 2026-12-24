@@ -1,0 +1,102 @@
+refine stage: 663 s, changed the auto-build
+== King T'Challa round 1 (1236 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.99 with pairs (gamma 0, lambda 0.47821098185377076), 5.99 cards only, 16.01 predicting 0, noise floor 5.18
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 6.14, cards-only model 6.14, builder's scores 15.27 (rescaled 11.23), predicting 0 25.58. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -5.09 [95% -8.28, -2.14]
+Proposal (predicted +8.92 ± 1.27): out Captain America's Shield, Fblthp, Impossibly Lost, Futurist Forge, Self-Reflection, The Ten Rings, Valkyrie's Call | in The Wondrous Wasp, Thalia, the Survivor, Traxos, Academy Guardian, Surveillance Phantasm, Swords to Plowshares, Geist of Saint Thalia
+Confirmed on fresh games: +5.48 ± 0.56 -> kept
+  best bench cards (model): Geist of Saint Thalia +1.02; Swords to Plowshares +0.95; Surveillance Phantasm +0.93; Thalia, the Survivor +0.51; The Wondrous Wasp +0.24; Traxos, Academy Guardian +0.19
+  weakest deck cards (model): The Ten Rings -1.08; Captain America's Shield -0.90; Self-Reflection -0.86; Fblthp, Impossibly Lost -0.85; Valkyrie's Call -0.70; Futurist Forge -0.69
+== King T'Challa round 2 (1249 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.32 with pairs (gamma 0.3, lambda 0.5475697069078934), 5.39 cards only, 15.02 predicting 0, noise floor 5.32
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.89, cards-only model 5.96, builder's scores 7.63 (rescaled 7.85), predicting 0 30.92. Pairs - cards -0.08 [95% -0.20, +0.04]; cards - builder -1.89 [95% -4.07, -0.04]
+Proposal (predicted +4.69 ± 1.78): out Fellwar Stone, Hedron Archive, Master's Councillors, Ravenhill Flock, Plains | in Protege's Awakening, Quick Study, Fíli the Pathfinder, Arcane Signet, Island
+Confirmed on fresh games: +2.70 ± 0.54 -> kept
+  best bench cards (model): Fíli the Pathfinder +0.30; Quick Study +0.29; Island +0.18; Protege's Awakening +0.12; Arcane Signet -0.03; Plains -0.05
+  weakest deck cards (model): Master's Councillors -1.24; Hedron Archive -0.88; Ravenhill Flock -0.78; Thought Vessel -0.51; Mind Stone -0.44; Swords to Plowshares -0.43
+  pair -0.15: out The Theorist, Jace Beleren + in Memory Trap
+  pair +0.13: in Ancestor Dragon + out Island
+  pair +0.13: in Ancestor Dragon + in Plains
+  pair -0.13: out The Theorist, Jace Beleren + in Murdock's Crusade
+  pair -0.12: out Political Triumph + in Stasis Snare
+  pair -0.12: out Felidar Retreat + in Memory Trap
+  pair -0.12: in Futurist Forge + in Negate
+  pair -0.11: in Murdock's Crusade + in Negate
+optimiser took 3148 s
+race full took 2138 s
+Deck optimiser - King T'Challa (2138 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +3.4 ± 0.6 pts  out Master's Councillors, Valkyrie's Call, Fatehold Annex | in Surveillance Phantasm, Charming Prince, Plains
+  +3.6 ± 0.6 pts  out The Ten Rings, Ravenhill Flock, Castle Doom, Lake-town | in Arcane Signet, Dazzling Angel, Island, Plains
+  -0.1 ± 0.5 pts  out Bilbo Baggins, Burglar | in The Wondrous Wasp
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +6.6 ± 0.6 pts  (your table +10.5 ± 0.7 pts, peer field +4.9 ± 0.8 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Arcane Signet
+  + 1 Charming Prince
+  + 1 Dazzling Angel
+  + 1 Island
+  + 2 Plains
+  + 1 Surveillance Phantasm
+  + 1 The Wondrous Wasp
+  - 1 Bilbo Baggins, Burglar
+  - 1 Castle Doom
+  - 1 Fatehold Annex
+  - 1 Lake-town
+  - 1 Master's Councillors
+  - 1 Ravenhill Flock
+  - 1 The Ten Rings
+  - 1 Valkyrie's Call
+
+Note: Stage 1: out Master's Councillors, Valkyrie's Call, Fatehold Annex | in Surveillance Phantasm, Charming Prince, Plains: expected +2.74, measured +3.77 ± 0.50, kept
+Note: Stage 2: out The Ten Rings, Ravenhill Flock, Castle Doom, Lake-town | in Arcane Signet, Dazzling Angel, Island, Plains: expected +1.72, measured +3.95 ± 0.52, kept
+Note: Stage 3: out Bilbo Baggins, Burglar | in The Wondrous Wasp: expected +0.37, measured +0.51 ± 0.41, kept
+Note: Stage 4: out Avengers Tower, Secluded Courtyard | in Island, Plains: expected +0.94, measured +0.07 ± 0.32, not kept
+Note: Stage 5: out Thought Vessel, Azorius Guildgate, Avengers Tower | in Bilbo Baggins, Burglar, Island, Plains: expected +0.53, measured -0.14 ± 0.44, not kept
+Note: Weakest cards left in: Thought Vessel +0.04; Captain America's Shield +0.07; Plunder the Trollshaws +0.18; Mind Stone +0.18; Kindred Judgment +0.32; Hedron Archive +0.34
+Note: Best cards left out: Bilbo Baggins, Burglar +0.01; Opt -0.05; Geist of Saint Thalia -0.07; Clinquant Skymage -0.14; Guarded Heir -0.28; Murmuring Volume -0.34
+race small took 607 s
+Deck optimiser - King T'Challa (607 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +4.0 ± 1.0 pts  out Bilbo Baggins, Burglar, Master's Councillors, Fatehold Annex, Temple of Enlightenment | in Surveillance Phantasm, Protege's Awakening, Plains, Island
+  +0.1 ± 0.7 pts  out Villainous Hideout, Castle Doom, Deserted Beach | in Island, Plains, Evolving Wilds
+  +0.7 ± 0.4 pts  out Evolving Wilds | in Island
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +3.4 ± 0.7 pts  (your table +4.0 ± 0.8 pts, peer field +3.2 ± 0.9 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 3 Island
+  + 2 Plains
+  + 1 Protege's Awakening
+  + 1 Surveillance Phantasm
+  - 1 Bilbo Baggins, Burglar
+  - 1 Castle Doom
+  - 1 Deserted Beach
+  - 1 Fatehold Annex
+  - 1 Master's Councillors
+  - 1 Temple of Enlightenment
+  - 1 Villainous Hideout
+
+Note: Stage 1: out Bilbo Baggins, Burglar, Master's Councillors, Fatehold Annex, Temple of Enlightenment | in Surveillance Phantasm, Protege's Awakening, Plains, Island: expected +0.69, measured +3.98 ± 0.78, kept
+Note: Stage 2: out Villainous Hideout, Castle Doom, Deserted Beach | in Island, Plains, Evolving Wilds: expected +1.13, measured +0.86 ± 0.56, kept
+Note: Stage 3: out Evolving Wilds | in Island: expected +0.43, measured +0.64 ± 0.35, kept
+Note: Weakest cards left in: Ravenhill Flock -0.04; Protege's Awakening +0.20; Captain America's Shield +0.20; Mind Stone +0.24; Scrawling Crawler +0.27; Fellwar Stone +0.27
+Note: Best cards left out: The Wondrous Wasp -0.13; Master's Councillors -0.24; Quick Study -0.30; Swords to Plowshares -0.30; Murdock's Crusade -0.38; Bilbo Baggins, Burglar -0.40
+judged [search opponents] optimised vs start: +7.56 ± 0.52 (table +11.45 ± 0.64, league +5.89 ± 0.69; 8000 games per set)
+judged [search opponents] race full vs start: +7.37 ± 0.49 (table +9.85 ± 0.59, league +6.30 ± 0.65; 8000 games per set)
+judged [search opponents] race small vs start: +4.16 ± 0.47 (table +5.61 ± 0.59, league +3.54 ± 0.63; 8000 games per set)
+judged [search opponents] auto-build vs start: -3.21 ± 0.39 (table -3.34 ± 0.44, league -3.15 ± 0.53; 8000 games per set)
+judged [held-out peer half] optimised vs start: +3.42 ± 0.68 (table -, league +3.42 ± 0.68; 8000 games per set)
+judged [held-out peer half] race full vs start: +5.26 ± 0.65 (table -, league +5.26 ± 0.65; 8000 games per set)
+judged [held-out peer half] race small vs start: +2.33 ± 0.63 (table -, league +2.33 ± 0.63; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -2.58 ± 0.53 (table -, league -2.58 ± 0.53; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +9.26 ± 0.65 (table -, league +9.26 ± 0.65; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +7.88 ± 0.61 (table -, league +7.88 ± 0.61; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +2.99 ± 0.60 (table -, league +2.99 ± 0.60; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -1.88 ± 0.47 (table -, league -1.88 ± 0.47; 8000 games per set)

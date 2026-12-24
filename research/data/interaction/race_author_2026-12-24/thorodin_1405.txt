@@ -1,0 +1,88 @@
+refine stage: 306 s, no change
+== Thor Odinson round 1 (584 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 3.32 with pairs (gamma 0, lambda 1.0317943537013774), 3.32 cards only, 4.96 predicting 0, noise floor 2.52
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.13, cards-only model 4.13, builder's scores 5.12 (rescaled 4.56), predicting 0 9.28. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -0.43 [95% -1.12, +0.22]
+Proposal (predicted +4.38 ± 0.89): out Archive Arbiter, Austere Command, Charming Prince, Fateshaper Aspirant, Mind Stone, The Prismatic Piper | in Fellwar Stone, Impact Tremors, Way of the Pyromancer, Roads Go Ever, Ever On, Healer's Hawk, Blasphemous Act
+Confirmed on fresh games: +3.89 ± 0.42 -> kept
+  best bench cards (model): Healer's Hawk +0.40; Roads Go Ever, Ever On +0.35; Way of the Pyromancer +0.23; Blasphemous Act +0.19; Impact Tremors +0.17; Fellwar Stone +0.13
+  weakest deck cards (model): Fateshaper Aspirant -0.93; The Prismatic Piper -0.78; Charming Prince -0.32; Mind Stone -0.32; Archive Arbiter -0.29; Austere Command -0.28
+== Thor Odinson round 2 (601 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 3.46 with pairs (gamma 0.3, lambda 1.1995414746956945), 3.47 cards only, 5.14 predicting 0, noise floor 2.80
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 3.55, cards-only model 3.55, builder's scores 4.61 (rescaled 3.97), predicting 0 8.90. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -0.42 [95% -1.10, +0.22]
+Proposal (predicted +3.55 ± 1.32): out Exemplar of Light, Ghalta the Immovable, H.E.R.B.I.E. Scout Unit, Healer's Hawk, Impact Tremors, Long-Bodied Grey Dog | in Austere Command, Super-Soldier Serum, Taurean Mauler, Thalia, the Survivor, Hawkeye, Young Avenger, Artifist Acumen
+Confirmed on fresh games: +0.04 ± 0.42 -> not kept
+  best bench cards (model): Thalia, the Survivor +0.57; Taurean Mauler +0.25; Artifist Acumen +0.23; Hawkeye, Young Avenger +0.17; Super-Soldier Serum +0.16; Austere Command +0.15
+  weakest deck cards (model): Ghalta the Immovable -0.39; Exemplar of Light -0.33; Long-Bodied Grey Dog -0.30; Healer's Hawk -0.24; H.E.R.B.I.E. Scout Unit -0.24; Impact Tremors -0.23
+  pair +0.07: out Impact Tremors + in Divine Resilience
+  pair +0.06: out Impact Tremors + out Mountain
+  pair +0.06: out Impact Tremors + in Plains
+  pair -0.05: in Taurean Mauler + in Leonin Vanguard
+  pair -0.05: out Long-Bodied Grey Dog + in Skyknight Squire
+  pair -0.05: in Skyknight Squire + in Gleaming Barrier
+  pair -0.05: out Exemplar of Light + in Taurean Mauler
+  pair +0.05: out Healer's Hawk + out Plains
+optimiser took 1492 s
+race full took 957 s
+Deck optimiser - Thor Odinson (957 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.9 ± 0.4 pts  out The Prismatic Piper, Surgical Precision | in Arcane Signet, Worn Powerstone
+  +0.4 ± 0.5 pts  out Worn Powerstone, Fateshaper Aspirant, Kiora of Fire and Ashes | in Soul-Guide Lantern, Burst Lightning, Hawkeye, Master Marksman
+  +0.6 ± 0.4 pts  out Burst Lightning, Soul-Guide Lantern | in Swords to Plowshares, Bothersome Noisemaker
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +3.5 ± 0.4 pts  (your table +4.3 ± 0.6 pts, peer field +3.2 ± 0.5 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Arcane Signet
+  + 1 Bothersome Noisemaker
+  + 1 Hawkeye, Master Marksman
+  + 1 Swords to Plowshares
+  - 1 Fateshaper Aspirant
+  - 1 Kiora of Fire and Ashes
+  - 1 Surgical Precision
+  - 1 The Prismatic Piper
+
+Note: Stage 1: out The Prismatic Piper, Surgical Precision | in Arcane Signet, Worn Powerstone: expected +1.97, measured +1.66 ± 0.34, kept
+Note: Stage 2: out Kiora of Fire and Ashes, Arcane Signet, Gratuitous Violence, Worn Powerstone, Mountain, Asgardian Citadel, The Lonely Mountain | in Serra Angel, Koth, the Geomancer, Soul-Guide Lantern, Night Nurse, Healer of Heroes, Plains, Rogue's Passage, Uncharted Haven: expected +2.05, measured +0.06 ± 0.48, not kept
+Note: Stage 3: out Worn Powerstone, Fateshaper Aspirant, Kiora of Fire and Ashes | in Soul-Guide Lantern, Burst Lightning, Hawkeye, Master Marksman: expected +0.84, measured +1.00 ± 0.38, kept
+Note: Stage 4: out Burst Lightning, Soul-Guide Lantern | in Swords to Plowshares, Bothersome Noisemaker: expected +0.91, measured +0.66 ± 0.35, kept
+Note: Stage 5: out Mountain | in Plains: expected +0.19, measured -0.01 ± 0.13, not kept
+Note: Weakest cards left in: Exemplar of Light -0.24; Long-Bodied Grey Dog -0.23; Archive Arbiter -0.19; Mind Stone -0.19; Bothersome Noisemaker -0.17; Swords to Plowshares -0.13
+Note: Best cards left out: Soul-Guide Lantern -0.23; Savannah Lions -0.23; Meteor Golem -0.26; Moment of Glory -0.28; Koth, the Geomancer -0.29; Monologue Tax -0.31
+race small took 267 s
+Deck optimiser - Thor Odinson (267 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +2.6 ± 0.5 pts  out The Prismatic Piper | in Worn Powerstone
+  +1.1 ± 0.7 pts  out Exemplar of Light, Avengers Tower, Iron Hills | in Hawkeye, Master Marksman, Mountain, Plains
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +1.8 ± 0.4 pts  (your table +3.3 ± 0.7 pts, peer field +1.1 ± 0.5 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Hawkeye, Master Marksman
+  + 1 Mountain
+  + 1 Plains
+  + 1 Worn Powerstone
+  - 1 Avengers Tower
+  - 1 Exemplar of Light
+  - 1 Iron Hills
+  - 1 The Prismatic Piper
+
+Note: Stage 1: out The Prismatic Piper | in Worn Powerstone: expected +0.98, measured +2.37 ± 0.40, kept
+Note: Stage 2: out Exemplar of Light, Avengers Tower, Iron Hills | in Hawkeye, Master Marksman, Mountain, Plains: expected +0.18, measured +1.27 ± 0.53, kept
+Note: Stage 3: out The Lonely Mountain, Boros Guildgate | in Mountain, Plains: expected +0.67, measured -0.06 ± 0.36, not kept
+Note: Weakest cards left in: Gratuitous Violence -0.32; Charming Prince -0.24; The Mind Stone -0.19; White Widow, Free Agent -0.17; Surgical Precision -0.17; Kiora of Fire and Ashes -0.14
+Note: Best cards left out: Karn, Argent Defender -0.12; Tidings of War -0.17; S.H.I.E.L.D. Helicarrier -0.19; Take Up the Shield -0.19; Chromatic Lantern -0.20; Bombur, Gentle Dreamer -0.24
+judged [search opponents] optimised vs start: +4.04 ± 0.36 (table +4.83 ± 0.60, league +3.70 ± 0.44; 8000 games per set)
+judged [search opponents] race full vs start: +3.08 ± 0.32 (table +5.07 ± 0.55, league +2.23 ± 0.40; 8000 games per set)
+judged [search opponents] race small vs start: +2.25 ± 0.31 (table +4.43 ± 0.53, league +1.31 ± 0.39; 8000 games per set)
+judged [held-out peer half] optimised vs start: +3.47 ± 0.42 (table -, league +3.47 ± 0.42; 8000 games per set)
+judged [held-out peer half] race full vs start: +2.54 ± 0.38 (table -, league +2.54 ± 0.38; 8000 games per set)
+judged [held-out peer half] race small vs start: +2.01 ± 0.37 (table -, league +2.01 ± 0.37; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +2.29 ± 0.58 (table -, league +2.29 ± 0.58; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +2.60 ± 0.53 (table -, league +2.60 ± 0.53; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +2.34 ± 0.52 (table -, league +2.34 ± 0.52; 8000 games per set)

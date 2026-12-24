@@ -1,0 +1,176 @@
+refine stage: 381 s, changed the auto-build
+== Tatyova, Benthic Druid round 1 (737 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.92 with pairs (gamma 0.1, lambda 0.45780020409974614), 5.95 cards only, 16.10 predicting 0, noise floor 5.06
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.17, cards-only model 5.17, builder's scores 21.10 (rescaled 20.64), predicting 0 30.49. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -15.47 [95% -21.66, -9.59]
+Proposal (predicted +13.71 ± 1.74): out Curator of Destinies, Garruk, Curse Breaker, Greenhouse Propagator, Multiversal Incursion, Thought Vessel, Way of the Paradox | in Ravenhill Flock, Plan for All Outcomes, Mischievous Mystic, Run Away Together, Dancing from Dark to Dawn, Karn, Argent Defender
+Confirmed on fresh games: +8.37 ± 0.55 -> kept
+  best bench cards (model): Karn, Argent Defender +2.59; Dancing from Dark to Dawn +0.81; Ravenhill Flock +0.73; Plan for All Outcomes +0.62; Mischievous Mystic +0.55; Run Away Together +0.44
+  weakest deck cards (model): Garruk, Curse Breaker -1.89; Curator of Destinies -1.65; Greenhouse Propagator -1.06; Multiversal Incursion -1.02; Thought Vessel -0.87; Way of the Paradox -0.77
+  pair -0.07: in Master's Councillors + in Something Worth Saving
+  pair -0.06: out Fellwar Stone + out Sol Ring
+  pair -0.06: in Garruk's Uprising + in Something Worth Saving
+  pair +0.06: out Solemn Simulacrum + out Way of the Paradox
+  pair -0.06: out Attercop + out Vivien Reid
+  pair +0.06: out H.E.R.B.I.E. Scout Unit + in Run Away Together
+  pair +0.06: out Greenhouse Propagator + in Traxos, Academy Guardian
+  pair +0.06: out Way of the Paradox + in Karn, Argent Defender
+== Tatyova, Benthic Druid round 2 (720 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.37 with pairs (gamma 0.3, lambda 0.6799050606809913), 5.44 cards only, 12.02 predicting 0, noise floor 4.86
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.83, cards-only model 5.83, builder's scores 15.99 (rescaled 13.99), predicting 0 22.11. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -8.17 [95% -13.45, -3.97]
+Proposal (predicted +5.61 ± 1.93): out Plan for All Outcomes, Self-Reflection, Solemn Simulacrum, Spinner of Souls, Wood Elves, Island | in Surveillance Phantasm, Plunder the Trollshaws, Lunar Insight, Geist of Saint Thalia, Protege's Awakening, Forest
+Confirmed on fresh games: +4.81 ± 0.54 -> kept
+  best bench cards (model): Plunder the Trollshaws +0.54; Forest +0.38; Lunar Insight +0.32; Way of the Paradox +0.32; Geist of Saint Thalia +0.28; Surveillance Phantasm +0.21
+  weakest deck cards (model): Self-Reflection -0.81; Spinner of Souls -0.73; Wood Elves -0.51; Island -0.38; Solemn Simulacrum -0.37; Worn Powerstone -0.32
+  pair -0.17: out Fblthp, Impossibly Lost + in Uncover the Moon-Letters
+  pair -0.12: in Prime Speaker Zegana + out Island
+  pair -0.12: in Prime Speaker Zegana + in Forest
+  pair +0.12: out Vivien Reid + out Forest
+  pair +0.12: out Vivien Reid + in Island
+  pair +0.11: out Arcane Signet + out Treetop Snarespinner
+  pair -0.11: out Thranduil's Company + out Forest
+  pair -0.11: out Thranduil's Company + in Island
+optimiser took 1838 s
+race full took 1371 s
+Deck optimiser - Tatyova, Benthic Druid (1371 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +9.2 ± 0.7 pts  out Multiversal Incursion, Mister Fantastic, Reed Richards, Restorative Technique, Garruk, Curse Breaker, Island, Transformative Commons, Theorist's Sanctum | in Preposterous Proportions, Elfsworn Giant, Archive Arbiter, Arcane Amphisbaena, Evolving Wilds, Rogue's Passage, Cryptic Caves
+  +0.7 ± 0.5 pts  out Island, Cryptic Caves | in Theorist's Sanctum, Forest
+  +0.6 ± 0.6 pts  out Self-Reflection, Thought Vessel | in Mindseeker Oculus, Mischievous Mystic
+  +1.9 ± 0.6 pts  out Mindseeker Oculus, Spinner of Souls, Elvenking's Halls | in Titanbones, Towering Heart, Plan for All Outcomes, Forest
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +11.0 ± 0.6 pts  (your table +13.9 ± 0.8 pts, peer field +9.8 ± 0.8 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Arcane Amphisbaena
+  + 1 Archive Arbiter
+  + 1 Elfsworn Giant
+  + 1 Evolving Wilds
+  + 2 Forest
+  + 1 Mischievous Mystic
+  + 1 Plan for All Outcomes
+  + 1 Preposterous Proportions
+  + 1 Rogue's Passage
+  + 1 Titanbones, Towering Heart
+  - 1 Elvenking's Halls
+  - 1 Garruk, Curse Breaker
+  - 2 Island
+  - 1 Mister Fantastic, Reed Richards
+  - 1 Multiversal Incursion
+  - 1 Restorative Technique
+  - 1 Self-Reflection
+  - 1 Spinner of Souls
+  - 1 Thought Vessel
+  - 1 Transformative Commons
+
+Note: Stage 1: out Multiversal Incursion, Mister Fantastic, Reed Richards, Restorative Technique, Garruk, Curse Breaker, Island, Transformative Commons, Theorist's Sanctum | in Preposterous Proportions, Elfsworn Giant, Archive Arbiter, Arcane Amphisbaena, Evolving Wilds, Rogue's Passage, Cryptic Caves: expected +5.75, measured +9.34 ± 0.61, kept
+Note: Stage 2: out Island, Cryptic Caves | in Theorist's Sanctum, Forest: expected +0.89, measured +0.81 ± 0.42, kept
+Note: Stage 3: out Theorist's Sanctum, Island, Secluded Courtyard | in Forest, Room of Refuge, Hobbit Hole: expected +1.40, measured +0.06 ± 0.47, not kept
+Note: Stage 4: out Self-Reflection, Thought Vessel | in Mindseeker Oculus, Mischievous Mystic: expected +1.44, measured +0.78 ± 0.49, kept
+Note: Stage 5: out Mindseeker Oculus, Spinner of Souls, Elvenking's Halls | in Titanbones, Towering Heart, Plan for All Outcomes, Forest: expected +2.33, measured +1.58 ± 0.51, kept
+Note: Weakest cards left in: Captain America's Shield +0.09; Mischievous Mystic +0.14; Plan for All Outcomes +0.14; Worn Powerstone +0.16; Springbloom Druid +0.16; Circuitous Route +0.18
+Note: Best cards left out: Ruric Thar, Biomagus +0.26; Justice, Vance Astrovik +0.25; Ka-Zar of the Savage Land +0.25; Restore with Empathy +0.23; Lunar Insight +0.23; Chromatic Lantern +0.23
+race small took 378 s
+Deck optimiser - Tatyova, Benthic Druid (378 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +8.9 ± 0.9 pts  out Curator of Destinies, Multiversal Incursion | in Preposterous Proportions, Elfsworn Giant
+  -0.2 ± 0.9 pts  out Captain America's Shield, Mister Fantastic, Reed Richards, Restorative Technique | in Counterspell, Arcane Amphisbaena, Elvish Regrower
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +8.0 ± 0.7 pts  (your table +9.1 ± 0.9 pts, peer field +7.5 ± 0.9 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Arcane Amphisbaena
+  + 1 Counterspell
+  + 1 Elfsworn Giant
+  + 1 Elvish Regrower
+  + 1 Preposterous Proportions
+  - 1 Captain America's Shield
+  - 1 Curator of Destinies
+  - 1 Mister Fantastic, Reed Richards
+  - 1 Multiversal Incursion
+  - 1 Restorative Technique
+
+Note: Stage 1: out Island | in Forest: expected +0.01, measured -0.20 ± 0.44, not kept
+Note: Stage 2: out Curator of Destinies, Multiversal Incursion | in Preposterous Proportions, Elfsworn Giant: expected +1.69, measured +8.80 ± 0.74, kept
+Note: Stage 3: out Captain America's Shield, Mister Fantastic, Reed Richards, Restorative Technique | in Counterspell, Arcane Amphisbaena, Elvish Regrower: expected +1.37, measured +0.80 ± 0.76, kept
+Note: Weakest cards left in: Theorist's Proxy +0.11; Fellwar Stone +0.11; Counterspell +0.12; Self-Reflection +0.14; Elvish Regrower +0.15; Grow from the Ashes +0.16
+Note: Best cards left out: She-Hulk, Jade Defender +0.17; Ravenhill Flock +0.10; Commander's Sphere +0.09; Restorative Technique +0.09; Wilderland Scrounger +0.06; Ruric Thar, Biomagus +0.06
+judged [search opponents] optimised vs start: +12.73 ± 0.50 (table +15.09 ± 0.69, league +11.71 ± 0.66; 8000 games per set)
+judged [search opponents] race full vs start: +10.60 ± 0.50 (table +13.75 ± 0.71, league +9.25 ± 0.65; 8000 games per set)
+judged [search opponents] race small vs start: +8.95 ± 0.47 (table +11.15 ± 0.65, league +8.01 ± 0.62; 8000 games per set)
+judged [search opponents] auto-build vs start: -8.87 ± 0.41 (table -13.86 ± 0.59, league -6.72 ± 0.52; 8000 games per set)
+judged [held-out peer half] optimised vs start: +8.19 ± 0.62 (table -, league +8.19 ± 0.62; 8000 games per set)
+judged [held-out peer half] race full vs start: +7.90 ± 0.61 (table -, league +7.90 ± 0.61; 8000 games per set)
+judged [held-out peer half] race small vs start: +8.94 ± 0.59 (table -, league +8.94 ± 0.59; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -6.29 ± 0.49 (table -, league -6.29 ± 0.49; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +8.20 ± 0.69 (table -, league +8.20 ± 0.69; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +8.68 ± 0.68 (table -, league +8.68 ± 0.68; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +8.18 ± 0.63 (table -, league +8.18 ± 0.63; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -11.36 ± 0.55 (table -, league -11.36 ± 0.55; 8000 games per set)
+final deck (Tatyova, Benthic Druid):
+1 Arcane Signet
+1 Attercop
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Captain America's Shield
+1 Circuitous Route
+1 Command Tower
+1 Confiscate
+1 Cultivate
+1 Dancing from Dark to Dawn
+1 Elvenking's Halls
+1 Exotic Orchard
+1 Fblthp, Impossibly Lost
+1 Fellwar Stone
+10 Forest
+1 Fynn, the Fangbearer
+1 Geist of Saint Thalia
+1 Grow from the Ashes
+1 H.E.R.B.I.E. Scout Unit
+1 Hexhaven Invigorator
+6 Island
+1 Karn, Argent Defender
+1 Leyline Axe
+1 Loot, Exuberant Explorer
+1 Lunar Insight
+1 Mischievous Mystic
+1 Mister Fantastic, Reed Richards
+1 Old Fat Spider
+1 Path of Ancestry
+1 Plunder the Trollshaws
+1 Propaganda
+1 Protege's Awakening
+1 Pym Technologies
+1 Ravenhill Flock
+1 Restorative Technique
+1 Rite of Replication
+1 River's Rebuke
+1 Roiling Canopy
+1 Run Away Together
+1 Ruric Thar, Magecrusher
+1 Secluded Courtyard
+1 Secret Invasion
+1 Simic Guildgate
+1 Sol Ring
+1 Springbloom Druid
+1 Surveillance Phantasm
+1 Surveillance Room
+1 Temple of Mystery
+1 Theorist's Proxy
+1 Theorist's Sanctum
+1 Thornweald Archer
+1 Thornwood Falls
+1 Thranduil's Company
+1 Through the Forest Gate
+1 Transformative Commons
+1 Treetop Snarespinner
+1 Villainous Hideout
+1 Vivien Reid
+1 Worn Powerstone
+

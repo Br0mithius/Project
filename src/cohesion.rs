@@ -387,6 +387,34 @@ pub fn keeps_plan(
     })
 }
 
+/// Which of the plan's groups (`QUOTAS`) `card` counts in, one bit each.
+pub fn plan_groups(card: &Card) -> u32 {
+    let has = jobs(card);
+    quotas()
+        .iter()
+        .enumerate()
+        .filter(|(_, (_, js))| has.iter().any(|x| js.contains(x)))
+        .fold(0, |bits, (k, _)| bits | 1 << k)
+}
+
+/// For each of the plan's groups: how many cards `deck` has in it, and the fewest another
+/// version may have (`keeps_plan`).
+pub fn plan_counts(deck: &crate::deck::Deck, db: &crate::db::CardDb) -> Vec<(u32, u32)> {
+    let cards: Vec<(u32, u32)> = deck
+        .cards
+        .iter()
+        .filter_map(|(n, k)| Some((plan_groups(db.get(n)?), *k)))
+        .collect();
+    quotas()
+        .iter()
+        .enumerate()
+        .map(|(g, (min, _))| {
+            let have = cards.iter().filter(|(b, _)| b & (1 << g) != 0).map(|(_, k)| k).sum();
+            (have, (*min).min(have))
+        })
+        .collect()
+}
+
 /// True when `card` does no job (lands never count as filler).
 pub fn is_filler(card: &Card) -> bool {
     !card.is_land() && jobs(card).is_empty()

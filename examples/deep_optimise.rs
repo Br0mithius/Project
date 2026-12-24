@@ -1,13 +1,14 @@
-//! The app's Deep optimise (`interact::optimize`) without the window, as the app runs it:
+//! The app's Deep optimise (`race::optimize`) without the window, as the app runs it:
 //! the data folder's next table at 30% and the peer field, the full plan (or the small one).
 //! Prints the report (seconds left out) so it can be compared with the web app's.
 //!
 //! `cargo run --release --example deep_optimise -- <data dir> <deck file> [small]`
 use msh_deckbuilder::db::{CardDb, Collection};
 use msh_deckbuilder::deck::Deck;
-use msh_deckbuilder::interact::{self, Plan};
+use msh_deckbuilder::interact;
 use msh_deckbuilder::lab::Progress;
 use msh_deckbuilder::optimize::{DEFAULT_TABLE_WEIGHT, Opponents};
+use msh_deckbuilder::race::{self, Plan};
 
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
@@ -22,25 +23,11 @@ fn main() {
         league: msh_deckbuilder::table::peer_field(&db, &rules),
         table_weight: DEFAULT_TABLE_WEIGHT,
     };
-    // `small`: the phone plan; `variants,games,confirm`: a sized-down plan (checks).
-    let (plan, rounds) = match a.get(2).map(String::as_str) {
-        Some("small") => (Plan::small(), interact::SMALL_ROUNDS),
-        Some(spec) => {
-            let v: Vec<usize> = spec
-                .split(',')
-                .map(|x| x.parse().expect("variants,games,confirm"))
-                .collect();
-            (
-                Plan {
-                    variants: v[0],
-                    games: v[1] as u32,
-                    confirm_games: v[2] as u32,
-                    ..Plan::default()
-                },
-                1,
-            )
-        }
-        None => (Plan::default(), interact::ROUNDS),
+    // `small`: the phone plan; `games,check,confirm`: a sized-down plan (checks).
+    let plan = match a.get(2).map(String::as_str) {
+        Some("small") => Plan::small(),
+        Some(spec) => Plan::sized(spec).expect("games,check,confirm"),
+        None => Plan::default(),
     };
     eprintln!(
         "deep optimise inputs: {}",
@@ -48,14 +35,13 @@ fn main() {
     );
     let t = web_time::Instant::now();
     let go = || {
-        interact::optimize(
+        race::optimize(
             &deck,
             &db,
             &coll,
             &rules,
             &opp,
             &plan,
-            rounds,
             &Progress::new(),
         )
     };

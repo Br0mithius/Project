@@ -1,0 +1,117 @@
+refine stage: 415 s, changed the auto-build
+== King T'Challa round 1 (708 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.22 with pairs (gamma 0, lambda 0.12002550274982181), 5.22 cards only, 18.74 predicting 0, noise floor 5.35
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.37, cards-only model 4.37, builder's scores 8.51 (rescaled 8.20), predicting 0 31.85. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -3.82 [95% -5.74, -1.93]
+Proposal (predicted +11.27 ± 1.12): out Finale of Revelation, Futurist Forge, Master's Councillors, Mazemind Tome, Plunder the Trollshaws, The Arkenstone, Plains | in Ravenhill Flock, Surgical Precision, Thalia, the Survivor, Traxos, Academy Guardian, Surveillance Phantasm, Geist of Saint Thalia, Island
+Confirmed on fresh games: +4.31 ± 0.57 -> kept
+  best bench cards (model): Surveillance Phantasm +1.39; Geist of Saint Thalia +0.65; Traxos, Academy Guardian +0.59; Thalia, the Survivor +0.23; Ravenhill Flock +0.22; Island +0.20
+  weakest deck cards (model): Finale of Revelation -1.67; The Arkenstone -1.59; Plunder the Trollshaws -1.30; Master's Councillors -1.29; Futurist Forge -0.99; Mazemind Tome -0.88
+== King T'Challa round 2 (619 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 6.49 with pairs (gamma 0.3, lambda 0.5127364285973093), 6.54 cards only, 15.23 predicting 0, noise floor 5.16
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.79, cards-only model 5.83, builder's scores 5.61 (rescaled 5.62), predicting 0 23.97. Pairs - cards -0.04 [95% -0.20, +0.12]; cards - builder +0.21 [95% -1.30, +1.72]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): The Arkenstone +0.26; Finale of Revelation +0.13; Plunder the Trollshaws +0.13; Opt +0.10; Lunar Insight +0.09; Worn Powerstone -0.03
+  weakest deck cards (model): Traxos, Academy Guardian -1.05; The Mind Stone -0.66; Ajani, Caller of the Pride -0.65; Ravenhill Flock -0.63; Mind Stone -0.55; Hedron Archive -0.55
+  pair +0.14: out Ghalta the Immovable + in Lunar Insight
+  pair +0.14: in Lunar Insight + out Island
+  pair +0.14: in Lunar Insight + in Plains
+  pair -0.14: out Ghalta the Immovable + in Variable Chaser
+  pair -0.14: out The Sentry, Golden Guardian + in Memory Trap
+  pair -0.13: out The Vision + in Plunder the Trollshaws
+  pair +0.13: out Kang the Conqueror + in Jace's Machinations
+  pair -0.13: out Austere Command + in Jace's Machinations
+optimiser took 1742 s
+race full took 1345 s
+Deck optimiser - King T'Challa (1345 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +0.4 ± 0.6 pts  out Mazemind Tome, H.E.R.B.I.E. Scout Unit, Avengers Tower | in Charming Prince, Ravenhill Flock, Plains
+  +3.6 ± 0.6 pts  out Finale of Revelation, Hedron Archive, Bilbo Baggins, Burglar | in H.E.R.B.I.E. Scout Unit, Solemn Simulacrum, The Lord of the Eagles
+  +3.6 ± 0.7 pts  out Master's Councillors, Ghalta the Immovable, Ajani, Caller of the Pride, Fatehold Annex, Villainous Hideout, Temple of Enlightenment | in Surveillance Phantasm, Traxos, Academy Guardian, Lunar Insight, Plains, Demolition Field, Island
+  +1.0 ± 0.6 pts  out Inspiring Overseer, Ravenhill Flock | in Opt, An Offer You Can't Refuse
+  +0.6 ± 0.4 pts  out Demolition Field, Azorius Guildgate | in Island, Plains
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +8.1 ± 0.6 pts  (your table +9.9 ± 0.7 pts, peer field +7.3 ± 0.8 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 An Offer You Can't Refuse
+  + 1 Charming Prince
+  + 2 Island
+  + 1 Lunar Insight
+  + 1 Opt
+  + 3 Plains
+  + 1 Solemn Simulacrum
+  + 1 Surveillance Phantasm
+  + 1 The Lord of the Eagles
+  + 1 Traxos, Academy Guardian
+  - 1 Ajani, Caller of the Pride
+  - 1 Avengers Tower
+  - 1 Azorius Guildgate
+  - 1 Bilbo Baggins, Burglar
+  - 1 Fatehold Annex
+  - 1 Finale of Revelation
+  - 1 Ghalta the Immovable
+  - 1 Hedron Archive
+  - 1 Inspiring Overseer
+  - 1 Master's Councillors
+  - 1 Mazemind Tome
+  - 1 Temple of Enlightenment
+  - 1 Villainous Hideout
+
+Note: Stage 1: out Mazemind Tome, H.E.R.B.I.E. Scout Unit, Avengers Tower | in Charming Prince, Ravenhill Flock, Plains: expected +2.53, measured +0.64 ± 0.49, kept
+Note: Stage 2: out Finale of Revelation, Hedron Archive, Bilbo Baggins, Burglar | in H.E.R.B.I.E. Scout Unit, Solemn Simulacrum, The Lord of the Eagles: expected +2.86, measured +3.49 ± 0.51, kept
+Note: Stage 3: out Master's Councillors, Ghalta the Immovable, Ajani, Caller of the Pride, Fatehold Annex, Villainous Hideout, Temple of Enlightenment | in Surveillance Phantasm, Traxos, Academy Guardian, Lunar Insight, Plains, Demolition Field, Island: expected +2.66, measured +3.49 ± 0.60, kept
+Note: Stage 4: out Inspiring Overseer, Ravenhill Flock | in Opt, An Offer You Can't Refuse: expected +0.52, measured +0.80 ± 0.50, kept
+Note: Stage 5: out Demolition Field, Azorius Guildgate | in Island, Plains: expected +0.35, measured +0.50 ± 0.34, kept
+Note: Weakest cards left in: Lunar Insight +0.02; An Offer You Can't Refuse +0.05; The Mind Stone +0.08; Self-Reflection +0.25; Hero in Training +0.25; Scrawling Crawler +0.25
+Note: Best cards left out: Inspiring Overseer +0.25; Chart a Course +0.02; Arcane Signet +0.00; Secret Invasion -0.01; Ravenhill Flock -0.01; Counterspell -0.04
+race small took 398 s
+Deck optimiser - King T'Challa (398 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +0.8 ± 1.0 pts  out Mazemind Tome, Mind Stone, Master's Councillors, Finale of Revelation, Avengers Tower, Villainous Hideout, Path of Ancestry | in Charming Prince, Ravenhill Flock, Murmuring Volume, Surgical Precision, Plains, Evolving Wilds, Rogue's Passage
+  +1.3 ± 0.8 pts  out Futurist Forge, Self-Reflection | in The Wondrous Wasp, Cloudblazer
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +3.2 ± 0.7 pts  (your table +4.3 ± 0.8 pts, peer field +2.8 ± 0.9 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Charming Prince
+  + 1 Cloudblazer
+  + 1 Evolving Wilds
+  + 1 Murmuring Volume
+  + 1 Plains
+  + 1 Ravenhill Flock
+  + 1 Rogue's Passage
+  + 1 Surgical Precision
+  + 1 The Wondrous Wasp
+  - 1 Avengers Tower
+  - 1 Finale of Revelation
+  - 1 Futurist Forge
+  - 1 Master's Councillors
+  - 1 Mazemind Tome
+  - 1 Mind Stone
+  - 1 Path of Ancestry
+  - 1 Self-Reflection
+  - 1 Villainous Hideout
+
+Note: Stage 1: out Mazemind Tome, Mind Stone, Master's Councillors, Finale of Revelation, Avengers Tower, Villainous Hideout, Path of Ancestry | in Charming Prince, Ravenhill Flock, Murmuring Volume, Surgical Precision, Plains, Evolving Wilds, Rogue's Passage: expected +2.92, measured +1.35 ± 0.82, kept
+Note: Stage 2: out Futurist Forge, Self-Reflection | in The Wondrous Wasp, Cloudblazer: expected +0.51, measured +0.78 ± 0.66, kept
+Note: Stage 3: out Lake-town, Fatehold Annex, Command Tower | in Room of Refuge, Island, Soulstone Sanctuary: expected +1.27, measured -0.03 ± 0.55, not kept
+Note: Weakest cards left in: Archive Arbiter -0.18; Kykar, Zephyr Awakener +0.15; Charming Prince +0.17; Surgical Precision +0.18; Cloudblazer +0.21; The Wondrous Wasp +0.21
+Note: Best cards left out: Futurist Forge +0.29; Solemn Simulacrum +0.28; Geist of Saint Thalia +0.27; Opt +0.25; Finale of Revelation +0.25; Spectral Sailor +0.24
+judged [search opponents] optimised vs start: +2.84 ± 0.48 (table +7.98 ± 0.58, league +0.64 ± 0.65; 8000 games per set)
+judged [search opponents] race full vs start: +4.56 ± 0.52 (table +8.84 ± 0.62, league +2.72 ± 0.69; 8000 games per set)
+judged [search opponents] race small vs start: +2.46 ± 0.50 (table +4.38 ± 0.60, league +1.64 ± 0.67; 8000 games per set)
+judged [search opponents] auto-build vs start: -5.92 ± 0.43 (table -4.17 ± 0.48, league -6.67 ± 0.58; 8000 games per set)
+judged [held-out peer half] optimised vs start: +2.59 ± 0.63 (table -, league +2.59 ± 0.63; 8000 games per set)
+judged [held-out peer half] race full vs start: +2.64 ± 0.66 (table -, league +2.64 ± 0.66; 8000 games per set)
+judged [held-out peer half] race small vs start: +1.78 ± 0.63 (table -, league +1.78 ± 0.63; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -5.50 ± 0.57 (table -, league -5.50 ± 0.57; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +5.16 ± 0.61 (table -, league +5.16 ± 0.61; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +6.60 ± 0.66 (table -, league +6.60 ± 0.66; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +3.00 ± 0.63 (table -, league +3.00 ± 0.63; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -5.00 ± 0.53 (table -, league -5.00 ± 0.53; 8000 games per set)

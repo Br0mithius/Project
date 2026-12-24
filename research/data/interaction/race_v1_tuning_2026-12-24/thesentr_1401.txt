@@ -1,0 +1,31 @@
+refine stage: 412 s, changed the auto-build
+optimiser took 1815 s
+race full took 936 s
+OPTIMISED DECK vs YOUR DECK on fresh games: +0.5 ± 0.5 pts  (your table +0.7 ± 0.5 pts, peer field +0.4 ± 0.6 pts)
+Note: Stage 1: out Arcane Signet, Fellwar Stone, H.E.R.B.I.E. Scout Unit, Villainous Hideout, Surveillance Room | in Long-Bodied Grey Dog, Heraldic Banner, Fireshrieker, Plains, Demolition Field: expected +1.27, measured -2.55 ± 0.64, not kept
+Note: Stage 1: out Villainous Hideout | in Plains: expected +0.24, measured +0.03 ± 0.18, not kept
+Note: Stage 2: out H.E.R.B.I.E. Scout Unit, Arcane Signet, Take Up the Shield, Fellwar Stone, Avengers Tower, Villainous Hideout | in Darksteel Colossus, Graft Surgeon, Mind Stone, Captain America, Wings of Freedom, Evolving Wilds, Hobbit Hole: expected +1.45, measured -2.53 ± 0.65, not kept
+Note: Stage 2: out H.E.R.B.I.E. Scout Unit, Avengers Tower, Secluded Courtyard | in Solemn Simulacrum, Plains, Rogue's Passage: expected +0.45, measured -0.67 ± 0.52, not kept
+Note: Stage 3: out Captain America's Shield, Arcane Signet, Way of the Mentor, Avengers Tower, Exotic Orchard | in Stasis Snare, Felidar Cub, Valorous Stance, Plains, Hobbit Hole: expected +0.52, measured +1.47 ± 0.65, kept
+Note: Stage 4: out Stasis Snare, Take Up the Shield, Valorous Stance, Hobbit Hole | in Super Villain Lockup, Arcane Signet, Way of the Mentor, Plains: expected +0.34, measured +0.72 ± 0.57, kept
+Note: Stage 5: out Super Villain Lockup, Ancestor Dragon, Felidar Cub, Path of Ancestry, Secluded Courtyard, Castle Doom | in Stasis Snare, Well-Worn Spatula, Koth of the Homestead, Cryptic Caves, Plains, Exotic Orchard: expected +1.58, measured +0.48 ± 0.67, not kept
+Note: Stage 5: out Super Villain Lockup, Ancestor Dragon, Felidar Cub, Path of Ancestry, Secluded Courtyard | in Stasis Snare, Well-Worn Spatula, Swiftfoot Boots, Plains, Cryptic Caves: expected +0.94, measured +0.62 ± 0.64, not kept
+race small took 372 s
+OPTIMISED DECK vs YOUR DECK on fresh games: -0.5 ± 0.5 pts  (your table +0.1 ± 0.5 pts, peer field -0.8 ± 0.7 pts)
+Note: Stage 1: out H.E.R.B.I.E. Scout Unit, Fellwar Stone, Villainous Hideout | in Valorous Stance, Long-Bodied Grey Dog, Plains: expected +0.96, measured +1.13 ± 0.74, kept
+Note: Stage 2: out Fíli the Pathfinder, Arcane Signet, Ancestor Dragon, Long-Bodied Grey Dog, Surveillance Room | in Mind Stone, Magnificent End, Healer's Hawk, Luminous Rebuke, Plains: expected +0.92, measured -0.83 ± 0.89, not kept
+Note: Stage 2: out Fíli the Pathfinder, Surveillance Room | in Mind Stone, Plains: expected +0.26, measured +0.37 ± 0.73, not kept
+Note: Stage 3: out Take Up the Shield, Hedron Archive, Ghalta the Immovable, Generous Revival, Arcane Signet, Command Tower, Surveillance Room | in Heraldic Banner, Mind Stone, Roads Go Ever, Ever On, Solemn Simulacrum, Bishop's Soldier, Plains, Room of Refuge: expected +1.46, measured +0.80 ± 0.92, not kept
+Note: Stage 3: out Take Up the Shield, Hedron Archive, Ghalta the Immovable, Arcane Signet, Command Tower, Surveillance Room | in Heraldic Banner, Mind Stone, Roads Go Ever, Ever On, Swords to Plowshares, Plains, Command Beacon: expected +1.01, measured -0.57 ± 0.91, not kept
+judged [search opponents] optimised vs start: +0.13 ± 0.45 (table +2.58 ± 0.46, league -0.91 ± 0.61; 8000 games per set)
+judged [search opponents] race full vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [search opponents] race small vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [search opponents] auto-build vs start: -1.23 ± 0.26 (table +0.54 ± 0.21, league -1.99 ± 0.36; 8000 games per set)
+judged [held-out peer half] optimised vs start: +0.30 ± 0.58 (table -, league +0.30 ± 0.58; 8000 games per set)
+judged [held-out peer half] race full vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] race small vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -1.04 ± 0.35 (table -, league -1.04 ± 0.35; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +1.14 ± 0.56 (table -, league +1.14 ± 0.56; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -0.85 ± 0.28 (table -, league -0.85 ± 0.28; 8000 games per set)

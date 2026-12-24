@@ -1,0 +1,111 @@
+refine stage: 278 s, changed the auto-build
+== Storm, Windrider round 1 (683 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.30 with pairs (gamma 0.3, lambda 1.0366571522351535), 5.34 cards only, 9.76 predicting 0, noise floor 4.97
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.57, cards-only model 5.31, builder's scores 8.28 (rescaled 5.75), predicting 0 17.23. Pairs - cards +0.26 [95% -0.31, +0.84]; cards - builder -0.44 [95% -1.57, +0.58]
+Proposal (predicted +4.40 ± 1.66): out Anthem of Champions, Old Fat Spider, Regal Caracal, Ruric Thar, Magecrusher, White Widow, Free Agent, Plains | in Through the Forest Gate, Hero in Training, Mind Stone, Soul-Guide Lantern, Fynn, the Fangbearer, Forest
+Confirmed on fresh games: +1.96 ± 0.56 -> kept
+  best bench cards (model): Hero in Training +0.51; Through the Forest Gate +0.24; Fynn, the Fangbearer +0.17; Forest +0.05; Plains +0.03; Beorn's Hospitality -0.03
+  weakest deck cards (model): Ruric Thar, Magecrusher -0.78; White Widow, Free Agent -0.67; Regal Caracal -0.64; Old Fat Spider -0.44; Archive Arbiter -0.31; Treetop Snarespinner -0.30
+  pair +0.09: out Way of the Paradox + out White Widow, Free Agent
+  pair -0.09: out Felidar Retreat + in Tarmogoyf
+  pair -0.09: out Solarium Sentry + in Political Triumph
+  pair -0.08: out The Sentry, Golden Guardian + out Forest
+  pair -0.08: out The Sentry, Golden Guardian + in Plains
+  pair +0.08: out Old Fat Spider + out Forest
+  pair +0.08: out Old Fat Spider + in Plains
+  pair +0.08: out White Widow, Free Agent + out Forest
+== Storm, Windrider round 2 (635 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 6.63 with pairs (gamma 0.3, lambda 0.6881569871730474), 6.75 cards only, 12.30 predicting 0, noise floor 5.01
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 7.40, cards-only model 7.60, builder's scores 8.44 (rescaled 8.39), predicting 0 23.37. Pairs - cards -0.21 [95% -0.47, +0.03]; cards - builder -0.79 [95% -2.07, +0.51]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Beorn's Hospitality +0.55; Generous Revival +0.39; Arcane Signet +0.23; Simulacrum Shaper +0.20; Thought Vessel +0.19; Basilisk Collar +0.00
+  weakest deck cards (model): Pelakka Wurm -0.51; Soul-Guide Lantern -0.51; Inspiring Overseer -0.49; Valkyrie's Call -0.49; Roads Go Ever, Ever On -0.30; Greenhouse Propagator -0.17
+  pair -0.15: in Tarmogoyf + in Dazzling Angel
+  pair +0.14: in Reclamation Sage + out Plains
+  pair +0.14: in Reclamation Sage + in Forest
+  pair +0.13: out Crystal Barricade + in Arcane Signet
+  pair -0.13: out Super-Adaptoid + out Verdant Kraken
+  pair +0.12: out Verdant Kraken + in Stone by Sunlight
+  pair +0.12: out Preposterous Proportions + in Basilisk Collar
+  pair -0.12: out Mind Stone + in Sun-Blessed Healer
+optimiser took 1596 s
+race full took 1345 s
+Deck optimiser - Storm, Windrider (1345 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +3.0 ± 0.7 pts  out Old Fat Spider, Ruric Thar, Magecrusher, Anthem of Champions, Crystal Barricade, Villainous Hideout, Castle Doom, Path of Ancestry | in Surgical Precision, Cultivate, Llanowar Elves, Worn Powerstone, Forest, Plains, Hexhaven Dueling Arena
+  +0.4 ± 0.4 pts  out Yuriko, Blade of the Mighty, Secluded Courtyard | in Memory Trap, Forest
+  +1.3 ± 0.6 pts  out Treetop Snarespinner, Worn Powerstone, Ghalta the Immovable | in Political Triumph, Hero in Training, Simulacrum Shaper
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +5.9 ± 0.6 pts  (your table +3.9 ± 0.7 pts, peer field +6.7 ± 0.8 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Cultivate
+  + 2 Forest
+  + 1 Hero in Training
+  + 1 Hexhaven Dueling Arena
+  + 1 Llanowar Elves
+  + 1 Memory Trap
+  + 1 Plains
+  + 1 Political Triumph
+  + 1 Simulacrum Shaper
+  + 1 Surgical Precision
+  - 1 Anthem of Champions
+  - 1 Castle Doom
+  - 1 Crystal Barricade
+  - 1 Ghalta the Immovable
+  - 1 Old Fat Spider
+  - 1 Path of Ancestry
+  - 1 Ruric Thar, Magecrusher
+  - 1 Secluded Courtyard
+  - 1 Treetop Snarespinner
+  - 1 Villainous Hideout
+  - 1 Yuriko, Blade of the Mighty
+
+Note: Stage 1: out Beorn the Fierce, Way of the Paradox, Anthem of Champions, Ruric Thar, Magecrusher, Crystal Barricade, Archive Arbiter | in Cultivate, Felling Blow, Dazzling Angel, Liliana the Faultless, Kree Commandos, Hero in Training: expected +2.12, measured +0.01 ± 0.57, not kept
+Note: Stage 2: out Old Fat Spider, Ruric Thar, Magecrusher, Anthem of Champions, Crystal Barricade, Villainous Hideout, Castle Doom, Path of Ancestry | in Surgical Precision, Cultivate, Llanowar Elves, Worn Powerstone, Forest, Plains, Hexhaven Dueling Arena: expected +3.25, measured +2.53 ± 0.59, kept
+Note: Stage 3: out Yuriko, Blade of the Mighty, Secluded Courtyard | in Memory Trap, Forest: expected +0.66, measured +0.71 ± 0.36, kept
+Note: Stage 4: out Lull, Llanowar Elves, Treetop Snarespinner, Greenhouse Propagator | in Eye of Jace, Troll Negotiations, Political Triumph, Through the Forest Gate: expected +1.12, measured +0.31 ± 0.51, not kept
+Note: Stage 5: out Treetop Snarespinner, Worn Powerstone, Ghalta the Immovable | in Political Triumph, Hero in Training, Simulacrum Shaper: expected +1.39, measured +1.47 ± 0.48, kept
+Note: Weakest cards left in: Way of the Paradox -0.02; Archive Arbiter +0.09; Greenhouse Propagator +0.12; Thalia, the Survivor +0.12; Memory Trap +0.15; Roads Go Ever, Ever On +0.15
+Note: Best cards left out: Through the Forest Gate +0.16; Stasis Snare +0.08; Eye of Jace +0.04; Carnivorous Cultivator +0.03; Vigorbloom Charm +0.01; Commander's Sphere +0.01
+race small took 388 s
+Deck optimiser - Storm, Windrider (388 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +0.7 ± 0.7 pts  out Way of the Paradox, Castle Doom | in Mind Stone, Forest
+  +1.6 ± 0.7 pts  out White Widow, Free Agent, Anthem of Champions | in Political Triumph, Blossom-Blessed Angel
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +1.3 ± 0.6 pts  (your table +1.4 ± 0.7 pts, peer field +1.4 ± 0.8 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Blossom-Blessed Angel
+  + 1 Forest
+  + 1 Mind Stone
+  + 1 Political Triumph
+  - 1 Anthem of Champions
+  - 1 Castle Doom
+  - 1 Way of the Paradox
+  - 1 White Widow, Free Agent
+
+Note: Stage 1: out Way of the Paradox, Crystal Barricade, Blossoming Sands | in Liliana the Faultless, Simulacrum Shaper, Forest: expected +1.39, measured -0.18 ± 0.66, not kept
+Note: Stage 2: out Way of the Paradox, Castle Doom | in Mind Stone, Forest: expected +0.87, measured +1.05 ± 0.53, kept
+Note: Stage 3: out White Widow, Free Agent, Anthem of Champions | in Political Triumph, Blossom-Blessed Angel: expected +0.35, measured +1.55 ± 0.59, kept
+Note: Weakest cards left in: Crystal Barricade +0.06; Yuriko, Blade of the Mighty +0.10; Preposterous Proportions +0.11; Solarium Sentry +0.13; Lull +0.14; Celebrate the Mountain-king +0.15
+Note: Best cards left out: Liliana the Faultless -0.04; Way of the Paradox -0.06; Hero in Training -0.10; Yoshimaru, Scrappy Stray -0.10; Springbloom Druid -0.12; S.H.I.E.L.D. Helicarrier -0.13
+judged [search opponents] optimised vs start: +2.71 ± 0.48 (table +1.49 ± 0.52, league +3.24 ± 0.65; 8000 games per set)
+judged [search opponents] race full vs start: +4.22 ± 0.52 (table +3.26 ± 0.57, league +4.64 ± 0.70; 8000 games per set)
+judged [search opponents] race small vs start: +1.64 ± 0.44 (table +0.18 ± 0.47, league +2.27 ± 0.59; 8000 games per set)
+judged [search opponents] auto-build vs start: -0.52 ± 0.27 (table -0.35 ± 0.25, league -0.59 ± 0.37; 8000 games per set)
+judged [held-out peer half] optimised vs start: +3.66 ± 0.65 (table -, league +3.66 ± 0.65; 8000 games per set)
+judged [held-out peer half] race full vs start: +5.14 ± 0.70 (table -, league +5.14 ± 0.70; 8000 games per set)
+judged [held-out peer half] race small vs start: -1.02 ± 0.58 (table -, league -1.02 ± 0.58; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -2.20 ± 0.36 (table -, league -2.20 ± 0.36; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +2.45 ± 0.60 (table -, league +2.45 ± 0.60; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +2.75 ± 0.65 (table -, league +2.75 ± 0.65; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +1.39 ± 0.53 (table -, league +1.39 ± 0.53; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -0.35 ± 0.31 (table -, league -0.35 ± 0.31; 8000 games per set)

@@ -1,0 +1,117 @@
+refine stage: 508 s, changed the auto-build
+== Tatyova, Benthic Druid round 1 (293 s)
+240 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 9.25 with pairs (gamma 1, lambda 0.25877920630738666), 9.54 cards only, 15.69 predicting 0, noise floor 7.27
+Held-out test (48 variants set aside before fitting; mean squared error of the paired gain): pairs model 8.51, cards-only model 8.37, builder's scores 12.90 (rescaled 11.51), predicting 0 21.17. Pairs - cards +0.14 [95% -0.64, +0.99]; cards - builder -3.15 [95% -8.70, +1.57]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Dancing from Dark to Dawn +1.27; Falcon, Winged Wonder +0.53; The Wondrous Wasp +0.51; Long-Bodied Grey Dog +0.30; Protege's Awakening +0.25; Forest +0.23
+  weakest deck cards (model): Mister Fantastic, Reed Richards -0.89; Greenhouse Propagator -0.86; Way of the Paradox -0.73; Kaito, Cunning Infiltrator -0.59; Spinner of Souls -0.50; H.E.R.B.I.E. Scout Unit -0.47
+  pair -0.47: out River's Rebuke + in The Ten Rings
+  pair -0.40: out River's Rebuke + in Down in the Valley
+  pair +0.34: out Springbloom Druid + in Quick Study
+  pair +0.32: in Llanowar Elves + out Island
+  pair +0.32: in Llanowar Elves + in Forest
+  pair +0.32: out Simulacrum Shaper + in Traxos, Academy Guardian
+  pair -0.31: in Prime Speaker Zegana + in Llanowar Elves
+  pair -0.31: out The Vision + in Prime Speaker Zegana
+optimiser took 801 s
+race small took 500 s
+Deck optimiser - Tatyova, Benthic Druid (500 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  -0.0 ± 1.0 pts  out Mister Fantastic, Reed Richards, Ruric Thar, Magecrusher, H.E.R.B.I.E. Scout Unit, Wood Elves, Thornwood Falls, Transformative Commons, Temple of Mystery | in Rapid Rescue, Hedron Archive, Dancing from Dark to Dawn, Archive Arbiter, Forest, Hobbit Hole, Crawling Barrens
+  +0.9 ± 0.8 pts  out Rapid Rescue, Crawling Barrens, Villainous Hideout | in Plan for All Outcomes, Forest, Temple of Mystery
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +2.0 ± 0.7 pts  (your table -0.7 ± 0.9 pts, peer field +3.1 ± 0.9 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Archive Arbiter
+  + 1 Dancing from Dark to Dawn
+  + 2 Forest
+  + 1 Hedron Archive
+  + 1 Hobbit Hole
+  + 1 Plan for All Outcomes
+  - 1 H.E.R.B.I.E. Scout Unit
+  - 1 Mister Fantastic, Reed Richards
+  - 1 Ruric Thar, Magecrusher
+  - 1 Thornwood Falls
+  - 1 Transformative Commons
+  - 1 Villainous Hideout
+  - 1 Wood Elves
+
+Note: Stage 1: out Path of Ancestry, Thornwood Falls | in Island, Forest: expected +0.54, measured +0.47 ± 0.60, not kept
+Note: Stage 2: out Mister Fantastic, Reed Richards, Ruric Thar, Magecrusher, H.E.R.B.I.E. Scout Unit, Wood Elves, Thornwood Falls, Transformative Commons, Temple of Mystery | in Rapid Rescue, Hedron Archive, Dancing from Dark to Dawn, Archive Arbiter, Forest, Hobbit Hole, Crawling Barrens: expected +4.25, measured +1.01 ± 0.84, kept
+Note: Stage 3: out Rapid Rescue, Crawling Barrens, Villainous Hideout | in Plan for All Outcomes, Forest, Temple of Mystery: expected +1.52, measured +0.83 ± 0.65, kept
+Note: Weakest cards left in: Dancing from Dark to Dawn +0.06; Arcane Signet +0.06; Archive Arbiter +0.12; Plan for All Outcomes +0.12; Worn Powerstone +0.13; Darksteel Colossus +0.13
+Note: Best cards left out: Bite Down -0.09; Wood Elves -0.10; Mazemind Tome -0.11; The Ten Rings -0.12; Ruric Thar, Magecrusher -0.13; Soul-Guide Lantern -0.13
+judged [search opponents] optimised vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [search opponents] race small vs start: +2.84 ± 0.47 (table +1.00 ± 0.62, league +3.62 ± 0.62; 8000 games per set)
+judged [search opponents] auto-build vs start: -6.28 ± 0.40 (table -7.85 ± 0.51, league -5.60 ± 0.53; 8000 games per set)
+judged [held-out peer half] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] race small vs start: +4.28 ± 0.60 (table -, league +4.28 ± 0.60; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -7.16 ± 0.51 (table -, league -7.16 ± 0.51; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +3.36 ± 0.65 (table -, league +3.36 ± 0.65; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -7.02 ± 0.54 (table -, league -7.02 ± 0.54; 8000 games per set)
+final deck (Tatyova, Benthic Druid):
+1 Arcane Signet
+1 Attercop
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Circuitous Route
+1 Command Tower
+1 Confiscate
+1 Cultivate
+1 Darksteel Colossus
+1 Elvenking's Halls
+1 Elvish Regrower
+1 Exotic Orchard
+1 Fblthp, Impossibly Lost
+1 Fellwar Stone
+8 Forest
+1 Fynn, the Fangbearer
+1 Ghalta, Primal Hunger
+1 Greenhouse Propagator
+1 Grow from the Ashes
+1 H.E.R.B.I.E. Scout Unit
+1 Hexhaven Invigorator
+9 Island
+1 Kaito, Cunning Infiltrator
+1 Koma, World-Eater
+1 Loot, Exuberant Explorer
+1 Mister Fantastic, Reed Richards
+1 Old Fat Spider
+1 Path of Ancestry
+1 Propaganda
+1 Pym Technologies
+1 Restorative Technique
+1 River's Rebuke
+1 Roiling Canopy
+1 Ruric Thar, Magecrusher
+1 Secluded Courtyard
+1 Secret Invasion
+1 Self-Reflection
+1 She-Hulk, Jade Defender
+1 Simic Guildgate
+1 Simulacrum Shaper
+1 Sol Ring
+1 Spinner of Souls
+1 Springbloom Druid
+1 Surveillance Phantasm
+1 Surveillance Room
+1 Temple of Mystery
+1 The Vision
+1 Thornweald Archer
+1 Thornwood Falls
+1 Thought Vessel
+1 Thranduil's Company
+1 Through the Forest Gate
+1 Transformative Commons
+1 Treetop Snarespinner
+1 Villainous Hideout
+1 Way of the Paradox
+1 Wood Elves
+1 Worn Powerstone
+

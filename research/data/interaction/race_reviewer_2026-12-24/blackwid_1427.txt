@@ -1,0 +1,170 @@
+refine stage: 546 s, changed the auto-build
+== Black Widow, Double Agent round 1 (1104 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 4.13 with pairs (gamma 0, lambda 0.609709213242906), 4.13 cards only, 10.81 predicting 0, noise floor 4.10
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.12, cards-only model 4.12, builder's scores 8.29 (rescaled 7.72), predicting 0 19.18. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -3.60 [95% -4.99, -2.29]
+Proposal (predicted +5.93 ± 0.97): out Archive Arbiter, Exemplar of Light, Ghalta the Immovable, Marauding Blight-Priest, The Ten Rings, Tinybones, Pocket Nuisance, Plains, Swamp | in Roads Go Ever, Ever On, Helpful Hunter, Stony-Voiced Goblins, Captain America's Shield, Mabel, Bitter Recluse, Ancestor Dragon, Plains, Swamp
+Confirmed on fresh games: +3.66 ± 0.50 -> kept
+  best bench cards (model): Ancestor Dragon +0.72; Mabel, Bitter Recluse +0.33; Captain America's Shield +0.30; Helpful Hunter +0.09; Roads Go Ever, Ever On +0.08; Stony-Voiced Goblins +0.07
+  weakest deck cards (model): Marauding Blight-Priest -1.02; The Ten Rings -0.87; Archive Arbiter -0.66; Exemplar of Light -0.64; Ghalta the Immovable -0.49; Visions of Villainy -0.48
+== Black Widow, Double Agent round 2 (1071 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.60 with pairs (gamma 0.1, lambda 0.5305665339641841), 5.60 cards only, 12.34 predicting 0, noise floor 4.28
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.82, cards-only model 5.82, builder's scores 9.50 (rescaled 8.53), predicting 0 32.14. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -2.71 [95% -4.97, -0.74]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Swamp +0.01; Ghalta the Immovable +0.01; Solemn Simulacrum -0.04; The Ten Rings -0.06; Plains -0.09; Swords to Plowshares -0.09
+  weakest deck cards (model): Cast Away Doubt -0.98; Generous Revival -0.97; Visions of Villainy -0.80; Sanguine Indulgence -0.73; Zombify -0.62; Helpful Hunter -0.42
+  pair -0.06: out The Vision + in Swords to Plowshares
+  pair -0.06: out Ancestor Dragon + out Plains
+  pair -0.06: out Ancestor Dragon + in Swamp
+  pair -0.05: in Exemplar of Light + in Gathering of Darkness
+  pair -0.05: in Rise of the Deathbringer + out Plains
+  pair -0.05: in Rise of the Deathbringer + in Swamp
+  pair +0.05: out The Arkenstone + in Unliving Legionnaire
+  pair -0.05: out Valkyrie's Call + in Robot Domination
+optimiser took 2721 s
+race full took 2168 s
+Deck optimiser - Black Widow, Double Agent (2168 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.4 ± 0.7 pts  out Tinybones, Pocket Nuisance, Marauding Blight-Priest, Sanguine Indulgence, Exemplar of Light, Temple of Silence, Swamp, Bojuka Bog | in Rewrite Regrets, Burglar Rat, Swords to Plowshares, Rise of the Deathbringer, Evolving Wilds, Plains, Hobbit Hole
+  +3.2 ± 0.6 pts  out Rewrite Regrets, Ajani, Caller of the Pride, Way of the Mentor, Cast Away Doubt | in Fellwar Stone, Mind Stone, Hinterland Sanctifier, Solemn Simulacrum
+  +0.9 ± 0.6 pts  out Rise of the Deathbringer, Zombify, Meticulous Commons, Secluded Courtyard | in Lyra Dawnbringer, Reverent Howl, Plains, Swamp
+  +0.8 ± 0.6 pts  out Hero in Training, Ghalta the Immovable, Hobbit Hole, Orzhov Guildgate, Avengers Tower | in Gilded Lotus, Exemplar of Light, Plains, Swamp, Temple of Silence
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +5.4 ± 0.6 pts  (your table +6.2 ± 0.8 pts, peer field +5.1 ± 0.8 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Burglar Rat
+  + 1 Evolving Wilds
+  + 1 Fellwar Stone
+  + 1 Gilded Lotus
+  + 1 Hinterland Sanctifier
+  + 1 Lyra Dawnbringer
+  + 1 Mind Stone
+  + 3 Plains
+  + 1 Reverent Howl
+  + 1 Solemn Simulacrum
+  + 1 Swamp
+  + 1 Swords to Plowshares
+  - 1 Ajani, Caller of the Pride
+  - 1 Avengers Tower
+  - 1 Bojuka Bog
+  - 1 Cast Away Doubt
+  - 1 Ghalta the Immovable
+  - 1 Hero in Training
+  - 1 Marauding Blight-Priest
+  - 1 Meticulous Commons
+  - 1 Orzhov Guildgate
+  - 1 Sanguine Indulgence
+  - 1 Secluded Courtyard
+  - 1 Tinybones, Pocket Nuisance
+  - 1 Way of the Mentor
+  - 1 Zombify
+
+Note: Stage 1: out Tinybones, Pocket Nuisance, Marauding Blight-Priest, Sanguine Indulgence, Exemplar of Light, Temple of Silence, Swamp, Bojuka Bog | in Rewrite Regrets, Burglar Rat, Swords to Plowshares, Rise of the Deathbringer, Evolving Wilds, Plains, Hobbit Hole: expected +4.63, measured +1.23 ± 0.56, kept
+Note: Stage 2: out Rewrite Regrets, Ajani, Caller of the Pride, Way of the Mentor, Cast Away Doubt | in Fellwar Stone, Mind Stone, Hinterland Sanctifier, Solemn Simulacrum: expected +2.97, measured +2.99 ± 0.52, kept
+Note: Stage 3: out Rise of the Deathbringer, Zombify, Meticulous Commons, Secluded Courtyard | in Lyra Dawnbringer, Reverent Howl, Plains, Swamp: expected +1.80, measured +0.98 ± 0.52, kept
+Note: Stage 4: out Hero in Training, Ghalta the Immovable, Hobbit Hole, Orzhov Guildgate, Avengers Tower | in Gilded Lotus, Exemplar of Light, Plains, Swamp, Temple of Silence: expected +1.01, measured +1.24 ± 0.51, kept
+Note: Stage 5: out Scoured Barrens | in Plains: expected +0.24, measured -0.04 ± 0.27, not kept
+Note: Weakest cards left in: Reverent Howl -0.11; Long-Bodied Grey Dog +0.12; Archive Arbiter +0.12; Political Triumph +0.13; Gilded Lotus +0.15; Exemplar of Light +0.17
+Note: Best cards left out: Ghalta the Immovable +0.13; Kree Commandos +0.07; Way of the Mentor +0.07; Hero in Training +0.04; Ancestor Dragon +0.01; Valorous Stance -0.01
+race small took 594 s
+Deck optimiser - Black Widow, Double Agent (594 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.2 ± 0.8 pts  out Tinybones, Pocket Nuisance, Marauding Blight-Priest, Exemplar of Light, Sanguine Indulgence | in Rewrite Regrets, Reverent Howl, Swords to Plowshares, Burglar Rat
+  +1.4 ± 0.6 pts  out Reverent Howl | in Day of Judgment
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +3.9 ± 0.6 pts  (your table +3.4 ± 0.7 pts, peer field +4.2 ± 0.8 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Burglar Rat
+  + 1 Day of Judgment
+  + 1 Rewrite Regrets
+  + 1 Swords to Plowshares
+  - 1 Exemplar of Light
+  - 1 Marauding Blight-Priest
+  - 1 Sanguine Indulgence
+  - 1 Tinybones, Pocket Nuisance
+
+Note: Stage 1: out Tinybones, Pocket Nuisance, Marauding Blight-Priest, Exemplar of Light, Sanguine Indulgence | in Rewrite Regrets, Reverent Howl, Swords to Plowshares, Burglar Rat: expected +4.33, measured +1.37 ± 0.68, kept
+Note: Stage 2: out Reverent Howl | in Day of Judgment: expected +0.21, measured +1.37 ± 0.47, kept
+Note: Stage 3: out Bojuka Bog, Plains | in Swamp, Hobbit Hole: expected +0.49, measured +0.47 ± 0.47, not kept
+Note: Weakest cards left in: Burglar Rat -0.07; Archive Arbiter -0.04; Swords to Plowshares +0.06; Celebrate the Mountain-king +0.24; Ajani, Caller of the Pride +0.25; Vampire Nighthawk +0.26
+Note: Best cards left out: Captain America's Shield -0.07; Exemplar of Light -0.11; Vengeful Bloodwitch -0.12; Too Evil to Stay Dead -0.13; Sun-Blessed Healer -0.18; Kree Commandos -0.19
+judged [search opponents] optimised vs start: +3.58 ± 0.43 (table +5.68 ± 0.56, league +2.67 ± 0.56; 8000 games per set)
+judged [search opponents] race full vs start: +6.68 ± 0.49 (table +7.25 ± 0.66, league +6.44 ± 0.65; 8000 games per set)
+judged [search opponents] race small vs start: +3.33 ± 0.41 (table +2.06 ± 0.51, league +3.88 ± 0.54; 8000 games per set)
+judged [search opponents] auto-build vs start: -0.79 ± 0.45 (table -1.99 ± 0.62, league -0.28 ± 0.58; 8000 games per set)
+judged [held-out peer half] optimised vs start: +2.43 ± 0.56 (table -, league +2.43 ± 0.56; 8000 games per set)
+judged [held-out peer half] race full vs start: +4.46 ± 0.64 (table -, league +4.46 ± 0.64; 8000 games per set)
+judged [held-out peer half] race small vs start: +2.74 ± 0.52 (table -, league +2.74 ± 0.52; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -1.29 ± 0.59 (table -, league -1.29 ± 0.59; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +5.10 ± 0.59 (table -, league +5.10 ± 0.59; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +6.44 ± 0.68 (table -, league +6.44 ± 0.68; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +2.78 ± 0.54 (table -, league +2.78 ± 0.54; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -2.50 ± 0.64 (table -, league -2.50 ± 0.64; 8000 games per set)
+final deck (Black Widow, Double Agent):
+1 Ajani, Caller of the Pride
+1 Ancestor Dragon
+1 Arbiter of Woe
+1 Austere Command
+1 Avengers Tower
+1 Baxter Building
+1 Bojuka Bog
+1 Captain America's Shield
+1 Captain Marvel, Earth's Protector
+1 Cast Away Doubt
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Cloak and Dagger, Entwined
+1 Command Tower
+1 Dáin, Lord of the Iron Hills
+1 Exotic Orchard
+1 Felidar Retreat
+1 Fisk Tower
+1 Generous Revival
+1 H.E.R.B.I.E. Scout Unit
+1 Head of the Hunt
+1 Helpful Hunter
+1 Herald of Eternal Dawn
+1 Hero in Training
+1 High-Society Hunter
+1 Inspiring Overseer
+1 Kindred Judgment
+1 Liliana, Dreadhorde General
+1 Long-Bodied Grey Dog
+1 Mabel, Bitter Recluse
+1 Mazemind Tome
+1 Meticulous Commons
+1 Orzhov Guildgate
+1 Painful Quandary
+1 Path of Ancestry
+10 Plains
+1 Political Triumph
+1 Return to the Light Realms
+1 Roads Go Ever, Ever On
+1 Sanguine Indulgence
+1 Scoured Barrens
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sol Ring
+1 Stony-Voiced Goblins
+1 Super-Adaptoid
+1 Surveillance Room
+7 Swamp
+1 Temple of Silence
+1 The Arkenstone
+1 The Sentry, Golden Guardian
+1 The Vision
+1 Valkyrie's Call
+1 Vampire Nighthawk
+1 Villainous Hideout
+1 Visions of Villainy
+1 Way of the Mentor
+1 Zetalpa, Primal Dawn
+1 Zombify
+

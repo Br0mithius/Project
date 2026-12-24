@@ -1,0 +1,32 @@
+refine stage: 394 s, changed the auto-build
+optimiser took 2207 s
+race full took 1286 s
+OPTIMISED DECK vs YOUR DECK on fresh games: +3.4 ± 0.5 pts  (your table +5.0 ± 0.6 pts, peer field +2.8 ± 0.7 pts)
+Note: Stage 1: out Ruric Thar, Magecrusher, Ancestor Dragon, Inspiring Overseer, Kindred Judgment, White Widow, Free Agent, Lull, Selesnya Guildgate, Avengers Tower | in Fynn, the Fangbearer, Attercop, Mold Adder, Anthem of Champions, Commander's Sphere, Felidar Savior, Plains, Forest: expected +4.35, measured -1.07 ± 0.73, not kept
+Note: Stage 1: out Ruric Thar, Magecrusher, Ancestor Dragon, Selesnya Guildgate | in Fynn, the Fangbearer, Attercop, Plains: expected +1.67, measured +1.88 ± 0.61, kept
+Note: Stage 2: out Ghalta the Immovable, White Widow, Free Agent, Avengers Tower, Castle Doom | in Felidar Cub, Hero in Training, Plains, Forest: expected +0.86, measured +1.97 ± 0.59, kept
+Note: Stage 3: out Dancing from Dark to Dawn, Quilled Greatwurm, Villainous Hideout, Roiling Canopy | in Felidar Savior, Dazzling Angel, Plains, Forest: expected +1.30, measured -0.52 ± 0.67, not kept
+Note: Stage 3: out Dancing from Dark to Dawn, Villainous Hideout, Forest | in Felidar Savior, Plains, Selesnya Guildgate: expected +0.60, measured -0.32 ± 0.58, not kept
+Note: Stage 4: out Dancing from Dark to Dawn, Greenhouse Propagator, Treetop Snarespinner, Secluded Courtyard, Roiling Canopy | in Mentor of the Meek, Unflinching Courage, Mind Stone, Command Beacon, Plains: expected +0.75, measured -1.68 ± 0.68, not kept
+Note: Stage 4: out Dancing from Dark to Dawn, Quilled Greatwurm, Plains | in Mold Adder, Mentor of the Meek, Forest: expected +0.12, measured -0.27 ± 0.65, not kept
+Note: Stage 5: out Treetop Snarespinner, Quilled Greatwurm, Dancing from Dark to Dawn, Archive Arbiter, Old Fat Spider, Overgrown Farmland, Command Tower | in Serpent Specialist, Dazzling Angel, Thrór's Map, Sun-Blessed Healer, Mold Adder, Command Beacon, Plains: expected +1.14, measured +0.05 ± 0.74, not kept
+Note: Stage 5: out Quilled Greatwurm, Dancing from Dark to Dawn, Treetop Snarespinner, Archive Arbiter, Overgrown Farmland, Command Tower | in Serpent Specialist, Dazzling Angel, Ruric Thar, Magecrusher, Druid of the Cowl, Command Beacon, Forest: expected +0.63, measured -0.87 ± 0.72, not kept
+race small took 446 s
+Note: Stage 1: out Ancestor Dragon, Ruric Thar, Magecrusher, Roads Go Ever, Ever On, White Widow, Free Agent, Inspiring Overseer, Kindred Judgment, Selesnya Guildgate, Vigorbloom Annex, Avengers Tower | in Attercop, Mold Adder, Anthem of Champions, Fynn, the Fangbearer, Felidar Savior, Wilderland Scrounger, Plains, Forest, Command Beacon: expected +3.47, measured -1.73 ± 1.03, not kept
+Note: Stage 1: out Ancestor Dragon, Ruric Thar, Magecrusher, Roads Go Ever, Ever On, Selesnya Guildgate, Vigorbloom Annex | in Attercop, Hero in Training, Llanowar Elves, Plains, Forest: expected +0.95, measured +0.70 ± 0.98, not kept
+Note: Stage 2: out Roads Go Ever, Ever On, Ancestor Dragon, White Widow, Free Agent, Selesnya Guildgate, Forest, Avengers Tower | in Attercop, Bofur, Reliable Guardian, Fateshaper Aspirant, Plains, Hobbit Hole, Demolition Field: expected +2.44, measured -0.23 ± 1.04, not kept
+Note: Stage 2: out Roads Go Ever, Ever On, Ancestor Dragon, White Widow, Free Agent, Selesnya Guildgate, Command Tower | in Attercop, Mind Stone, Bofur, Reliable Guardian, Plains, Forest: expected +1.60, measured +0.17 ± 0.91, not kept
+Note: Stage 3: out Ghalta the Immovable, Roads Go Ever, Ever On, White Widow, Free Agent, Ruric Thar, Magecrusher, Selesnya Guildgate, Vigorbloom Annex, Blossoming Sands | in Attercop, Blossom-Blessed Angel, Bofur, Reliable Guardian, Political Triumph, Forest, Plains, Hobbit Hole: expected +2.09, measured -0.77 ± 0.99, not kept
+Note: Stage 3: out Roads Go Ever, Ever On, Ghalta the Immovable, White Widow, Free Agent, Selesnya Guildgate, Avengers Tower | in Attercop, Mold Adder, Bofur, Reliable Guardian, Forest, Plains: expected +1.21, measured +0.30 ± 0.95, not kept
+judged [search opponents] optimised vs start: +3.53 ± 0.50 (table +4.74 ± 0.57, league +3.01 ± 0.67; 8000 games per set)
+judged [search opponents] race full vs start: +3.72 ± 0.48 (table +4.84 ± 0.55, league +3.24 ± 0.65; 8000 games per set)
+judged [search opponents] race small vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [search opponents] auto-build vs start: -2.74 ± 0.33 (table -0.84 ± 0.36, league -3.56 ± 0.44; 8000 games per set)
+judged [held-out peer half] optimised vs start: +0.99 ± 0.66 (table -, league +0.99 ± 0.66; 8000 games per set)
+judged [held-out peer half] race full vs start: +3.70 ± 0.63 (table -, league +3.70 ± 0.63; 8000 games per set)
+judged [held-out peer half] race small vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -3.91 ± 0.43 (table -, league -3.91 ± 0.43; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +2.20 ± 0.63 (table -, league +2.20 ± 0.63; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +4.35 ± 0.60 (table -, league +4.35 ± 0.60; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -2.21 ± 0.38 (table -, league -2.21 ± 0.38; 8000 games per set)

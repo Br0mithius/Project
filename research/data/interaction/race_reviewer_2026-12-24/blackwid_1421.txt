@@ -1,0 +1,156 @@
+refine stage: 290 s, changed the auto-build
+== Black Widow, Double Agent round 1 (606 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 4.86 with pairs (gamma 0, lambda 0.5452045290634862), 4.86 cards only, 10.71 predicting 0, noise floor 3.78
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.38, cards-only model 4.38, builder's scores 6.61 (rescaled 6.62), predicting 0 19.12. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -2.24 [95% -3.81, -0.81]
+Proposal (predicted +7.16 ± 1.05): out Cast Away Doubt, Generous Revival, Ghalta the Immovable, Marauding Blight-Priest, Myojin of Night's Reach, Phyrexian Arena, Plains, Swamp | in Visions of Villainy, H.E.R.B.I.E. Scout Unit, Captain America's Shield, Cloak and Dagger, Entwined, Mabel, Bitter Recluse, Gollum, Riddle Master, Plains, Swamp
+Confirmed on fresh games: +4.74 ± 0.49 -> kept
+  best bench cards (model): Captain America's Shield +0.62; H.E.R.B.I.E. Scout Unit +0.56; Cloak and Dagger, Entwined +0.52; Mabel, Bitter Recluse +0.42; Gollum, Riddle Master +0.29; Swamp +0.11
+  weakest deck cards (model): Marauding Blight-Priest -1.33; Phyrexian Arena -0.82; Ghalta the Immovable -0.69; Mind Stone -0.65; Cast Away Doubt -0.59; Myojin of Night's Reach -0.59
+== Black Widow, Double Agent round 2 (579 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.16 with pairs (gamma 0, lambda 1.5274541759864566), 5.16 cards only, 11.67 predicting 0, noise floor 3.94
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.51, cards-only model 4.51, builder's scores 10.23 (rescaled 6.69), predicting 0 30.46. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -2.19 [95% -3.92, -0.68]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Roads Go Ever, Ever On +0.02; Prayer of Binding -0.06; Archive Arbiter -0.08; Swamp -0.14; Down, Down to Goblin-town -0.14; Origin of the Avengers -0.16
+  weakest deck cards (model): Mabel, Bitter Recluse -0.45; Long-Bodied Grey Dog -0.36; Way of the Mentor -0.30; Mind Stone -0.18; Too Evil to Stay Dead -0.16; Reverent Howl -0.15
+optimiser took 1475 s
+race full took 1083 s
+Deck optimiser - Black Widow, Double Agent (1083 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +0.3 ± 0.4 pts  out Phyrexian Arena | in Exsanguinate
+  +0.6 ± 0.5 pts  out Zombify, Rewrite Regrets | in Tinybones, Pocket Nuisance, Gollum, Riddle Master
+  +1.5 ± 0.5 pts  out Marauding Blight-Priest, Bojuka Bog, Swamp, Surveillance Room | in Liliana the Faultless, Demolition Field, Plains, Rogue's Passage
+  +1.7 ± 0.6 pts  out Too Evil to Stay Dead, Orzhov Guildgate, Demolition Field, Secluded Courtyard | in Cloak and Dagger, Entwined, Surveillance Room, Plains, Swamp
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +3.8 ± 0.5 pts  (your table +4.5 ± 0.7 pts, peer field +3.5 ± 0.7 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Cloak and Dagger, Entwined
+  + 1 Exsanguinate
+  + 1 Gollum, Riddle Master
+  + 1 Liliana the Faultless
+  + 2 Plains
+  + 1 Rogue's Passage
+  + 1 Tinybones, Pocket Nuisance
+  - 1 Bojuka Bog
+  - 1 Marauding Blight-Priest
+  - 1 Orzhov Guildgate
+  - 1 Phyrexian Arena
+  - 1 Rewrite Regrets
+  - 1 Secluded Courtyard
+  - 1 Too Evil to Stay Dead
+  - 1 Zombify
+
+Note: Stage 1: out Phyrexian Arena | in Exsanguinate: expected +0.59, measured +0.37 ± 0.28, kept
+Note: Stage 2: out Zombify, Rewrite Regrets | in Tinybones, Pocket Nuisance, Gollum, Riddle Master: expected +1.24, measured +0.93 ± 0.41, kept
+Note: Stage 3: out Marauding Blight-Priest, Bojuka Bog, Swamp, Surveillance Room | in Liliana the Faultless, Demolition Field, Plains, Rogue's Passage: expected +0.69, measured +1.63 ± 0.45, kept
+Note: Stage 4: out Plains, Secluded Courtyard | in Surveillance Room, Swamp: expected +0.23, measured +0.20 ± 0.27, not kept
+Note: Stage 5: out Too Evil to Stay Dead, Orzhov Guildgate, Demolition Field, Secluded Courtyard | in Cloak and Dagger, Entwined, Surveillance Room, Plains, Swamp: expected +0.81, measured +1.58 ± 0.47, kept
+Note: Weakest cards left in: Sanguine Indulgence +0.05; Hedron Archive +0.14; Mind Stone +0.17; Myojin of Night's Reach +0.22; Exsanguinate +0.22; The Kingpin of Crime +0.26
+Note: Best cards left out: Arcane Signet -0.06; H.E.R.B.I.E. Scout Unit -0.07; Rank Rat -0.08; Phyrexian Arena -0.09; Fellwar Stone -0.11; Rewrite Regrets -0.11
+race small took 310 s
+Deck optimiser - Black Widow, Double Agent (310 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +0.6 ± 0.3 pts  out Bojuka Bog | in Swamp
+  +2.1 ± 0.9 pts  out Zombify, Too Evil to Stay Dead, Hedron Archive, Temple of Silence, Orzhov Guildgate, Command Tower | in Desecration Demon, H.E.R.B.I.E. Scout Unit, Arcane Signet, Plains, Swamp, Cryptic Caves
+  -0.1 ± 0.5 pts  out Sanguine Indulgence | in Too Evil to Stay Dead
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +1.3 ± 0.6 pts  (your table +1.6 ± 0.8 pts, peer field +1.1 ± 0.8 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Arcane Signet
+  + 1 Cryptic Caves
+  + 1 Desecration Demon
+  + 1 H.E.R.B.I.E. Scout Unit
+  + 1 Plains
+  + 2 Swamp
+  - 1 Bojuka Bog
+  - 1 Command Tower
+  - 1 Hedron Archive
+  - 1 Orzhov Guildgate
+  - 1 Sanguine Indulgence
+  - 1 Temple of Silence
+  - 1 Zombify
+
+Note: Stage 1: out Bojuka Bog | in Swamp: expected +0.33, measured +0.66 ± 0.26, kept
+Note: Stage 2: out Zombify, Too Evil to Stay Dead, Hedron Archive, Temple of Silence, Orzhov Guildgate, Command Tower | in Desecration Demon, H.E.R.B.I.E. Scout Unit, Arcane Signet, Plains, Swamp, Cryptic Caves: expected +2.17, measured +1.49 ± 0.74, kept
+Note: Stage 3: out Sanguine Indulgence | in Too Evil to Stay Dead: expected +0.26, measured +0.63 ± 0.38, kept
+Note: Weakest cards left in: Mind Stone +0.04; Desecration Demon +0.16; Ghalta the Immovable +0.18; Reverent Howl +0.18; Phyrexian Arena +0.22; Exemplar of Light +0.26
+Note: Best cards left out: Visions of Villainy +0.10; Zombify +0.00; Macabre Waltz -0.00; Captain America's Shield -0.03; Lich's Relic -0.04; Sanguine Indulgence -0.06
+judged [search opponents] optimised vs start: +4.70 ± 0.42 (table +6.86 ± 0.58, league +3.77 ± 0.55; 8000 games per set)
+judged [search opponents] race full vs start: +4.09 ± 0.44 (table +4.56 ± 0.63, league +3.89 ± 0.57; 8000 games per set)
+judged [search opponents] race small vs start: +1.10 ± 0.42 (table +1.90 ± 0.59, league +0.75 ± 0.54; 8000 games per set)
+judged [search opponents] auto-build vs start: -1.13 ± 0.35 (table -3.89 ± 0.45, league +0.05 ± 0.46; 8000 games per set)
+judged [held-out peer half] optimised vs start: +2.24 ± 0.50 (table -, league +2.24 ± 0.50; 8000 games per set)
+judged [held-out peer half] race full vs start: +4.10 ± 0.54 (table -, league +4.10 ± 0.54; 8000 games per set)
+judged [held-out peer half] race small vs start: +0.44 ± 0.51 (table -, league +0.44 ± 0.51; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -0.12 ± 0.43 (table -, league -0.12 ± 0.43; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +5.24 ± 0.60 (table -, league +5.24 ± 0.60; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +2.83 ± 0.64 (table -, league +2.83 ± 0.64; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +0.09 ± 0.60 (table -, league +0.09 ± 0.60; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -1.85 ± 0.49 (table -, league -1.85 ± 0.49; 8000 games per set)
+final deck (Black Widow, Double Agent):
+1 Arbiter of Woe
+1 Austere Command
+1 Avengers Tower
+1 Baxter Building
+1 Bojuka Bog
+1 Captain America's Shield
+1 Captain Marvel, Earth's Protector
+1 Celebrate the Mountain-king
+1 Cloak and Dagger, Entwined
+1 Command Tower
+1 Dáin, Lord of the Iron Hills
+1 Exemplar of Light
+1 Exotic Orchard
+1 Felidar Retreat
+1 Fisk Tower
+1 Fumigate
+1 Gilded Lotus
+1 Gollum, Riddle Master
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Helpful Hunter
+1 Hero in Training
+1 Inspiring Overseer
+1 Kindred Judgment
+1 Long-Bodied Grey Dog
+1 Lyra Dawnbringer
+1 Mabel, Bitter Recluse
+1 Meticulous Commons
+1 Mind Stone
+1 Orzhov Guildgate
+1 Overwrite the Multiverse
+1 Painful Quandary
+1 Path of Ancestry
+9 Plains
+1 Political Triumph
+1 Reverent Howl
+1 Rewrite Regrets
+1 Rune-Scarred Demon
+1 Sanguine Indulgence
+1 Scoured Barrens
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sol Ring
+1 Surveillance Room
+9 Swamp
+1 Temple of Silence
+1 The Kingpin of Crime
+1 The Sentry, Golden Guardian
+1 The Ten Rings
+1 The Vision
+1 Too Evil to Stay Dead
+1 Valkyrie's Call
+1 Vampire Nighthawk
+1 Villainous Hideout
+1 Visions of Villainy
+1 Way of the Mentor
+1 Zetalpa, Primal Dawn
+1 Zombify
+

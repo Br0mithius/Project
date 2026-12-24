@@ -1,0 +1,144 @@
+refine stage: 355 s, changed the auto-build
+== Thor Odinson round 1 (733 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.35 with pairs (gamma 0.1, lambda 0.6811114785635979), 5.35 cards only, 10.14 predicting 0, noise floor 4.11
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.49, cards-only model 4.48, builder's scores 11.19 (rescaled 7.32), predicting 0 25.86. Pairs - cards +0.01 [95% -0.06, +0.08]; cards - builder -2.85 [95% -4.41, -1.42]
+Proposal (predicted +2.65 ± 1.10): out Gilded Lotus, Glóin the Mighty, Hedron Archive, Helpful Hunter | in Ancestor Dragon, Day of Judgment, Thalia, the Survivor, Blasphemous Act
+Confirmed on fresh games: +1.15 ± 0.47 -> kept
+  best bench cards (model): Day of Judgment +0.32; Blasphemous Act +0.10; Ancestor Dragon +0.09; Thalia, the Survivor +0.01; Artifist Acumen -0.08; Plains -0.09
+  weakest deck cards (model): Glóin the Mighty -0.78; Hedron Archive -0.55; Gilded Lotus -0.42; Hero in Training -0.24; Helpful Hunter -0.23; Mind Stone -0.21
+  pair -0.05: out Valkyrie's Call + in Stone by Sunlight
+  pair +0.04: out Kindred Judgment + in Soul-Guide Lantern
+  pair +0.04: in Fellwar Stone + in Blasphemous Act
+  pair -0.04: out Zetalpa, Primal Dawn + in Hinterland Sanctifier
+  pair +0.04: in Memory Trap + out Plains
+  pair +0.04: in Memory Trap + in Mountain
+  pair -0.04: in Murdock's Crusade + out Mountain
+  pair -0.04: in Murdock's Crusade + in Plains
+== Thor Odinson round 2 (675 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.44 with pairs (gamma 0.3, lambda 0.5696659185640113), 5.48 cards only, 12.13 predicting 0, noise floor 4.40
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.24, cards-only model 5.00, builder's scores 17.24 (rescaled 10.83), predicting 0 32.42. Pairs - cards +0.24 [95% -0.07, +0.57]; cards - builder -5.83 [95% -8.97, -2.95]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Web Up +0.04; Roads Go Ever, Ever On +0.02; Mountain -0.01; Liliana the Faultless -0.02; Healer's Hawk -0.04; Hedron Archive -0.06
+  weakest deck cards (model): Arcane Signet -0.38; Take Up the Shield -0.37; Surgical Precision -0.36; Archive Arbiter -0.32; Day of Judgment -0.31; Ancestor Dragon -0.17
+  pair -0.14: out Cosmic Cube + out Way of the Pyromancer
+  pair -0.13: out Cosmic Cube + in Fellwar Stone
+  pair -0.13: out Cosmic Cube + out Mountain
+  pair -0.13: out Cosmic Cube + in Plains
+  pair -0.13: out Kindred Judgment + in Fellwar Stone
+  pair -0.11: out Return to the Light Realms + in Artifist Acumen
+  pair +0.11: in Fellwar Stone + out Mountain
+  pair +0.11: in Fellwar Stone + in Plains
+optimiser took 1764 s
+race full took 1171 s
+Deck optimiser - Thor Odinson (1171 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +0.8 ± 0.5 pts  out Glóin the Mighty, Gilded Lotus, Boros Guildgate | in Koth of the Homestead, Hinterland Sanctifier, Mountain
+  +0.3 ± 0.4 pts  out Koth of the Homestead | in Your Fate Ends Here
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +1.6 ± 0.4 pts  (your table +1.9 ± 0.5 pts, peer field +1.4 ± 0.5 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Hinterland Sanctifier
+  + 1 Mountain
+  + 1 Your Fate Ends Here
+  - 1 Boros Guildgate
+  - 1 Gilded Lotus
+  - 1 Glóin the Mighty
+
+Note: Stage 1: out Mazemind Tome, Wind-Scarred Crag, The Lonely Mountain | in Your Fate Ends Here, Mountain, Plains: expected +0.54, measured -0.23 ± 0.44, not kept
+Note: Stage 2: out Boros Guildgate, Wind-Scarred Crag | in Mountain, Plains: expected +0.58, measured +0.11 ± 0.30, not kept
+Note: Stage 3: out Take Up the Shield, Wind-Scarred Crag | in Thalia, the Survivor, Mountain: expected +0.72, measured +0.19 ± 0.40, not kept
+Note: Stage 4: out Glóin the Mighty, Gilded Lotus, Boros Guildgate | in Koth of the Homestead, Hinterland Sanctifier, Mountain: expected +1.95, measured +0.77 ± 0.43, kept
+Note: Stage 5: out Koth of the Homestead | in Your Fate Ends Here: expected +0.32, measured +0.56 ± 0.33, kept
+Note: Weakest cards left in: Take Up the Shield -0.33; Mind Stone -0.29; Ghalta the Immovable -0.16; Valkyrie's Call -0.09; Hinterland Sanctifier -0.09; Your Fate Ends Here -0.08
+Note: Best cards left out: Liliana the Faultless -0.31; Keeper of the Quiet Hour -0.44; Koth of the Homestead -0.47; Seize the Spoils -0.50; Crusader of Odric -0.50; Kree Commandos -0.51
+race small took 289 s
+Deck optimiser - Thor Odinson (289 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +0.5 ± 0.4 pts  out Avengers Tower | in Mountain
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +0.3 ± 0.3 pts  (your table +0.2 ± 0.3 pts, peer field +0.3 ± 0.3 pts)
+Better on these games, but within noise: the gain may be small or none.
+
+Note: Stage 1: out Temple of Triumph | in Plains: expected +0.21, measured -0.67 ± 0.42, not kept
+Note: Stage 2: out Avengers Tower | in Mountain: expected +0.32, measured +0.53 ± 0.39, kept
+Note: Stage 3: out Villainous Hideout, Command Tower | in Mountain, Plains: expected +0.25, measured -0.07 ± 0.35, not kept
+Note: Weakest cards left in: Mind Stone -0.80; Take Up the Shield -0.70; H.E.R.B.I.E. Scout Unit -0.42; Gilded Lotus -0.39; Archive Arbiter -0.24; Mazemind Tome -0.09
+Note: Best cards left out: Keeper of the Quiet Hour -0.39; Liliana the Faultless -0.40; Human Torch, Johnny Storm -0.41; Hawkeye, Young Avenger -0.42; Night Nurse, Healer of Heroes -0.42; Linden, the Steadfast Queen -0.43
+judged [search opponents] optimised vs start: +1.95 ± 0.41 (table +2.53 ± 0.51, league +1.70 ± 0.54; 8000 games per set)
+judged [search opponents] race full vs start: +1.95 ± 0.35 (table +1.88 ± 0.43, league +1.98 ± 0.47; 8000 games per set)
+judged [search opponents] race small vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [search opponents] auto-build vs start: -1.63 ± 0.38 (table -0.35 ± 0.46, league -2.17 ± 0.50; 8000 games per set)
+judged [held-out peer half] optimised vs start: -0.66 ± 0.53 (table -, league -0.66 ± 0.53; 8000 games per set)
+judged [held-out peer half] race full vs start: +1.04 ± 0.46 (table -, league +1.04 ± 0.46; 8000 games per set)
+judged [held-out peer half] race small vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -2.15 ± 0.48 (table -, league -2.15 ± 0.48; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +1.85 ± 0.55 (table -, league +1.85 ± 0.55; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +1.48 ± 0.47 (table -, league +1.48 ± 0.47; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -0.85 ± 0.50 (table -, league -0.85 ± 0.50; 8000 games per set)
+final deck (Thor Odinson):
+1 Ancestor Dragon
+1 Arcane Signet
+1 Archive Arbiter
+1 Asgardian Citadel
+1 Austere Command
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Blasphemous Act
+1 Boros Guildgate
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Cosmic Cube
+1 Day of Judgment
+1 Dazzling Angel
+1 Drakuseth, Maw of Flames
+1 Dáin, Lord of the Iron Hills
+1 Emrakul, the Exigent Doom
+1 Etali, Primal Storm
+1 Exemplar of Light
+1 Exotic Orchard
+1 Face Yourself
+1 Generous Revival
+1 Ghalta the Immovable
+1 H.E.R.B.I.E. Scout Unit
+1 Hero in Training
+1 Inspiring Overseer
+1 Iron Hills
+1 Kindred Judgment
+1 Lyra Dawnbringer
+1 Mazemind Tome
+1 Mind Stone
+7 Mountain
+1 Origin of the Avengers
+1 Path of Ancestry
+11 Plains
+1 Political Triumph
+1 Return to the Light Realms
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sire of Seven Deaths
+1 Sol Ring
+1 Solemn Simulacrum
+1 Super-Adaptoid
+1 Surgical Precision
+1 Surveillance Room
+1 Take Up the Shield
+1 Temple of Triumph
+1 Thalia, the Survivor
+1 The Lonely Mountain
+1 The Mind Stone
+1 The Sentry, Golden Guardian
+1 Valkyrie's Call
+1 Villainous Hideout
+1 Way of the Mentor
+1 Way of the Pyromancer
+1 Wind-Scarred Crag
+1 Zetalpa, Primal Dawn
+

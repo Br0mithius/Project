@@ -1,0 +1,122 @@
+refine stage: 735 s, changed the auto-build
+== Tatyova, Benthic Druid round 1 (1364 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 7.66 with pairs (gamma 0.3, lambda 0.2679869120820695), 7.77 cards only, 26.99 predicting 0, noise floor 5.70
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 6.81, cards-only model 6.67, builder's scores 28.99 (rescaled 21.85), predicting 0 47.68. Pairs - cards +0.15 [95% -0.64, +0.95]; cards - builder -15.19 [95% -21.73, -9.44]
+Proposal (predicted +11.68 ± 3.32): out Curator of Destinies, H.E.R.B.I.E. Scout Unit, Hedron Archive, Kaito, Cunning Infiltrator, Mister Fantastic, Reed Richards, Thought Vessel | in Ruric Thar, Biomagus, Mazemind Tome, The Lord of the Eagles, Wilderland Scrounger, Pet Avengers, Run Away Together
+Confirmed on fresh games: +4.96 ± 0.57 -> kept
+  best bench cards (model): Wilderland Scrounger +1.21; The Lord of the Eagles +0.51; Run Away Together +0.46; The Wondrous Wasp +0.38; Scrawling Crawler +0.22; Ruric Thar, Biomagus +0.16
+  weakest deck cards (model): Curator of Destinies -3.33; Hedron Archive -1.11; Kaito, Cunning Infiltrator -0.94; H.E.R.B.I.E. Scout Unit -0.85; Mister Fantastic, Reed Richards -0.67; Way of the Paradox -0.60
+  pair -0.28: out Fblthp, Impossibly Lost + out Multiversal Incursion
+  pair +0.26: out Fblthp, Impossibly Lost + in Scrawling Crawler
+  pair -0.23: out Fynn, the Fangbearer + in Scrawling Crawler
+  pair -0.22: in Prime Speaker Zegana + in Elvish Regrower
+  pair -0.22: out Treetop Snarespinner + in Garruk's Uprising
+  pair -0.21: out The Vision + in Scrawling Crawler
+  pair +0.20: in The Lord of the Eagles + out Island
+  pair +0.20: in The Lord of the Eagles + in Forest
+== Tatyova, Benthic Druid round 2 (1335 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.97 with pairs (gamma 0.1, lambda 0.09721823530011045), 6.02 cards only, 22.89 predicting 0, noise floor 5.60
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.31, cards-only model 4.52, builder's scores 39.11 (rescaled 16.36), predicting 0 61.76. Pairs - cards -0.21 [95% -0.38, -0.04]; cards - builder -11.84 [95% -16.55, -7.22]
+Proposal (predicted +7.75 ± 3.20): out Mazemind Tome, Pet Avengers, Ruric Thar, Biomagus, Self-Reflection, Surveillance Phantasm, Traxos, Academy Guardian, Forest | in Plunder the Trollshaws, Mind Stone, Lunar Insight, Sylvan Scavenging, Tam's Resistance, Geist of Saint Thalia, Island
+Confirmed on fresh games: +4.02 ± 0.56 -> kept
+  best bench cards (model): Lunar Insight +0.86; Tam's Resistance +0.24; Mind Stone +0.19; Sylvan Scavenging +0.10; Pym Particles +0.00; Island -0.03
+  weakest deck cards (model): Self-Reflection -0.85; Traxos, Academy Guardian -0.83; Surveillance Phantasm -0.75; Ruric Thar, Biomagus -0.73; Pet Avengers -0.72; Ravenhill Flock -0.56
+  pair +0.22: out Through the Forest Gate + in Prime Speaker Zegana
+  pair +0.21: out Thornweald Archer + in The Wondrous Wasp
+  pair +0.19: out Traxos, Academy Guardian + in Magnigoth Sentry
+  pair +0.19: out The Lord of the Eagles + in Heraldic Banner
+  pair -0.18: in Worn Powerstone + in Hedron Archive
+  pair -0.18: out The Lord of the Eagles + out Forest
+  pair -0.18: out The Lord of the Eagles + in Island
+  pair +0.17: out Grow from the Ashes + in Uncover the Moon-Letters
+optimiser took 3435 s
+race full took 2401 s
+Deck optimiser - Tatyova, Benthic Druid (2401 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +5.8 ± 0.7 pts  out Thought Vessel, Villainous Hideout, Transformative Commons | in Venom Connoisseur, Island, Forest
+  +4.8 ± 0.7 pts  out Mister Fantastic, Reed Richards, Restorative Technique, Curator of Destinies, Castle Doom, Avengers Tower | in Preposterous Proportions, An Offer You Can't Refuse, Geist of Saint Thalia, Island, Forest
+  +0.1 ± 0.6 pts  out Self-Reflection, Simic Guildgate | in Sylvan Scavenging, Island
+  +1.9 ± 0.7 pts  out Sylvan Scavenging, Path of Ancestry, Thornwood Falls | in Spectral Sailor, Island, Forest
+  +1.0 ± 0.5 pts  out Traxos, Academy Guardian | in Felling Blow
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +12.3 ± 0.6 pts  (your table +7.1 ± 0.7 pts, peer field +14.5 ± 0.8 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 An Offer You Can't Refuse
+  + 1 Felling Blow
+  + 3 Forest
+  + 1 Geist of Saint Thalia
+  + 4 Island
+  + 1 Preposterous Proportions
+  + 1 Spectral Sailor
+  + 1 Venom Connoisseur
+  - 1 Avengers Tower
+  - 1 Castle Doom
+  - 1 Curator of Destinies
+  - 1 Mister Fantastic, Reed Richards
+  - 1 Path of Ancestry
+  - 1 Restorative Technique
+  - 1 Self-Reflection
+  - 1 Simic Guildgate
+  - 1 Thornwood Falls
+  - 1 Thought Vessel
+  - 1 Transformative Commons
+  - 1 Traxos, Academy Guardian
+  - 1 Villainous Hideout
+
+Note: Stage 1: out Thought Vessel, Villainous Hideout, Transformative Commons | in Venom Connoisseur, Island, Forest: expected +0.93, measured +5.77 ± 0.57, kept
+Note: Stage 2: out Mister Fantastic, Reed Richards, Restorative Technique, Curator of Destinies, Castle Doom, Avengers Tower | in Preposterous Proportions, An Offer You Can't Refuse, Geist of Saint Thalia, Island, Forest: expected +3.13, measured +4.33 ± 0.56, kept
+Note: Stage 3: out Self-Reflection, Simic Guildgate | in Sylvan Scavenging, Island: expected +0.95, measured +0.55 ± 0.51, kept
+Note: Stage 4: out Sylvan Scavenging, Path of Ancestry, Thornwood Falls | in Spectral Sailor, Island, Forest: expected +0.49, measured +2.27 ± 0.53, kept
+Note: Stage 5: out Traxos, Academy Guardian | in Felling Blow: expected +0.46, measured +0.67 ± 0.39, kept
+Note: Weakest cards left in: Theorist's Proxy -0.19; Felling Blow -0.14; An Offer You Can't Refuse +0.02; Spectral Sailor +0.11; Greenhouse Propagator +0.12; Basilisk Collar +0.13
+Note: Best cards left out: Mind Stone -0.18; Mazemind Tome -0.21; Justice, Vance Astrovik -0.25; Quick Study -0.28; Self-Reflection -0.28; Yoshimaru, Scrappy Stray -0.29
+race small took 743 s
+Deck optimiser - Tatyova, Benthic Druid (743 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.3 ± 0.8 pts  out Villainous Hideout, Castle Doom | in Island, Forest
+  +1.0 ± 0.9 pts  out Thought Vessel, Surveillance Room | in Nasty Little Rabbit, Island
+  +5.1 ± 1.0 pts  out Hedron Archive, Mister Fantastic, Reed Richards, Self-Reflection, Nasty Little Rabbit, The Vision | in The Lord of the Eagles, Broken Wings, Avatar of Burgeoning Echoes, Mind Stone, Plan for All Outcomes
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +3.8 ± 0.7 pts  (your table +3.4 ± 0.9 pts, peer field +4.0 ± 1.0 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Avatar of Burgeoning Echoes
+  + 1 Broken Wings
+  + 1 Forest
+  + 2 Island
+  + 1 Mind Stone
+  + 1 Plan for All Outcomes
+  + 1 The Lord of the Eagles
+  - 1 Castle Doom
+  - 1 Hedron Archive
+  - 1 Mister Fantastic, Reed Richards
+  - 1 Self-Reflection
+  - 1 Surveillance Room
+  - 1 The Vision
+  - 1 Thought Vessel
+  - 1 Villainous Hideout
+
+Note: Stage 1: out Villainous Hideout, Castle Doom | in Island, Forest: expected +0.20, measured +0.72 ± 0.64, kept
+Note: Stage 2: out Thought Vessel, Surveillance Room | in Nasty Little Rabbit, Island: expected +0.82, measured +0.88 ± 0.69, kept
+Note: Stage 3: out Hedron Archive, Mister Fantastic, Reed Richards, Self-Reflection, Nasty Little Rabbit, The Vision | in The Lord of the Eagles, Broken Wings, Avatar of Burgeoning Echoes, Mind Stone, Plan for All Outcomes: expected +2.45, measured +4.84 ± 0.83, kept
+Note: Weakest cards left in: H.E.R.B.I.E. Scout Unit +0.11; Plan for All Outcomes +0.14; Wood Elves +0.15; Mind Stone +0.17; Circuitous Route +0.26; Curator of Destinies +0.27
+Note: Best cards left out: Sphinx's Approach -0.04; Long-Bodied Grey Dog -0.04; Justice, Vance Astrovik -0.07; Pym Particles -0.07; Tethermage's Advantage -0.07; Elvish Regrower -0.07
+judged [search opponents] optimised vs start: +8.25 ± 0.52 (table +3.35 ± 0.65, league +10.35 ± 0.69; 8000 games per set)
+judged [search opponents] race full vs start: +11.89 ± 0.53 (table +5.79 ± 0.66, league +14.51 ± 0.70; 8000 games per set)
+judged [search opponents] race small vs start: +5.01 ± 0.52 (table +3.84 ± 0.64, league +5.51 ± 0.69; 8000 games per set)
+judged [search opponents] auto-build vs start: -9.21 ± 0.46 (table -11.94 ± 0.61, league -8.04 ± 0.60; 8000 games per set)
+judged [held-out peer half] optimised vs start: +9.11 ± 0.66 (table -, league +9.11 ± 0.66; 8000 games per set)
+judged [held-out peer half] race full vs start: +12.91 ± 0.68 (table -, league +12.91 ± 0.68; 8000 games per set)
+judged [held-out peer half] race small vs start: +4.69 ± 0.64 (table -, league +4.69 ± 0.64; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -4.32 ± 0.58 (table -, league -4.32 ± 0.58; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +6.09 ± 0.68 (table -, league +6.09 ± 0.68; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +5.56 ± 0.70 (table -, league +5.56 ± 0.70; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +2.78 ± 0.68 (table -, league +2.78 ± 0.68; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -10.35 ± 0.59 (table -, league -10.35 ± 0.59; 8000 games per set)
