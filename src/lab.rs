@@ -2194,7 +2194,12 @@ mod tests {
         deck.add("Titan", 12);
         deck.add("Mountain", 13);
         deck.add("Swamp", 13);
-        let effort = Effort { bench: 6, ..TINY };
+        // (24 games an addition are too few to tell a Wall from a Titan as the cut.)
+        let effort = Effort {
+            bench: 6,
+            additions: 60,
+            ..TINY
+        };
         let r = explore_with(
             &boss,
             &deck,
