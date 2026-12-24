@@ -3539,7 +3539,24 @@ impl<'a> Game<'a> {
         }
     }
 
+    /// Resolves one ability; a token it makes to "sacrifice it at the beginning of the next
+    /// end step" (D-7 Battle Cruiser) or to exile then is marked for that.
     fn resolve_pending_inner(&mut self, pend: Pending) {
+        let outer = self.ext.end_step_mark.take();
+        self.resolve_pending_body(pend);
+        if let Some((from, exiled)) = std::mem::replace(&mut self.ext.end_step_mark, outer) {
+            let made = self.perms.iter().filter(|x| x.id >= from && x.is_token()).map(|x| x.id).collect::<Vec<_>>();
+            for id in made {
+                if exiled {
+                    self.ext.exile_at_end.push(id);
+                } else if let Some(i) = self.idx(id) {
+                    self.perms[i].sac_at_end = true;
+                }
+            }
+        }
+    }
+
+    fn resolve_pending_body(&mut self, pend: Pending) {
         let me = pend.ctrl as usize;
         if !self.players.get(me).is_some_and(|p| p.alive) {
             return;
@@ -3720,6 +3737,11 @@ impl<'a> Game<'a> {
             teamwork: pend.teamwork,
             about,
         };
+        if has!(ab.text, "sacrifice it at the beginning of the next end step") {
+            self.ext.end_step_mark = Some((self.next_id, false));
+        } else if has!(ab.text, "exile those tokens at the beginning of the next end step") {
+            self.ext.end_step_mark = Some((self.next_id, true));
+        }
         // Step S3a, CR 608.2b: a spell with targets, none of which is legal any more,
         // doesn't resolve: none of its effects happen, targeted or not.
         // (The reflexive part of a paid ability announced what follows "when you do".)

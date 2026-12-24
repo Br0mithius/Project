@@ -1010,6 +1010,8 @@ pub enum Cond {
 /// a phrase missing from this list doesn't compile. Add a phrase here to use it; the order
 /// doesn't matter.
 pub const FACTS: &[&str] = &[
+    "sacrifice it at the beginning of the next end step",
+    "exile those tokens at the beginning of the next end step",
     " alone",
     " and gains \"",
     " attacks while ",
@@ -7326,7 +7328,12 @@ pub fn compile(card: &Card) -> SimCard {
     } else {
         0
     };
-    if (types & T_LAND != 0 || mana_ability) && produces == 0 {
+    // (A land whose only mana is a plain "{T}: Add {C}" makes no colour, whatever its own is.)
+    let plain_colorless = {
+        let m = mana_lines(&own_text);
+        m.free == COLORLESS && !m.costed && m.cond == 0 && !m.identity && !m.opp_lands
+    };
+    if (types & T_LAND != 0 || mana_ability) && produces == 0 && !plain_colorless {
         // "A colour among..." sources: count as the card's colours.
         produces = if card.identity().0 != 0 && types & T_LAND != 0 {
             card.identity().0 & 0b11111

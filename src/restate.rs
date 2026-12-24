@@ -16,7 +16,7 @@ const STEPS: &[(&str, &str)] = &[
     // Mission enchantments: the quest counter first, then what depends on them.
     (
         "put a quest counter on ~. draw a card. then discard a card unless ~ has three or more quest counters on it.",
-        "put a quest counter on ~. draw a card.⟫if ~ has two or fewer quest counters on it, discard a card.",
+        "put a quest counter on ~. draw a card.⟫if ~ has two or fewer quest counters on it, you discard one card.",
     ),
     (
         "put a quest counter on ~. put a +1/+1 counter on that creature. if ~ has five or more quest counters on it, instead put two +1/+1 counters on that creature.",
@@ -40,12 +40,12 @@ const STEPS: &[(&str, &str)] = &[
     ),
     (
         "draw a card. then discard a card unless you control five or more differently named lands.",
-        "draw a card.⟫if you control four or fewer differently named lands, discard a card.",
+        "draw a card.⟫if you control four or fewer differently named lands, you discard one card.",
     ),
     // (X is counted once, as the spell resolves; nothing changes the lands in between.)
     (
-        "where x is the number of differently named lands you control. if x is 6 or more, create two 2/1 red klingon warrior creature tokens with haste.",
-        "where x is the number of differently named lands you control.⟫if you control six or more differently named lands, create two 2/1 red klingon warrior creature tokens with haste.",
+        "all creatures get -x/-x until end of turn, where x is the number of differently named lands you control. if x is 6 or more, create two 2/1 red klingon warrior creature tokens with haste.",
+        "all creatures get -x/-x until end of turn, where x is the number of differently named lands you control.⟫if you control six or more differently named lands, create two 2/1 red klingon warrior creature tokens with haste.",
     ),
 ];
 

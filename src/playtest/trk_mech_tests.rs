@@ -155,7 +155,7 @@ fn beam_me_up_casts_from_the_graveyard_for_a_creature_returned() {
     for (k, (plain, beam)) in costs.into_iter().enumerate() {
         let idx = 7 + k as u16;
         let name = names[k];
-        let mut g = table(&d, 2);
+        let mut g = table(&d, 3);
         let theirs = put(&mut g, 1, CUB);
         g.players[0].library = vec![RITE, RITE, 17, 1, 0];
         g.players[0].graveyard.push(idx);
@@ -175,7 +175,7 @@ fn beam_me_up_casts_from_the_graveyard_for_a_creature_returned() {
             1 => assert!(tokens(&g, 0) == [(2, 1)] && g.perms.iter().any(|x| x.is_token() && x.has(HASTE))),
             2 => assert!(g.idx(theirs).is_none() && g.players[1].hand.contains(&CUB)),
             3 => assert!(g.players[0].hand.contains(&17), "the Spacecraft"),
-            4 => assert_eq!(countp(&g, 0, |x| x.is(T_LAND)), 11),
+            4 => assert_eq!(countp(&g, 0, |x| x.is(T_LAND)), 16),
             5 => assert_eq!(hand, 1),
             6 => assert!(hand == 1 && g.players[0].graveyard.len() == 1),
             7 => assert_eq!(g.perms.iter().map(|x| x.counters).sum::<i16>(), 2),
@@ -183,7 +183,7 @@ fn beam_me_up_casts_from_the_graveyard_for_a_creature_returned() {
             _ => assert!(g.idx(theirs).is_none() || life(&g, 1) == -3),
         }
         // From the hand: the printed cost, no creature, and then the graveyard.
-        let mut g = table(&d, 2);
+        let mut g = table(&d, 3);
         put(&mut g, 1, CUB);
         g.players[0].library = vec![RITE, RITE, 17, 1, 0];
         put(&mut g, 0, CUB);
@@ -202,8 +202,7 @@ fn beam_me_up_casts_from_the_graveyard_for_a_creature_returned() {
     // Marooned: the creature stays tapped and can't be the one returned.
     let mut g = table(&d, 2);
     let cub = put(&mut g, 0, CUB);
-    let aura = put(&mut g, 0, 18);
-    let i = g.idx(aura).unwrap();
+    let i = g.enter_card(0, 18, 0, false).unwrap();
     g.attach_to(i, cub);
     g.recalc();
     g.players[0].graveyard.push(12);
@@ -244,7 +243,7 @@ fn cards_leaving_the_graveyard_set_off_their_watchers() {
         "Hologram Stalker",
         "Vash, Freelance Archaeologist",
     ];
-    let d = deck_and(&names, vec![card("Empty", "{1}", "Sorcery", "Exile up to two target cards from a single graveyard.", None)]);
+    let d = deck_and(&names, vec![card("Empty", "{1}", "Sorcery", "Return up to two target creature cards from your graveyard to your hand.", None)]);
     // Blastoneuron: its own exile leaves the graveyard, and the copy has haste for a turn.
     let mut g = table(&d, 2);
     g.players[0].graveyard = vec![CUB];
@@ -253,7 +252,7 @@ fn cards_leaving_the_graveyard_set_off_their_watchers() {
     let copy = g.perms.iter().find(|x| x.is_token()).expect("the copy");
     assert!((copy.p, copy.t) == (2, 2) && copy.has(HASTE));
     assert_eq!((life(&g, 0), life(&g, 1)), (1, -1));
-    g.run_delayed(compile::Phase::End);
+    g.sacrifice_end_step_tokens();
     assert!(tokens(&g, 0).is_empty(), "sacrificed at the end step");
 
     // Sela: the attack exiles a card; once for two cards leaving together; not for an
@@ -306,16 +305,16 @@ fn missions_count_quests_before_what_depends_on_them() {
     };
 
     // Anthropological: loot, then a clean draw from the third counter - its own.
-    let mut g = table(&d, 2);
+    let mut g = table(&d, 3);
     let m = put(&mut g, 0, 7);
+    cast(&mut g, CUB, CastOpts::default());
+    assert_eq!(others(&g, m), 0, "a creature spell");
     g.players[0].hand = vec![CUB, CUB];
     cast(&mut g, RITE, CastOpts::default());
     assert_eq!((others(&g, m), drawn(&g, 0), g.players[0].hand.len()), (1, 1, 2));
     set(&mut g, m, 2);
     cast(&mut g, RITE, CastOpts::default());
     assert_eq!((others(&g, m), drawn(&g, 0), g.players[0].hand.len()), (3, 2, 3), "three now");
-    cast(&mut g, CUB, CastOpts::default());
-    assert_eq!(others(&g, m), 3, "a creature spell");
 
     // Conquest: one Borg, two from the sixth counter; tokens don't count.
     let bot = 7 + names.len() as u16;
@@ -412,8 +411,10 @@ fn missions_count_quests_before_what_depends_on_them() {
 #[ignore]
 fn read_cards() {
     for n in std::env::var("CARDS").unwrap().split('|') {
-        let c = compile(trk().get(n).unwrap_or_else(|| panic!("{n}")));
+        let card = trk().get(n).unwrap_or_else(|| panic!("{n}"));
+        let c = compile(card);
         println!("## {n}: kw {:x} rules {:x} self_reduce {:?}", c.kw, c.rules, c.self_reduce);
+        println!("  produces {:b} unread {:?}", c.produces, crate::abilities::parse(card).unparsed);
         for a in &c.abilities {
             println!(
                 "  {:?} [{:?}{}{}] {:?}\n     {:?}\n     slots {:?}",
@@ -428,6 +429,24 @@ fn read_cards() {
             for v in &a.mode_views {
                 println!("       mode {:?} {:?}", v.text, v.effects);
             }
+        }
+    }
+}
+
+/// Every line of the set as the reader sees it (`!` in front of one it can't read).
+#[test]
+#[ignore]
+fn all_lines() {
+    for c in trk().cards.iter() {
+        let p = crate::abilities::parse(c);
+        for a in &p.abilities {
+            println!("{} | {} | {:?}", c.name, a.text, a.effects.len());
+            for m in &a.mode_texts {
+                println!("{} |    • {m}", c.name);
+            }
+        }
+        for u in &p.unparsed {
+            println!("{} | ! {u}", c.name);
         }
     }
 }

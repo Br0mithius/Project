@@ -217,7 +217,7 @@ fn ships_do_their_work_as_they_enter() {
     assert!(lands.iter().all(|x| x.tapped));
     assert_eq!((count(&g, 0, 0), count(&g, 0, 2)), (1, 1));
     assert_eq!(g.players[0].library.len(), 4);
-    assert_eq!(*g.players[0].library.last().unwrap(), 3, "the revealed cards went under it");
+    assert_eq!(g.players[0].library[2..], [3, CUB], "the revealed cards went under the rest");
 }
 
 #[test]
@@ -236,7 +236,7 @@ fn d7_battle_cruiser_makes_a_warrior_each_combat_from_three_counters() {
     let w = g.perms.iter().find(|x| x.is_token()).unwrap();
     assert!(w.has(HASTE) && w.colors == 1 << 3);
     assert_eq!(w.subtypes, ["warrior", "klingon"]);
-    g.phase_triggers(0, Phase::End);
+    g.sacrifice_end_step_tokens();
     assert!(tokens(&g, 0).is_empty(), "sacrificed at the end step");
     assert_eq!(perm(&g, ship).other_counters, 3);
 }

@@ -586,6 +586,7 @@ impl RecalcInputs {
             prev_targets: _,
             blocked_only_by_haste: _,
             exile_at_end: _,
+            end_step_mark: _,
             last_tokens: _,
             must_be_blocked: _,
             split_second: _,
@@ -2090,6 +2091,9 @@ pub struct GameExtra {
     pub blocked_only_by_haste: Vec<u32>,
     /// Permanents exiled at the beginning of the next end step (Vindictive Triumph).
     pub exile_at_end: Vec<u32>,
+    /// While an ability resolves whose tokens go at the next end step: the first id it could
+    /// give one, and whether they are exiled rather than sacrificed.
+    pub end_step_mark: Option<(u32, bool)>,
     /// The creature tokens the last "create ..." effect made ("put a +1/+1 counter on each
     /// of them": Recursive Recruitment).
     pub last_tokens: Vec<u32>,

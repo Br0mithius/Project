@@ -157,7 +157,7 @@ pub fn target_of(phrase: &str, mass: bool) -> Target {
 }
 
 /// Reads "target creature an opponent controls with mana value 3 or less" and the like.
-fn read_target(phrase: &str, mass: bool) -> Target {
+pub(crate) fn read_target(phrase: &str, mass: bool) -> Target {
     // "each creature except for tokens you control": the exception doesn't decide whose.
     let p = phrase.trim();
     let p = p.split(" except").next().unwrap_or(p).trim();
@@ -2887,10 +2887,14 @@ fn parse_face(text: &str, card: &Card) -> Parsed {
                 a.modes.clear();
                 for m in &modes {
                     let mut e = Vec::new();
-                    for s in sentences(m) {
-                        e.extend(read_effects(&s));
+                    if let Some(s) = crate::playtest::special::find(m) {
+                        e.push(Effect::Rule(s.label.to_string()));
+                    } else {
+                        for s in sentences(m) {
+                            e.extend(read_effects(&s));
+                        }
+                        body_effects(m, &mut e);
                     }
-                    body_effects(m, &mut e);
                     a.modes.push(e.len().min(255) as u8);
                     a.mode_texts.push(m.clone());
                     a.effects.extend(e);

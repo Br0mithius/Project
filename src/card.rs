@@ -377,6 +377,14 @@ impl Card {
             let close = text.get(open + 1..).and_then(|r| r.find('"')).map_or(text.len(), |k| open + k + 2);
             text.replace_range(at..close, " token");
         }
+        // (Reminder text says what the Treasure it makes does: not a mana ability of its own.)
+        while let Some(open) = text.match_indices('(').map(|(k, _)| k).find(|&k| {
+            let inside = text[k..].split(')').next().unwrap_or("");
+            inside.contains("sacrifice this token") && inside.contains("add ")
+        }) {
+            let close = text[open..].find(')').map_or(text.len(), |k| open + k + 1);
+            text.replace_range(open..close, "");
+        }
         let mut set = ColorSet(0);
         if text.contains("mana of any color")
             || text.contains("one mana of any")
@@ -389,7 +397,8 @@ impl Card {
             if i == 0 {
                 continue;
             }
-            let chunk: String = line.chars().take(40).collect();
+            // (What follows on the next line is another ability.)
+            let chunk: String = line.chars().take(40).take_while(|&c| c != '\n').collect();
             for sym in symbols_in(&chunk) {
                 if sym.len() == 1 {
                     set = set.union(ColorSet::from_char(sym.chars().next().unwrap()));
