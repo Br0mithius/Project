@@ -137,6 +137,15 @@ SIM 89, Thanos 24 Dec list, both tables, focus 1.3, main ec653fc.
 
 | Dealt pairs: the 10 below | 4 seeds x 6,000 games x 4 deals a pair | 160221-160224, the same for every pair | first half of the confirmation; the reviewer plays 4 more seeds of the same size, the headline |
 
+| Pack gains: the 6 sizes below | 4 seeds x 20,000 games x 7 decks | 160231-160234 | first half of the confirmation; the reviewer plays 4 more seeds of the same size, the headline |
+
+The 6 pack sizes, fixed 24 Dec 22:50 UTC after the pack screen and before any of their games: artifacts 8, legends 8, Jace 4, even 16, legends 16
+(the best five gains in standard errors; none was above zero) and odd 16 (even and odd were promised by the power-up result). **Their cuts changed, and
+that is why they get a second try.** The screen's gain decks cut the cards with the lowest general values, which are old and put Patient
+Instructor, Kree Commandos, Ravening Warg and Vigorbloom Vanguard last, though the 24 Dec swaps that brought those in won 4 to 5 points at the realistic table. They
+now cut the cards worth least in this very deck, read from the all-pairs games (`thanos_worth_sim89.tsv`, `packs.py --cuts`), Saheeli and the
+rocks kept as before. The packs and the bar (z >= 2.64, neither table below -1.64 SE) don't change. No placebos are played unless a gain clears its bar.
+
 The 10 pairs, fixed 24 Dec after the all-pairs screen and before any of their dealt games; the sign is the screen's and must hold:
 clashes Arcane Signet + Dependable Quinjet, Sol Ring + Thought Vessel, Captain Marvel + Zetalpa, Attercop + Sol Ring, Storm + Zetalpa,
 Doctor Doom + Massacre Wurm; helpers Sol Ring + Zetalpa, Doctor Doom + Sol Ring, Dependable Quinjet + Zetalpa, Arcane Signet + Zetalpa.
@@ -198,4 +207,31 @@ under 0.1 on the deck for a typical pair. At least 30 of 820 pairs clear z 4.01,
 rocks get in each other's way, and so do two big creatures. **Fumigate doesn't clash with our
 creatures**: +0.22 ± 0.20 on the deck over all 21, z 1.1 where a clash would be negative.
 
-Next: the 10 dealt pairs, and the pack screen running on GitHub, then the packs' confirmation with the reviewer.
+**The 10 pairs: all ten hold** on the reviewer's seeds and the author's, both tables pointing the same way each time. Points, beyond what the two cards
+add alone, when both are among the first 17 cards of the shuffled library:
+
+| Pair | Reviewer | z | Author | Reviewer, realistic / stress |
+|---|---|---|---|---|
+| Arcane Signet + Dependable Quinjet | -6.3 ± 0.5 | -12.4 | -6.3 | -7.9 / -4.7 |
+| Attercop + Sol Ring | -4.8 ± 0.5 | -9.6 | -2.8 | -5.7 / -3.9 |
+| Sol Ring + Thought Vessel | -4.7 ± 0.5 | -9.3 | -5.1 | -6.0 / -3.4 |
+| Captain Marvel + Zetalpa | -2.9 ± 0.5 | -5.9 | -3.2 | -4.3 / -1.5 |
+| Storm + Zetalpa | -2.7 ± 0.5 | -5.4 | -3.0 | -2.6 / -2.7 |
+| Doctor Doom + Massacre Wurm | -1.7 ± 0.5 | -3.4 | -1.9 | -1.2 / -2.2 |
+| Sol Ring + Zetalpa | +4.4 ± 0.5 | +8.8 | +4.1 | +5.4 / +3.4 |
+| Doctor Doom + Sol Ring | +3.8 ± 0.5 | +7.5 | +2.3 | +3.8 / +3.8 |
+| Arcane Signet + Zetalpa | +3.4 ± 0.5 | +6.9 | +2.7 | +4.9 / +1.9 |
+| Dependable Quinjet + Zetalpa | +2.5 ± 0.5 | +5.1 | +2.6 | +3.1 / +1.9 |
+
+- Both cards are in the first 17 of 74 in 5% of games, so even the largest is about 0.3 points on the deck. No pair is a reason to change a slot by itself.
+- The pattern is the finding: ramp helps the big creatures; a second rock and a second big creature add less. These are the
+  ten strongest of 820, so their size isn't typical.
+- A clash doesn't make a card bad: Sol Ring and Arcane Signet are the two best cards of the deck. But a second rock early can be worse than an average card:
+  with Sol Ring among the first 17, adding Thought Vessel takes the deck from 70.6% to 67.2% at the realistic table and 35.3% to 33.5% at stress (both halves pooled).
+
+**Pack screen: done** (19 sizes, 80,000 games a deck, seeds 160201-160219, `research/data/synergy/screen_sim89/`). **No pack improved the list.** The 14
+sizes with a gain to measure all read below zero, from -0.3 ± 0.15 (artifacts 8) to -7.0 ± 0.2 (villains 16). Pack synergy, unmatched to placebos and so
+only a hint: villains 16 +1.8 ± 0.4, artifacts 16 +1.3 ± 0.5, villains 8 +1.0 ± 0.3; and against itself, legends 16 -7.2 ± 0.5, big creatures 16 -4.6 ± 0.5
+and 8 -3.5 ± 0.3, even 16 -2.4 ± 0.5. Villains do work together, but Brom's extra ones are too weak to pay for it.
+
+Next: the 6 pack gains with better cuts, both halves; then the pack file for the app.
