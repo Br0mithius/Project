@@ -2022,6 +2022,8 @@ fn sash_and_waistcoat_manifest_for_everyone() {
     let x = perm(&g, t);
     assert!((x.p, x.t, x.colors, x.is_token()) == (2, 2, 0, false) && x.subtypes.is_empty() && !x.is(T_LEGENDARY));
     assert_eq!(life(&g, 0), 0);
+    // (Any time you have priority, so its controller is asked at instant speed too.)
+    assert!(g.may_respond(0) && !g.may_respond(1));
     // Face up for its mana cost.
     untap(&mut g);
     assert!(g.turn_up(0, t));
@@ -2053,7 +2055,8 @@ fn sash_and_waistcoat_manifest_for_everyone() {
     untap(&mut g);
     library(&mut g, 1, &[8; 20]);
     let k = ability_of(&g, s, |a| a.text.contains("manifest the top card"));
-    assert!(!g.activate(1, s, k), "not in your turn");
+    let i = g.idx(s).unwrap();
+    assert!(g.activation_plan(1, i, k).is_none(), "not in your turn");
     g.active = 1;
     g.ext.step = super::priority::Step::Main2;
     g.mbc_after_main(1, true);
