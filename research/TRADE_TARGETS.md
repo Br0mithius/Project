@@ -1,6 +1,66 @@
 # Trade targets for the Thanos lists
 
-## Current: 14 Dec, for the 75-card Dec 17 list (SIM 32)
+## Current: 24 Dec, for the 75-card Dec 17 list (SIM 72, opponents rebuilt from cards they can own)
+
+Gains are win-rate points against the Dec 17 list, reviewer's fresh games first: 4 seeds (33127-33130), 2,000
+paired games each, on the SIM 76 pull request, mean ± SE. The author's 8 pre-stated seeds (40221-40228,
+3,000 games each, the same play on SIM 72) are in brackets. Focus 1.3, at the realistic table
+(`tools/pods/brom_top_table.tsv`) and the stress table (`stress_table.tsv`). Every seat casts creatures
+before other spells and has "draw first" off (SIM 76). The Dec 17 list itself wins 48.4% / 24.4%.
+
+| List | Out | In | Realistic | Stress |
+|---|---|---|---|---|
+| Owned, five swaps, keeps more removal (A5) | Stasis Snare, Beorn's Hospitality, Red Hulk, Iron Man, Political Triumph | Ravening Warg, Patient Instructor, Thor Odinson, Kree Commandos, Vigorbloom Vanguard | +7.8 ± 0.5 (+8.2 ± 0.2) | +1.3 ± 0.5 (+1.5 ± 0.2) |
+| **Owned, six swaps (R6)** | Stasis Snare, Extended Absence, Web Up, HULK SMASH!, Beorn's Hospitality, Red Hulk | the same five, Doc Samson | +9.3 ± 0.6 (+10.6 ± 0.3) | +1.9 ± 0.6 (+2.4 ± 0.4) |
+| **With trades (N_all)** | the five of A5, Futurist Forge, a Plains | Ravening Warg, Patient Instructor, Thor Odinson, Fellwar Stone, Smaug, Exotic Orchard, Drogskol Reaver | +13.8 ± 0.6 (+13.2 ± 0.3) | +5.9 ± 0.6 (+7.1 ± 0.3) |
+| With trades, three removal cards cut (T_full) | Stasis Snare, Web Up, HULK SMASH!, Red Hulk, Futurist Forge, a Plains | Ravening Warg, Patient Instructor, Fellwar Stone, Smaug, Exotic Orchard, Drogskol Reaver | +13.5 ± 0.6 (+13.3 ± 0.2) | +8.1 ± 0.6 (+7.8 ± 0.3) |
+
+The four trades cost about 36 VP. Smaug and Drogskol Reaver are pool rares, so each also needs a rare traded
+in during the same round.
+
+The rule, written before the games: gain at the realistic table (Holm over 11 lists), stress mean of at
+least 0 with a one-sided lower bound of at least -0.25, then the highest average, where lists within one
+point tie and the one that cuts fewer removal cards wins. All 11 lists passed. The rule picks N_all with
+trades: it cuts one removal card. T_full is the alternative, up to about 2 points better at the stress table for
+three removal cards.
+
+Without trades the rule picks R6, which cuts four removal cards, so the look-ahead bot was asked to check
+R6 against A5 (rule added before those games: R6 only if it leads by more than one SE on the average of both
+tables). R6 minus A5: reviewer -0.4 ± 0.7 (1,750 games a table, seeds 33131-33135), whole-deck search
++0.8 ± 0.5 (4,800, seeds 64401-64404), pooled by games **+0.4 ± 0.4**, 1.2 SE. R6 passes, but only just: its lead
+is all at the realistic table (stress -0.6), and A5 is the choice for keeping more removal. The two runs differ
+slightly in bot version. With look-ahead N_all gains +12.2 / +9.1 (reviewer) and +10.9 / +6.5 (search).
+
+The plan changed after earlier results: under the first rule and bot the owned pick was Ravening Warg for
+Stasis Snare alone (reviewer +2.8 ± 0.3 / +1.0 ± 0.3). Each final number above comes from seeds fixed first.
+
+Each trade alone, on a list with Ravening Warg and Patient Instructor (seeds 40121-40128, standard bot,
+mean of three realistic cases / stress):
+
+| Card | Where, cost | For | Gain |
+|---|---|---|---|
+| Fellwar Stone | skill tree, 9 VP | Red Hulk | +2.1 / +2.1 |
+| Smaug, Wicked Worm | pool rare, 8 VP | Red Hulk | +2.4 / +1.4 |
+| Exotic Orchard | skill tree, 9 VP (about 11 as the second node) | a Plains | +1.6 / +1.8 |
+| Drogskol Reaver | pool rare, 8 VP | Red Hulk | +0.9 / +1.7 |
+| Path of Ancestry | skill tree | a Plains | +1.2 / +1.3 |
+| Long-Bodied Grey Dog | pool common, 2 VP | Red Hulk | +1.8 / +0.6 |
+
+The shop cards screened (30 VP each: Austere Command, Phyrexian Arena, Swords to Plowshares, Cultivate,
+Beast Within) added at most 1.4 points at the realistic table and 0.3 at the stress table, so none is
+worth its price.
+
+Read these with care:
+
+- **The bot gets too little from removal.** The whole-deck search found that forbidding instant and sorcery spot
+  removal costs the standard bot nothing and the look-ahead bot about 3 points. A list that cuts removal
+  is therefore flattered by these numbers.
+- The lists were chosen after many screens on other seeds; only the runs above are confirmations.
+- A full rebuild from owned cards (12 or more swaps) gained 12 to 20 points at the realistic table in a
+  two-seed screen, and about nothing at the stress table, so it is not recommended.
+- Smaug and Reaver are large flyers, a kind of card the owner thinks the simulator overrates.
+
+## 14 Dec, for the same list, against the older opponent decks (SIM 32)
 
 Each card in place of Ninja of the Hand, 8 seeds (35101-35108), win-rate points averaged over the
 targeting cases; the reviewer replicated the first three on fresh seeds (+1.70, +1.56, +1.49).
