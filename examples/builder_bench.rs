@@ -12,6 +12,8 @@
 //! holds at z >= 2), with that time budget, the variant switched on during it: for variants
 //! that change the refine stage rather than the draft. `BENCH_POOLS=<n>`: pools per
 //! commander (default 2). `BENCH_PART=k/n`: every n-th commander from the k-th only.
+//! `BENCH_PANEL=<file>`: these commanders (one name a line, `#` for notes) instead of the
+//! fixed panel, e.g. to judge an idea on commanders it wasn't found on.
 use msh_deckbuilder::analysis::BUILD_VARIANT;
 use msh_deckbuilder::db::CardDb;
 use msh_deckbuilder::deck::Deck;
@@ -86,6 +88,15 @@ fn main() {
     let refine_min: Option<f32> = std::env::var("BENCH_REFINE")
         .ok()
         .and_then(|v| v.parse().ok());
+    let panel: Vec<String> = match std::env::var("BENCH_PANEL") {
+        Ok(f) => std::fs::read_to_string(&f)
+            .expect("BENCH_PANEL")
+            .lines()
+            .map(|l| l.trim().to_string())
+            .filter(|l| !l.is_empty() && !l.starts_with('#'))
+            .collect(),
+        Err(_) => PANEL.iter().map(|n| n.to_string()).collect(),
+    };
     // The value-nominated stage (`optimize::value_refine`) reads none of the variant bits
     // 4096 (lab cut ranking), 8192 (filler floor) or 32768 (search final check), so a deck it
     // already refined is reused across arms that differ only in those (`NOT_NOMINATED_BITS`);
@@ -158,7 +169,7 @@ fn main() {
     let build = |variant: u32| -> Vec<Deck> {
         BUILD_VARIANT.store(variant, Ordering::Relaxed);
         let mut out = Vec::new();
-        for (pi, name) in PANEL.iter().enumerate() {
+        for (pi, name) in panel.iter().enumerate() {
             if pi % part.1 != part.0 {
                 continue;
             }
