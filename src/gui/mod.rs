@@ -4,6 +4,7 @@
 use eframe::egui;
 mod arch_tab;
 mod cards;
+mod hands;
 mod home;
 mod images;
 mod lab_extra;
@@ -98,6 +99,7 @@ enum Tab {
     Season,
     Collection,
     Play,
+    Hands,
     Archetypes,
 }
 
@@ -115,7 +117,11 @@ const GROUPS: [(&str, &[(Tab, &str)]); 5] = [
     ),
     (
         "Playtest",
-        &[(Tab::Lab, "Lab & optimiser"), (Tab::Play, "Play a game")],
+        &[
+            (Tab::Lab, "Lab & optimiser"),
+            (Tab::Play, "Play a game"),
+            (Tab::Hands, "Opening hands"),
+        ],
     ),
     (
         "League",
@@ -147,10 +153,11 @@ const WEB_NOTE: &str = "The web version runs long jobs (Lab, card power, optimis
     Playgroup.gg ratings are desktop-only. Your pool, decks and settings are kept in this browser.";
 
 #[allow(dead_code)]
-const TABS: [(Tab, &str); 11] = [
+const TABS: [(Tab, &str); 12] = [
     (Tab::Build, "Deck Builder"),
     (Tab::Lab, "Playtest Lab"),
     (Tab::Play, "Play"),
+    (Tab::Hands, "Opening hands"),
     (Tab::Commanders, "Commanders"),
     (Tab::Archetypes, "Archetypes"),
     (Tab::Draft, "Draft Helper"),
@@ -317,8 +324,6 @@ enum Action {
     DraftTook(String),
     Copy(String, &'static str),
     Simulate,
-    NewHand,
-    Draw,
     RulesChanged,
     /// Mana Mixer import: (list text, replace the whole pool?).
     Import(String, bool),
@@ -470,8 +475,7 @@ pub struct GuiApp {
     trade_target: u32,
     trade_need: usize,
     sim: Option<SimResult>,
-    hand: Vec<String>,
-    library: Vec<String>,
+    hands: hands::HandsState,
     ranking: Option<crate::ranking::Rankings>,
     ranking_key: String,
     rank_job: Option<RankJob>,
@@ -703,8 +707,7 @@ impl GuiApp {
             trade_target: 10,
             trade_need: 0,
             sim: None,
-            hand: Vec::new(),
-            library: Vec::new(),
+            hands: Default::default(),
             ranking: None,
             ranking_key: String::new(),
             rank_job: None,
@@ -897,8 +900,6 @@ impl GuiApp {
                     | Action::StopSynergy
                     | Action::Copy(..)
                     | Action::Simulate
-                    | Action::NewHand
-                    | Action::Draw
                     | Action::DraftAdd(_)
                     | Action::DraftRemove(_)
             )
@@ -1240,21 +1241,6 @@ impl GuiApp {
                         r.keepable * 100.0
                     );
                     self.sim = Some(r);
-                }
-                Action::NewHand => {
-                    let mut lib: Vec<String> = analysis::library(&self.deck, &self.db)
-                        .iter()
-                        .map(|c| c.name.clone())
-                        .collect();
-                    analysis::Rng::seeded().shuffle(&mut lib);
-                    self.hand = lib.drain(..7.min(lib.len())).collect();
-                    self.library = lib;
-                }
-                Action::Draw => {
-                    if !self.library.is_empty() {
-                        let c = self.library.remove(0);
-                        self.hand.push(c);
-                    }
                 }
                 Action::ApplyDeck(mut d, msg) => {
                     d.name = self.deck.name.clone();
@@ -5076,100 +5062,12 @@ impl GuiApp {
                     }
                 });
                 ui.separator();
-                ui.horizontal(|ui| {
-                    if ui.button("Simulate 20,000 opening hands").clicked() {
-                        acts.push(Action::Simulate);
-                    }
-                    if ui.button("Draw a sample hand").clicked() {
-                        acts.push(Action::NewHand);
-                    }
-                    if !self.hand.is_empty() && ui.button("Draw a card").clicked() {
-                        acts.push(Action::Draw);
+                text_row(ui, |ui| {
+                    ui.label("Sample hands, land odds, keep or mulligan:");
+                    if ui.link("Opening hands").clicked() {
+                        self.tab = Tab::Hands;
                     }
                 });
-                if let Some(r) = &self.sim {
-                    columns_or_stack(ui, 2, |col, ui| match col {
-                        0 => {
-                            ui.label(RichText::new("Lands in opening hand").strong());
-                            for (k, n) in r.land_hist.iter().enumerate() {
-                                let p = *n as f32 / r.trials as f32;
-                                if *n > 0 {
-                                    ui.horizontal(|ui| {
-                                        ui.label(format!("{} lands", k));
-                                        ui.add(
-                                            egui::ProgressBar::new(p)
-                                                .desired_width(220.0)
-                                                .text(format!("{:.0}%", p * 100.0)),
-                                        );
-                                    });
-                                }
-                        }
-                        ui.label(
-                            RichText::new(format!(
-                                "Keepable (2-5 lands): {:.0}%",
-                                r.keepable * 100.0
-                            ))
-                            .strong(),
-                        );
-                        }
-                        _ => {
-                            ui.label(RichText::new("Hitting land drops (on the play)").strong());
-                            for k in 0..6 {
-                                ui.label(format!(
-                                    "{} lands by turn {}: {:.0}%",
-                                    k + 1,
-                                    k + 1,
-                                    r.land_drops[k] * 100.0
-                                ));
-                        }
-                        if let Some((mv, p)) = r.commander_on_curve {
-                            ui.label(
-                                RichText::new(format!(
-                                    "Commander castable on turn {}: {:.0}%",
-                                    mv,
-                                    p * 100.0
-                                ))
-                                .strong(),
-                            );
-                        }
-                        }
-                    });
-                }
-                if !self.hand.is_empty() {
-                    let lands = self
-                        .hand
-                        .iter()
-                        .filter(|n| self.db.get(n).is_some_and(|c| c.is_land()))
-                        .count();
-                    ui.label(
-                        RichText::new(format!(
-                            "Sample hand: {} cards, {} lands",
-                            self.hand.len(),
-                            lands
-                        ))
-                        .strong(),
-                    );
-                    ui.horizontal_wrapped(|ui| {
-                        for n in self.hand.clone() {
-                            if let Some(c) = self.db.get(&n).cloned() {
-                                let resp = self.show_card(
-                                    ui,
-                                    CardLook {
-                                        card: &c,
-                                        width: 140.0,
-                                        image: None,
-                                        badge: None,
-                                        dimmed: false,
-                                        selected: false,
-                                    },
-                                );
-                                if resp.clicked() {
-                                    acts.push(Action::Select(c.name.clone()));
-                                }
-                            }
-                        }
-                    });
-                }
             });
     }
 
@@ -5896,6 +5794,10 @@ impl eframe::App for GuiApp {
                 self.central(ui, "season_tab", |this, ui| this.season_tab(ui, &mut acts));
             }
             Tab::Play => self.play_tab(ui),
+            Tab::Hands => {
+                self.side_inspector(ui, &mut acts, "inspector_h");
+                self.central(ui, "hands_tab", |this, ui| this.hands_tab(ui, &mut acts));
+            }
             Tab::Archetypes => {
                 self.side_inspector(ui, &mut acts, "inspector_a");
                 self.central(ui, "archetypes_tab", |this, ui| this.archetypes_tab(ui, &mut acts));

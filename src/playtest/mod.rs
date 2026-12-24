@@ -41,6 +41,7 @@ pub mod human;
 mod human_tests;
 pub mod lab;
 pub mod layers;
+pub mod opening;
 pub mod priority;
 pub mod probe;
 pub mod resolve;
@@ -222,7 +223,7 @@ impl<'a> Game<'a> {
         log: bool,
         stats: bool,
     ) -> Game<'a> {
-        Game::new_inner(decks, rules, rng, log, stats, None)
+        Game::new_inner(decks, rules, rng, log, stats, None, None)
     }
 
     /// A game with seat `human.seat` played by a person (the Play tab), logged.
@@ -232,7 +233,19 @@ impl<'a> Game<'a> {
         rng: Rng,
         human: human::HumanLink,
     ) -> Game<'a> {
-        Game::new_inner(decks, rules, rng, true, true, Some(Box::new(human)))
+        Game::new_inner(decks, rules, rng, true, true, Some(Box::new(human)), None)
+    }
+
+    /// A game where `seat` starts from `start` (a given opening hand, or a mulligan already
+    /// decided on) instead of its own first seven cards: see `opening`.
+    pub fn new_opening(
+        decks: &[&'a Prepared],
+        rules: &Rules,
+        rng: Rng,
+        seat: usize,
+        start: &opening::Opening,
+    ) -> Game<'a> {
+        Game::new_inner(decks, rules, rng, false, false, None, Some((seat, start)))
     }
 
     fn new_inner(
@@ -242,6 +255,7 @@ impl<'a> Game<'a> {
         log: bool,
         stats: bool,
         human: Option<Box<human::HumanLink>>,
+        start: Option<(usize, &opening::Opening)>,
     ) -> Game<'a> {
         let life = rules.starting_life.max(1) as i32;
         let players = decks
@@ -380,6 +394,8 @@ impl<'a> Game<'a> {
             g.players[p].library = lib;
             if g.is_human(p) {
                 g.human_mulligan(p);
+            } else if let Some((_, o)) = start.filter(|s| s.0 == p) {
+                opening::deal(&mut g, p, o);
             } else {
                 ai::mulligan(&mut g, p);
             }
