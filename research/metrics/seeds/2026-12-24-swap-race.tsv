@@ -1,0 +1,8 @@
+purpose	first	last	used_by	date	note
+pod_compare	51301	51321	swap race judged on Thanos (three tables each)	2026-12-24	search seeds 51101, 51111, 51121, 51401
+pod_compare	51501	51502	search seeds of the second and third weakened Thanos starts	2026-12-24	research/interaction/RACE_PLAN.md
+bench	1401	1401	swap race, tuning (seven commanders)	2026-12-24	research/interaction/RACE_PLAN.md
+bench	1403	1409	swap race against Deep optimise, author (odd seeds)	2026-12-24	pool seeds; judged on 11403-11409
+bench	1421	1427	swap race against Deep optimise, reviewer (odd seeds)	2026-12-24	pool seeds; judged on 11421-11427
+bench	1429	1437	swap race against Deep optimise, check on SIM 87 (1429, 1437; reserves 1433, 1435)	2026-12-24	pool seeds; judged on 11429-11437
+bench	1439	1441	the two phone plans of Deep optimise, head to head (odd seeds)	2026-12-24	pool seeds; judged on 11439-11441

@@ -1,0 +1,132 @@
+name: synergy
+# Pack tests of research/SYNERGY_ROADMAP.md on GitHub runners, one job per row of
+# research/tools/synergy/RUN.tsv. Runs when a push to a work branch changes that file (never on
+# the default branch); the tallies are committed back to the branch.
+on:
+  push:
+    branches-ignore: [main]
+    paths: [research/tools/synergy/RUN.tsv]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: synergy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    outputs:
+      rows: ${{ steps.rows.outputs.rows }}
+      run: ${{ steps.rows.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read RUN.tsv
+        id: rows
+        run: |
+          f=research/tools/synergy/RUN.tsv
+          rows=$(grep -v '^#' "$f" | grep -v '^$' | cut -f1 | jq -R . | jq -sc .)
+          # A merge that only brings in the default branch's file runs nothing.
+          git fetch -q --depth=1 origin "${{ github.event.repository.default_branch }}"
+          if git diff --quiet FETCH_HEAD -- "$f"; then rows='[]'; fi
+          run=$(grep -E '^#run=[A-Za-z0-9_-]+$' "$f" | head -1 | cut -d= -f2)
+          [ -n "$run" ] || { echo "RUN.tsv needs a '#run=<name>' line"; exit 1; }
+          if grep -v '^#' "$f" | grep -v '^$' | grep -qvP '^[A-Za-z0-9_]+\t[a-z]+_[0-9]+(_placebo[0-9]+)?\t[0-9]+\t[0-9]+$'; then
+            echo "a row isn't label, pack, games, seed"; exit 1
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "rows=$rows" >> "$GITHUB_OUTPUT"
+      - name: Build synergy_lab
+        if: steps.rows.outputs.rows != '[]'
+        run: |
+          sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libgtk-3-dev
+          rustup toolchain install stable --profile minimal && rustup default stable
+          cargo build --profile ci --locked --example synergy_lab
+          mkdir bin && cp target/ci/examples/synergy_lab bin/
+          { echo "commit $(git rev-parse HEAD)"; rustc --version; sha256sum bin/synergy_lab; } > bin/BINARY.txt
+      - uses: actions/upload-artifact@v4
+        if: steps.rows.outputs.rows != '[]'
+        with:
+          name: bin
+          path: bin/
+
+  play:
+    needs: build
+    if: needs.build.outputs.rows != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        row: ${{ fromJson(needs.build.outputs.rows) }}
+    env:
+      ROW: ${{ matrix.row }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: bin
+          path: bin
+      - name: Play
+        run: |
+          set -o pipefail
+          pip install -q numpy
+          chmod +x bin/synergy_lab
+          data="$RUNNER_TEMP/data"; mkdir -p "$data" out
+          cp data/* "$data/" 2>/dev/null || true
+          cp research/s5_setup/* "$data/"
+          IFS=$'\t' read -r _ pack games seed < <(grep -P "^$ROW\t" research/tools/synergy/RUN.tsv)
+          deck="league_data/decks/Brom - Thanos 75-card singleton (Dec 24).txt"
+          python3 research/tools/synergy/packs.py "$deck" league_data/brom_pool_after_round4.txt packs --placebo 10
+          line=$(grep -P "^$pack\t" packs/jobs.tsv)
+          args=()
+          IFS=';' read -ra vs <<< "$(cut -f4 <<< "$line")"
+          for v in "${vs[@]}"; do args+=(--variant "$v"); done
+          bin/synergy_lab "$data" "$(cut -f2 <<< "$line")" "$games" games.bin --seed "$seed" \
+            --mix research/tools/pods/brom_top_table.tsv --mix research/tools/pods/stress_table.tsv \
+            --split "$(cut -f3 <<< "$line")" "${args[@]}" 2>&1 | tee "out/$ROW.log"
+          echo "$line" >> "out/$ROW.log"
+          python3 research/tools/synergy/synergy.py tally games.bin "out/$ROW.json"
+          # Every game asked for is there.
+          jq -e --argjson n "$games" '[.tally[][]] | add == $n' "out/$ROW.json"
+          python3 research/tools/synergy/synergy.py arms "out/$ROW.json" | tee "out/$ROW.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: out-${{ matrix.row }}
+          path: out/
+
+  collect:
+    needs: [build, play]
+    if: always() && needs.build.result == 'success' && needs.build.outputs.rows != '[]' && needs.play.result != 'cancelled'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      OUT: research/data/synergy/${{ needs.build.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: out-*
+          path: ${{ env.OUT }}
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: bin
+          path: bin
+      - name: Commit the results to the branch
+        run: |
+          [ "$GITHUB_REF_NAME" != "${{ github.event.repository.default_branch }}" ] || exit 1
+          cp bin/BINARY.txt "$OUT/BINARY.txt"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$OUT"
+          git commit -m "Synergy run $OUT (run $GITHUB_RUN_ID)" || exit 0
+          for i in 1 2 3 4; do
+            git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && exit 0
+            sleep 15
+          done
+          exit 1

@@ -1,0 +1,110 @@
+refine stage: 561 s, no change
+== Black Widow, Double Agent round 1 (999 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 3.86 with pairs (gamma 0.1, lambda 0.12854798829835323), 3.88 cards only, 12.14 predicting 0, noise floor 3.64
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.46, cards-only model 4.46, builder's scores 7.92 (rescaled 7.84), predicting 0 24.66. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -3.39 [95% -5.48, -1.47]
+Proposal (predicted +8.26 ± 2.30): out Generous Revival, Inside Information, Marauding Blight-Priest, Reverent Howl, Sanguine Indulgence, Visions of Villainy | in Helpful Hunter, H.E.R.B.I.E. Scout Unit, Cloak and Dagger, Entwined, Gilded Lotus, Desecration Demon, Basilisk Collar
+Confirmed on fresh games: +6.16 ± 0.49 -> kept
+  best bench cards (model): Cloak and Dagger, Entwined +0.72; H.E.R.B.I.E. Scout Unit +0.71; Gilded Lotus +0.41; Basilisk Collar +0.27; Desecration Demon +0.20; Helpful Hunter +0.03
+  weakest deck cards (model): Marauding Blight-Priest -1.20; Generous Revival -1.11; Visions of Villainy -1.01; Sanguine Indulgence -1.00; Inside Information -0.79; Reverent Howl -0.79
+  pair +0.17: out Generous Revival + out Overwrite the Multiverse
+  pair +0.14: out Myojin of Night's Reach + in Exsanguinate
+  pair +0.14: out Ajani, Caller of the Pride + out Zombify
+  pair -0.14: out Rune-Scarred Demon + in White Widow, Free Agent
+  pair -0.13: in Stony-Voiced Goblins + in H.E.R.B.I.E. Scout Unit
+  pair +0.13: out The Kingpin of Crime + in Robot Domination
+  pair +0.13: out Zombify + in Macabre Waltz
+  pair +0.13: out Ghalta the Immovable + out Vampire Nighthawk
+== Black Widow, Double Agent round 2 (951 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 4.42 with pairs (gamma 0.1, lambda 0.3723101014685179), 4.44 cards only, 14.88 predicting 0, noise floor 4.04
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.74, cards-only model 5.74, builder's scores 14.78 (rescaled 7.06), predicting 0 49.91. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -1.31 [95% -3.74, +1.15]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Plains +0.20; Exsanguinate -0.03; Sanguine Indulgence -0.03; Swamp -0.07; Burglar Rat -0.19; Soul-Guide Lantern -0.22
+  weakest deck cards (model): The Sackville-Bagginses -0.91; Crystal Barricade -0.77; Zombify -0.68; Long-Bodied Grey Dog -0.49; The Kingpin of Crime -0.34; Ghalta the Immovable -0.21
+  pair -0.07: out Arbiter of Woe + out The Sentry, Golden Guardian
+  pair +0.07: out Austere Command + out Scrawling Crawler
+  pair +0.07: out Scrawling Crawler + out Swamp
+  pair +0.07: out Scrawling Crawler + in Plains
+  pair -0.07: out Arbiter of Woe + out Vampire Nighthawk
+  pair -0.06: out Scrawling Crawler + in Soul-Guide Lantern
+  pair -0.06: out Felidar Retreat + out The Sentry, Golden Guardian
+  pair +0.06: out Felidar Retreat + in Exsanguinate
+optimiser took 2511 s
+race full took 1892 s
+Deck optimiser - Black Widow, Double Agent (1892 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +5.0 ± 0.6 pts  out The Sackville-Bagginses, Zombify, Marauding Blight-Priest, Generous Revival | in H.E.R.B.I.E. Scout Unit, Cloak and Dagger, Entwined, Helpful Hunter, Tribute to Hunger
+  +1.4 ± 0.5 pts  out Crystal Barricade, Sanguine Indulgence | in Roads Go Ever, Ever On, Tinybones, Pocket Nuisance
+  +2.3 ± 0.5 pts  out Tinybones, Pocket Nuisance, Castle Doom, Bojuka Bog | in Hinterland Sanctifier, Swamp, Plains
+  +1.0 ± 0.5 pts  out Reverent Howl, Long-Bodied Grey Dog | in Crux of Fate, Gilded Lotus
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +7.2 ± 0.5 pts  (your table +7.9 ± 0.7 pts, peer field +6.9 ± 0.7 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Cloak and Dagger, Entwined
+  + 1 Crux of Fate
+  + 1 Gilded Lotus
+  + 1 H.E.R.B.I.E. Scout Unit
+  + 1 Helpful Hunter
+  + 1 Hinterland Sanctifier
+  + 1 Plains
+  + 1 Roads Go Ever, Ever On
+  + 1 Swamp
+  + 1 Tribute to Hunger
+  - 1 Bojuka Bog
+  - 1 Castle Doom
+  - 1 Crystal Barricade
+  - 1 Generous Revival
+  - 1 Long-Bodied Grey Dog
+  - 1 Marauding Blight-Priest
+  - 1 Reverent Howl
+  - 1 Sanguine Indulgence
+  - 1 The Sackville-Bagginses
+  - 1 Zombify
+
+Note: Stage 1: out The Sackville-Bagginses, Zombify, Marauding Blight-Priest, Generous Revival | in H.E.R.B.I.E. Scout Unit, Cloak and Dagger, Entwined, Helpful Hunter, Tribute to Hunger: expected +1.79, measured +4.76 ± 0.47, kept
+Note: Stage 2: out Crystal Barricade, Sanguine Indulgence | in Roads Go Ever, Ever On, Tinybones, Pocket Nuisance: expected +0.39, measured +1.31 ± 0.44, kept
+Note: Stage 3: out Tinybones, Pocket Nuisance, Castle Doom, Bojuka Bog | in Hinterland Sanctifier, Swamp, Plains: expected +0.57, measured +1.70 ± 0.43, kept
+Note: Stage 4: out Villainous Hideout, Fisk Tower | in Swamp, Plains: expected +0.13, measured +0.12 ± 0.34, not kept
+Note: Stage 5: out Reverent Howl, Long-Bodied Grey Dog | in Crux of Fate, Gilded Lotus: expected +0.35, measured +0.95 ± 0.41, kept
+Note: Weakest cards left in: Crux of Fate -0.02; Hinterland Sanctifier +0.02; Visions of Villainy +0.06; The Kingpin of Crime +0.12; Scrawling Crawler +0.20; Gilded Lotus +0.24
+Note: Best cards left out: Generous Revival -0.05; Burglar Rat -0.08; Lich's Relic -0.09; Long-Bodied Grey Dog -0.11; Tinybones, Pocket Nuisance -0.13; Great Fierce Bee -0.13
+race small took 566 s
+Deck optimiser - Black Widow, Double Agent (566 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.8 ± 0.7 pts  out Zombify, The Sackville-Bagginses | in H.E.R.B.I.E. Scout Unit, Roads Go Ever, Ever On
+  +3.1 ± 0.8 pts  out Crystal Barricade, Marauding Blight-Priest, Castle Doom | in Cloak and Dagger, Entwined, Rewrite Regrets, Demolition Field
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +4.8 ± 0.6 pts  (your table +4.0 ± 0.8 pts, peer field +5.2 ± 0.8 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Cloak and Dagger, Entwined
+  + 1 Demolition Field
+  + 1 H.E.R.B.I.E. Scout Unit
+  + 1 Rewrite Regrets
+  + 1 Roads Go Ever, Ever On
+  - 1 Castle Doom
+  - 1 Crystal Barricade
+  - 1 Marauding Blight-Priest
+  - 1 The Sackville-Bagginses
+  - 1 Zombify
+
+Note: Stage 1: out Zombify, The Sackville-Bagginses | in H.E.R.B.I.E. Scout Unit, Roads Go Ever, Ever On: expected +0.89, measured +2.41 ± 0.57, kept
+Note: Stage 2: out Crystal Barricade, Marauding Blight-Priest, Castle Doom | in Cloak and Dagger, Entwined, Rewrite Regrets, Demolition Field: expected +3.06, measured +3.06 ± 0.67, kept
+Note: Stage 3: out Visions of Villainy, Way of the Mentor, Sanguine Indulgence, Reverent Howl | in Commander's Sphere, Worn Powerstone, Extended Absence, Helpful Hunter: expected +3.27, measured -0.16 ± 0.69, not kept
+Note: Weakest cards left in: Hedron Archive +0.05; Sanctum Lurker +0.06; Sanguine Indulgence +0.06; Reverent Howl +0.13; Myojin of Night's Reach +0.13; Ajani, Caller of the Pride +0.18
+Note: Best cards left out: Basilisk Collar +0.51; Archway Angel +0.49; Eagle of the Great Shelf +0.49; Leonin Vanguard +0.49; Your Fate Ends Here +0.47; Youthful Valkyrie +0.47
+judged [search opponents] optimised vs start: +6.24 ± 0.42 (table +7.77 ± 0.56, league +5.58 ± 0.54; 8000 games per set)
+judged [search opponents] race full vs start: +8.16 ± 0.46 (table +7.35 ± 0.61, league +8.51 ± 0.60; 8000 games per set)
+judged [search opponents] race small vs start: +4.34 ± 0.43 (table +3.60 ± 0.57, league +4.65 ± 0.56; 8000 games per set)
+judged [held-out peer half] optimised vs start: +5.35 ± 0.54 (table -, league +5.35 ± 0.54; 8000 games per set)
+judged [held-out peer half] race full vs start: +8.09 ± 0.57 (table -, league +8.09 ± 0.57; 8000 games per set)
+judged [held-out peer half] race small vs start: +4.17 ± 0.52 (table -, league +4.17 ± 0.52; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +7.93 ± 0.60 (table -, league +7.93 ± 0.60; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +5.03 ± 0.63 (table -, league +5.03 ± 0.63; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +3.67 ± 0.59 (table -, league +3.67 ± 0.59; 8000 games per set)

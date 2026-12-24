@@ -1,0 +1,175 @@
+refine stage: 322 s, changed the auto-build
+== Storm, Windrider round 1 (759 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.99 with pairs (gamma 0, lambda 1.2823393349941987), 5.99 cards only, 9.15 predicting 0, noise floor 5.14
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.85, cards-only model 5.79, builder's scores 11.40 (rescaled 7.65), predicting 0 14.31. Pairs - cards +0.07 [95% -0.05, +0.19]; cards - builder -1.87 [95% -3.36, -0.53]
+Proposal (predicted +5.38 ± 1.06): out Archive Arbiter, Dancing from Dark to Dawn, Loot, Exuberant Explorer, Regal Caracal, Treetop Snarespinner, White Widow, Free Agent, Forest | in Way of the Mentor, Simulacrum Shaper, Surgical Precision, Mind Stone, Thought Vessel, Arcane Signet, Plains
+Confirmed on fresh games: +5.78 ± 0.58 -> kept
+  best bench cards (model): Arcane Signet +0.44; Way of the Mentor +0.40; Simulacrum Shaper +0.38; Mind Stone +0.27; Thought Vessel +0.25; Surgical Precision +0.24
+  weakest deck cards (model): White Widow, Free Agent -0.93; Treetop Snarespinner -0.79; Loot, Exuberant Explorer -0.58; Archive Arbiter -0.39; Pelakka Wurm -0.34; Dancing from Dark to Dawn -0.31
+== Storm, Windrider round 2 (747 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.82 with pairs (gamma 0, lambda 0.7237425533466989), 5.82 cards only, 12.17 predicting 0, noise floor 5.11
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 7.36, cards-only model 7.36, builder's scores 8.47 (rescaled 8.50), predicting 0 23.52. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -1.14 [95% -3.51, +1.00]
+Proposal (predicted +3.76 ± 1.09): out Arcane Signet, Mind Stone, Ruric Thar, Magecrusher, Spinner of Souls, Sylvan Scavenging, Plains | in Hero in Training, Dazzling Angel, Attercop, Soul-Guide Lantern, Doc Samson, Super Psychiatrist, Forest
+Confirmed on fresh games: +0.34 ± 0.54 -> not kept
+  best bench cards (model): Hero in Training +0.51; Soul-Guide Lantern +0.30; Doc Samson, Super Psychiatrist +0.21; Forest +0.18; Attercop +0.01; Dazzling Angel -0.00
+  weakest deck cards (model): Ruric Thar, Magecrusher -0.73; Sylvan Scavenging -0.70; Mind Stone -0.53; Arcane Signet -0.23; Dáin, Lord of the Iron Hills -0.22; Solarium Sentry -0.21
+optimiser took 1828 s
+race full took 1466 s
+Deck optimiser - Storm, Windrider (1466 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +4.1 ± 0.6 pts  out Archive Arbiter, White Widow, Free Agent, Fierce Empath, Origin of the Avengers | in Fellwar Stone, Way of the Mentor, Soul-Guide Lantern, Simulacrum Shaper
+  +1.4 ± 0.7 pts  out Inspiring Overseer, Treetop Snarespinner, Regal Caracal, Greenhouse Propagator, Sylvan Scavenging, Ghalta the Immovable | in Beorn's Hospitality, Fynn, the Fangbearer, Quarrel, Thalia, the Survivor, Loot, the Nexus, Surgical Precision
+  +1.4 ± 0.7 pts  out Lyra Dawnbringer, Fynn, the Fangbearer, Quarrel, Ruric Thar, Magecrusher, Loot, the Nexus, Restore with Empathy | in Mind Stone, Fierce Empath, Chromatic Lantern, Arcane Signet, Treetop Snarespinner, Attercop
+  +0.7 ± 0.3 pts  out Chromatic Lantern | in Thought Vessel
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +5.6 ± 0.6 pts  (your table +2.7 ± 0.7 pts, peer field +6.9 ± 0.8 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Arcane Signet
+  + 1 Attercop
+  + 1 Beorn's Hospitality
+  + 1 Fellwar Stone
+  + 1 Mind Stone
+  + 1 Simulacrum Shaper
+  + 1 Soul-Guide Lantern
+  + 1 Surgical Precision
+  + 1 Thalia, the Survivor
+  + 1 Thought Vessel
+  + 1 Way of the Mentor
+  - 1 Archive Arbiter
+  - 1 Ghalta the Immovable
+  - 1 Greenhouse Propagator
+  - 1 Inspiring Overseer
+  - 1 Lyra Dawnbringer
+  - 1 Origin of the Avengers
+  - 1 Regal Caracal
+  - 1 Restore with Empathy
+  - 1 Ruric Thar, Magecrusher
+  - 1 Sylvan Scavenging
+  - 1 White Widow, Free Agent
+
+Note: Stage 1: out Archive Arbiter, White Widow, Free Agent, Fierce Empath, Origin of the Avengers | in Fellwar Stone, Way of the Mentor, Soul-Guide Lantern, Simulacrum Shaper: expected +2.25, measured +3.71 ± 0.53, kept
+Note: Stage 2: out Inspiring Overseer | in Stone by Sunlight: expected +0.64, measured +0.01 ± 0.34, not kept
+Note: Stage 3: out Inspiring Overseer, Treetop Snarespinner, Regal Caracal, Greenhouse Propagator, Sylvan Scavenging, Ghalta the Immovable | in Beorn's Hospitality, Fynn, the Fangbearer, Quarrel, Thalia, the Survivor, Loot, the Nexus, Surgical Precision: expected +1.35, measured +1.29 ± 0.56, kept
+Note: Stage 4: out Lyra Dawnbringer, Fynn, the Fangbearer, Quarrel, Ruric Thar, Magecrusher, Loot, the Nexus, Restore with Empathy | in Mind Stone, Fierce Empath, Chromatic Lantern, Arcane Signet, Treetop Snarespinner, Attercop: expected +1.64, measured +1.54 ± 0.58, kept
+Note: Stage 5: out Chromatic Lantern | in Thought Vessel: expected +0.28, measured +0.49 ± 0.28, kept
+Note: Weakest cards left in: Mind Stone +0.09; Thought Vessel +0.10; Arcane Signet +0.17; Lull +0.26; Beorn's Hospitality +0.27; Treetop Snarespinner +0.31
+Note: Best cards left out: Lyra Dawnbringer +0.02; Ghalta the Immovable +0.02; Sylvan Scavenging -0.01; Mold Adder -0.05; Inspiring Overseer -0.06; Ruric Thar, Magecrusher -0.07
+race small took 422 s
+Deck optimiser - Storm, Windrider (422 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.5 ± 1.0 pts  out Fierce Empath, Archive Arbiter, Lyra Dawnbringer, Treetop Snarespinner, Restore with Empathy, Vivien Reid, Solarium Sentry, Basilisk Collar | in Serpent Specialist, Mind Stone, Soul-Guide Lantern, Stone by Sunlight, Simulacrum Shaper, Fellwar Stone, Surgical Precision, Generous Revival
+  +1.4 ± 1.1 pts  out White Widow, Free Agent, Generous Revival, Ajani, Caller of the Pride, Dancing from Dark to Dawn, Serpent Specialist, Ruric Thar, Magecrusher, Sylvan Scavenging, Regal Caracal | in Arcane Signet, Cultivate, Lyra Dawnbringer, Celebrate the Mountain-king, Guerrilla Gorilla, Liliana the Faultless, Prophesied End, Basilisk Collar
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +2.4 ± 0.7 pts  (your table -0.2 ± 0.9 pts, peer field +3.5 ± 1.0 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Arcane Signet
+  + 1 Celebrate the Mountain-king
+  + 1 Cultivate
+  + 1 Fellwar Stone
+  + 1 Guerrilla Gorilla
+  + 1 Liliana the Faultless
+  + 1 Mind Stone
+  + 1 Prophesied End
+  + 1 Simulacrum Shaper
+  + 1 Soul-Guide Lantern
+  + 1 Stone by Sunlight
+  + 1 Surgical Precision
+  - 1 Ajani, Caller of the Pride
+  - 1 Archive Arbiter
+  - 1 Dancing from Dark to Dawn
+  - 1 Fierce Empath
+  - 1 Regal Caracal
+  - 1 Restore with Empathy
+  - 1 Ruric Thar, Magecrusher
+  - 1 Solarium Sentry
+  - 1 Sylvan Scavenging
+  - 1 Treetop Snarespinner
+  - 1 Vivien Reid
+  - 1 White Widow, Free Agent
+
+Note: Stage 1: out Fierce Empath, Archive Arbiter, Lyra Dawnbringer, Treetop Snarespinner, Restore with Empathy, Vivien Reid, Solarium Sentry, Basilisk Collar | in Serpent Specialist, Mind Stone, Soul-Guide Lantern, Stone by Sunlight, Simulacrum Shaper, Fellwar Stone, Surgical Precision, Generous Revival: expected +8.65, measured +1.89 ± 0.85, kept
+Note: Stage 2: out White Widow, Free Agent, Ruric Thar, Magecrusher, Regal Caracal, Stone by Sunlight | in Elvish Regrower, Thalia, the Survivor, Refute Destiny, Loot, the Nexus: expected +2.30, measured +0.62 ± 0.74, not kept
+Note: Stage 3: out White Widow, Free Agent, Generous Revival, Ajani, Caller of the Pride, Dancing from Dark to Dawn, Serpent Specialist, Ruric Thar, Magecrusher, Sylvan Scavenging, Regal Caracal | in Arcane Signet, Cultivate, Lyra Dawnbringer, Celebrate the Mountain-king, Guerrilla Gorilla, Liliana the Faultless, Prophesied End, Basilisk Collar: expected +3.78, measured +2.13 ± 0.86, kept
+Note: Weakest cards left in: Prophesied End +0.21; Origin of the Avengers +0.23; Basilisk Collar +0.24; Guerrilla Gorilla +0.25; Celebrate the Mountain-king +0.27; Liliana the Faultless +0.27
+Note: Best cards left out: Way of the Mentor +0.27; Mold Adder +0.25; Refute Destiny +0.22; Hero in Training +0.21; Regal Caracal +0.21; Yoshimaru, Scrappy Stray +0.20
+judged [search opponents] optimised vs start: +5.08 ± 0.49 (table +3.77 ± 0.54, league +5.64 ± 0.66; 8000 games per set)
+judged [search opponents] race full vs start: +5.32 ± 0.52 (table +4.39 ± 0.59, league +5.72 ± 0.71; 8000 games per set)
+judged [search opponents] race small vs start: +2.10 ± 0.53 (table +1.25 ± 0.60, league +2.46 ± 0.71; 8000 games per set)
+judged [search opponents] auto-build vs start: -3.06 ± 0.40 (table -1.89 ± 0.42, league -3.56 ± 0.54; 8000 games per set)
+judged [held-out peer half] optimised vs start: +5.97 ± 0.67 (table -, league +5.97 ± 0.67; 8000 games per set)
+judged [held-out peer half] race full vs start: +5.56 ± 0.69 (table -, league +5.56 ± 0.69; 8000 games per set)
+judged [held-out peer half] race small vs start: +2.16 ± 0.70 (table -, league +2.16 ± 0.70; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -3.31 ± 0.54 (table -, league -3.31 ± 0.54; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +4.89 ± 0.62 (table -, league +4.89 ± 0.62; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +4.10 ± 0.66 (table -, league +4.10 ± 0.66; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: -0.64 ± 0.67 (table -, league -0.64 ± 0.67; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: +0.18 ± 0.48 (table -, league +0.18 ± 0.48; 8000 games per set)
+final deck (Storm, Windrider):
+1 Ajani, Caller of the Pride
+1 Arcane Signet
+1 Austere Command
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Birnin Zana Plaza
+1 Blossoming Sands
+1 Captain Marvel, Earth's Protector
+1 Command Tower
+1 Dáin, Lord of the Iron Hills
+1 Emrakul, the Exigent Doom
+1 Exotic Orchard
+1 Felidar Retreat
+1 Fierce Empath
+8 Forest
+1 Fumigate
+1 Garruk, Curse Breaker
+1 Gathering Place
+1 Ghalta the Immovable
+1 Greenhouse Propagator
+1 Inspiring Overseer
+1 Jennifer Walters
+1 Kindred Judgment
+1 Lull
+1 Lyra Dawnbringer
+1 Mind Stone
+1 Old Fat Spider
+1 Origin of the Avengers
+1 Overgrown Farmland
+1 Path of Ancestry
+1 Pelakka Wurm
+9 Plains
+1 Restore with Empathy
+1 Ruric Thar, Magecrusher
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Selesnya Guildgate
+1 Simulacrum Shaper
+1 Sol Ring
+1 Solarium Sentry
+1 Spinner of Souls
+1 Surgical Precision
+1 Surveillance Room
+1 Sylvan Scavenging
+1 Temple of Plenty
+1 The Arkenstone
+1 The Sentry, Golden Guardian
+1 The Vision
+1 Thornweald Archer
+1 Thought Vessel
+1 Through the Forest Gate
+1 Verdant Kraken
+1 Vigorbloom Annex
+1 Villainous Hideout
+1 Vivien Reid
+1 Way of the Mentor
+1 Way of the Paradox
+1 Zetalpa, Primal Dawn
+

@@ -1,0 +1,29 @@
+refine stage: 389 s, changed the auto-build
+optimiser took 1188 s
+race full took 867 s
+OPTIMISED DECK vs YOUR DECK on fresh games: +6.8 ± 0.6 pts  (your table +2.6 ± 0.7 pts, peer field +8.7 ± 0.8 pts)
+Note: Stage 1: out Captain America's Shield, Self-Reflection, Villainous Hideout, Thornwood Falls, Secluded Courtyard | in Essence Scatter, Carnivorous Cultivator, Forest, Island, Cryptic Caves: expected +1.93, measured +2.65 ± 0.68, kept
+Note: Stage 2: out Spinner of Souls, Carnivorous Cultivator, Way of the Paradox, Path of Ancestry, Cryptic Caves, Pym Technologies | in Heroic Feast, Quarrel, Snakeskin Veil, Forest, Island, Demolition Field: expected +1.92, measured +2.22 ± 0.70, kept
+Note: Stage 3: out Essence Scatter, Grow from the Ashes, Quarrel, Garruk, Curse Breaker, Simic Guildgate, Transformative Commons | in Counterspell, Troop of Ponies, Protege's Awakening, Witness Protection, Island, Forest: expected +1.10, measured +0.23 ± 0.71, not kept
+Note: Stage 3: out Grow from the Ashes, Demolition Field, Simic Guildgate | in Troop of Ponies, Island, Forest: expected +0.67, measured -1.27 ± 0.64, not kept
+Note: Stage 4: out Quarrel, Garruk, Curse Breaker, Castle Doom, Transformative Commons | in Protege's Awakening, Tam's Resistance, Forest, Island: expected +1.52, measured +1.88 ± 0.67, kept
+Note: Stage 5: out Thought Vessel, Avengers Tower | in Way of the Paradox, Forest: expected +0.74, measured +2.00 ± 0.54, kept
+race small took 372 s
+OPTIMISED DECK vs YOUR DECK on fresh games: +0.2 ± 0.6 pts  (your table -1.4 ± 0.7 pts, peer field +0.9 ± 0.8 pts)
+Note: Stage 1: out Secluded Courtyard, Elvenking's Halls | in Forest, Island: expected +0.64, measured +0.70 ± 0.75, not kept
+Note: Stage 1: out Secluded Courtyard | in Forest: expected +0.39, measured +0.37 ± 0.57, not kept
+Note: Stage 2: out Surveillance Phantasm, Old Fat Spider, Secluded Courtyard, Command Tower | in Faebloom Trick, Pym Particles, Island, Forest: expected +0.92, measured +0.93 ± 0.90, kept
+Note: Stage 3: out Pym Particles, Surveillance Room, Castle Doom | in Old Fat Spider, Island, Forest: expected +0.85, measured -0.33 ± 0.90, not kept
+Note: Stage 3: out Exotic Orchard, Path of Ancestry | in Island, Forest: expected +0.56, measured +0.17 ± 0.73, not kept
+judged [search opponents] optimised vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [search opponents] race full vs start: +7.59 ± 0.50 (table +4.69 ± 0.63, league +8.84 ± 0.67; 8000 games per set)
+judged [search opponents] race small vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [search opponents] auto-build vs start: -2.49 ± 0.34 (table -2.86 ± 0.37, league -2.34 ± 0.45; 8000 games per set)
+judged [held-out peer half] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] race full vs start: +7.59 ± 0.67 (table -, league +7.59 ± 0.67; 8000 games per set)
+judged [held-out peer half] race small vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -2.34 ± 0.45 (table -, league -2.34 ± 0.45; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +5.34 ± 0.67 (table -, league +5.34 ± 0.67; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -1.26 ± 0.40 (table -, league -1.26 ± 0.40; 8000 games per set)

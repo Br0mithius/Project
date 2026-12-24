@@ -1,0 +1,95 @@
+refine stage: 220 s, no change
+== Black Widow, Double Agent round 1 (629 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 3.32 with pairs (gamma 0.3, lambda 0.5938382528244356), 3.34 cards only, 8.91 predicting 0, noise floor 3.32
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 3.11, cards-only model 3.13, builder's scores 4.65 (rescaled 3.82), predicting 0 11.01. Pairs - cards -0.02 [95% -0.07, +0.04]; cards - builder -0.69 [95% -1.61, +0.18]
+Proposal (predicted +7.17 ± 1.89): out Along the Crooked Way, Ghalta the Immovable, Mazemind Tome, Phyrexian Arena, Visions of Villainy, Way of the Mentor, Plains | in Dáin, Lord of the Iron Hills, Helpful Hunter, H.E.R.B.I.E. Scout Unit, Tinybones, Pocket Nuisance, Down, Down to Goblin-town, Ancestor Dragon, Swamp
+Confirmed on fresh games: +3.23 ± 0.47 -> kept
+  best bench cards (model): Dáin, Lord of the Iron Hills +0.83; Helpful Hunter +0.60; Tinybones, Pocket Nuisance +0.25; Ancestor Dragon +0.25; H.E.R.B.I.E. Scout Unit +0.22; Swamp +0.21
+  weakest deck cards (model): Phyrexian Arena -1.04; Ghalta the Immovable -0.64; Way of the Mentor -0.59; Along the Crooked Way -0.58; Visions of Villainy -0.48; Mazemind Tome -0.41
+  pair +0.10: out Exemplar of Light + in Robot Domination
+  pair -0.10: out Sire of Seven Deaths + in Archive Arbiter
+  pair +0.10: in Archive Arbiter + in Unliving Legionnaire
+  pair +0.09: out Sire of Seven Deaths + in Helpful Hunter
+  pair -0.09: out Sire of Seven Deaths + out Zetalpa, Primal Dawn
+  pair -0.09: out Head of the Hunt + out Plains
+  pair -0.09: out Head of the Hunt + in Swamp
+  pair -0.09: out Bloodthirsty Conqueror + out Swamp
+== Black Widow, Double Agent round 2 (596 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 3.60 with pairs (gamma 0.1, lambda 0.615569913377874), 3.61 cards only, 8.82 predicting 0, noise floor 3.36
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 3.64, cards-only model 3.55, builder's scores 5.47 (rescaled 4.55), predicting 0 18.75. Pairs - cards +0.09 [95% -0.04, +0.24]; cards - builder -1.00 [95% -2.08, +0.02]
+Proposal (predicted +2.51 ± 0.91): out Crystal Barricade, Down, Down to Goblin-town, Generous Revival, Swamp | in Basilisk Collar, Midnight Reaper, Valorous Stance, Plains
+Confirmed on fresh games: +0.22 ± 0.43 -> not kept
+  best bench cards (model): Plains +0.18; Valorous Stance +0.13; Midnight Reaper +0.07; Basilisk Collar +0.05; Burglar Rat -0.03; Desecration Demon -0.08
+  weakest deck cards (model): Celebrate the Mountain-king -0.82; Crystal Barricade -0.79; Generous Revival -0.50; Down, Down to Goblin-town -0.44; Reverent Howl -0.27; Gleaming Splendor -0.19
+  pair +0.05: out Sire of Seven Deaths + in Soul-Guide Lantern
+  pair -0.04: out Bloodthirsty Conqueror + out The Sentry, Golden Guardian
+  pair +0.04: out High-Society Hunter + in Way of the Mentor
+  pair -0.04: out Arbiter of Woe + in Captain America's Shield
+  pair -0.04: out Bloodthirsty Conqueror + in Macabre Waltz
+  pair -0.04: out Crystal Barricade + in Captain America's Shield
+  pair -0.04: in Visions of Villainy + out Plains
+  pair -0.04: in Visions of Villainy + in Swamp
+optimiser took 1445 s
+race full took 1064 s
+Deck optimiser - Black Widow, Double Agent (1064 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +2.8 ± 0.5 pts  out Phyrexian Arena, Way of the Mentor, Sanguine Indulgence | in Surgical Precision, Tinybones, Pocket Nuisance, Blasphemous Edict
+  +1.4 ± 0.6 pts  out Along the Crooked Way, Hedron Archive, Secluded Courtyard, Bojuka Bog, Castle Doom | in Dáin, Lord of the Iron Hills, Fellwar Stone, Plains, Swamp, Uncharted Haven
+  +0.9 ± 0.5 pts  out Cast Away Doubt, Uncharted Haven | in Basilisk Collar, Plains
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +4.5 ± 0.5 pts  (your table +7.9 ± 0.7 pts, peer field +3.0 ± 0.6 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Basilisk Collar
+  + 1 Blasphemous Edict
+  + 1 Dáin, Lord of the Iron Hills
+  + 1 Fellwar Stone
+  + 2 Plains
+  + 1 Surgical Precision
+  + 1 Swamp
+  + 1 Tinybones, Pocket Nuisance
+  - 1 Along the Crooked Way
+  - 1 Bojuka Bog
+  - 1 Cast Away Doubt
+  - 1 Castle Doom
+  - 1 Hedron Archive
+  - 1 Phyrexian Arena
+  - 1 Sanguine Indulgence
+  - 1 Secluded Courtyard
+  - 1 Way of the Mentor
+
+Note: Stage 1: out Phyrexian Arena, Way of the Mentor, Sanguine Indulgence | in Surgical Precision, Tinybones, Pocket Nuisance, Blasphemous Edict: expected +1.66, measured +2.62 ± 0.43, kept
+Note: Stage 2: out Along the Crooked Way, Hedron Archive, Secluded Courtyard, Bojuka Bog, Castle Doom | in Dáin, Lord of the Iron Hills, Fellwar Stone, Plains, Swamp, Uncharted Haven: expected +2.55, measured +1.59 ± 0.46, kept
+Note: Stage 3: out Visions of Villainy, Meticulous Commons | in Burglar Rat, Plains: expected +0.55, measured -0.48 ± 0.36, not kept
+Note: Stage 4: out Cast Away Doubt, Uncharted Haven | in Basilisk Collar, Plains: expected +0.92, measured +0.64 ± 0.39, kept
+Note: Stage 5: out Meticulous Commons | in Plains: expected +0.37, measured +0.03 ± 0.22, not kept
+Note: Weakest cards left in: Mind Stone -0.00; Basilisk Collar -0.00; Fellwar Stone +0.00; Exemplar of Light +0.13; Ghalta the Immovable +0.18; Generous Revival +0.18
+Note: Best cards left out: Too Evil to Stay Dead -0.05; Ravening Warg -0.11; Dazzling Angel -0.13; Cemetery Recruitment -0.15; Bishop's Soldier -0.17; Phyrexian Arena -0.17
+race small took 328 s
+Deck optimiser - Black Widow, Double Agent (328 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.4 ± 0.5 pts  out Way of the Mentor | in Tinybones, Pocket Nuisance
+  +0.4 ± 0.9 pts  out Phyrexian Arena, Garruk, Veiled Butcher, Ajani, Caller of the Pride, Hero in Training, Meticulous Commons, Orzhov Guildgate, Secluded Courtyard | in Blasphemous Edict, Gideon the Oathless, Surgical Precision, Captain America, Super-Soldier, Swamp, Hexhaven Dueling Arena, Demolition Field
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +1.0 ± 0.6 pts  (your table +2.9 ± 0.9 pts, peer field +0.2 ± 0.8 pts)
+Better on these games, but within noise: the gain may be small or none.
+
+Note: Stage 1: out Way of the Mentor | in Tinybones, Pocket Nuisance: expected +0.52, measured +1.12 ± 0.43, kept
+Note: Stage 2: out Phyrexian Arena, Garruk, Veiled Butcher, Ajani, Caller of the Pride, Hero in Training, Meticulous Commons, Orzhov Guildgate, Secluded Courtyard | in Blasphemous Edict, Gideon the Oathless, Surgical Precision, Captain America, Super-Soldier, Swamp, Hexhaven Dueling Arena, Demolition Field: expected +3.68, measured +1.22 ± 0.75, kept
+Note: Stage 3: out Captain America, Super-Soldier, Visions of Villainy, Demolition Field, Hexhaven Dueling Arena | in White Widow, Free Agent, Hero in Training, Swamp, Plains: expected +1.47, measured -0.59 ± 0.68, not kept
+Note: Weakest cards left in: Captain America, Super-Soldier -0.14; Mind Stone +0.10; Sanguine Indulgence +0.10; Surgical Precision +0.12; Arbiter of Woe +0.13; Solemn Simulacrum +0.20
+Note: Best cards left out: Garruk, Veiled Butcher +0.20; Ajani, Caller of the Pride +0.19; Dáin, Lord of the Iron Hills +0.19; Rewrite Regrets +0.12; Too Evil to Stay Dead +0.03; Soul-Guide Lantern +0.02
+judged [search opponents] optimised vs start: +2.38 ± 0.41 (table +5.78 ± 0.57, league +0.93 ± 0.53; 8000 games per set)
+judged [search opponents] race full vs start: +4.76 ± 0.43 (table +8.36 ± 0.63, league +3.21 ± 0.55; 8000 games per set)
+judged [search opponents] race small vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] optimised vs start: +1.36 ± 0.50 (table -, league +1.36 ± 0.50; 8000 games per set)
+judged [held-out peer half] race full vs start: +2.84 ± 0.53 (table -, league +2.84 ± 0.53; 8000 games per set)
+judged [held-out peer half] race small vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +3.21 ± 0.59 (table -, league +3.21 ± 0.59; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +6.53 ± 0.64 (table -, league +6.53 ± 0.64; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)

@@ -1,0 +1,113 @@
+refine stage: 527 s, changed the auto-build
+== Captain Marvel, Earth's Protector round 1 (294 s)
+240 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 7.39 with pairs (gamma 0.3, lambda 1.0183475421252823), 7.43 cards only, 12.86 predicting 0, noise floor 6.49
+Held-out test (48 variants set aside before fitting; mean squared error of the paired gain): pairs model 7.66, cards-only model 7.53, builder's scores 14.12 (rescaled 8.67), predicting 0 29.13. Pairs - cards +0.14 [95% -0.04, +0.32]; cards - builder -1.14 [95% -3.32, +1.29]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Exemplar of Light +0.63; Web Up +0.34; Murdock's Crusade +0.18; Day of Judgment +0.09; Memory Trap +0.01; Roads Go Ever, Ever On -0.02
+  weakest deck cards (model): The Prismatic Piper -1.02; Take Up the Shield -0.82; Crystal Barricade -0.41; Archive Arbiter -0.20; Gilded Lotus -0.17; Return to the Light Realms -0.16
+  pair -0.09: out The Sentry, Golden Guardian + in Thalia, the Survivor
+  pair +0.07: out The Prismatic Piper + in Thalia, the Survivor
+  pair -0.07: out Kindred Judgment + in Panther Pounce
+  pair -0.07: out Fíli the Pathfinder + in Leonin Vanguard
+  pair -0.07: out Sire of Seven Deaths + in Day of Judgment
+  pair +0.07: out Captain America, Super-Soldier + in Banishing Light
+  pair -0.07: out The Sentry, Golden Guardian + in Hinterland Sanctifier
+  pair -0.07: in Stone by Sunlight + in Memory Trap
+optimiser took 821 s
+race small took 469 s
+Deck optimiser - Captain Marvel, Earth's Protector (469 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +4.2 ± 0.8 pts  out Take Up the Shield, Fíli the Pathfinder | in Heraldic Banner, Day of Judgment
+  +2.2 ± 0.9 pts  out The Prismatic Piper, Generous Revival, Ancestor Dragon, Path of Ancestry, Command Tower, Avengers Tower | in Worn Powerstone, Koth of the Homestead, Long-Bodied Grey Dog, Cryptic Caves, Demolition Field, Plains
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +3.4 ± 0.7 pts  (your table +4.2 ± 0.8 pts, peer field +3.1 ± 0.9 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Cryptic Caves
+  + 1 Day of Judgment
+  + 1 Demolition Field
+  + 1 Heraldic Banner
+  + 1 Koth of the Homestead
+  + 1 Long-Bodied Grey Dog
+  + 1 Plains
+  + 1 Worn Powerstone
+  - 1 Ancestor Dragon
+  - 1 Avengers Tower
+  - 1 Command Tower
+  - 1 Fíli the Pathfinder
+  - 1 Generous Revival
+  - 1 Path of Ancestry
+  - 1 Take Up the Shield
+  - 1 The Prismatic Piper
+
+Note: Stage 1: out Take Up the Shield, Fíli the Pathfinder | in Heraldic Banner, Day of Judgment: expected +2.03, measured +3.92 ± 0.63, kept
+Note: Stage 2: out The Prismatic Piper, Generous Revival, Ancestor Dragon, Path of Ancestry, Command Tower, Avengers Tower | in Worn Powerstone, Koth of the Homestead, Long-Bodied Grey Dog, Cryptic Caves, Demolition Field, Plains: expected +3.72, measured +2.29 ± 0.77, kept
+Note: Stage 3: out Exotic Orchard | in Plains: expected +0.32, measured -0.47 ± 0.21, not kept
+Note: Weakest cards left in: Crystal Barricade -0.24; Archive Arbiter -0.13; Celebrate the Mountain-king -0.12; Worn Powerstone -0.04; Helpful Hunter +0.01; Long-Bodied Grey Dog +0.07
+Note: Best cards left out: Basilisk Collar -0.26; Generous Revival -0.29; Savannah Lions -0.29; Raise the Past -0.30; Ancestor Dragon -0.30; Murdock's Crusade -0.30
+judged [search opponents] optimised vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [search opponents] race small vs start: +3.99 ± 0.49 (table +3.95 ± 0.53, league +4.00 ± 0.66; 8000 games per set)
+judged [search opponents] auto-build vs start: -2.36 ± 0.35 (table -0.25 ± 0.34, league -3.26 ± 0.49; 8000 games per set)
+judged [held-out peer half] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] race small vs start: +2.27 ± 0.64 (table -, league +2.27 ± 0.64; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -4.04 ± 0.48 (table -, league -4.04 ± 0.48; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +2.39 ± 0.61 (table -, league +2.39 ± 0.61; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -1.32 ± 0.41 (table -, league -1.32 ± 0.41; 8000 games per set)
+final deck (Captain Marvel, Earth's Protector):
+1 Ancestor Dragon
+1 Arcane Signet
+1 Archive Arbiter
+1 Austere Command
+1 Avengers Tower
+1 Baxter Building
+1 Captain America's Shield
+1 Captain America, Super-Soldier
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Cosmic Cube
+1 Crystal Barricade
+1 Dáin, Lord of the Iron Hills
+1 Exotic Orchard
+1 Felidar Retreat
+1 Fellwar Stone
+1 Fumigate
+1 Fíli the Pathfinder
+1 Generous Revival
+1 Ghalta the Immovable
+1 Gilded Lotus
+1 Gleaming Splendor
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Helpful Hunter
+1 Hero in Training
+1 Inspiring Overseer
+1 Kindred Judgment
+1 Leyline Axe
+1 Lyra Dawnbringer
+1 Mazemind Tome
+1 Origin of the Avengers
+1 Path of Ancestry
+23 Plains
+1 Political Triumph
+1 Prayer of Binding
+1 Return to the Light Realms
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sire of Seven Deaths
+1 Sol Ring
+1 Super-Adaptoid
+1 Surveillance Room
+1 Take Up the Shield
+1 The Mind Stone
+1 The Prismatic Piper
+1 The Sentry, Golden Guardian
+1 The Vision
+1 Villainous Hideout
+1 Way of the Mentor
+1 Zetalpa, Primal Dawn
+

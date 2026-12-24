@@ -26,6 +26,7 @@ pub mod par;
 pub mod paths;
 pub mod picks;
 pub mod playtest;
+pub mod race;
 pub mod ranking;
 pub mod ratings;
 pub mod restate;

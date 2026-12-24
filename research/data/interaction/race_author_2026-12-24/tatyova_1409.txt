@@ -1,0 +1,119 @@
+refine stage: 501 s, changed the auto-build
+== Tatyova, Benthic Druid round 1 (969 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 6.92 with pairs (gamma 0.1, lambda 0.5372624474669881), 6.94 cards only, 12.24 predicting 0, noise floor 4.28
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 7.13, cards-only model 6.90, builder's scores 13.95 (rescaled 13.95), predicting 0 17.83. Pairs - cards +0.23 [95% -0.13, +0.59]; cards - builder -7.05 [95% -10.95, -3.42]
+Proposal (predicted +11.24 ± 1.93): out Curator of Destinies, Mister Fantastic, Reed Richards, Multiversal Incursion, The Ten Rings, Verdant Kraken, Worn Powerstone, Forest | in Ghalta, Primal Hunger, Ravenhill Flock, Llanowar Elves, Sylvan Scavenging, Plan for All Outcomes, Troop of Ponies, Island
+Confirmed on fresh games: +3.41 ± 0.50 -> kept
+  best bench cards (model): Ravenhill Flock +0.95; Ghalta, Primal Hunger +0.95; Llanowar Elves +0.62; Plan for All Outcomes +0.59; Sylvan Scavenging +0.43; Long-Bodied Grey Dog +0.40
+  weakest deck cards (model): Multiversal Incursion -1.74; Verdant Kraken -1.50; Mister Fantastic, Reed Richards -1.24; The Ten Rings -1.17; Curator of Destinies -0.85; Worn Powerstone -0.38
+  pair +0.07: out Greenhouse Propagator + out The Ten Rings
+  pair -0.06: out Grow from the Ashes + in Pet Avengers
+  pair -0.06: out Wood Elves + in Magnigoth Sentry
+  pair -0.06: out Circuitous Route + in Uncover the Moon-Letters
+  pair +0.06: out Circuitous Route + out Island
+  pair +0.06: out Circuitous Route + in Forest
+  pair -0.06: in Heraldic Banner + out Forest
+  pair -0.06: in Heraldic Banner + in Island
+== Tatyova, Benthic Druid round 2 (916 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.36 with pairs (gamma 0.3, lambda 0.9862129132836023), 5.40 cards only, 7.92 predicting 0, noise floor 3.93
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.63, cards-only model 5.63, builder's scores 11.18 (rescaled 11.34), predicting 0 13.78. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -5.71 [95% -9.37, -2.56]
+Proposal (predicted +5.98 ± 1.85): out Arcane Signet, Darksteel Colossus, Hexhaven Invigorator, Old Fat Spider, Ravenhill Flock, Thought Vessel | in Verdant Kraken, Multiversal Incursion, Long-Bodied Grey Dog, Tam's Resistance, Protege's Awakening, Scrawling Crawler
+Confirmed on fresh games: +1.77 ± 0.49 -> kept
+  best bench cards (model): Scrawling Crawler +0.92; Multiversal Incursion +0.83; Protege's Awakening +0.54; Tam's Resistance +0.44; Verdant Kraken +0.40; Long-Bodied Grey Dog +0.15
+  weakest deck cards (model): Ravenhill Flock -0.67; Thought Vessel -0.46; Old Fat Spider -0.44; Arcane Signet -0.24; Darksteel Colossus -0.20; Troop of Ponies -0.18
+  pair +0.10: out Restorative Technique + in Elvish Regrower
+  pair -0.10: in Mister Fantastic, Reed Richards + in Sphinx of False Conclusions
+  pair +0.09: out Ghalta, Primal Hunger + out Ruric Thar, Magecrusher
+  pair -0.09: in The Ten Rings + in Elvish Regrower
+  pair -0.08: out Springbloom Druid + out Island
+  pair -0.08: out Springbloom Druid + in Forest
+  pair -0.08: out Ghalta, Primal Hunger + in Uncover the Moon-Letters
+  pair -0.08: in Traxos, Academy Guardian + in Something Worth Saving
+optimiser took 2387 s
+race full took 1677 s
+Deck optimiser - Tatyova, Benthic Druid (1677 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +3.0 ± 0.7 pts  out She-Hulk, Jade Defender, Mister Fantastic, Reed Richards, Verdant Kraken, Loot, Exuberant Explorer, Secluded Courtyard, Pym Technologies, Command Tower | in Ghalta, Primal Hunger, Extravagant Replication, Pym Particles, Bigfin Bouncer, Elven Passage, Demolition Field, Hexhaven Dueling Arena
+  +4.1 ± 0.6 pts  out The Ten Rings, Spinner of Souls, Hexhaven Dueling Arena, Forest, Demolition Field | in Titanbones, Towering Heart, Scrawling Crawler, Island, Command Tower, Command Beacon
+  +0.3 ± 0.3 pts  out Island | in Forest
+  +1.6 ± 0.6 pts  out Thought Vessel, Curator of Destinies, Worn Powerstone | in Verdant Kraken, Loot, Exuberant Explorer, Archive Arbiter
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +7.6 ± 0.5 pts  (your table +10.0 ± 0.8 pts, peer field +6.5 ± 0.7 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Archive Arbiter
+  + 1 Bigfin Bouncer
+  + 1 Command Beacon
+  + 1 Elven Passage
+  + 1 Extravagant Replication
+  + 1 Ghalta, Primal Hunger
+  + 1 Pym Particles
+  + 1 Scrawling Crawler
+  + 1 Titanbones, Towering Heart
+  - 1 Curator of Destinies
+  - 1 Mister Fantastic, Reed Richards
+  - 1 Pym Technologies
+  - 1 Secluded Courtyard
+  - 1 She-Hulk, Jade Defender
+  - 1 Spinner of Souls
+  - 1 The Ten Rings
+  - 1 Thought Vessel
+  - 1 Worn Powerstone
+
+Note: Stage 1: out She-Hulk, Jade Defender, Mister Fantastic, Reed Richards, Verdant Kraken, Loot, Exuberant Explorer, Secluded Courtyard, Pym Technologies, Command Tower | in Ghalta, Primal Hunger, Extravagant Replication, Pym Particles, Bigfin Bouncer, Elven Passage, Demolition Field, Hexhaven Dueling Arena: expected +5.53, measured +2.96 ± 0.57, kept
+Note: Stage 2: out The Ten Rings, Spinner of Souls, Hexhaven Dueling Arena, Forest, Demolition Field | in Titanbones, Towering Heart, Scrawling Crawler, Island, Command Tower, Command Beacon: expected +1.20, measured +4.21 ± 0.51, kept
+Note: Stage 3: out Island | in Forest: expected +0.20, measured +0.25 ± 0.22, kept
+Note: Stage 4: out Captain America's Shield, Worn Powerstone | in Negate, Verdant Kraken: expected +0.34, measured -0.03 ± 0.47, not kept
+Note: Stage 5: out Thought Vessel, Curator of Destinies, Worn Powerstone | in Verdant Kraken, Loot, Exuberant Explorer, Archive Arbiter: expected +1.92, measured +1.70 ± 0.50, kept
+Note: Weakest cards left in: Surveillance Phantasm +0.04; Captain America's Shield +0.05; Arcane Signet +0.07; Extravagant Replication +0.08; Loot, Exuberant Explorer +0.10; H.E.R.B.I.E. Scout Unit +0.12
+Note: Best cards left out: Drake Hatcher -0.05; Tam's Resistance -0.06; Elvish Regrower -0.07; Kid Loki -0.07; Eaten by Piranhas -0.10; Worn Powerstone -0.13
+race small took 514 s
+Deck optimiser - Tatyova, Benthic Druid (514 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +5.1 ± 0.9 pts  out H.E.R.B.I.E. Scout Unit, Hexhaven Invigorator, Loot, Exuberant Explorer, Mister Fantastic, Reed Richards | in Extravagant Replication, Ghalta, Primal Hunger, Wilderland Scrounger, Bite Down
+  +1.0 ± 0.7 pts  out Elvenking's Halls, Secluded Courtyard, Villainous Hideout | in Island, Demolition Field, Evolving Wilds
+  +1.4 ± 0.7 pts  out Worn Powerstone | in Titanbones, Towering Heart
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +6.1 ± 0.6 pts  (your table +7.4 ± 1.0 pts, peer field +5.6 ± 0.8 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Bite Down
+  + 1 Demolition Field
+  + 1 Evolving Wilds
+  + 1 Extravagant Replication
+  + 1 Ghalta, Primal Hunger
+  + 1 Island
+  + 1 Titanbones, Towering Heart
+  + 1 Wilderland Scrounger
+  - 1 Elvenking's Halls
+  - 1 H.E.R.B.I.E. Scout Unit
+  - 1 Hexhaven Invigorator
+  - 1 Loot, Exuberant Explorer
+  - 1 Mister Fantastic, Reed Richards
+  - 1 Secluded Courtyard
+  - 1 Villainous Hideout
+  - 1 Worn Powerstone
+
+Note: Stage 1: out H.E.R.B.I.E. Scout Unit, Hexhaven Invigorator, Loot, Exuberant Explorer, Mister Fantastic, Reed Richards | in Extravagant Replication, Ghalta, Primal Hunger, Wilderland Scrounger, Bite Down: expected +6.85, measured +4.85 ± 0.75, kept
+Note: Stage 2: out Elvenking's Halls, Secluded Courtyard, Villainous Hideout | in Island, Demolition Field, Evolving Wilds: expected +1.17, measured +1.11 ± 0.59, kept
+Note: Stage 3: out Worn Powerstone | in Titanbones, Towering Heart: expected +0.03, measured +1.19 ± 0.53, kept
+Note: Weakest cards left in: Captain America's Shield +0.11; Spinner of Souls +0.12; Theorist's Proxy +0.13; Way of the Paradox +0.18; Springbloom Druid +0.19; Self-Reflection +0.21
+Note: Best cards left out: Fellwar Stone -0.01; Long-Bodied Grey Dog -0.02; Down in the Valley -0.02; Sylvan Scavenging -0.03; Traxos, Academy Guardian -0.03; Drake Hatcher -0.03
+judged [search opponents] optimised vs start: +4.76 ± 0.46 (table +8.14 ± 0.70, league +3.31 ± 0.59; 8000 games per set)
+judged [search opponents] race full vs start: +7.98 ± 0.46 (table +9.38 ± 0.67, league +7.39 ± 0.60; 8000 games per set)
+judged [search opponents] race small vs start: +4.13 ± 0.46 (table +5.60 ± 0.68, league +3.50 ± 0.58; 8000 games per set)
+judged [search opponents] auto-build vs start: -7.71 ± 0.41 (table -13.60 ± 0.65, league -5.19 ± 0.52; 8000 games per set)
+judged [held-out peer half] optimised vs start: +1.98 ± 0.57 (table -, league +1.98 ± 0.57; 8000 games per set)
+judged [held-out peer half] race full vs start: +6.96 ± 0.59 (table -, league +6.96 ± 0.59; 8000 games per set)
+judged [held-out peer half] race small vs start: +3.15 ± 0.57 (table -, league +3.15 ± 0.57; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -5.31 ± 0.51 (table -, league -5.31 ± 0.51; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +6.49 ± 0.68 (table -, league +6.49 ± 0.68; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +9.56 ± 0.67 (table -, league +9.56 ± 0.67; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +7.53 ± 0.66 (table -, league +7.53 ± 0.66; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -9.29 ± 0.60 (table -, league -9.29 ± 0.60; 8000 games per set)

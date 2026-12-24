@@ -1,0 +1,7 @@
+purpose	first	last	used_by	date	note
+opening_ten	76104	76110	SIM 89 (reviewer 1): ab, Thanos 75 realistic (76104) and stress (76105), 24,000 deals; Will, Drake, JD, Andrew, Spencer at league tables, 8,000 each	2026-12-24	bot +3.3 to +11.6 over typical
+baseline_log_hash	7858	7859	SIM 89 (reviewer 1): London setting vs main, 5,000 league and 5,000 peer games	2026-12-24	all the same
+opening_ten	76111	76111	Author: stopped before it gave anything	2026-12-24	
+opening_ten	76121	76122	Five-swap Thanos: cards, 120,000 deals realistic, 60,000 stress	2026-12-24	13 cards clear
+opening_ten	76123	76124	Five-swap Thanos: lands and spells, 20,000 deals each realistic, 10,000 stress	2026-12-24	2-4 lands, at most 3 spells
+opening_ten	76125	76126	Five-swap Thanos: the rule for a person, 30,000 deals a table	2026-12-24	+4.9 / +4.8 over typical

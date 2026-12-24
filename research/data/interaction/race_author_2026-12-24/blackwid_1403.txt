@@ -1,0 +1,122 @@
+refine stage: 144 s, changed the auto-build
+== Black Widow, Double Agent round 1 (599 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 4.71 with pairs (gamma 0, lambda 0.6210396629941526), 4.71 cards only, 8.73 predicting 0, noise floor 3.35
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.85, cards-only model 4.85, builder's scores 5.70 (rescaled 5.48), predicting 0 16.26. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -0.63 [95% -2.01, +0.64]
+Proposal (predicted +5.96 ± 1.06): out Cast Away Doubt, Crystal Barricade, Marauding Blight-Priest, Reverent Howl, Sanguine Indulgence, The Kingpin of Crime | in Helpful Hunter, H.E.R.B.I.E. Scout Unit, The Master of Lake-town, Tinybones, Pocket Nuisance, Ancestor Dragon, Surgical Precision
+Confirmed on fresh games: +6.14 ± 0.46 -> kept
+  best bench cards (model): The Master of Lake-town +0.85; Surgical Precision +0.42; Helpful Hunter +0.37; Tinybones, Pocket Nuisance +0.33; H.E.R.B.I.E. Scout Unit +0.30; Ancestor Dragon +0.13
+  weakest deck cards (model): Cast Away Doubt -0.72; Sanguine Indulgence -0.68; The Kingpin of Crime -0.68; Reverent Howl -0.56; Hedron Archive -0.52; Crystal Barricade -0.52
+== Black Widow, Double Agent round 2 (562 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 3.05 with pairs (gamma 0.3, lambda 0.6228996449969879), 3.09 cards only, 9.57 predicting 0, noise floor 3.67
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 2.47, cards-only model 2.49, builder's scores 6.93 (rescaled 5.45), predicting 0 22.18. Pairs - cards -0.02 [95% -0.13, +0.09]; cards - builder -2.96 [95% -5.03, -1.19]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Exsanguinate +0.30; Sanguine Indulgence +0.29; Rewrite Regrets +0.01; Swamp -0.05; Rank Rat -0.11; Plains -0.11
+  weakest deck cards (model): Ghalta the Immovable -0.63; Visions of Villainy -0.33; Gleaming Splendor -0.31; Way of the Mentor -0.30; Surgical Precision -0.19; Nullpriest of Oblivion -0.14
+  pair -0.11: out Overwrite the Multiverse + out Plains
+  pair -0.11: out Overwrite the Multiverse + in Swamp
+  pair +0.10: out High-Society Hunter + out Swamp
+  pair +0.10: out High-Society Hunter + in Plains
+  pair +0.09: out Garruk, Veiled Butcher + in Valorous Stance
+  pair -0.09: out Generous Revival + in Valorous Stance
+  pair -0.09: out The Vision + in Gathering of Darkness
+  pair -0.09: out Herald of Eternal Dawn + in Soul-Guide Lantern
+optimiser took 1306 s
+race full took 997 s
+Deck optimiser - Black Widow, Double Agent (997 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +2.1 ± 0.6 pts  out Roads Go Ever, Ever On, Crystal Barricade, Myojin of Night's Reach, Reverent Howl | in Kree Commandos, Gideon the Oathless, The Master of Lake-town, Charming Prince
+  +1.1 ± 0.6 pts  out Mind Stone, Along the Crooked Way, Ghalta the Immovable, Kree Commandos, Sanguine Indulgence, Exemplar of Light, Charming Prince, Hedron Archive | in Arcane Signet, Panther Pounce, Mabel, Bitter Recluse, Captain America's Shield, Rewrite Regrets, Burglar Rat, Tinybones, Pocket Nuisance, Troop of Ponies
+  +1.1 ± 0.6 pts  out Arcane Signet, Panther Pounce, Swamp, Orzhov Guildgate, Meticulous Commons | in Hedron Archive, Along the Crooked Way, Uncharted Haven, Hobbit Hole, Plains
+  +2.0 ± 0.6 pts  out Marauding Blight-Priest, Hedron Archive, Along the Crooked Way, Way of the Mentor | in Sun-Blessed Healer, Arcane Signet, Ghalta the Immovable, Archive Arbiter
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +3.6 ± 0.5 pts  (your table +8.2 ± 0.8 pts, peer field +1.6 ± 0.6 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Arcane Signet
+  + 1 Archive Arbiter
+  + 1 Burglar Rat
+  + 1 Captain America's Shield
+  + 1 Gideon the Oathless
+  + 1 Hobbit Hole
+  + 1 Mabel, Bitter Recluse
+  + 1 Plains
+  + 1 Rewrite Regrets
+  + 1 Sun-Blessed Healer
+  + 1 The Master of Lake-town
+  + 1 Tinybones, Pocket Nuisance
+  + 1 Troop of Ponies
+  + 1 Uncharted Haven
+  - 1 Along the Crooked Way
+  - 1 Crystal Barricade
+  - 1 Exemplar of Light
+  - 1 Hedron Archive
+  - 1 Marauding Blight-Priest
+  - 1 Meticulous Commons
+  - 1 Mind Stone
+  - 1 Myojin of Night's Reach
+  - 1 Orzhov Guildgate
+  - 1 Reverent Howl
+  - 1 Roads Go Ever, Ever On
+  - 1 Sanguine Indulgence
+  - 1 Swamp
+  - 1 Way of the Mentor
+
+Note: Stage 1: out Exemplar of Light, Way of the Mentor, Roads Go Ever, Ever On, Reverent Howl, Surveillance Room, Path of Ancestry, Secluded Courtyard | in Charming Prince, Captain Mar-Vell, Space-Born, Ancestor Dragon, Rewrite Regrets, Hobbit Hole, Swamp, Demolition Field: expected +5.56, measured -0.49 ± 0.51, not kept
+Note: Stage 2: out Roads Go Ever, Ever On, Crystal Barricade, Myojin of Night's Reach, Reverent Howl | in Kree Commandos, Gideon the Oathless, The Master of Lake-town, Charming Prince: expected +2.51, measured +2.03 ± 0.48, kept
+Note: Stage 3: out Mind Stone, Along the Crooked Way, Ghalta the Immovable, Kree Commandos, Sanguine Indulgence, Exemplar of Light, Charming Prince, Hedron Archive | in Arcane Signet, Panther Pounce, Mabel, Bitter Recluse, Captain America's Shield, Rewrite Regrets, Burglar Rat, Tinybones, Pocket Nuisance, Troop of Ponies: expected +2.96, measured +1.13 ± 0.53, kept
+Note: Stage 4: out Arcane Signet, Panther Pounce, Swamp, Orzhov Guildgate, Meticulous Commons | in Hedron Archive, Along the Crooked Way, Uncharted Haven, Hobbit Hole, Plains: expected +0.44, measured +0.79 ± 0.49, kept
+Note: Stage 5: out Marauding Blight-Priest, Hedron Archive, Along the Crooked Way, Way of the Mentor | in Sun-Blessed Healer, Arcane Signet, Ghalta the Immovable, Archive Arbiter: expected +1.33, measured +1.83 ± 0.47, kept
+Note: Weakest cards left in: Captain America's Shield +0.06; Arcane Signet +0.11; Mabel, Bitter Recluse +0.25; Too Evil to Stay Dead +0.27; Burglar Rat +0.32; Gideon the Oathless +0.34
+Note: Best cards left out: Exemplar of Light +0.19; Leonin Vanguard +0.18; Way of the Mentor +0.15; Kree Commandos +0.14; Charming Prince +0.13; Healer's Hawk +0.11
+race small took 276 s
+Deck optimiser - Black Widow, Double Agent (276 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  -0.6 ± 0.9 pts  out Reverent Howl, Too Evil to Stay Dead, Roads Go Ever, Ever On, Exemplar of Light, Avengers Tower, Scoured Barrens, Bojuka Bog | in Captain America's Shield, Charming Prince, Ancestor Dragon, Origin of the Avengers, Hobbit Hole, Soulstone Sanctuary, Evolving Wilds
+  +0.9 ± 0.8 pts  out Crystal Barricade, Soulstone Sanctuary, Hobbit Hole | in Tinybones, Pocket Nuisance, Plains, Swamp
+  +0.6 ± 0.4 pts  out Orzhov Guildgate, Secluded Courtyard | in Plains, Swamp
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +1.6 ± 0.6 pts  (your table +2.8 ± 0.9 pts, peer field +1.1 ± 0.7 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Ancestor Dragon
+  + 1 Captain America's Shield
+  + 1 Charming Prince
+  + 1 Evolving Wilds
+  + 1 Origin of the Avengers
+  + 2 Plains
+  + 2 Swamp
+  + 1 Tinybones, Pocket Nuisance
+  - 1 Avengers Tower
+  - 1 Bojuka Bog
+  - 1 Crystal Barricade
+  - 1 Exemplar of Light
+  - 1 Orzhov Guildgate
+  - 1 Reverent Howl
+  - 1 Roads Go Ever, Ever On
+  - 1 Scoured Barrens
+  - 1 Secluded Courtyard
+  - 1 Too Evil to Stay Dead
+
+Note: Stage 1: out Reverent Howl, Too Evil to Stay Dead, Roads Go Ever, Ever On, Exemplar of Light, Avengers Tower, Scoured Barrens, Bojuka Bog | in Captain America's Shield, Charming Prince, Ancestor Dragon, Origin of the Avengers, Hobbit Hole, Soulstone Sanctuary, Evolving Wilds: expected +5.43, measured +1.00 ± 0.74, kept
+Note: Stage 2: out Crystal Barricade, Soulstone Sanctuary, Hobbit Hole | in Tinybones, Pocket Nuisance, Plains, Swamp: expected +1.13, measured +1.26 ± 0.62, kept
+Note: Stage 3: out Orzhov Guildgate, Secluded Courtyard | in Plains, Swamp: expected +0.55, measured +0.60 ± 0.36, kept
+Note: Weakest cards left in: Origin of the Avengers +0.12; Cast Away Doubt +0.16; Mind Stone +0.17; Marauding Blight-Priest +0.17; Sanguine Indulgence +0.20; Ancestor Dragon +0.20
+Note: Best cards left out: Roads Go Ever, Ever On -0.04; Too Evil to Stay Dead -0.10; Burglar Rat -0.11; H.E.R.B.I.E. Scout Unit -0.11; Gideon the Oathless -0.12; Gathering of Darkness -0.12
+judged [search opponents] optimised vs start: +5.41 ± 0.41 (table +8.23 ± 0.59, league +4.20 ± 0.52; 8000 games per set)
+judged [search opponents] race full vs start: +4.57 ± 0.44 (table +9.32 ± 0.69, league +2.54 ± 0.56; 8000 games per set)
+judged [search opponents] race small vs start: +1.86 ± 0.41 (table +4.69 ± 0.65, league +0.65 ± 0.52; 8000 games per set)
+judged [search opponents] auto-build vs start: -0.36 ± 0.26 (table -0.14 ± 0.34, league -0.45 ± 0.34; 8000 games per set)
+judged [held-out peer half] optimised vs start: +3.40 ± 0.50 (table -, league +3.40 ± 0.50; 8000 games per set)
+judged [held-out peer half] race full vs start: +1.61 ± 0.53 (table -, league +1.61 ± 0.53; 8000 games per set)
+judged [held-out peer half] race small vs start: +0.96 ± 0.50 (table -, league +0.96 ± 0.50; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -0.66 ± 0.31 (table -, league -0.66 ± 0.31; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +2.41 ± 0.61 (table -, league +2.41 ± 0.61; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +5.55 ± 0.69 (table -, league +5.55 ± 0.69; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +1.08 ± 0.64 (table -, league +1.08 ± 0.64; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -0.52 ± 0.35 (table -, league -0.52 ± 0.35; 8000 games per set)

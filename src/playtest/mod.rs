@@ -45,6 +45,7 @@ mod cr_trigger_tests;
 #[cfg(test)]
 mod burst_tests;
 pub mod coverage;
+pub mod dealt;
 pub mod coverage_audit;
 pub mod dig;
 #[cfg(test)]
@@ -476,6 +477,18 @@ impl<'a> Game<'a> {
             let mut lib = std::mem::take(&mut g.players[p].library);
             lib.shuffle(&mut g.rng);
             g.players[p].library = lib;
+            // (A given order takes the shuffled one's place; the hand is then drawn from it by
+            // the table's own rule, like everyone's.)
+            let start = match start {
+                Some((seat, opening::Opening::Order(cards))) => {
+                    if seat == p {
+                        debug_assert_eq!(cards.len(), g.players[p].library.len());
+                        g.players[p].library = cards.clone().into();
+                    }
+                    None
+                }
+                other => other,
+            };
             let league = rules.opening == crate::db::OpeningRule::League;
             if g.is_human(p) {
                 if league {

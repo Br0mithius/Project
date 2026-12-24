@@ -1,0 +1,100 @@
+refine stage: 324 s, no change
+== Captain Marvel, Earth's Protector round 1 (978 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 3.94 with pairs (gamma 0.3, lambda 0.5671961154730024), 3.97 cards only, 9.95 predicting 0, noise floor 3.60
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 3.72, cards-only model 3.82, builder's scores 7.92 (rescaled 6.23), predicting 0 23.52. Pairs - cards -0.10 [95% -0.58, +0.33]; cards - builder -2.40 [95% -4.02, -0.87]
+Proposal (predicted +6.95 ± 1.93): out Ancestor Dragon, Basilisk Collar, Fateshaper Aspirant, Herald of Eternal Dawn, Take Up the Shield, The Prismatic Piper | in Charming Prince, Long-Bodied Grey Dog, Enlightened Confidant, Exemplar of Light, Roads Go Ever, Ever On, Repurposed Enforcer
+Confirmed on fresh games: +5.16 ± 0.50 -> kept
+  best bench cards (model): Roads Go Ever, Ever On +0.61; Long-Bodied Grey Dog +0.42; Enlightened Confidant +0.39; Charming Prince -0.01; Repurposed Enforcer -0.01; Exemplar of Light -0.06
+  weakest deck cards (model): The Prismatic Piper -1.23; Fateshaper Aspirant -0.90; Basilisk Collar -0.87; Herald of Eternal Dawn -0.79; Take Up the Shield -0.66; Ancestor Dragon -0.63
+  pair +0.16: out Gilded Lotus + out H.E.R.B.I.E. Scout Unit
+  pair -0.13: out Ghalta the Immovable + out Sire of Seven Deaths
+  pair -0.12: out Zetalpa, Primal Dawn + in Murdock's Crusade
+  pair -0.12: in Dazzling Angel + in Worn Powerstone
+  pair -0.12: in Divine Resilience + in Memory Trap
+  pair -0.12: out Felidar Retreat + in Memory Trap
+  pair -0.11: out Cosmic Cube + in Banishing Light
+  pair -0.11: in Murdock's Crusade + in Crusader of Odric
+== Captain Marvel, Earth's Protector round 2 (1041 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 4.18 with pairs (gamma 0.3, lambda 0.574125966231815), 4.24 cards only, 11.02 predicting 0, noise floor 4.02
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.05, cards-only model 4.10, builder's scores 12.09 (rescaled 6.72), predicting 0 26.99. Pairs - cards -0.05 [95% -0.23, +0.13]; cards - builder -2.62 [95% -4.41, -0.94]
+Proposal (predicted +4.62 ± 1.68): out Charming Prince, Crystal Barricade, Gilded Lotus, Lyra Dawnbringer, Repurposed Enforcer | in Herald of Eternal Dawn, Leyline Axe, Solemn Simulacrum, Mind Stone, Thalia, the Survivor
+Confirmed on fresh games: +1.45 ± 0.51 -> kept
+  best bench cards (model): Solemn Simulacrum +0.82; Mind Stone +0.19; Murdock's Crusade -0.01; Dazzling Angel -0.02; Leyline Axe -0.03; Surgical Precision -0.07
+  weakest deck cards (model): Lyra Dawnbringer -0.81; Gilded Lotus -0.65; Charming Prince -0.62; Crystal Barricade -0.56; Repurposed Enforcer -0.46; Archive Arbiter -0.33
+  pair -0.15: out Inspiring Overseer + in Day of Judgment
+  pair +0.14: out Felidar Retreat + in Super-Soldier Serum
+  pair +0.13: out Exemplar of Light + in Hinterland Sanctifier
+  pair -0.13: out Super-Adaptoid + in Thought Vessel
+  pair -0.13: out Cosmic Cube + in Moment of Glory
+  pair -0.13: out Political Triumph + in Herald of Eternal Dawn
+  pair -0.13: out Return to the Light Realms + in Skyknight Squire
+  pair +0.12: out The Vision + in Prayer of Binding
+optimiser took 2343 s
+race full took 1762 s
+Deck optimiser - Captain Marvel, Earth's Protector (1762 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +4.1 ± 0.6 pts  out The Prismatic Piper, Basilisk Collar, Ancestor Dragon, Fateshaper Aspirant | in Solemn Simulacrum, Thalia, the Survivor, Enlightened Confidant, Hinterland Sanctifier
+  +0.7 ± 0.4 pts  out Take Up the Shield | in Soul-Guide Lantern
+  +0.9 ± 0.5 pts  out Archive Arbiter, Gilded Lotus | in Avengers Assemble!, Murdock's Crusade
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +5.2 ± 0.5 pts  (your table +5.8 ± 0.6 pts, peer field +4.9 ± 0.7 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Avengers Assemble!
+  + 1 Enlightened Confidant
+  + 1 Hinterland Sanctifier
+  + 1 Murdock's Crusade
+  + 1 Solemn Simulacrum
+  + 1 Soul-Guide Lantern
+  + 1 Thalia, the Survivor
+  - 1 Ancestor Dragon
+  - 1 Archive Arbiter
+  - 1 Basilisk Collar
+  - 1 Fateshaper Aspirant
+  - 1 Gilded Lotus
+  - 1 Take Up the Shield
+  - 1 The Prismatic Piper
+
+Note: Stage 1: out The Prismatic Piper, Basilisk Collar, Ancestor Dragon, Fateshaper Aspirant | in Solemn Simulacrum, Thalia, the Survivor, Enlightened Confidant, Hinterland Sanctifier: expected +2.05, measured +3.83 ± 0.48, kept
+Note: Stage 2: out Gilded Lotus, Path of Ancestry | in Youthful Valkyrie, Plains: expected +0.49, measured +0.24 ± 0.42, not kept
+Note: Stage 3: out Take Up the Shield | in Soul-Guide Lantern: expected +1.16, measured +0.72 ± 0.29, kept
+Note: Stage 4: out Path of Ancestry | in Plains: expected +0.15, measured +0.08 ± 0.20, not kept
+Note: Stage 5: out Archive Arbiter, Gilded Lotus | in Avengers Assemble!, Murdock's Crusade: expected +1.03, measured +0.71 ± 0.41, kept
+Note: Weakest cards left in: Hinterland Sanctifier -0.29; Crystal Barricade -0.29; Murdock's Crusade -0.22; Avengers Assemble! -0.19; Enlightened Confidant -0.18; Captain America's Shield -0.10
+Note: Best cards left out: Surgical Precision -0.20; Skyknight Squire -0.28; Exemplar of Light -0.29; Web Up -0.31; Well-Worn Spatula -0.31; Felidar Cub -0.35
+race small took 417 s
+Deck optimiser - Captain Marvel, Earth's Protector (417 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +0.7 ± 0.5 pts  out Ancestor Dragon | in Enlightened Confidant
+  +2.5 ± 0.7 pts  out The Prismatic Piper, Fateshaper Aspirant | in Solemn Simulacrum, Leyline Axe
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +4.0 ± 0.5 pts  (your table +2.8 ± 0.6 pts, peer field +4.5 ± 0.7 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Enlightened Confidant
+  + 1 Leyline Axe
+  + 1 Solemn Simulacrum
+  - 1 Ancestor Dragon
+  - 1 Fateshaper Aspirant
+  - 1 The Prismatic Piper
+
+Note: Stage 1: out Ancestor Dragon | in Enlightened Confidant: expected +0.01, measured +0.67 ± 0.52, kept
+Note: Stage 2: out The Prismatic Piper, Fateshaper Aspirant | in Solemn Simulacrum, Leyline Axe: expected +1.51, measured +2.20 ± 0.56, kept
+Note: Stage 3: out Gilded Lotus | in Day of Judgment: expected +0.07, measured -0.33 ± 0.56, not kept
+Note: Weakest cards left in: Gilded Lotus -0.32; Enlightened Confidant -0.27; Captain America's Shield -0.23; Take Up the Shield -0.06; Leyline Axe -0.04; Arcane Signet -0.04
+Note: Best cards left out: Agent 13, Sharon Carter -0.38; Bofur, Reliable Guardian -0.39; Ancestor Dragon -0.40; Stasis Snare -0.42; Web Up -0.45; Day of Judgment -0.46
+judged [search opponents] optimised vs start: +6.66 ± 0.46 (table +5.50 ± 0.59, league +7.15 ± 0.61; 8000 games per set)
+judged [search opponents] race full vs start: +5.59 ± 0.43 (table +4.85 ± 0.55, league +5.91 ± 0.57; 8000 games per set)
+judged [search opponents] race small vs start: +4.60 ± 0.38 (table +2.79 ± 0.44, league +5.38 ± 0.50; 8000 games per set)
+judged [held-out peer half] optimised vs start: +6.10 ± 0.57 (table -, league +6.10 ± 0.57; 8000 games per set)
+judged [held-out peer half] race full vs start: +5.24 ± 0.55 (table -, league +5.24 ± 0.55; 8000 games per set)
+judged [held-out peer half] race small vs start: +2.70 ± 0.47 (table -, league +2.70 ± 0.47; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +4.44 ± 0.64 (table -, league +4.44 ± 0.64; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +4.38 ± 0.60 (table -, league +4.38 ± 0.60; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +2.61 ± 0.49 (table -, league +2.61 ± 0.49; 8000 games per set)
