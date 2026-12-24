@@ -160,7 +160,7 @@ Thanos 24 Dec list, both tables pooled.
 **Step 1 again on SIM 89** (author, seeds 160051 and 160061, `research/data/synergy_step1_sim89.txt`): the signs, ranks and z values pass,
 the size check **fails**. The dealt link reads +5.7 ± 0.3 (z 17.5); all pairs puts planted minus unlinked first of 820 at z 11.9; without
 the link -0.5 ± 0.9. Its size on the deck is +0.57 by all pairs against +0.46 by plain win rates: +0.11 ± 0.03, because the two
-come from the same games (correlation 0.81; reviewer 1 found the same on SIM 88, +0.09 ± 0.04). The first reading here, 1.8 SE, took them as
+come from the same games (correlation 0.81; reviewer 1 found the same on SIM 88, +0.09 ± 0.04, and +0.09 ± 0.03 on SIM 89, seed 161030). The first reading here, 1.8 SE, took them as
 independent and was wrong.
 
 **So all-pairs sizes are never quoted as a gain** (changed after that result, before the all-pairs screen was read; agreed with
@@ -180,8 +180,17 @@ The test only ranks: a pair's size comes from the dealt test on fresh seeds, and
 | The part of "all odd" that needs the power-up | +2.0 ± 0.3, z 7.5 | +2.1 ± 0.3 | +3.5 / +0.4 |
 | The same part of the control | +1.2 ± 0.3 | +1.0 ± 0.3 | +1.3 / +1.2 |
 
-Both clear z 2.24, so the even and odd creature packs go to confirmation. They are ceilings: they change every creature's mana value for free, and
-the control shows that about 1 point of the part that needs the power-up isn't about matching. Real decks have to give up better cards to get there.
+Both clear z 2.24, so the even and odd creature packs go to confirmation. They are ceilings: they change every creature's mana value for free.
+Real decks have to give up better cards to get there.
+
+The matching itself, read as the power-up part minus the control's (a comparison chosen by reviewer 1 after seeing the data, so a reading and not the test):
+
+| | Reviewer | Author | Reviewer, realistic / stress |
+|---|---|---|---|
+| Even | +1.7 ± 0.3 | +1.1 ± 0.3 | +0.9 / +2.6 |
+| Odd | +0.8 ± 0.2 | +1.1 ± 0.2 | +2.3 / -0.8 |
+
+Odd is worse than half and half at the stress table, so it isn't a build for both tables. Even helps at both.
 
 **All pairs: screen done** (480,000 games, seeds 160111-160118, `research/data/synergy_pairs_sim89.txt`). Two given cards are both reached in
 10.4% of games. The spread of true pair synergies is 0.80 points when both are reached (shuffled games: 0.00), an upper reading:
