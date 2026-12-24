@@ -2541,6 +2541,6 @@ Author's numbers, plan written before the runs (one seat with the rule against t
 | Eight league decks, league tables | 2,000 a deck | 18.3 | +0.14 ± 0.07 | 6 of 8 |
 
 The league mean is "no worse, probably a little better": its 95% interval just touches zero (-0.01 to
-+0.30). Thanos gains most because his five-colour list has the most tapped lands.
++0.30). Thanos probably gains most because his five-colour list is full of tapped lands (not tested).
 
 Deck by deck: Drake +0.42 ± 0.22, Spencer +0.38 ± 0.25, Thomas +0.22 ± 0.09, JD +0.08 ± 0.10, John +0.07 ± 0.06, Javi +0.01 ± 0.22, Will -0.01 ± 0.13, Andrew -0.04 ± 0.14.
