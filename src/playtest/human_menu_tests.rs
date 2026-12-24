@@ -142,3 +142,35 @@ fn a_tax_that_cant_be_paid_isnt_asked_for() {
         assert_eq!(asks.borrow().is_empty(), n == 1);
     }
 }
+
+/// Vizier of the Menagerie: the person is offered the creature on top of their library, and
+/// casts it from there; not another card, and not without the Vizier.
+#[test]
+fn a_creature_on_top_of_the_library_is_offered() {
+    let d = prep(&[
+        db().get("Vizier of the Menagerie").unwrap().clone(),
+        card("Ape", "{G}", "Creature — Ape", "", Some(("2", "2"))),
+        card("Rally", "{G}", "Sorcery", "You gain 1 life.", None),
+        Card::basic_land("Forest", 'G'),
+    ]);
+    for (vizier, top, there) in [(true, 1, true), (true, 2, false), (false, 1, false)] {
+        let mut g = game(&[&d, &d]);
+        g.active = 0;
+        lands(&mut g, 0, 1, 'G');
+        if vizier {
+            put(&mut g, 0, 0);
+        }
+        g.recalc();
+        g.players[0].library = vec![3, top].into();
+        human(&mut g, |ask, _| match ask {
+            Ask::Act { actions, .. } => actions
+                .iter()
+                .position(|a| a.label.contains("from the top of your library"))
+                .map_or(Answer::Pass, Answer::AutoTap),
+            _ => Answer::Auto,
+        });
+        g.human_main(0, false);
+        assert_eq!(g.players[0].library.len(), 2 - there as usize, "{vizier} {top}");
+        assert_eq!(g.perms.iter().any(|x| g.perm_name(x) == "Ape"), there);
+    }
+}

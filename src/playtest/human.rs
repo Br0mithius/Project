@@ -1524,6 +1524,10 @@ impl<'a> Game<'a> {
                 cast(&mut out, Src::Hand(h), idx, true, "");
             }
         }
+        // Vizier of the Menagerie, Zefram Cochrane: the top card of the library.
+        if let Some((idx, false)) = self.spell_card(p, Src::Top, CastOpts::default()) {
+            cast(&mut out, Src::Top, idx, false, " from the top of your library");
+        }
         for (k, &(idx, _)) in pl.command.iter().enumerate() {
             cast(
                 &mut out,
