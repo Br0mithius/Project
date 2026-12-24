@@ -29,6 +29,7 @@ pub mod playtest;
 pub mod race;
 pub mod ranking;
 pub mod ratings;
+pub mod restate;
 pub mod restrict;
 pub mod season;
 pub mod setdata;
@@ -41,3 +42,9 @@ pub mod vfs;
 #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 pub mod webjobs;
 pub mod value;
+#[cfg(any(target_arch = "wasm32", test))]
+mod weballoc;
+
+#[cfg(target_arch = "wasm32")]
+#[global_allocator]
+static ALLOC: weballoc::SmallLists = weballoc::SmallLists::new();

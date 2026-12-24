@@ -11,6 +11,7 @@ use std::sync::mpsc::Receiver;
 
 mod recap;
 mod table;
+pub(super) use table::hand_order;
 
 const GOOD: Color32 = Color32::from_rgb(110, 220, 120);
 const WARN: Color32 = Color32::from_rgb(255, 190, 110);
@@ -42,6 +43,10 @@ pub(super) struct PlayState {
     over: Option<usize>,
     /// The text view's Concede was tapped once and waits for "Yes, concede".
     concede_armed: bool,
+    /// The question whose cost is being paid ("P1's Mana Leak counters ... Pay?").
+    pay_for: Option<String>,
+    /// Attackers blocked in this combat: they stay blocked when the blocker leaves.
+    blocked: std::collections::HashSet<u32>,
     transcript: Vec<Answer>,
     failed: Option<String>,
     // Setting up a game.
@@ -185,6 +190,14 @@ pub(super) fn cast_of(line: &str) -> Option<(usize, String)> {
 }
 
 impl PlayState {
+    fn set_view(&mut self, v: GameView) {
+        if !v.perms.iter().any(|x| x.attacking) {
+            self.blocked.clear();
+        }
+        self.blocked.extend(v.perms.iter().filter(|x| x.blocking).filter_map(|x| x.blocks));
+        self.view = Some(v);
+    }
+
     /// A game is running (not over yet).
     pub(super) fn in_game(&self) -> bool {
         self.handle.is_some() && self.over.is_none()
@@ -552,7 +565,7 @@ impl GuiApp {
                     self.play.note_changes(&view);
                     let every = self.settings.play_every_step;
                     if let Some(a) = self.play.auto_answer(&ask, &view, every) {
-                        self.play.view = Some(*view);
+                        self.play.set_view(*view);
                         if let Some(h) = &self.play.handle {
                             let _ = h.tx.send(ToEngine::Answer(a.clone()));
                             self.play.sent.push(a);
@@ -570,7 +583,7 @@ impl GuiApp {
                                 _ => None,
                             };
                             if let Some(a) = auto {
-                                self.play.view = Some(*view);
+                                self.play.set_view(*view);
                                 if let Some(h) = &self.play.handle {
                                     let _ = h.tx.send(ToEngine::Answer(a.clone()));
                                     self.play.sent.push(a);
@@ -580,7 +593,7 @@ impl GuiApp {
                         }
                     }
                     self.play.update_recap(&view);
-                    self.play.view = Some(*view);
+                    self.play.set_view(*view);
                     self.play.changed_at = Some(ctx.input(|i| i.time));
                     self.play.ask = Some(ask);
                     self.play.edits_ok = edits_ok;
@@ -605,7 +618,7 @@ impl GuiApp {
                 } => {
                     self.play.log.extend(view.new_log.iter().cloned());
                     self.play.note_changes(&view);
-                    self.play.view = Some(*view);
+                    self.play.set_view(*view);
                     self.play.over = Some(winner);
                     self.play.inspect = None;
                     self.save_game_record(winner, &transcript);
@@ -629,6 +642,19 @@ impl GuiApp {
         // never opens on "Yes, concede".
         self.play.concede_armed = false;
         self.play.set_bot_phase(&a);
+        // A cost asked for right after a question you said yes to is that question's cost.
+        match &self.play.ask {
+            Some(Ask::YesNo { prompt, suggested })
+                if a == Answer::Yes(true) || (a == Answer::Auto && *suggested) =>
+            {
+                self.play.pay_for = Some(prompt.clone())
+            }
+            // Tapping a land by hand: still the same cost.
+            Some(Ask::Pay { .. }) if !matches!(a, Answer::Auto | Answer::Cancel) => {}
+            _ => self.play.pay_for = None,
+        }
+        // "Opt can't be played right now" was about the question just answered.
+        self.status.clear();
         self.play.bot_from = self.play.bot_phase.as_ref().map(|b| (b.0, self.play.log.len()));
         self.play.tapped = None;
         self.play.pick_list = false;
@@ -996,7 +1022,7 @@ impl GuiApp {
     fn play_setup(&mut self, ui: &mut Ui) {
         // Wrap long lines (a phone's tab body otherwise extends past the screen).
         ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
-        ui.heading("Play a game by hand");
+        super::page_title(ui, "Play a game by hand");
         super::home::help(
             ui,
             "Play your deck by hand against your real table, peer-level decks or the simulated league.",
@@ -1434,6 +1460,7 @@ impl GuiApp {
                 min,
                 max,
                 suggested,
+                ..
             } => {
                 ui.label(RichText::new(recap::tidy_prompt(&prompt, seat)).strong());
                 if (min, max) != (1, 1) {
@@ -2171,6 +2198,7 @@ mod tests {
             min: 1,
             max: 1,
             suggested: vec![0],
+            perms: Vec::new(),
         }
     }
 

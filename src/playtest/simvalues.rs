@@ -495,7 +495,33 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    average at league tables (`exp::ADOPTED`).
 //    vs the same build with both switched off: all of 10k league and 10k peer logs change
 //    (7001 / 7002; the logs also show the higher values).
-pub const SIM_VERSION: u32 = 78;
+// 79: A creature tapped for convoke pays for one mana of its colour too, not only {1} (CR
+//    702.51a: Winter, Team Player), and one that taps for mana, or such an artifact with
+//    improvise, pays once, not twice. Our own creature that can't be targeted (Progenitus)
+//    isn't chosen to fight, to bite, or for Equipment or counters.
+//    vs SIM 73 (b231151): 0 of 10k league and 10k peer logs change (7001 / 7002).
+// 80: Second batch of rulings (rulings_marvel_tests.rs) and card texts brought up to Scryfall's:
+//    Vraska's Sculpture Treasures make mana (curly quotes hid it); Glóin the Mighty and
+//    Glamdring, Foe-hammer added; deathtouch damage counts only the first time it is looked at
+//    (CR 704.5h); Reptil's new creature types replace Human (CR 205.1a); "enters tapped unless"
+//    lands don't count lands entering with them.
+//    vs SIM 76: no league deck's result changes (7001, 5k games, the logs differ only by Clash of
+//    Elements' words); 1,402 of 5k peer logs change (7002), no deck by more than 0.8; Thanos 75 as
+//    hero 26.41 -> 26.16 (9603, 10k paired, league and peer decks, se 0.44).
+// 81: Attackers tap before an attack tax is paid (CR 508.1f, 508.1i: Propaganda, Dáin), so an
+//    attacking mana creature doesn't pay for it; one with vigilance that does still attacks.
+//    Play tab: teamwork, convoke and improvise offered only with something to tap for them;
+//    choices and attack targets name their permanents (`Ask::Pick::perms`).
+//    vs SIM 80 (22553852): 133 of 10k league and 363 of 10k peer logs change (7001 / 7002); no
+//    league deck moves by more than 0.11.
+// 82: Bots cast one-for-one removal after the turn's other plays and aim removal at the opponent
+//    likeliest to win (`exp::REMOVAL_LAST`); a counterspell answers any spell that would take
+//    the last of its holder's life (`exp::COUNTER_LETHAL`). One seat, reviewer's seeds: +0.21 on
+//    average over nine decks, Thanos 75 +0.6 at the realistic table, +0.2 at the stress table
+//    (`exp::ADOPTED`).
+//    vs the same build with both switched off: 8,949 of 9k league and peer logs change
+//    (110151-110153; the logs also show the changed worths).
+pub const SIM_VERSION: u32 = 82;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

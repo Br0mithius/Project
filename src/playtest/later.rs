@@ -1,0 +1,905 @@
+//! What the cards of `special` leave behind for later: "when it dies this turn, ...",
+//! "whenever a creature you control enters this turn, ...", "at the beginning of the next end
+//! step, ...", and what they count over a turn or the game. Nothing here is touched in a
+//! game without such a card (`Later::on`).
+
+use super::compile::*;
+use super::resolve::Ctx;
+use super::state::*;
+
+/// The event a delayed trigger waits for (CR 603.7).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum On {
+    /// One of the watched permanents dies.
+    Dies,
+    /// One of them deals combat damage to a player; the effect knows how much.
+    HitsPlayer,
+    /// A creature enters under the watcher's control.
+    CreatureEnters,
+    /// The next beginning of combat.
+    Combat,
+    /// The beginning of the next end step.
+    EndStep,
+    /// ... of the watcher's own next end step.
+    YourEndStep,
+}
+
+/// A delayed triggered ability: whose, what it watches and what it does.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Watch {
+    pub ctrl: u8,
+    /// The card that made it.
+    pub card: CardRef,
+    pub source: Option<u32>,
+    pub on: On,
+    /// The permanents (or cards, `card_subject`) it is about.
+    pub who: Vec<u32>,
+    /// What happens: its place in `LATERS`.
+    pub does: u16,
+    /// Only this turn (`GameExtra::turn_no`): gone at its cleanup step.
+    pub this_turn: bool,
+}
+
+/// `Pending::ability` of these triggers: this plus the place in `LATERS`.
+pub const LATER_BASE: u16 = 0x7000;
+
+/// What a delayed (or reflexive) trigger does, played by `Game::resolve_later`.
+pub const LATERS: &[&str] = &[
+    "draw a card",
+    "return that card at the next end step",
+    "return that card with a +1/+1 counter",
+    "draw that many cards",
+    "a +1/+1 counter and haste",
+    "take that creature for the turn",
+    "return a land to its owner's hand",
+    "sacrifice those lands",
+    "a +1/+1 counter on that creature",
+];
+
+pub fn later_index(what: &str) -> u16 {
+    LATERS.iter().position(|l| *l == what).expect("in LATERS") as u16
+}
+
+/// Conditions asked for by their words (`Cond::Later`, `Game::later_cond`).
+pub const CONDS: &[&str] = &[
+    "a permanent was returned to your hand from the battlefield this turn",
+    "an equipment or spacecraft entered the battlefield under your control this turn",
+    "a creature is attacking you",
+    "~ is the first spell you've cast this game",
+    "you control another creature with a communicator attached to it",
+    "~ entered untapped",
+    "you control a permanent with a counter on it",
+    "you control a whale and haven't begun an extra turn this game",
+];
+
+/// Nyota Uhura and Kai Winn.
+const CHOOSE_NUMBER: &str = "enters, choose a number between 0 and 10";
+const CHOOSE_NAME: &str = "enters, choose a nonland card name";
+/// Dominion Saboteur.
+pub(crate) const ENTER_AS_COPY: &str = "you may have ~ enter as a copy of any artifact or creature on the battlefield, except it isn't legendary. if you do, it enters with additional counters on it equal to the same number and kinds of counters the copied permanent has on it";
+/// The Holodeck. (The bots bring nothing from outside the game.)
+pub(crate) const HOLODECK: &str = "once during each of your turns, you may play a permanent card you own from outside the game or from your graveyard";
+/// De-evolve.
+pub(crate) const SALAMANDER: &str = "enchanted creature gets -4/-0, can't block, and is a salamander";
+/// Storied Veteran's permission to cast it from the graveyard.
+pub(crate) const VETERAN: &str =
+    "you may cast ~ from your graveyard. if you do, it enters with a finality counter on it";
+/// Overflow Submatrix's, for artifact creatures.
+pub(crate) const SUBMATRIX: &str = "once during each of your turns, you may cast an artifact creature spell from your graveyard. if you cast a spell this way, that artifact creature enters with a finality counter on it";
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Later {
+    /// A card of the kind `special` plays, a Spacecraft or a card with beam me up is in some
+    /// player's list: the hooks look further.
+    pub on: bool,
+    pub watches: Vec<Watch>,
+    /// Permanents entering together (`Game::enter_all`): kept until all are there.
+    pub together: Option<Vec<u32>>,
+    /// Cards exiled by a permanent that asks about them later ("the exiled card").
+    pub exiled: Vec<(u32, CardRef)>,
+    /// "You have no maximum hand size until your next turn": a bit for each player.
+    pub any_hand: u8,
+    /// Who has begun an extra turn this game.
+    pub extra_turn: u8,
+    /// How many spells each player has cast this game.
+    pub spells: [u16; 8],
+    /// Life each player lost this turn.
+    pub life_lost: [i32; 8],
+    /// Lands put onto the battlefield until an end step (the first one's id, all of them).
+    pub lands: Vec<(u32, Vec<u32>)>,
+    /// The next card entering does so with an additional +1/+1 counter.
+    pub extra_counter: bool,
+    /// "Until end of turn, if one or more counters would be put on a permanent you control,
+    /// that many plus one of each of those kinds" (Brad Boimler): how many such effects.
+    pub extra_kinds: [u8; 8],
+    /// Lwaxana Troi and the creature she chose, for as long as she remains tapped.
+    pub twice: Vec<(u32, u32)>,
+    /// Whose permanents were returned to their hand this turn (a bit for each player).
+    pub returned: u8,
+    /// Who had an Equipment or Spacecraft enter under their control this turn (Sulu), whether
+    /// it is still there or not.
+    pub ship_entered: u8,
+    /// Attackers that attack a planeswalker, not its controller (Red Alert!).
+    pub at_walker: Vec<u32>,
+    /// Players dealt no damage this turn, and with hexproof (The Needs of the Many).
+    pub shielded: u8,
+    /// Cards cast from the graveyard with a finality counter waiting for them.
+    pub finality_cast: Vec<CardRef>,
+    /// Permanents that let a card be cast from the graveyard this turn (Overflow Submatrix).
+    pub grave_used: Vec<u32>,
+    /// Creatures that "become" another creature type until end of turn, and their own types.
+    pub renamed: Vec<(u32, Vec<String>)>,
+    /// Charge counters the next permanent enters with (Captain Jean-Luc Picard).
+    pub entering_charge: u8,
+    /// "As ~ enters, choose a number between 0 and 10" (Nyota Uhura): whose, and which.
+    pub number: Vec<(u32, i32)>,
+    /// "As ~ enters, choose a nonland card name" (Kai Winn): whose, and a card with it.
+    pub name: Vec<(u32, CardRef)>,
+    /// Exiled cards whose spells cost {2} more (Zero), and those any mana pays for (Vulcan
+    /// Mind-Meld), for as long as they stay exiled.
+    pub taxed: Vec<CardRef>,
+    pub any_mana: Vec<CardRef>,
+    /// Lands that entered untapped this turn ("when ~ enters untapped").
+    pub untapped: Vec<u32>,
+    /// A creature is being cast to counter a spell as it enters (Wesley Crusher): that is
+    /// one of the modes it chooses.
+    pub countering: bool,
+    /// The next card entering is being assimilated.
+    pub assimilating: bool,
+    /// Who cast an artifact spell from the top of their library this turn (Zefram Cochrane).
+    pub cast_top: u8,
+}
+
+impl<'a> Game<'a> {
+    /// Does `special` have work in this game? (Set once, as it starts.)
+    pub(crate) fn later_on(&mut self) {
+        self.ext.later.on = self.players.iter().any(|p| p.cards.iter().any(|c| c.special || c.station_at > 0 || c.beam.is_some() || c.beam_rule > 0));
+    }
+
+    pub(crate) fn watch(&mut self, ctx: &Ctx, on: On, who: Vec<u32>, what: &str, this_turn: bool) {
+        self.ext.later.watches.push(Watch {
+            ctrl: ctx.ctrl as u8,
+            card: ctx.card_ref.unwrap_or((ctx.ctrl as u8, NO_CARD)),
+            source: ctx.src,
+            on,
+            who,
+            does: later_index(what),
+            this_turn,
+        });
+    }
+
+    /// Is this so for player `p` (`CONDS`)? `src`: the permanent that asks.
+    #[cold]
+    pub(crate) fn later_cond(&self, what: &str, p: usize, src: Option<usize>) -> bool {
+        let mine = |x: &&Perm| x.ctrl as usize == p;
+        let sub = |x: &Perm, s: &str| x.subtypes.iter().any(|t| t == s);
+        match what {
+            "a permanent was returned to your hand from the battlefield this turn" => {
+                self.ext.later.returned & 1 << (p % 8) != 0
+            }
+            "an equipment or spacecraft entered the battlefield under your control this turn" => {
+                self.ext.later.ship_entered & 1 << (p % 8) != 0
+            }
+            "a creature is attacking you" => self.ext.attack_def.iter().any(|&(id, d)| {
+                d as usize == p
+                    && !self.ext.later.at_walker.contains(&id)
+                    && self.idx(id).is_some_and(|i| self.perms[i].attacking && self.perms[i].is_creature())
+            }),
+            "~ is the first spell you've cast this game" => self.ext.later.spells[p % 8] == 1,
+            "you control another creature with a communicator attached to it" => {
+                let host = src.and_then(|s| self.perms[s].attached);
+                self.perms.iter().filter(|x| sub(x, "communicator")).any(|x| {
+                    let on = x.attached.filter(|&h| Some(h) != host).and_then(|h| self.idx(h));
+                    on.is_some_and(|h| self.perms[h].ctrl as usize == p && self.perms[h].is_creature())
+                })
+            }
+            "you control a permanent with a counter on it" => self.perms.iter().filter(mine).any(|x| x.has_counters()),
+            "~ entered untapped" => src.is_some_and(|s| self.ext.later.untapped.contains(&self.perms[s].id)),
+            "you control a whale and haven't begun an extra turn this game" => {
+                self.ext.later.extra_turn & 1 << (p % 8) == 0 && self.perms.iter().filter(mine).any(|x| sub(x, "whale"))
+            }
+            _ => false,
+        }
+    }
+
+    /// "As ~ enters, you may pay 2 life. If you don't, it enters tapped": a bot pays when the
+    /// mana (with this land's, here already) lets it cast a card it holds this turn and it has life to spare.
+    pub(crate) fn pays_to_enter_untapped(&mut self, p: usize, c: &SimCard) -> bool {
+        if !c.abilities.iter().any(|a| a.text.contains("you may pay 2 life. if you don't, it enters tapped"))
+            || self.players[p].life < 2
+        {
+            return false;
+        }
+        let mana = self.mana_available(p);
+        let pl = &self.players[p];
+        let casts = pl.hand.iter().any(|&h| {
+            let c = &pl.cards[h as usize];
+            !c.is(T_LAND) && c.mv as u32 == mana
+        });
+        let bot = self.active == p && casts && pl.life > 6;
+        let name = &c.name;
+        if !self.h_yes(p, &format!("Pay 2 life for {name} to enter untapped?"), bot) {
+            return false;
+        }
+        self.lose_life(p, 2);
+        true
+    }
+
+    /// "If one or more tokens would be created under your control, that many 3/3 colorless
+    /// Illusion artifact creature tokens are created instead" (Holo-Engineer).
+    pub(crate) fn tokens_are_illusions(&self, p: usize) -> bool {
+        self.ext.later.on
+            && self.statics(p, None, "that many 3/3 colorless illusion artifact creature tokens are created instead") > 0
+    }
+
+    /// Puts what `w` does on the stack, about `subject`.
+    fn fire(&mut self, w: &Watch, subject: Option<u32>, x: Option<i32>) {
+        self.pending.push(Pending {
+            ctrl: w.ctrl,
+            source: w.source,
+            card: w.card,
+            back: false,
+            ability: LATER_BASE + w.does,
+            snapshot: None,
+            subject,
+            teamwork: false,
+            gift: false,
+            from_graveyard: false,
+            kicked: false,
+            overloaded: false,
+            x,
+            cast: false,
+            that_player: None,
+            reflexive: false,
+        });
+    }
+
+    /// A trigger of the ability `ctx` made as it resolves ("when you do, ..."), about
+    /// `subject`.
+    pub(crate) fn when_you_do(&mut self, ctx: &Ctx, what: &str, subject: Option<u32>) {
+        let w = Watch {
+            ctrl: ctx.ctrl as u8,
+            card: ctx.card_ref.unwrap_or((ctx.ctrl as u8, NO_CARD)),
+            source: ctx.src,
+            on: On::Dies,
+            who: Vec::new(),
+            does: later_index(what),
+            this_turn: true,
+        };
+        self.fire(&w, subject, None);
+    }
+
+    /// The watches `f` says go off, each about a permanent; those that go off once are done.
+    fn go_off(&mut self, mut f: impl FnMut(&Watch) -> Option<Option<u32>>, x: Option<i32>) {
+        let all = std::mem::take(&mut self.ext.later.watches);
+        for w in all {
+            match f(&w) {
+                Some(about) => {
+                    self.fire(&w, about, x);
+                    if matches!(w.on, On::HitsPlayer | On::CreatureEnters) {
+                        self.ext.later.watches.push(w);
+                    }
+                }
+                None => self.ext.later.watches.push(w),
+            }
+        }
+    }
+
+    /// Permanent `id` is entering (its counters are part of that: CR 614.1c).
+    pub(crate) fn later_entering(&mut self, id: u32) {
+        if !self.ext.later.on {
+            return;
+        }
+        let Some(i) = self.idx(id) else { return };
+        let me = self.perms[i].ctrl as usize;
+        self.enters_choosing(id, me);
+        self.enters_as_copy(id, me);
+        let Some(i) = self.idx(id) else { return };
+        let mut plus = i32::from(std::mem::take(&mut self.ext.later.extra_counter));
+        let creature = self.perms[i].is_creature();
+        if self.perms[i].is(T_LAND) && !self.perms[i].tapped {
+            self.ext.later.untapped.push(id);
+        }
+        // "Spacecraft you control enter with two additional charge counters on them" (Zefram
+        // Cochrane).
+        let given = std::mem::take(&mut self.ext.later.entering_charge) as i32;
+        let charge = given + 2 * self.statics(me, None, "spacecraft you control enter with two additional charge counters");
+        if charge > 0 && self.perms[i].subtypes.iter().any(|s| s == "spacecraft") {
+            let k = self.counters_put_by(me, me, creature, CounterKind::Charge, charge);
+            self.perms[i].other_counters = stat_add(self.perms[i].other_counters, k);
+        }
+        // "If a creature you control would enter while you control an attacking creature,
+        // instead it enters tapped and attacking" (Kira Nerys): it attacks a player of its
+        // controller's choice, without being declared (CR 508.4).
+        if creature
+            && self.in_combat
+            && !self.perms[i].attacking
+            && self.perms.iter().any(|x| x.attacking && x.ctrl as usize == me)
+            && self.statics(me, None, "enter while you control an attacking creature, instead it enters tapped and attacking") > 0
+        {
+            let foes = self.opponents(me);
+            // (The one with the least life who is attacked already, unless a person says.)
+            let bot = foes.iter().copied().min_by_key(|&o| self.players[o].life);
+            if let Some(d) = self.h_choose_opponent(me, 0, false).or(bot) {
+                self.perms[i].tapped = true;
+                self.perms[i].attacking = true;
+                self.ext.sneaked.push((id, super::combat::Def::Player(d)));
+                self.ext.attack_def.push((id, d as u8));
+            }
+        }
+        if creature {
+            plus += self.statics(me, Some(id), "other creatures you control enter with an additional +1/+1 counter");
+        }
+        if plus > 0 {
+            let k = self.counters_put_by(me, me, creature, CounterKind::Plus, plus);
+            self.perms[i].counters = stat_add(self.perms[i].counters, k);
+            self.perms[i].countered_turn = true;
+            let snap = self.perms[i].clone();
+            self.ext.counters_by = me as u8;
+            self.ext.counters_plus = true;
+            self.ext.counters_entering = true;
+            self.emit_about(Ev::Counters, me, &snap);
+            self.ext.counters_entering = false;
+        }
+    }
+
+    /// Player `p`'s opponents' nonland cards everyone can see, on the battlefield, in the
+    /// graveyard and command zone: what they may cast again, or have more like.
+    fn seen_nonlands(&self, p: usize) -> Vec<CardRef> {
+        let mut seen = Vec::new();
+        for o in self.opponents(p) {
+            let pl = &self.players[o];
+            seen.extend(self.perms.iter().filter(|x| x.ctrl as usize == o).filter_map(|x| x.card));
+            seen.extend(pl.command.iter().map(|c| (o as u8, c.0)));
+            seen.extend(pl.graveyard.iter().map(|&c| (o as u8, c)));
+        }
+        seen.retain(|&r| !self.card(r).is(T_LAND));
+        seen
+    }
+
+    /// "As ~ enters, choose a number between 0 and 10" (Nyota Uhura) and "choose a nonland
+    /// card name" (Kai Winn).
+    fn enters_choosing(&mut self, id: u32, p: usize) {
+        let Some(r) = self.idx(id).and_then(|i| self.perms[i].card) else { return };
+        let says = |s: &str| self.card(r).abilities.iter().any(|a| matches!(a.trig, Trig::Static) && a.text.contains(s));
+        let (number, name) = (says(CHOOSE_NUMBER), says(CHOOSE_NAME));
+        if number {
+            // (The mana value most of the opponents' cards seen so far have; the lower one
+            // of two alike, which more is cast for.)
+            let mut have = [0; 11];
+            for r in self.seen_nonlands(p) {
+                if let Some(n) = have.get_mut(self.card(r).mv as usize) {
+                    *n += 1;
+                }
+            }
+            let most = have.iter().copied().max().unwrap_or(0);
+            let bot = if most == 0 { 2 } else { have.iter().position(|&n| n == most).unwrap_or(2) };
+            let all = || (0..=10).map(|n| n.to_string()).collect();
+            let n = self.h_choose(p, "Choose a number between 0 and 10", all, Some(bot), false).unwrap_or(bot);
+            self.ext.later.number.push((id, n as i32));
+        }
+        if name {
+            // (An opponent's commander in the command zone will be cast; else the best
+            // card seen, which may be cast again. Only names seen can be chosen.)
+            let mut seen = self.seen_nonlands(p);
+            seen.dedup_by_key(|&mut r| self.card(r).name.clone());
+            let worth = |r: CardRef| {
+                let c = self.card(r);
+                (self.players[r.0 as usize].command.iter().any(|x| x.0 == r.1), c.value)
+            };
+            let bot = (0..seen.len()).max_by(|&a, &b| {
+                let (a, b) = (worth(seen[a]), worth(seen[b]));
+                a.0.cmp(&b.0).then(a.1.total_cmp(&b.1))
+            });
+            let names = || seen.iter().map(|&r| self.card(r).name.clone()).collect::<Vec<_>>();
+            let list = names();
+            if let Some(k) = self.h_choose(p, "Choose a nonland card name", || list, bot, false) {
+                self.ext.later.name.push((id, seen[k]));
+            }
+        }
+    }
+
+    /// "You may have ~ enter as a copy of any artifact or creature on the battlefield, except
+    /// it isn't legendary. If you do, it enters with additional counters on it equal to the
+    /// same number and kinds of counters the copied permanent has on it" (Dominion Saboteur).
+    fn enters_as_copy(&mut self, id: u32, p: usize) {
+        let Some(i) = self.idx(id) else { return };
+        let says = |a: &SimAbility| matches!(a.trig, Trig::Static) && a.text.contains(ENTER_AS_COPY);
+        if !self.perms[i].card.is_some_and(|r| self.card(r).abilities.iter().any(says)) {
+            return;
+        }
+        // (A token that is no card's copy isn't offered.)
+        let cands: Vec<usize> = (0..self.perms.len())
+            .filter(|&k| k != i && self.perms[k].card.is_some())
+            .filter(|&k| self.perms[k].is(T_ARTIFACT) || self.perms[k].is_creature())
+            .collect();
+        let bot = cands
+            .iter()
+            .copied()
+            .max_by(|&a, &b| super::ai::perm_value(self, a).total_cmp(&super::ai::perm_value(self, b)))
+            .filter(|&k| super::ai::perm_value(self, k) > super::ai::perm_value(self, i));
+        let Some(k) = self.h_pick(p, &cands, "Enter as a copy of which permanent? (or none)", bot, true) else {
+            return;
+        };
+        let of = self.perms[k].clone();
+        let Some(model) = of.card else { return };
+        self.become_copy(i, model, of.transformed, CopyEnds::Never, false);
+        let creature = self.perms[i].is_creature();
+        let plus = self.counters_put_by(p, p, creature, CounterKind::Plus, of.counters.max(0) as i32);
+        let other = self.counters_put_by(p, p, creature, CounterKind::Other, of.other_counters.max(0) as i32);
+        let x = &mut self.perms[i];
+        x.types &= !T_LEGENDARY;
+        x.counters = stat_add(x.counters, plus + of.counters.min(0) as i32);
+        x.other_counters = stat_add(x.other_counters, other);
+        x.shield = x.shield.saturating_add(of.shield);
+        self.recalc();
+    }
+
+    /// A card exiled this way costs {2} more (Zero), or any mana pays for it (Vulcan
+    /// Mind-Meld): the cost of casting `r` from exile.
+    pub(crate) fn exile_cost(&self, r: CardRef, mut cost: Mana) -> Mana {
+        if self.ext.later.any_mana.contains(&r) {
+            let x = cost.x;
+            cost = Mana::generic(cost.total());
+            cost.x = x;
+        }
+        if self.ext.later.taxed.contains(&r) {
+            cost = super::add_mana(cost, &Mana::generic(2));
+        }
+        cost
+    }
+
+    /// Is the spell being cast one permanent `src`'s trigger `text` asks for by its chosen
+    /// number or name?
+    pub(crate) fn cast_is_chosen(&self, src: u32, text: &str) -> bool {
+        let Some((r, back)) = self.casting else { return false };
+        let c = self.card(r);
+        let half = c.back.as_ref().filter(|_| back);
+        if text.contains("mana value equal to the chosen number") {
+            let mv = half.map_or(c.mv as i32, |b| b.cost.total() as i32) + self.cur_x.unwrap_or(0).max(0);
+            return self.ext.later.number.contains(&(src, mv));
+        }
+        let name = half.map_or(&c.name, |b| &b.name);
+        self.ext.later.name.iter().any(|&(s, r)| s == src && self.card(r).name == *name)
+    }
+
+    /// Rules (`R_*`) in the text of permanent `x` that it doesn't have yet: Nog plays lands
+    /// from the graveyard only once he is an Officer.
+    #[cold]
+    pub(crate) fn rules_to_come(&self, x: &Perm) -> u32 {
+        let Some(c) = x.card.map(|r| self.card(r)).filter(|c| c.special) else { return 0 };
+        let not_yet = c.rules & R_LANDS_FROM_GY != 0
+            && c.abilities.iter().any(|a| {
+                a.trig == Trig::Static
+                    && a.text.starts_with("you may play lands from your graveyard")
+                    && matches!(&a.cond, Cond::SourceSubtype(s) if !x.subtypes.contains(s))
+            });
+        let used = self.ext.later.grave_used.contains(&x.id);
+        if not_yet || used { R_LANDS_FROM_GY } else { 0 }
+    }
+
+    /// The Holodeck of player `p` that still lets them play a permanent card from their
+    /// graveyard this turn.
+    pub(crate) fn holodeck(&self, p: usize) -> Option<u32> {
+        if !self.ext.later.on || self.active != p {
+            return None;
+        }
+        self.perms
+            .iter()
+            .filter(|x| x.ctrl as usize == p && !self.ext.later.grave_used.contains(&x.id))
+            .find(|x| self.abilities_of(x).iter().any(|a| matches!(a.trig, Trig::Static) && a.text.contains(HOLODECK)))
+            .map(|x| x.id)
+    }
+
+    /// Player `p` plays a land from the graveyard: the Holodeck's play, if nothing else
+    /// lets them.
+    pub(crate) fn land_from_graveyard(&mut self, p: usize) {
+        let Some(id) = self.holodeck(p) else { return };
+        let mine = |x: &&Perm| x.ctrl as usize == p && self.perm_rules(x) & !self.rules_to_come(x) & R_LANDS_FROM_GY != 0;
+        let other = self.perms.iter().filter(mine).any(|x| x.card.is_some_and(|r| !self.card(r).abilities.iter().any(|a| a.text.contains(HOLODECK))));
+        if !other {
+            self.ext.later.grave_used.push(id);
+            self.recalc_state.forget();
+        }
+    }
+
+    /// How many permanents of player `p` (other than `not`) have the static ability `text`.
+    pub(crate) fn statics(&self, p: usize, not: Option<u32>, text: &str) -> i32 {
+        if !self.ext.later.on {
+            return 0;
+        }
+        self.perms
+            .iter()
+            .filter(|x| x.ctrl as usize == p && Some(x.id) != not)
+            .filter(|x| {
+                self.abilities_of(x)
+                    .iter()
+                    .any(|a| matches!(a.trig, Trig::Static) && a.text.contains(text))
+            })
+            .count() as i32
+    }
+
+    /// Cards of player `p`'s list enter under their control at the same time, tapped if
+    /// `tapped`: each sees the others (CR 603.6a). (An Aura with nothing to enchant isn't
+    /// put there, CR 303.4g: those are returned.)
+    pub(crate) fn enter_all(&mut self, p: usize, cards: &[u16], tapped: bool) -> (Vec<u32>, Vec<u16>) {
+        let outer = self.ext.later.together.replace(Vec::new());
+        let mut left = Vec::new();
+        for &c in cards {
+            let Some(host) = self.aura_host_on_entering(p, (p as u8, c)) else {
+                left.push(c);
+                continue;
+            };
+            if let Some(i) = self.enter_card(p, c, p, false) {
+                if tapped && !self.lands_enter_untapped(i) {
+                    self.perms[i].tapped = true;
+                }
+                if let Some(h) = host {
+                    self.attach_to(i, h);
+                }
+            }
+        }
+        let ids = std::mem::replace(&mut self.ext.later.together, outer).unwrap_or_default();
+        self.after_enter_together(&ids);
+        (ids, left)
+    }
+
+    pub(crate) fn later_died(&mut self, x: &Perm) {
+        if self.ext.later.watches.is_empty() {
+            return;
+        }
+        // (The card it became in its owner's graveyard is what "return that card" finds.)
+        let id = x.id;
+        self.go_off(|w| (w.on == On::Dies && w.who.contains(&id)).then_some(Some(id)), None);
+    }
+
+    /// Creature `id` dealt `n` combat damage to a player.
+    pub(crate) fn later_hit(&mut self, id: u32, n: i32) {
+        if self.ext.later.watches.is_empty() {
+            return;
+        }
+        self.go_off(|w| (w.on == On::HitsPlayer && w.who.contains(&id)).then_some(Some(id)), Some(n));
+    }
+
+    /// Permanent `x` entered, whatever it sets off.
+    pub(crate) fn later_arrived(&mut self, x: &Perm) {
+        if x.is(T_EQUIPMENT) || x.subtypes.iter().any(|s| s == "spacecraft") {
+            self.ext.later.ship_entered |= 1 << (x.ctrl % 8);
+        }
+    }
+
+    pub(crate) fn later_entered(&mut self, x: &Perm) {
+        if self.ext.later.watches.is_empty() || !x.is_creature() {
+            return;
+        }
+        let (id, p) = (x.id, x.ctrl);
+        self.go_off(|w| (w.on == On::CreatureEnters && w.ctrl == p).then_some(Some(id)), None);
+    }
+
+    pub(crate) fn later_phase(&mut self, a: usize, phase: Phase) {
+        if self.ext.later.watches.is_empty() {
+            return;
+        }
+        self.go_off(
+            |w| {
+                let now = match w.on {
+                    On::Combat => phase == Phase::Combat,
+                    On::EndStep => phase == Phase::End,
+                    On::YourEndStep => phase == Phase::End && w.ctrl as usize == a,
+                    _ => false,
+                };
+                now.then_some(w.who.first().copied())
+            },
+            None,
+        );
+    }
+
+    /// The cleanup step: what lasted "this turn" is over.
+    pub(crate) fn later_cleanup(&mut self) {
+        self.ext.later.watches.retain(|w| !w.this_turn);
+        self.ext.later.extra_kinds = [0; 8];
+        self.ext.later.cast_top = 0;
+        self.ext.later.shielded = 0;
+        if !self.ext.later.grave_used.is_empty() {
+            self.ext.later.grave_used.clear();
+            self.recalc_state.forget();
+        }
+        for (id, own) in std::mem::take(&mut self.ext.later.renamed).into_iter().rev() {
+            if let Some(i) = self.idx(id) {
+                self.perms[i].subtypes = own;
+            }
+        }
+        self.ext.later.untapped.clear();
+    }
+
+    /// All the counters on creatures player `p` controls.
+    pub(crate) fn counters_among_creatures(&self, p: usize) -> i32 {
+        self.perms
+            .iter()
+            .filter(|x| x.ctrl as usize == p && x.is_creature())
+            .map(|x| x.stun as i32 + x.other_counters.max(0) as i32 + x.shield as i32 + x.counters.max(0) as i32)
+            .sum()
+    }
+
+    /// Removes `n` of them as a cost: stun counters first, then those of other kinds, then
+    /// +1/+1 counters from the creature that has the most.
+    pub(crate) fn remove_among_creatures(&mut self, p: usize, n: i32) {
+        for _ in 0..n {
+            let mine: Vec<usize> = (0..self.perms.len())
+                .filter(|&i| self.perms[i].ctrl as usize == p && self.perms[i].is_creature())
+                .collect();
+            let find = |f: &dyn Fn(&Perm) -> i32| {
+                mine.iter().copied().filter(|&i| f(&self.perms[i]) > 0).max_by_key(|&i| f(&self.perms[i]))
+            };
+            if let Some(i) = find(&|x| x.stun as i32) {
+                self.perms[i].stun -= 1;
+            } else if let Some(i) = find(&|x| x.other_counters as i32) {
+                self.perms[i].other_counters -= 1;
+            } else if let Some(i) = find(&|x| x.counters as i32) {
+                self.perms[i].counters -= 1;
+            } else if let Some(i) = find(&|x| x.shield as i32) {
+                self.perms[i].shield -= 1;
+            }
+        }
+        if n > 0 {
+            self.recalc();
+        }
+    }
+
+    /// Permanent `i` is a Borg artifact creature and has no other creature type.
+    pub(crate) fn becomes_borg(&mut self, i: usize) {
+        let x = &mut self.perms[i];
+        x.types |= T_ARTIFACT | T_CREATURE;
+        x.subtypes.retain(|s| super::resolve::OTHER_SUBTYPES.contains(&s.as_str()));
+        x.subtypes.push("borg".into());
+    }
+
+    /// Can player `p` cast card `c` from their graveyard, to enter with a finality counter
+    /// (Storied Veteran's own words; an artifact creature with Overflow Submatrix)? Some:
+    /// the permanent that lets them, which can once a turn.
+    pub(crate) fn finality_permit(&self, p: usize, c: &SimCard) -> Option<Option<u32>> {
+        if !self.ext.later.on || !c.is(T_CREATURE) {
+            return None;
+        }
+        if c.special && c.abilities.iter().any(|a| a.text.contains(VETERAN)) {
+            return Some(None);
+        }
+        if self.active != p || !c.is(T_ARTIFACT) {
+            return None;
+        }
+        self.perms
+            .iter()
+            .filter(|x| x.ctrl as usize == p && !self.ext.later.grave_used.contains(&x.id))
+            .find(|x| {
+                self.abilities_of(x)
+                    .iter()
+                    .any(|a| matches!(a.trig, Trig::Static) && a.text.contains(SUBMATRIX))
+            })
+            .map(|x| Some(x.id))
+    }
+
+    /// Card `r` of player `p` is cast that way: it enters with a finality counter.
+    pub(crate) fn cast_with_finality(&mut self, p: usize, r: CardRef) {
+        let c = self.card(r);
+        if let Some(from) = self.finality_permit(p, c) {
+            self.ext.later.grave_used.extend(from);
+            self.ext.later.finality_cast.push(r);
+        } else if let Some(id) = self.holodeck(p) {
+            self.ext.later.grave_used.push(id);
+            self.recalc_state.forget();
+        }
+    }
+
+    /// "You may cast this card from exile" (Khan, Vengeful Heart): its owner may, wherever it
+    /// was exiled from, for as long as it's there.
+    pub(crate) fn exiled_castables(&mut self) {
+        if !self.ext.later.on {
+            return;
+        }
+        let mut gone = std::mem::take(&mut self.ext.later.taxed);
+        gone.retain(|r| self.players[r.0 as usize].exile.contains(&r.1));
+        self.ext.later.taxed = gone;
+        let mut gone = std::mem::take(&mut self.ext.later.any_mana);
+        gone.retain(|r| self.players[r.0 as usize].exile.contains(&r.1));
+        self.ext.later.any_mana = gone;
+        for p in 0..self.players.len() {
+            let pl = &self.players[p];
+            let new: Vec<u16> = pl
+                .exile
+                .iter()
+                .copied()
+                .filter(|&k| {
+                    let c = &pl.cards[k as usize];
+                    c.special
+                        && c.abilities.iter().any(|a| a.text.contains("you may cast ~ from exile"))
+                        && !pl.playable.iter().any(|x| x.card == (p as u8, k) && x.until.0 == u32::MAX)
+                })
+                .collect();
+            for k in new {
+                self.players[p].playable.push(Playable {
+                    card: (p as u8, k),
+                    until: (u32::MAX, p as u8),
+                    own_turn: false,
+                    pay_life: false,
+                    needs_type: None,
+                    free: false,
+                    needs_src: None,
+                });
+            }
+        }
+    }
+
+    /// Creature `i` becomes a `kind` until end of turn, and is no other creature type.
+    pub(crate) fn becomes_eot(&mut self, i: usize, kind: &str) {
+        let x = &mut self.perms[i];
+        self.ext.later.renamed.push((x.id, x.subtypes.clone()));
+        x.subtypes.retain(|s| super::resolve::OTHER_SUBTYPES.contains(&s.as_str()));
+        x.subtypes.push(kind.into());
+    }
+
+    /// Assimilates card `r`, already out of the zone it was in, for player `p` (CR 701.72):
+    /// onto the battlefield with a +1/+1 counter, a Borg artifact creature of no other
+    /// creature type.
+    pub(crate) fn assimilate(&mut self, p: usize, r: CardRef) {
+        self.ext.later.assimilating = true;
+        self.ext.later.extra_counter = true;
+        self.return_from_exile(r.0 as usize, r.1, p);
+        self.ext.later.assimilating = false;
+        self.ext.later.extra_counter = false;
+    }
+
+    /// "If another creature you control with a +1/+1 counter on it would be destroyed,
+    /// instead remove all +1/+1 counters from it and all damage already dealt to it is
+    /// healed" (Dr. McCoy, Surly Surgeon). True if that happened to permanent `i`.
+    pub(crate) fn heals_instead(&mut self, i: usize) -> bool {
+        let x = &self.perms[i];
+        if !self.ext.later.on || !x.is_creature() || x.counters <= 0 {
+            return false;
+        }
+        let (id, p) = (x.id, x.ctrl as usize);
+        if self.statics(p, Some(id), "with a +1/+1 counter on it would be destroyed, instead remove all +1/+1 counters") == 0 {
+            return false;
+        }
+        self.perms[i].counters = 0;
+        self.perms[i].damage = 0;
+        self.perms[i].deathtouched = false;
+        self.note(|| format!("  #{id} is healed instead of destroyed"));
+        true
+    }
+
+    /// How many more times the triggered ability `pend` triggers: "if you gaining life causes
+    /// a triggered ability of a permanent you control to trigger" (Dr. Beverly Crusher), "if a
+    /// triggered ability of that creature triggers" (Lwaxana Troi).
+    pub(crate) fn triggers_again(&self, pend: &Pending) -> usize {
+        if !self.ext.later.on || pend.card.1 == NO_CARD || pend.ability >= EMBLEM_BASE || pend.from_graveyard {
+            return 0;
+        }
+        let Some(src) = pend.source else { return 0 };
+        let p = pend.ctrl as usize;
+        let c = self.card(pend.card);
+        let live = self.idx(src).map(|i| &self.perms[i]);
+        let back = pend.back || live.is_some_and(|x| x.transformed);
+        let list = match (&c.back, back) {
+            (Some(b), true) => &b.abilities,
+            _ => &c.abilities,
+        };
+        let Some(a) = list.get(pend.ability as usize) else { return 0 };
+        if matches!(a.trig, Trig::Activated { .. } | Trig::Loyalty(_) | Trig::Spell | Trig::Static) {
+            return 0;
+        }
+        let gain = matches!(a.trig, Trig::Event(Ev::GainLife, _));
+        let crushers = if gain { self.statics(p, None, "if you gaining life causes a triggered ability") } else { 0 };
+        let troi = self.ext.later.twice.iter().filter(|t| t.1 == src && self.idx(t.0).is_some_and(|i| self.perms[i].tapped));
+        crushers as usize + troi.count()
+    }
+
+    /// "Once during each of your turns, you may cast an artifact spell from the top of your
+    /// library" (Zefram Cochrane): may player `p` cast `card` from there now?
+    pub(crate) fn top_artifact(&self, p: usize, card: &SimCard) -> bool {
+        self.ext.later.on
+            && self.active == p
+            && self.ext.later.cast_top & (1 << (p % 8)) == 0
+            && card.is(T_ARTIFACT)
+            && !card.is(T_LAND)
+            && self.statics(p, None, "you may cast an artifact spell from the top of your library") > 0
+    }
+
+    pub(crate) fn resolve_later(&mut self, pend: &Pending) {
+        let me = pend.ctrl as usize;
+        if !self.players[me].alive {
+            return;
+        }
+        let what = LATERS[(pend.ability - LATER_BASE) as usize];
+        self.note(|| format!("P{me} resolves a delayed trigger: {what}"));
+        let ctx = Ctx {
+            ctrl: me,
+            src: pend.source,
+            snap: None,
+            card: (pend.card.1 != NO_CARD).then(|| self.card(pend.card)),
+            card_ref: (pend.card.1 != NO_CARD).then_some(pend.card),
+            subject: pend.subject,
+            text: "",
+            until_eot: false,
+            overload: false,
+            card_restr: Default::default(),
+            x: pend.x,
+            paid: None,
+            teamwork: false,
+            about: None,
+        };
+        let about = pend.subject;
+        let on_field = about.and_then(|id| self.idx(id));
+        match what {
+            "draw a card" => self.draw(me, 1),
+            "draw that many cards" => self.draw(me, pend.x.unwrap_or(0).max(0) as u32),
+            // Bones: only the card of the creature that died, if it is still there.
+            "return that card at the next end step" => {
+                let died = self.dead.iter().rev().find(|x| Some(x.id) == about);
+                let Some((o, c)) = died.filter(|x| !x.is_token()).and_then(|x| x.card) else {
+                    return;
+                };
+                let stamp = self.players[o as usize].grave_stamp(c);
+                if self.players[o as usize].graveyard.contains(&c) {
+                    let card = card_subject(o as usize, c, stamp);
+                    self.watch(&ctx, On::EndStep, vec![card], "return that card with a +1/+1 counter", false);
+                }
+            }
+            "return that card with a +1/+1 counter" => {
+                let Some((o, k)) = about.and_then(|id| self.card_target_now(id)) else {
+                    return;
+                };
+                let c = self.players[o].graveyard.remove(k);
+                self.emit(Ev::LeavesGraveyard, o, None);
+                self.ext.later.extra_counter = true;
+                self.enter_card(o, c, o, false);
+                self.ext.later.extra_counter = false;
+            }
+            "a +1/+1 counter and haste" => {
+                if let Some(i) = on_field {
+                    self.perms[i].temp_kw |= HASTE;
+                    self.add_counters(i, 1);
+                }
+            }
+            "a +1/+1 counter on that creature" => {
+                if let Some(i) = on_field {
+                    self.add_counters(i, 1);
+                }
+            }
+            "take that creature for the turn" => {
+                if let Some(i) = on_field {
+                    self.gain_control(i, me as u8, ControlEnds::Cleanup { player: None, skip: false });
+                }
+                if let Some(i) = about.and_then(|id| self.idx(id)) {
+                    self.perms[i].tapped = false;
+                    self.perms[i].temp_kw |= HASTE;
+                }
+            }
+            "return a land to its owner's hand" => {
+                let lands: Vec<usize> = (0..self.perms.len())
+                    .filter(|&i| self.perms[i].ctrl as usize == me && self.perms[i].is(T_LAND))
+                    .collect();
+                // (The bot: a tapped one, a token last - it wouldn't come back.)
+                let best = lands
+                    .iter()
+                    .copied()
+                    .max_by_key(|&i| (!self.perms[i].is_token(), self.perms[i].tapped, i));
+                if let Some(i) = self.h_pick(me, &lands, "Return which land to its owner's hand?", best, false) {
+                    self.leave(i, Zone::Hand, false);
+                }
+            }
+            "sacrifice those lands" => {
+                let all = std::mem::take(&mut self.ext.later.lands);
+                let (now, rest): (Vec<_>, Vec<_>) = all.into_iter().partition(|e| Some(e.0) == about);
+                self.ext.later.lands = rest;
+                let mine: Vec<u32> = now
+                    .into_iter()
+                    .flat_map(|e| e.1)
+                    .filter(|&id| self.idx(id).is_some_and(|i| self.perms[i].ctrl as usize == me))
+                    .collect();
+                self.sacrifice_all(&mine);
+            }
+            _ => debug_assert!(false, "no code for {what}"),
+        }
+        self.recalc();
+    }
+}

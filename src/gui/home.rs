@@ -328,7 +328,7 @@ impl GuiApp {
                     ui.add_space(4.0);
                     ui.horizontal_wrapped(|ui| {
                         let going = this.night.game.playing();
-                        if ui.button(if going { "Back to the game" } else { "Start a game" }).clicked() {
+                        if ui.button(if going { "Back to the game" } else { "Game night" }).clicked() {
                             this.tab = Tab::Night;
                         }
                         if ui.button("Log a game / my table").clicked() {

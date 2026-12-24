@@ -157,7 +157,7 @@ pub fn target_of(phrase: &str, mass: bool) -> Target {
 }
 
 /// Reads "target creature an opponent controls with mana value 3 or less" and the like.
-fn read_target(phrase: &str, mass: bool) -> Target {
+pub(crate) fn read_target(phrase: &str, mass: bool) -> Target {
     // "each creature except for tokens you control": the exception doesn't decide whose.
     let p = phrase.trim();
     let p = p.split(" except").next().unwrap_or(p).trim();
@@ -192,6 +192,9 @@ fn read_target(phrase: &str, mass: bool) -> Target {
         || p.starts_with("artifact and/or enchantment")
     {
         Kind::ArtifactOrEnchantment
+    } else if p.starts_with("spacecraft") {
+        // (An artifact, a creature only once it is stationed.)
+        Kind::Permanent
     } else if p.starts_with("equipment") {
         // "Exile up to one target Equipment attached to that creature".
         Kind::Artifact
@@ -416,6 +419,9 @@ pub enum When {
     Chapter(u32),
     /// "When you do, ..." after a choice or a counter milestone.
     Reflexive,
+    /// The next step of the ability before it, done right after it as part of the same
+    /// resolution (`restate::STEP`).
+    Then,
     /// Continuous effect (anthems, Equipment and Aura bonuses, "can't be blocked"...).
     Static,
 }
@@ -773,7 +779,7 @@ fn patterns() -> &'static Patterns {
             minus_counters: re(r"put {N} -1/-1 counters? on (?:up to (?:a|an|one|two|three|x|\d+) )?(?:target )?([^.;]*)"),
             other_counters: re(r"\b(?:a|an|one|two|three|four|five|six|seven|eight|nine|ten|x|\d+|that many) ((?:[a-z]+ )?[a-z]+) counters? on"),
             tuck: re(r"(?:the owner of (?:up to one )?(?:other )?target ([^.;]*?) (?:puts|shuffles) it|target ([^.;]*?)'s owner (?:puts|shuffles) it)"),
-            item_tokens: re(r"creates? {N} (?:tapped )?(?:colorless )?(?:artifact token named )?(treasure|food|clue|map|blood|powerstone|junk|gold|incubator|heartwood|lotus|equipment)"),
+            item_tokens: re(r"creates? {N} (?:tapped )?(?:colorless )?(?:artifact token named )?(treasure|food|clue|map|blood|powerstone|junk|gold|incubator|heartwood|lotus|equipment|planet)"),
             counters: re(r"put {N} \+1/\+1 counters?(?: and [^.;]*?)? on (?:up to (?:a|an|one|two|three|four|x|\d+) )?([^.;]*)"),
             pump: re(r"([^.;,]*?) gets? \+(\d+|x)/([+-](?:\d+|x))(?: and (?:gains?|has|have) ([^.;]*?))?( until end of turn)?(?:\.|$|,| for | as long| and )"),
             grant: re(r#"([^.;,]*?) (?:gains?|has|have) ([a-z ,{}0-9]*?(?:flying|indestructible|hexproof|first strike|double strike|trample|menace|lifelink|deathtouch|infect|wither|vigilance|haste|reach|ward|prowess|protection from [a-z]+)[a-z ,{}0-9]*?)( until end of turn)?(?:\.|$| as long| and "| and can't| and gets? [+-])"#),
@@ -1745,6 +1751,10 @@ fn read_effects(sentence: &str) -> Vec<Effect> {
             to: Target::it(),
         });
     }
+    // Station (`STATION`).
+    if s.contains("put charge counters equal to its power on ~") {
+        out.push(Effect::OtherCounters("charge".into()));
+    }
     for c in p.other_counters.captures_iter(s) {
         let kind = c[1].trim().to_string();
         if kind.contains("+1/+1")
@@ -2219,10 +2229,10 @@ fn body_effects(body: &str, effects: &mut Vec<Effect>) {
     {
         effects.insert(0, Effect::Bounce(read_target("creature you own", false)));
     }
-    // "Choose target nonland permanent. Its owner may put it on the top of their library. If
+    // "Choose target nonland permanent. Its owner may put it on top of their library. If
     // they do, ~ deals 2 damage to them. If they didn't ..., they put it on the bottom" (Clash
     // of Elements).
-    if body.contains("its owner may put it on the top of their library")
+    if body.contains("its owner may put it on top of their library")
         && !has(effects, |e| matches!(e, Effect::Bounce(_)))
     {
         effects.insert(0, Effect::Bounce(read_target("nonland permanent", false)));
@@ -2569,7 +2579,7 @@ pub fn self_refs(text: &str, card: &Card) -> String {
         "prince", "princess", "master", "mister", "madame", "great", "white", "black", "red",
         "blue", "green", "iron", "dark", "old", "young", "little", "big", "grand", "elder",
         "ancient", "first", "last", "baron", "count", "sir", "saint", "ghost", "giant", "storm",
-        "fire", "death", "night", "shadow", "steel", "golden", "silver",
+        "fire", "death", "night", "shadow", "steel", "golden", "silver", "seven",
     ];
     let mut shorts: Vec<&str> = Vec::new();
     // The part before a comma is a real name even when it's a word ("Ghost, Spectral
@@ -2591,6 +2601,15 @@ pub fn self_refs(text: &str, card: &Card) -> String {
         }
     }
     shorts.retain(|s| !NOT_NAMES.contains(s));
+    // "Captain Kirk" for "Captain James T. Kirk", "Dr. Crusher" for "Dr. Beverly Crusher".
+    let whole = comma_name.unwrap_or(&name);
+    let titled = whole.rsplit_once(' ').and_then(|(before, last)| {
+        let title = before.split(' ').next()?;
+        ["captain", "commander", "dr.", "ensign"].contains(&title).then(|| format!("{title} {last}"))
+    });
+    if legendary {
+        shorts.extend(titled.as_deref().filter(|t| *t != whole));
+    }
     // Longest first, so "Bilbo Baggins" goes before "Bilbo".
     shorts.extend(comma_name);
     shorts.sort_by_key(|s| std::cmp::Reverse(s.len()));
@@ -2612,6 +2631,7 @@ pub fn self_refs(text: &str, card: &Card) -> String {
         "this card",
         "this token",
         "this vehicle",
+        "this spacecraft",
         "this planeswalker",
         "this equipment",
         "this aura",
@@ -2650,6 +2670,7 @@ fn is_keyword_line(line: &str) -> Option<Vec<String>> {
             || p.starts_with("kicker")
             || p.starts_with("overload")
             || p.starts_with("sneak")
+            || p.starts_with("beam me up {")
             || p.starts_with("equip—")
             || p.starts_with("split second")
             || p.contains("cycling") && p.len() < 30;
@@ -2660,6 +2681,31 @@ fn is_keyword_line(line: &str) -> Option<Vec<String>> {
         out.push(p.to_string());
     }
     Some(out)
+}
+
+/// The station ability written out (CR 702.184a).
+pub const STATION: &str = "tap another untapped creature you control: put charge counters equal \
+    to its power on ~. activate only as a sorcery.";
+
+/// A Spacecraft's "station" line, or a station symbol's ("8+ | flying"), as the ability it
+/// stands for (CR 702.184a, 722.2a): "as long as ~ has 8 or more charge counters on it, it
+/// has flying." (That it is a creature then is `SimCard::station_at`.)
+fn station_line(line: &str) -> Option<String> {
+    if line == "station" {
+        return Some(STATION.to_string());
+    }
+    let (level, what) = line.split_once("+ | ")?;
+    let n: u8 = level.parse().ok()?;
+    let has = format!("~ has {n} or more charge counters on it");
+    // A trigger works only while it has the counters: checked as it triggers.
+    if what.starts_with("when") || what.starts_with("at the beginning") {
+        let (when, then) = what.split_once(", ")?;
+        return Some(format!("{when}, if {has}, {then}"));
+    }
+    Some(match is_keyword_line(what) {
+        Some(kws) => format!("as long as {has}, it has {}.", kws.join(" and ")),
+        None => format!("as long as {has}, {what}"),
+    })
 }
 
 /// Reads a whole card.
@@ -2771,13 +2817,42 @@ fn parse_face(text: &str, card: &Card) -> Parsed {
     let t = self_refs(text, card);
     let lines: Vec<String> = t
         .lines()
-        .map(|l| l.trim().to_string())
+        .map(|l| station_line(l.trim()).unwrap_or_else(|| l.trim().to_string()))
+        .flat_map(crate::restate::split)
         .filter(|l| !l.is_empty())
         .collect();
     let mut i = 0;
     while i < lines.len() {
         let line = lines[i].clone();
         i += 1;
+        // An ability read step by step: the first step is the ability itself, the others
+        // follow it, each with its own condition (`restate`).
+        let line = match crate::restate::restate(&line) {
+            Some(steps) => {
+                let mut steps = steps.into_iter();
+                let first = steps.next().unwrap_or_default();
+                match read_line(&first, card, is_spell).filter(|a| !a.effects.is_empty()) {
+                    Some(a) => out.abilities.push(a),
+                    None => {
+                        out.unparsed.push(line);
+                        continue;
+                    }
+                }
+                for s in steps {
+                    match read_line(&s, card, is_spell).filter(|a| !a.effects.is_empty()) {
+                        Some(mut a) => {
+                            if !is_spell {
+                                a.when = vec![When::Then];
+                            }
+                            out.abilities.push(a);
+                        }
+                        None => out.unparsed.push(s),
+                    }
+                }
+                continue;
+            }
+            None => line,
+        };
         if let Some(kws) = is_keyword_line(&line) {
             out.keywords.extend(kws);
             continue;
@@ -2792,13 +2867,24 @@ fn parse_face(text: &str, card: &Card) -> Parsed {
         {
             let mut modes = Vec::new();
             while i < lines.len() && lines[i].starts_with('•') {
-                modes.push(lines[i].trim_start_matches('•').trim().to_string());
+                let m = lines[i].trim_start_matches('•').trim();
+                // ("Plain, Simple Garak — Exile target card ...": a name with a comma.)
+                let m = match m.split_once(" — ") {
+                    Some((name, rest)) if name.contains(", ") && !name.contains(['.', ':', '{']) => rest,
+                    _ => m,
+                };
+                // ("Surveil 2, then draw a card": in that order.)
+                let m = m.replace("surveil 2, then draw a card", "surveil 2. draw a card");
+                modes.push(m);
                 i += 1;
             }
             // Read the header for its trigger/cost, the modes for the effects.
             let header = line[..choose_at].trim().trim_end_matches(',').to_string();
             let header_line = if header.is_empty() {
                 "choose".to_string()
+            } else if header.ends_with(':') {
+                // ("{2}, {T}, Sacrifice ~: Choose one —".)
+                format!("{} choose", header)
             } else {
                 format!("{}, choose", header)
             };
@@ -2816,10 +2902,14 @@ fn parse_face(text: &str, card: &Card) -> Parsed {
                 a.modes.clear();
                 for m in &modes {
                     let mut e = Vec::new();
-                    for s in sentences(m) {
-                        e.extend(read_effects(&s));
+                    if let Some(s) = crate::playtest::special::find(m) {
+                        e.push(Effect::Rule(s.label.to_string()));
+                    } else {
+                        for s in sentences(m) {
+                            e.extend(read_effects(&s));
+                        }
+                        body_effects(m, &mut e);
                     }
-                    body_effects(m, &mut e);
                     a.modes.push(e.len().min(255) as u8);
                     a.mode_texts.push(m.clone());
                     a.effects.extend(e);
@@ -3332,7 +3422,7 @@ fn read_trigger(trigger: &str) -> Vec<When> {
         Event::Discard
     } else if t.contains("dealt damage") {
         Event::Damaged
-    } else if t.contains("counter") {
+    } else if t.contains("counter") && !t.contains("with a counter on it deals combat damage") {
         Event::Counters
     } else if t.contains("sacrifice") {
         Event::Sacrifice
@@ -3386,16 +3476,23 @@ fn read_line(line: &str, card: &Card, is_spell: bool) -> Option<Ability> {
                 .collect::<Option<Vec<u32>>>()
                 .unwrap_or_default();
             if !chapters.is_empty() {
-                let mut effects: Vec<Effect> = sentences(rest)
-                    .iter()
-                    .flat_map(|s| read_effects(s))
-                    .collect();
-                body_effects(rest, &mut effects);
+                let special = crate::playtest::special::find(rest);
+                let effects = match special {
+                    Some(s) => vec![Effect::Rule(s.label.to_string())],
+                    None => {
+                        let mut effects: Vec<Effect> = sentences(rest)
+                            .iter()
+                            .flat_map(|s| read_effects(s))
+                            .collect();
+                        body_effects(rest, &mut effects);
+                        effects
+                    }
+                };
                 return Some(Ability {
                     when: chapters.into_iter().map(When::Chapter).collect(),
                     effects,
-                    optional: rest.contains("you may"),
-                    conditional: rest.starts_with("if ") || rest.contains(" if "),
+                    optional: special.is_none() && rest.contains("you may"),
+                    conditional: special.is_none() && (rest.starts_with("if ") || rest.contains(" if ")),
                     once: false,
                     modal: false,
                     instead: false,
@@ -3512,6 +3609,12 @@ fn read_line(line: &str, card: &Card, is_spell: bool) -> Option<Ability> {
     // only affects the extra part.
     if body.starts_with("if ") || body.starts_with("as long as") {
         ability.conditional = true;
+    }
+    // What `special` plays itself is read whole.
+    if let Some(s) = crate::playtest::special::find(&body) {
+        ability.effects = vec![Effect::Rule(s.label.to_string())];
+        ability.optional = body.starts_with("you may ") && !s.asks;
+        return Some(ability);
     }
     for s in sentences(&body) {
         for e in read_effects(&s) {
@@ -3686,6 +3789,7 @@ impl When {
             When::Loyalty(n) => format!("Loyalty [{:+}]", n),
             When::Chapter(n) => format!("Chapter {}", n),
             When::Reflexive => "Then (when you do)".into(),
+            When::Then => "Then".into(),
             When::Static => "Always".into(),
         }
     }
