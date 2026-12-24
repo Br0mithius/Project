@@ -365,8 +365,9 @@ impl GuiApp {
         let mut out = None;
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = vec2(gap, gap);
-            for (i, n) in self.hands.hand.clone().iter().enumerate() {
-                let Some(c) = self.db.get(n).cloned() else { continue };
+            // Lands together, then spells by cost, as in a game.
+            for i in super::play::hand_order(&self.db, &self.hands.hand) {
+                let Some(c) = self.db.get(&self.hands.hand[i]).cloned() else { continue };
                 let look = CardLook {
                     card: &c,
                     width,
