@@ -1,0 +1,7 @@
+card	verdict	test	what is left
+Abyssal Lotus	exact	mbc_tests::abyssal_lotus_needs_eight_permanent_cards	
+Calmwater Mentor	exact	mbc_tests::calmwater_mentor_finds_two_small_creatures	
+Goramou the Coral-Taken	exact	mbc_tests::goramou_brings_a_discarded_land_back_tapped	
+Salinae, the Ocean Mother	exact	mbc_tests::salinae_counts_blue_mana_symbols_and_copies_as_fish	
+Shimmering Citadel	exact	mbc_tests::shimmering_citadel_draws_two_once	
+Tecton, Malignant Ruin	exact	mbc_tests::tecton_costs_less_for_permanent_cards_and_draws_for_sacrifices	

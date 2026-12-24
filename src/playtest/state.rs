@@ -616,6 +616,7 @@ impl RecalcInputs {
             blocked_only_by_haste: _,
             exile_at_end: _,
             later: _,
+            mbc: _,
             end_step_mark: _,
             last_tokens: _,
             must_be_blocked: _,
@@ -2184,6 +2185,8 @@ pub struct GameExtra {
     pub exile_at_end: Vec<u32>,
     /// Delayed triggers and counts of the cards `special` plays.
     pub later: super::later::Later,
+    /// What the cards of `mbc` keep.
+    pub mbc: super::mbc::Mbc,
     /// While an ability resolves whose tokens go at the next end step: the first id it could
     /// give one, and whether they are exiled rather than sacrificed.
     pub end_step_mark: Option<(u32, bool)>,
@@ -3718,6 +3721,12 @@ impl<'a> Game<'a> {
                     }
                     continue;
                 }
+                if let Some(on) = self.ext.later.on.then(|| self.mbc_pumps(si, a)).flatten() {
+                    for (ti, n) in on {
+                        push_parts(&mut fx, ti, n, n, 0, false, false, src.timestamp);
+                    }
+                    continue;
+                }
                 let effects = a.static_effects();
                 if effects.is_empty() || !self.cond_holds(&a.cond, src.ctrl as usize, Some(si)) {
                     continue;
@@ -4095,7 +4104,7 @@ impl<'a> Game<'a> {
             Cond::Storied => pl.enduring_story,
             Cond::AttackedThisTurn => pl.attacked_this_turn,
             Cond::SourceAttacked => src.is_some_and(|s| self.perms[s].attacked_turn),
-            Cond::Later(k) => self.later_cond(super::later::CONDS[*k as usize], p, src),
+            Cond::Later(k) => self.later_cond(super::later::cond_words(*k), p, src),
             Cond::CreatureDiedThisTurn => self.died_this_turn > 0,
             Cond::Graveyard(n, creatures) => {
                 let k = if *creatures {
@@ -4511,7 +4520,7 @@ impl<'a> Game<'a> {
                     .filter(|(_, w)| x.subtypes.iter().any(|s| s == *w))
                     .fold(0, |a, (k, _)| a | 1 << k);
                 if colors != 0 {
-                    add(Some((i, colors, 1, false)), None);
+                    add(Some((i, colors, 1 + self.mbc_more_mana(p, x), false)), None);
                 }
                 continue;
             }
@@ -4519,6 +4528,12 @@ impl<'a> Game<'a> {
             // (Emrakul's "{T}: Add {C}{C}" on this land.)
             if x.cc_until_cast.is_some() && x.is(T_LAND) {
                 add(Some((i, COLORLESS, 2, false)), None);
+                continue;
+            }
+            if let Some(makes) = self.amulet(x) {
+                if makes != 0 {
+                    add(Some((i, makes, 1, false)), None);
+                }
                 continue;
             }
             let c = self.card(r);
@@ -4534,6 +4549,12 @@ impl<'a> Game<'a> {
             let land = land && (c.produces != 0 || c.mana_ability);
             if rainbow && !land {
                 add(Some((i, 0b11111, 1, false)), None);
+                continue;
+            }
+            if let Some(a) = c.lotus.filter(|_| !x.no_abilities).map(|k| &c.abilities[k as usize]) {
+                if self.cond_holds(&a.cond, p, Some(i)) {
+                    add(Some((i, 0b11111, 3, true)), None);
+                }
                 continue;
             }
             if land || c.mana_ability {
@@ -4597,8 +4618,9 @@ impl<'a> Game<'a> {
                     && self.players[p].px.mountain_bonus != 0
                     && self.players[p].px.mountain_bonus == self.ext.turn_no
                     && x.subtypes.iter().any(|s| s == "mountain");
+                let extra = self.mbc_more_mana(p, x);
                 let makes = |colors: u8, amount: u8| -> Option<Source> {
-                    let amount = amount + more as u8;
+                    let amount = if amount > 0 { amount + more as u8 + extra } else { more as u8 };
                     let any = if rainbow && amount <= 1 { 0b11111 } else { 0 };
                     (amount > 0).then_some((i, colors | any, amount, false))
                 };
@@ -5055,7 +5077,7 @@ impl<'a> Game<'a> {
         self.players[p].pool = self.players[p].pool.saturating_add(surplus.min(255) as u8);
         let mut sac = Vec::new();
         for i in idxs {
-            if self.sacrificed_for_mana(i) {
+            if self.spent_for_mana(i).is_some() {
                 sac.push(self.perms[i].id);
             } else if let Some((need, ..)) = self.perms[i]
                 .card
@@ -5067,6 +5089,7 @@ impl<'a> Game<'a> {
                 self.perms[i].fired |= COUNTER_MANA_USED;
             } else {
                 self.perms[i].tapped = true;
+                self.mbc_tapped_for_mana(i);
                 if self.perms[i].is_creature() {
                     let id = self.perms[i].id;
                     self.became_tapped(id);
@@ -5078,8 +5101,9 @@ impl<'a> Game<'a> {
         }
         for id in sac {
             if let Some(i) = self.idx(id) {
+                let to = self.spent_for_mana(i).unwrap_or(Zone::Graveyard);
                 self.leave_why = super::audit::LeaveWhy::ManaCost;
-                self.leave(i, Zone::Graveyard, true);
+                self.leave(i, to, to == Zone::Graveyard);
             }
         }
         true
@@ -5171,7 +5195,10 @@ impl<'a> Game<'a> {
                     })
             })
             .count() as i32;
-        let n = n + plus;
+        let mut n = n + plus;
+        if self.ext.later.on {
+            n = self.mbc_life(p, n, true);
+        }
         let before = self.players[p].life;
         self.players[p].life += n;
         if self.auditing() {
@@ -5210,12 +5237,17 @@ impl<'a> Game<'a> {
         if n <= 0 || !self.players[p].alive {
             return;
         }
+        let n = if self.ext.later.on { self.mbc_life(p, n, false) } else { n };
         let before = self.players[p].life;
         self.players[p].life -= n;
         if self.auditing() {
             self.audit_life(p, before, false);
         }
         self.players[p].lost_life_turn = true;
+        if self.ext.later.on {
+            let damage = self.dmg_flag;
+            self.mbc_lost_life(p, n, damage);
+        }
         self.ext.later.life_lost[p % 8] += n;
         // The triggers know who lost how much ("that player mills that many cards").
         let from = self.pending.len();
@@ -5440,6 +5472,9 @@ impl<'a> Game<'a> {
                     }
                 }
             }
+        }
+        if to_gy && self.ext.later.on {
+            self.mbc_to_graveyard(&perm);
         }
         if creature && to_gy && !announced {
             self.emit_about(Ev::Death, perm.ctrl as usize, &perm);
@@ -5781,6 +5816,7 @@ impl<'a> Game<'a> {
         let p = self.perms[i].ctrl as usize;
         let subject = self.perms[i].clone();
         self.leave_why = super::audit::LeaveWhy::Sacrificed;
+        self.ext.mbc.sacrificed[p % 8] += 1;
         self.leave(i, Zone::Graveyard, false);
         // "When you sacrifice ~" (Ordeal of Nylea): the permanent's own ability (a token
         // copy's too).
@@ -5810,6 +5846,9 @@ impl<'a> Game<'a> {
                     });
                 }
             }
+        }
+        if self.ext.later.on {
+            self.mbc_sacrificed(&subject);
         }
         self.emit_about(Ev::Sacrifice, p, &subject);
     }
@@ -6952,6 +6991,9 @@ impl<'a> Game<'a> {
                 if a.once_per_turn && !their_first && ai < 32 && src.fired & (1 << ai) != 0 {
                     continue;
                 }
+                if self.ext.later.on && !self.mbc_event(ev, p, src, a, subject) {
+                    continue;
+                }
                 if a.second_draw && ev == Ev::Draw && self.players[p].drawn_this_turn != 2 {
                     continue;
                 }
@@ -7196,7 +7238,7 @@ impl<'a> Game<'a> {
                     }
                     seen_add.push(key);
                 }
-                if a.once_per_turn && !their_first && ai < 32 {
+                if a.once_per_turn && !their_first && ai < 32 && !super::mbc::asks_once(a) {
                     fired.push((si, ai));
                 }
                 add.push(Pending {
@@ -7543,6 +7585,7 @@ impl<'a> Game<'a> {
     /// Fires the spell-cast triggers: "whenever you cast", prowess, extort.
     pub fn on_cast(&mut self, p: usize, card: &SimCard) {
         self.ext.later.spells[p % 8] += 1;
+        self.mbc_cast(p, card);
         self.players[p].spells_this_turn = self.players[p].spells_this_turn.saturating_add(1);
         if card.is(T_CREATURE) {
             self.players[p].creature_spells_turn = self.players[p].creature_spells_turn.saturating_add(1);
@@ -8186,6 +8229,9 @@ impl<'a> Game<'a> {
                     losers.push(p);
                 }
             }
+            if self.ext.later.on {
+                self.mbc_engines();
+            }
             let legends = self.legend_rule();
             // (The searches below for one card type each are left out when no permanent has it.)
             let types = self.perms.iter().fold(0, |m, x| m | x.types);
@@ -8246,6 +8292,7 @@ impl<'a> Game<'a> {
                         // An Aura on nothing, or on something it can't enchant now
                         // (CR 704.5m).
                         || (x.is(T_AURA)
+                            && !(self.ext.later.on && self.on_a_player(x.id))
                             && x.attached.is_none_or(|a| {
                                 !self.perms.iter().any(|y| y.id == a && self.can_enchant(x, y))
                             }))
@@ -8308,6 +8355,9 @@ impl<'a> Game<'a> {
             });
             for p in 0..self.players.len() {
                 if !self.players[p].alive {
+                    if self.ext.later.on {
+                        self.mbc_lost(p);
+                    }
                     // A player who leaves takes what they own with them, and the effects that
                     // give them control of something end: it goes back to whoever controls it
                     // without them. What they still control then (a creature they put onto the

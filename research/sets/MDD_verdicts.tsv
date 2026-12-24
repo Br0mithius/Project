@@ -1,0 +1,8 @@
+card	verdict	test	what is left
+Hela's Arcanum	partial	mbc_tests::helas_arcanum_kills_the_small_and_saves_one	its modes and targets are chosen as it resolves, not as it is cast
+Hela, Mistress of Darkness	exact	mbc_tests::hela_makes_zombies_once_a_turn	
+Magik, Illyana Rasputin	exact	mbc_tests::magik_transforms_after_two_sacrifices	
+Penance Stare	exact	mbc_tests::penance_stare_kills_a_small_attacker	
+Rise from the Nether	exact	mbc_tests::rise_from_the_nether_counts_spells_in_the_graveyard	
+Temple of Khonshu	exact	mbc_tests::temple_of_khonshu_wants_a_dimension	
+The Darkhold	exact	mbc_tests::the_darkhold_counts_sins_and_levels_life	

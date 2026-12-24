@@ -293,6 +293,7 @@ impl Prepared {
             out.library[slot] = to;
             moved[slot] = true;
         }
+        super::mbc::add_made(&mut out.cards);
         out
     }
 }

@@ -78,6 +78,7 @@ impl<'a> Game<'a> {
             && !defender
             && !x.locked
             && !barred
+            && !(self.ext.later.on && self.static_holds(i, |t| t.contains("~ can't attack or block")))
             // "They can't attack this turn" (Peace in Our Time).
             && self.players[x.ctrl as usize].px.no_attack_turn != self.ext.turn_no + 1
     }
@@ -156,7 +157,7 @@ impl<'a> Game<'a> {
 
     /// May creature `i` attack player `d`? (Storm, Windrider keeps flyers off its controller.)
     pub fn may_attack_player(&self, i: usize, d: usize) -> bool {
-        !(self.perms[i].has(FLYING) && self.flyers_barred(d))
+        !(self.perms[i].has(FLYING) && self.flyers_barred(d)) && !self.truce(self.perms[i].ctrl as usize, d)
     }
 
     pub fn can_block(&self, b: usize, a: usize) -> bool {
@@ -186,10 +187,10 @@ impl<'a> Game<'a> {
         if at.has(SKULK) && bl.p > at.p {
             return false;
         }
-        if at.protection & bl.colors != 0 || at.protection & PROT_ALL != 0 {
+        if at.protection & bl.colors != 0 || at.protection & PROT_ALL != 0 || self.type_protected(at, &bl.subtypes) {
             return false;
         }
-        !self.evades(a, b)
+        !(self.ext.later.on && self.mbc_cant_block(b, a)) && !self.evades(a, b)
     }
 
     /// Mana per creature attacking player `d` (Propaganda; Dáin with an enduring story).
@@ -340,6 +341,7 @@ impl<'a> Game<'a> {
     pub fn combat(&mut self, a: usize) {
         if !self.is_human(a) {
             ai::crew_for_combat(self, a);
+            self.saddle_up(a);
         }
         self.enter_step(Step::DeclareAttackers);
         let mut declared = if self.is_human(a) {
@@ -836,6 +838,9 @@ impl<'a> Game<'a> {
                 self.pending.extend(add);
             }
         }
+        for at in attacks.iter().filter(|at| at.blocked) {
+            self.mbc_blocked(at.attacker);
+        }
         if self.auditing() {
             self.audit_blocks(&attacks);
         }
@@ -942,6 +947,7 @@ impl<'a> Game<'a> {
         self.ext.sneaked.clear();
         self.ext.block_of.clear();
         self.ext.first_struck = None;
+        self.ext.mbc.removed.clear();
         for x in self.perms.iter_mut() {
             x.attacking = false;
             x.blocking = false;
@@ -953,7 +959,7 @@ impl<'a> Game<'a> {
     /// player `a`?
     fn still_attacking(&self, i: usize, a: usize) -> bool {
         let x = &self.perms[i];
-        x.is_creature() && x.ctrl as usize == a
+        x.is_creature() && x.ctrl as usize == a && !self.ext.mbc.removed.contains(&x.id)
     }
 
     /// Is blocker `b` still in combat (CR 506.4): a creature, controlled by the player it
@@ -1046,6 +1052,7 @@ impl<'a> Game<'a> {
     }
 
     pub(crate) fn damage_step(&mut self, a: usize, attacks: &[Attack], first: bool) {
+        self.ext.mbc.event = self.ext.mbc.event.wrapping_add(self.ext.later.on as u32);
         // Attackers and blockers that left, stopped being creatures or changed controller
         // are removed from combat (CR 506.4): they deal and are dealt no combat damage. A
         // blocked attacker stays blocked.
@@ -1279,7 +1286,10 @@ impl<'a> Game<'a> {
                 }
                 continue;
             }
-            if self.perms[ti].protection & (colors | PROT_ALL) != 0 {
+            let typed = self.safe_from_creatures(ti)
+                || self.ext.later.on
+                && self.idx(src).is_some_and(|s| self.type_protected(&self.perms[ti], &self.perms[s].subtypes));
+            if self.perms[ti].protection & (colors | PROT_ALL) != 0 || typed {
                 if self.log.is_some() {
                     let (s, t) = (self.id_desc(src), self.id_desc(target));
                     self.note(|| format!("  {} -> {}: {} damage prevented (protection)", s, t, n));
@@ -1314,6 +1324,7 @@ impl<'a> Game<'a> {
             // Prevented damage (shield counters, "prevent all damage") gives no life.
             // (Wither and infect: as -1/-1 counters.)
             let dealt = self.damage_perm_kw(ti, n, kw);
+            self.mbc_dealt(ctrl as usize, Some(src), None, dealt as i32);
             if dealt > 0 {
                 to_others.push((src, dealt as i32));
             }
@@ -1336,6 +1347,7 @@ impl<'a> Game<'a> {
                 continue;
             }
             let dealt = self.damage_perm(wi, n, false);
+            self.mbc_dealt(ctrl as usize, Some(src), None, dealt as i32);
             if dealt > 0 {
                 to_others.push((src, dealt as i32));
             }
@@ -1382,6 +1394,7 @@ impl<'a> Game<'a> {
             }
             self.cause = super::audit::Cause::Combat(src, ctrl);
             self.damage_player(a, p, n, toxic, kw & INFECT != 0);
+            self.mbc_dealt(ctrl as usize, Some(src), Some(p), n);
             self.cause = outer_cause;
             if let Some(si) = self.idx(src) {
                 self.perms[si].dealt_damage = true;
@@ -1450,6 +1463,7 @@ impl<'a> Game<'a> {
             self.emit_about(Ev::CombatDamageAny, x.ctrl as usize, &x);
             self.that_many(k0, totals.get(&id).copied().unwrap_or(0));
             self.later_hit(x.id, x.hit_amount as i32);
+            self.mbc_hit(x.id, x.ctrl as usize, hit_player.get(&id).copied());
             for (k, ab) in self.abilities_of(&x).iter().enumerate() {
                 // "Until end of turn, whenever ~ deals combat damage to a player, ..."
                 // activated this turn (Lyra): once per activation.

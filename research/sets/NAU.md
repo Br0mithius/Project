@@ -5,8 +5,8 @@ Off by default (`data/sets_on.txt`).
 
 | | Cards |
 |---|---|
-| Read in full, each part played exactly | 2 |
-| Partly played | 4 |
+| Read in full, each part played exactly | 5 |
+| Partly played | 1 |
 | Not played at all | 0 |
 | Already in the league database | 0 |
 | Total | 6 |
@@ -14,26 +14,26 @@ Off by default (`data/sets_on.txt`).
 "Read in full" is the parser's own verdict. Each card still needs a test against its printed text
 before it counts as exact.
 
+Checked card by card (`NAU_verdicts.tsv`): 6 exact, each named by a test in play; 0 partial; 0 missing.
+
 ## New mechanics, most cards first
 
-- **descend** (1): Abyssal Lotus
+None.
 
 ## What stops the other cards, most cards first
 
-- approximated: static, effect not known (2): Salinae, the Ocean Mother; Tecton, Malignant Ruin
 - approximated: activated ability, OtherCounters (1): Shimmering Citadel
-- approximated: event: Cast, Copy (1): Salinae, the Ocean Mother
 
 ## Read in full
 
 - Calmwater Mentor
+- Salinae, the Ocean Mother
+- Tecton, Malignant Ruin
 - Goramou the Coral-Taken
+- Abyssal Lotus
 
 ## Partly played
 
-- Salinae, the Ocean Mother: "~ costs {x} less to cast, where x is your devotion to blue.": no parsed effect; simulator reads the text ("costs {x} less to cast"); "whenever you cast an artifact or creature spell, copy it, except the copy is a 1/1 fish creature in addition to its other types.": Copy: token copy of a creature; spell copies repeat your last instant/sorcery; "becomes a copy" takes size and keywords
-- Tecton, Malignant Ruin: "~ costs {1} less to cast for each permanent card in your graveyard.": no parsed effect; simulator reads the text (" in your graveyard")
-- Abyssal Lotus: new mechanic: descend
 - Shimmering Citadel: "{3}{w}{u}, {t}: you draw two cards and gain 1 life. put a depletion counter on ~.": OtherCounters: shield, stun, loyalty, keyword counters exact; others (plan, lore, hone...) counted for counter goals
 
 ## Not played at all
