@@ -42,30 +42,42 @@ Stasis Snare alone (reviewer +2.8 ± 0.3 / +1.0 ± 0.3). Each final number above
 
 SIM 89 plays the owner's rule: everyone draws ten once, puts any number on the bottom and goes back up to seven.
 Every other test in this file used standard mulligans. Paired against the Dec 24 list, three focus settings per table,
-8 seeds, 2,000 games per case; ± is one standard error. These are the author's numbers. Plan, tables, decks and raw output:
-project files, `trades/2026-12-24-sim89/`.
+2,000 games per case; ± is one standard error. The reviewer's 8 fresh seeds (33153-33160) come first, the author's 8
+(41101-41108; Political Triumph 41141-41148) in brackets. Plan, tables, decks and raw output: project files,
+`trades/2026-12-24-sim89/` and `review/pr328/`.
 
-**The list stays as it is, and so does the trade plan.** The Dec 24 list wins 69.7% / 34.5% here (realistic / stress).
+**The list stays as it is, and so does the trade plan.** The Dec 24 list wins 70.2% / 34.4% here
+(realistic / stress; author 69.7% / 34.5%).
 
-| Change to the Dec 24 list (seeds 41101-41108) | Realistic | Stress | Average |
+| Change to the Dec 24 list | Realistic | Stress | Average |
 |---|---|---|---|
-| Back to the Dec 17 list | -3.7 ± 0.2 | +1.3 ± 0.4 | -1.2 ± 0.1 |
-| Undo Ravening Warg (Stasis Snare back) | -1.0 ± 0.1 | +0.2 ± 0.2 | -0.4 ± 0.1 |
-| Undo Patient Instructor (Beorn's Hospitality) | -0.8 ± 0.2 | +0.4 ± 0.1 | -0.2 ± 0.1 |
-| Undo Thor Odinson (Red Hulk) | -0.8 ± 0.1 | -0.1 ± 0.1 | -0.4 ± 0.1 |
-| Undo Kree Commandos (Iron Man) | -0.2 ± 0.2 | +0.4 ± 0.2 | +0.1 ± 0.1 |
-| Undo Vigorbloom Vanguard (Political Triumph) | -0.3 ± 0.1 | +0.7 ± 0.2 | +0.2 ± 0.2 |
-| **All four trades** | +5.8 ± 0.3 | +7.8 ± 0.4 | +6.8 ± 0.2 |
-| Smaug alone | +1.8 ± 0.2 | +2.4 ± 0.2 | +2.1 ± 0.1 |
-| Drogskol Reaver alone | +1.0 ± 0.1 | +2.8 ± 0.2 | +1.9 ± 0.1 |
-| Fellwar Stone alone | +1.9 ± 0.3 | +1.1 ± 0.2 | +1.5 ± 0.2 |
-| Exotic Orchard alone | +1.5 ± 0.1 | +1.1 ± 0.2 | +1.3 ± 0.1 |
+| Back to the Dec 17 list | -4.6 ± 0.3 (-3.7 ± 0.2) | +1.3 ± 0.3 (+1.3 ± 0.4) | -1.7 ± 0.3 (-1.2 ± 0.1) |
+| **All four trades** | +4.8 ± 0.3 (+5.8 ± 0.3) | +7.5 ± 0.2 (+7.8 ± 0.4) | +6.1 ± 0.2 (+6.8 ± 0.2) |
+| Smaug alone | +1.4 ± 0.2 (+1.8 ± 0.2) | +2.4 ± 0.2 (+2.4 ± 0.2) | +1.9 ± 0.2 (+2.1 ± 0.1) |
+| Drogskol Reaver alone | +1.0 ± 0.2 (+1.0 ± 0.1) | +2.8 ± 0.1 (+2.8 ± 0.2) | +1.9 ± 0.1 (+1.9 ± 0.1) |
+| Fellwar Stone alone | +1.8 ± 0.2 (+1.9 ± 0.3) | +1.0 ± 0.3 (+1.1 ± 0.2) | +1.4 ± 0.2 (+1.5 ± 0.2) |
+| Exotic Orchard alone | +1.2 ± 0.2 (+1.5 ± 0.1) | +1.2 ± 0.2 (+1.1 ± 0.2) | +1.2 ± 0.2 (+1.3 ± 0.1) |
+| Political Triumph for Ninja of the Hand | +0.2 ± 0.1 (0.0 ± 0.1) | +1.1 ± 0.2 (+1.4 ± 0.1) | +0.7 ± 0.1 (+0.7 ± 0.1) |
 
-- **Against the Dec 17 list** the lead is smaller than on SIM 87 (3.7 against 5.0 realistic), and it is behind by 1.3 at the
-  stress table, so it still fails the stress rule. No single swap looks wrong: Kree Commandos and Vigorbloom Vanguard
-  are level with what they replaced, Patient Instructor is slightly ahead (1.5 SE), and the other two are clearly ahead.
-- **Trades:** each one also adds to the other three (+1.1 to +2.5 on average). The order holds: Smaug and Drogskol
-  Reaver first (a tie, +0.2 ± 0.2), then Fellwar Stone and Exotic Orchard (a tie). If only one, Smaug.
+Each swap undone, author's seeds only:
+
+| Undo | Realistic | Stress | Average |
+|---|---|---|---|
+| Ravening Warg (Stasis Snare back) | -1.0 ± 0.1 | +0.2 ± 0.2 | -0.4 ± 0.1 |
+| Patient Instructor (Beorn's Hospitality) | -0.8 ± 0.2 | +0.4 ± 0.1 | -0.2 ± 0.1 |
+| Thor Odinson (Red Hulk) | -0.8 ± 0.1 | -0.1 ± 0.1 | -0.4 ± 0.1 |
+| Kree Commandos (Iron Man) | -0.2 ± 0.2 | +0.4 ± 0.2 | +0.1 ± 0.1 |
+| Vigorbloom Vanguard (Political Triumph) | -0.3 ± 0.1 | +0.7 ± 0.2 | +0.2 ± 0.2 |
+
+- **Against the Dec 17 list**, over all 16 seeds, the list leads by 4.2 at the realistic table, a little less than on SIM 87
+  (4.9), and is behind by 1.3 at the stress table, so it still fails the stress rule. No single swap looks wrong: Kree
+  Commandos and Vigorbloom Vanguard are level with what they replaced, Patient Instructor is slightly ahead (1.5 SE),
+  and the other two are clearly ahead.
+- **Trades:** over 16 seeds all four add about 5.5 / 7.5 points, and each also adds to the other three (+1.1 to +2.5 on
+  average, author). The order holds: Smaug and Drogskol Reaver first (tied, 0.1 ± 0.1), then Fellwar Stone and Exotic
+  Orchard (tied, 0.2 ± 0.1). If only one, Smaug.
+- The two sets differ by 2.3 and 2.6 SE at the realistic table for the Dec 17 list and for all four trades, so eight
+  seeds understate the error a little: read these numbers to half a point.
 - **Lands and mana rocks** (screen, seeds 41121-41123, 3,000 games, focus on the owner): 33 lands is right. 32 to 34
   tie (32 only with the better fillers), two or more fewer lose 0.4 to 1.5 on average, three more lose 0.9 at the realistic table and gain 1.1 at the stress
   table. Arcane Signet (-2.3), The Mind Stone (-1.2), Dependable Quinjet (-0.8) and Thought Vessel (-0.4) should all
@@ -73,7 +85,7 @@ project files, `trades/2026-12-24-sim89/`.
 - **Spares and cuts** (same screen): every spare for Kree Commandos, except Kree Sentinel, Pet Avengers and Necrodominance;
   every nonland card out for Undercover Skrull, except Saheeli, Sol Ring and Arcane Signet. Eight lists built from the best of it went to
   fresh seeds (41141-41148). None gains at the realistic table (-0.4 to +0.2), so none passes. The nearest is Political
-  Triumph for Ninja of the Hand: 0.0 ± 0.1 realistic, +1.4 ± 0.1 stress, below the one point on average asked for.
+  Triumph for Ninja of the Hand, below the one point on average asked for on both sets of seeds.
 
 ### Re-check on SIM 87 (24 Dec, learned bots at every seat)
 
