@@ -1179,7 +1179,6 @@ impl<'a> Game<'a> {
             "special: twice x damage" => {
                 if let Some(i) = self.special_perm(ctx, label, "Damage which creature?") {
                     let id = self.perms[i].id;
-                    self.exile_if_dies_this_turn(i);
                     self.hurt(ctx, id, 2 * ctx.x.or(self.cur_x).unwrap_or(0));
                 }
             }

@@ -169,6 +169,7 @@ fn spells_that_ask_who_and_what() {
         "Dathon and Picard at El-Adrel",
         "Common Goal",
         "First Contact",
+        "The Wrath of Khan",
     ];
     let d = deck_and(
         &names,
@@ -176,10 +177,18 @@ fn spells_that_ask_who_and_what() {
             card("Rock", "{1}", "Artifact", "", None),
             card("Ox", "{3}{G}", "Creature — Ox", "", Some(("5", "9"))),
             card("Leech", "{1}{B}", "Creature — Leech", "Lifelink", Some(("3", "3"))),
+            card("Golem", "{7}", "Artifact Creature — Golem", "", Some(("7", "7"))),
+            card(
+                "Season",
+                "{4}{G}",
+                "Enchantment",
+                "If an effect would create one or more tokens under your control, it creates twice that many of those tokens instead.",
+                None,
+            ),
         ],
     );
     let n = |name| at(&names, name);
-    let (rock, ox, leech) = (14, 15, 16);
+    let (rock, ox, leech, golem, season) = (15, 16, 17, 18, 19);
     let mode = |m| super::trk_simple_tests::mode(m);
     // The 98th Rule: theirs for good, and three cards.
     let mut g = table(&d, 2);
@@ -195,6 +204,15 @@ fn spells_that_ask_who_and_what() {
     mode(0);
     cast(&mut g, n("Impossible"), plain());
     assert_eq!((g.idx(foe), tokens(&g, 1), tokens(&g, 0)), (None, vec![(1, 1); 2], vec![]), "{:?}", g.log);
+    // (Under their control, so it's their Season that counts.)
+    for (who, officers) in [(0, 2), (1, 4)] {
+        let mut g = table(&d, 2);
+        put(&mut g, who, season);
+        put(&mut g, 1, ox);
+        mode(0);
+        cast(&mut g, n("Impossible"), plain());
+        assert_eq!(tokens(&g, 1).len(), officers, "P{who}'s Season");
+    }
 
     // Khaaan!: what survives it is exiled if it dies later this turn, but not next turn.
     for later in [false, true] {
@@ -209,13 +227,26 @@ fn spells_that_ask_who_and_what() {
         assert_eq!((g.players[1].exile.len(), g.players[1].graveyard.len()), (!later as usize, later as usize));
     }
 
+    // (Even with X = 0.)
+    let mut g = table(&d, 1);
+    let foe = put(&mut g, 1, ox);
+    cast(&mut g, n("Khaa"), CastOpts { x: Some(0), ..plain() });
+    assert_eq!(perm(&g, foe).damage, 0);
+    kill(&mut g, foe);
+    assert_eq!(g.players[1].exile, [ox], "{:?}", g.log);
+
     // The opponent gives up a card, not the token they'd rather lose.
     let mut g = table(&d, 0);
     let (t, foe) = (token(&mut g, 1, 1), put(&mut g, 1, ox));
     put(&mut g, 0, n("In the Pale"));
     assert_eq!((g.idx(t).is_some(), g.idx(foe)), (true, None), "{:?}", g.log);
+    let mut g = table(&d, 0);
+    let saga = put(&mut g, 0, n("The Wrath"));
+    let (t, foe) = (token(&mut g, 1, 1), put(&mut g, 1, ox));
+    trigger(&mut g, saga, "iii — ");
+    assert_eq!((g.idx(t).is_some(), g.idx(foe)), (true, None), "{:?}", g.log);
     let mut g = table(&d, 1);
-    let foe = put(&mut g, 1, rock);
+    let foe = put(&mut g, 1, golem);
     let t = g.make_item(1, "clue").unwrap();
     mode(1);
     cast(&mut g, n("Dathon"), plain());
