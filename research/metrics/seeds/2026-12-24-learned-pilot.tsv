@@ -8,3 +8,4 @@ teach_games	7001	7014	training games (own seed formula)	2026-12-24	two files a s
 policy_ab	150231	150236	learned pilot, Will alone, one seat	2026-12-24	-0.09 +- 0.27
 policy_ab	150241	150246	learned pilot, Will, every seat	2026-12-24	a Will who stops +0.32 +- 0.27
 policy_ab	150251	150254	learned pilot, Thanos 75 with Will on the old rules	2026-12-24	Thanos wins more
+policy_ab	150261	150264	learned pilot on SIM 84, one seat	2026-12-24	Thanos 75 +2.95 / stress +3.17 / league +2.10 / unseen commanders +3.85

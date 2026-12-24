@@ -56,6 +56,9 @@ from another generator and other seeds.
 | Mean of the eight league decks | 1.99 ± 0.55 | 4 of 4 |
 | Mean of the 20 practice decks | 3.34 ± 0.30 | 4 of 4 |
 
+- Repeated on SIM 84 with the quicker network code, one seat, seeds 150261-150264: Thanos 75 +2.95 at
+  the realistic and +3.17 at the stress table, league decks +2.10, unseen commanders +3.85 (4 of 4
+  seeds positive each).
 - By league deck, one seat: Andrew +5.5, Drake +3.7, Thomas +3.2, Spencer +1.5, JD +0.8, John +0.5,
   Javi 0.0, Will -1.7 ± 0.6. Will was the worst of eight, and his loss **didn't hold up** on fresh
   seeds: -0.09 ± 0.27 (150231-150236, 5,000 each). With every seat learning, a Will who stops gains
