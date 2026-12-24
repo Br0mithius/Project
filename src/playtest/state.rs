@@ -6549,7 +6549,9 @@ impl<'a> Game<'a> {
         let hushed = snap.is(T_ARTIFACT | T_CREATURE)
             && (self.rule_anywhere(R_NO_ETB_TRIGGERS)
                 || self.perm_rules(&snap) & R_NO_ETB_TRIGGERS != 0);
-        if let Some(r) = snap.card.filter(|_| snap.tok == Tok::None) {
+        // (A token copy of a card enters as the card would, CR 707.5: living weapon, lore
+        // counters and a name chosen. Its enters abilities are queued by what makes it.)
+        if let Some(r) = snap.card.filter(|_| matches!(snap.tok, Tok::None | Tok::Other)) {
             let c = self.card(r);
             // (The legend rule is a state-based action: `legend_rule`.)
             if c.living_weapon {
@@ -6569,7 +6571,7 @@ impl<'a> Game<'a> {
                 0
             };
             for (ai, a) in c.abilities.iter().enumerate() {
-                let fire = matches!(a.trig, Trig::Enters) && !hushed
+                let fire = matches!(a.trig, Trig::Enters) && !hushed && snap.tok == Tok::None
                     || matches!(a.trig, Trig::Chapter(n) if (n as i16) <= lore);
                 if fire {
                     self.pending.push(Pending {

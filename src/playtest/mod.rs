@@ -2369,7 +2369,7 @@ impl<'a> Game<'a> {
     /// removal spell with only our own creatures to take, or a pump with only theirs.
     pub(crate) fn free_cast_useful(&self, p: usize, r: CardRef) -> bool {
         let c = self.card(r);
-        if !self.free_cast_legal(p, r) {
+        if !self.free_cast_legal(p, r) || ai::regrets(self, p, c) {
             return false;
         }
         if c.is_permanent() {

@@ -225,3 +225,61 @@ fn gwyndala_leaves_equipment_cards_alone() {
     assert_eq!(perm(&g, heir).card, Some((0, 8)), "{:?}", g.log);
     assert_eq!(cards.map(|c| perm(&g, c).card), [Some((0, 8)), Some((0, 9))]);
 }
+
+/// CR 714.3a, 707.5: a token copy of a Saga enters with its lore counter, and chapter I
+/// triggers at once, once; the copy of a creature with living weapon brings its Germ.
+#[test]
+fn a_token_copy_of_a_saga_starts_at_chapter_one() {
+    let d = deck_and(
+        &["Q, Stacking the Deck"],
+        vec![
+            card("Tale", "{G}", "Enchantment — Saga", "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — You gain 4 life.\nII, III — You gain 1 life.", None),
+            card("Skull", "{G}", "Artifact — Equipment", "Living weapon (When this Equipment enters, create a 0/0 black Phyrexian Germ creature token, then attach this Equipment to it.)\nEquipped creature gets +2/+2.\nEquip {5}", None),
+        ],
+    );
+    for (c, gained, germs) in [(8, 4, 0), (9, 0, 1)] {
+        let mut g = table(&d, 2);
+        library(&mut g, 0, &[c]);
+        put(&mut g, 0, 7);
+        g.players[0].hand = vec![0];
+        let before = life(&g, 0);
+        assert!(g.copy_exiled(0, 0));
+        let copy = g.perms.iter().find(|x| x.card == Some((0, c))).unwrap();
+        assert!(copy.is_token());
+        assert_eq!((life(&g, 0) - before, copy.other_counters), (gained, i16::from(c == 8)), "{:?}", g.log);
+        assert_eq!(g.perms.iter().filter(|x| x.tok == Tok::Germ).count(), germs);
+        if c == 8 {
+            library(&mut g, 0, &[0; 9]);
+            g.take_turn(0, false);
+            assert_eq!(life(&g, 0) - before, 5, "chapter II: {:?}", g.log);
+        }
+    }
+}
+
+/// A bot at -5 life doesn't destroy the Georgiou it lives by, nor phase her out for free.
+#[test]
+fn a_bot_regrets_what_would_lose_it_the_game() {
+    let d = deck_and(
+        &["The City on the Edge of Forever", "Georgiou, Terran Emperor", "Crystalline Entity"],
+        vec![card("Doom", "{2}{B}{B}", "Sorcery", "Destroy all creatures.", None)],
+    );
+    let (city, georgiou, entity, doom) = (7, 8, 9, 10);
+    for (its_life, fine) in [(-5, false), (30, true)] {
+        for c in [city, entity, doom] {
+            let mut g = table(&d, 2);
+            put(&mut g, 0, georgiou);
+            for _ in 0..9 {
+                put(&mut g, 1, CUB);
+            }
+            g.players[0].life = its_life;
+            untap(&mut g);
+            assert_eq!(g.free_cast_useful(0, (0, c)), fine, "{} at {its_life}", d.cards[c as usize].name);
+            g.players[0].hand = vec![c];
+            super::ai::main_phase(&mut g, 0, false);
+            g.sba();
+            assert!(g.players[0].alive, "{:?}", g.log);
+            // (Doom isn't worth Georgiou to it at 30 life either.)
+            assert_eq!(g.players[0].hand.is_empty(), fine && c != doom, "{} at {its_life}: {:?}", d.cards[c as usize].name, g.log);
+        }
+    }
+}
