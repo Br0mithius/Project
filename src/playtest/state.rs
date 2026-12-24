@@ -3311,6 +3311,7 @@ impl<'a> Game<'a> {
         }
         let (hand_power, players) = (&self.ext.hand_power, &self.players);
         let land_pt = &self.ext.land_pt;
+        let later = self.ext.later.on;
         for x in self.perms.iter_mut() {
             let (mut bp, mut bt) = x.temp_base.unwrap_or((x.base_p, x.base_t));
             // Characteristic-defining P/T (layer 7a) is overridden by an effect that sets
@@ -3338,7 +3339,8 @@ impl<'a> Game<'a> {
                 x.hexproof_from = c.hexproof_from;
                 // A Spacecraft with enough charge counters is a creature (CR 722.2b), also
                 // when it has lost its abilities (that's a later layer: CR 613.6).
-                x.animated = c.station_at > 0
+                x.animated = later
+                    && c.station_at > 0
                     && x.other_counters >= c.station_at
                     && !x.transformed
                     && !x.is(T_CREATURE);

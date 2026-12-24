@@ -544,7 +544,7 @@ impl<'a> Game<'a> {
     /// or the one Scotty gives: that cost, and a creature they could return for it. (The
     /// `bool`: Scotty's, for which he can't be the one returned.)
     pub fn beam_cost(&self, p: usize, c: &SimCard) -> Option<(Mana, bool)> {
-        if c.is_permanent() {
+        if !self.ext.later.on || c.is_permanent() {
             return None;
         }
         let own = c.beam.map(|m| (m, false));

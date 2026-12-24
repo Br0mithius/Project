@@ -87,7 +87,8 @@ pub(crate) const SUBMATRIX: &str = "once during each of your turns, you may cast
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Later {
-    /// A card of the kind `special` plays is in some player's list: the hooks look further.
+    /// A card of the kind `special` plays, a Spacecraft or a card with beam me up is in some
+    /// player's list: the hooks look further.
     pub on: bool,
     pub watches: Vec<Watch>,
     /// Permanents entering together (`Game::enter_all`): kept until all are there.
@@ -142,7 +143,7 @@ pub struct Later {
 impl<'a> Game<'a> {
     /// Does `special` have work in this game? (Set once, as it starts.)
     pub(crate) fn later_on(&mut self) {
-        self.ext.later.on = self.players.iter().any(|p| p.cards.iter().any(|c| c.special));
+        self.ext.later.on = self.players.iter().any(|p| p.cards.iter().any(|c| c.special || c.station_at > 0 || c.beam.is_some() || c.beam_rule > 0));
     }
 
     pub(crate) fn watch(&mut self, ctx: &Ctx, on: On, who: Vec<u32>, what: &str, this_turn: bool) {
