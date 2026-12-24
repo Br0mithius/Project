@@ -2236,13 +2236,13 @@ impl GuiApp {
                     if let Some(did) = bot.filter(|d| !d.is_empty()) {
                         ui.label(RichText::new(format!("The bot {}.", did)).small().color(GOOD));
                     }
-                    if !*window && actions.iter().any(|a| a.label.starts_with("Play land")) {
+                    if !*window && land_drop_left(actions) {
                         ui.label(RichText::new("Land drop unused").small().color(WARN));
                     }
                     // What passing leads to. A phone has no Space key; the shorter labels fit
                     // the buttons on one row.
                     // (With nobody to attack with, one tap does both: see `empty_main_2`.)
-                    let done = !can_attack(v) && !self.settings.play_every_step
+                    let done = !can_attack(v) && !land_drop_left(actions) && !self.settings.play_every_step
                         && self.play.bot_from.is_none_or(|b| b.0 != v.round);
                     let pass = match (*window, step_index(phase)) {
                         (true, _) => "Pass",
@@ -3293,12 +3293,15 @@ impl GuiApp {
                 _ => Vec::new(),
             }
         };
-        // Why a card of yours can't be played: its cost, when that is all there is to it.
+        // Why a card of yours can't be played, as far as the table can tell.
         let cant = |name: &str, verb: &str| -> String {
-            let Ask::Act { actions, .. } = ask else { return String::new() };
-            match actions.iter().find(|a| on_object(a, name, None) && !a.payable && !a.auto_ok && !a.cost.is_empty()) {
-                Some(a) => format!("costs {}: you don't have that mana", a.cost),
-                None => format!("can't be {} right now", verb),
+            let now = format!("can't be {} right now", verb);
+            let (Ask::Act { window, .. }, Some(card)) = (ask, self.db.get(name)) else { return now };
+            match (*window, card.is_land(), card.mana_cost.as_str()) {
+                (true, true, _) => "can only be played in your main phase".into(),
+                (false, true, _) => "can't be played: you've had your land for this turn".into(),
+                (_, _, "") => now,
+                (_, _, cost) => format!("{} (it costs {})", now, cost),
             }
         };
         match c {

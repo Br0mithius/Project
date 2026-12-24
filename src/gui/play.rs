@@ -296,7 +296,10 @@ impl PlayState {
                 s.round == v.round
                     && s.phase != v.phase
                     && (!actions.iter().any(|a| a.payable || a.auto_ok)
-                        || s.phase == "Main phase 1" && !can_attack(s) && same_table(s, v))
+                        || s.phase == "Main phase 1"
+                            && !can_attack(s)
+                            && !land_drop_left(actions)
+                            && same_table(s, v))
             })
     }
 
@@ -407,6 +410,11 @@ fn pool_label(ui: &mut Ui, pool: &[u8; 6]) {
 /// You control a creature that could attack this turn.
 fn can_attack(v: &GameView) -> bool {
     v.perms.iter().any(|x| x.ctrl == v.seat && x.creature && !x.tapped && !x.sick)
+}
+
+/// You hold a land you may still play: too easily forgotten for one tap to end the turn.
+fn land_drop_left(actions: &[ActOption]) -> bool {
+    actions.iter().any(|a| a.label.starts_with("Play land"))
 }
 
 /// Nothing you'd decide on has changed between two views: the permanents (and which are
@@ -2285,6 +2293,11 @@ mod tests {
         s.seen = Some(table("Main phase 1", &["Opt"], vec![]));
         assert_eq!(s.auto_answer(&ask(true), &two, false), Some(Answer::Pass));
         assert_eq!(s.auto_answer(&ask(true), &two, true), None, "stop at every step");
+        let mut land = ask(true);
+        if let Ask::Act { actions, .. } = &mut land {
+            actions[0].label = "Play land: Forest".into();
+        }
+        assert_eq!(s.auto_answer(&land, &two, false), None, "a land still to play");
         let drew = table("Main phase 2", &["Opt", "Forest"], vec![]);
         assert_eq!(s.auto_answer(&ask(true), &drew, false), None, "a card drawn in between");
         s.seen = Some(table("Main phase 1", &["Opt"], vec![bear.clone()]));
