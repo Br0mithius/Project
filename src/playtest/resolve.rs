@@ -1474,7 +1474,7 @@ impl<'a> Game<'a> {
     /// effects at opponents and helpful ones at itself.
     pub fn candidates(&self, ctx: &Ctx, t: &Target, harmful: bool) -> Vec<usize> {
         let words = aim_words(ctx.text);
-        let mut c = self.candidates_all(ctx, t, harmful, words);
+        let mut c = self.candidates_all(ctx, t, harmful, words, false);
         // "Each of up to two other targets" (Drakuseth): not what the ability already hit.
         if !self.ext.not_targets.is_empty() {
             c.retain(|&i| !self.ext.not_targets.contains(&self.perms[i].id));
@@ -1501,7 +1501,32 @@ impl<'a> Game<'a> {
         c
     }
 
-    fn candidates_all(&self, ctx: &Ctx, t: &Target, harmful: bool, words: u16) -> Vec<usize> {
+    /// Does `candidates` find any? Stops at the first one.
+    pub(super) fn any_candidate(&self, ctx: &Ctx, t: &Target, harmful: bool) -> bool {
+        let words = aim_words(ctx.text);
+        // (`candidates` leaves some out afterwards for these, and may for cards of the later
+        // sets. `keep_greatest` always keeps one.)
+        if !self.ext.not_targets.is_empty()
+            || words & (aim::HIT_PLAYERS | aim::EXCEPT_TOKENS) != 0
+            || self.ext.later.on
+        {
+            return !self.candidates(ctx, t, harmful).is_empty();
+        }
+        let any = !self.candidates_all(ctx, t, harmful, words, true).is_empty();
+        #[cfg(any(test, feature = "verify-facts"))]
+        assert_eq!(any, !self.candidates(ctx, t, harmful).is_empty(), "a target missed");
+        any
+    }
+
+    /// `candidates` before what it leaves out; with `first`, only the first one found.
+    fn candidates_all(
+        &self,
+        ctx: &Ctx,
+        t: &Target,
+        harmful: bool,
+        words: u16,
+        first: bool,
+    ) -> Vec<usize> {
         let me = ctx.ctrl;
         let src_colors = ctx.card.map(|c| c.colors).unwrap_or(0);
         let src_id = ctx.src;
@@ -1553,6 +1578,16 @@ impl<'a> Game<'a> {
         // A spell cast for less because it targets a tapped (attacking) creature targets one.
         // (Checked as the spell is cast, not again when it resolves.)
         let discounted = src_id.is_none() && !t.mass && !self.ext.legal_check.get();
+        // (Whether a ward's mana can be paid is asked once for each amount in a row.)
+        let ward_mana = std::cell::Cell::new(None);
+        let ward_paid = |w: u8| match ward_mana.get() {
+            Some((of, ok)) if of == w => ok,
+            _ => {
+                let ok = self.ward_mana_payable(me, w);
+                ward_mana.set(Some((w, ok)));
+                ok
+            }
+        };
         let mut out = Vec::new();
         for (i, x) in self.perms.iter().enumerate() {
             if t.kind == Kind::Artifact && words & aim::EQUIPMENT != 0 && !x.is(T_EQUIPMENT) {
@@ -1660,11 +1695,14 @@ impl<'a> Game<'a> {
                     continue;
                 }
                 // (A choice, not a rule: a warded permanent is a legal target.)
-                if !mine && !self.ext.legal_check.get() && !self.ward_payable(me, x) {
+                if !mine && !self.ext.legal_check.get() && !self.ward_payable_with(me, x, ward_paid) {
                     continue;
                 }
             }
             out.push(i);
+            if first {
+                return out;
+            }
         }
         self.keep_greatest(r, &mut out);
         out
@@ -1704,13 +1742,19 @@ impl<'a> Game<'a> {
     /// Can `me` pay the ward of permanent `x` (mana, life, a discard, sacrifices, poison),
     /// without paying too much for it?
     pub fn ward_payable(&self, me: usize, x: &Perm) -> bool {
+        self.ward_payable_with(me, x, |w| self.ward_mana_payable(me, w))
+    }
+
+    /// Can `me` pay the mana of "ward {`ward`}"?
+    fn ward_mana_payable(&self, me: usize, ward: u8) -> bool {
+        self.can_pay(me, &Mana::generic(ward as u32 + self.ext.ward_extra.get()))
+    }
+
+    /// `ward_payable`, with `mana_paid` answering `ward_mana_payable`.
+    fn ward_payable_with(&self, me: usize, x: &Perm, mana_paid: impl Fn(u8) -> bool) -> bool {
         let w = x.card.map(|r| self.card(r).ward_cost).unwrap_or_default();
         let pl = &self.players[me];
-        let mana_ok = x.ward == 0
-            || self.can_pay(
-                me,
-                &Mana::generic(x.ward as u32 + self.ext.ward_extra.get()),
-            );
+        let mana_ok = x.ward == 0 || mana_paid(x.ward);
         let discard_ok = !pl.hand.is_empty();
         if w.discard_or_mana {
             return mana_ok || discard_ok;
@@ -2546,7 +2590,12 @@ impl<'a> Game<'a> {
                         ids
                     } else {
                         self.ext.announce_out.clear();
+                        self.ext.announce_division.clear();
                         self.apply(ctx, effect);
+                        // (The modes of Hela's Arcanum.)
+                        if !self.ext.announce_division.is_empty() {
+                            out.division = std::mem::take(&mut self.ext.announce_division);
+                        }
                         let mut ids = std::mem::take(&mut self.ext.announce_out);
                         // (A player and a permanent of one effect: Rules of Acquisition.)
                         let both = matches!(effect, Effect::Rule(l) if l.starts_with("special: "))
@@ -2855,7 +2904,7 @@ impl<'a> Game<'a> {
     /// "Any number of target ..." held in one slot (`SlotKind::Perm`): announced, those chosen
     /// then that are still legal (CR 608.2b); while announcing, chosen and made targets, and
     /// `None`; otherwise chosen now.
-    fn many_targets(
+    pub(crate) fn many_targets(
         &mut self,
         ctx: &Ctx,
         t: &Target,
@@ -3736,47 +3785,7 @@ impl<'a> Game<'a> {
         if !self.players.get(me).is_some_and(|p| p.alive) {
             return;
         }
-        let abilities: &'a [SimAbility] = if pend.card.1 == NO_CARD {
-            match &pend.snapshot {
-                Some(s) => self.abilities_of(s),
-                None => match pend.source.and_then(|id| self.idx(id)) {
-                    Some(i) => self.abilities_of(&self.perms[i].clone()),
-                    None => return,
-                },
-            }
-        } else if pend.ability >= EMBLEM_BASE {
-            let c = self.card(pend.card);
-            match c.emblems.get((pend.ability - EMBLEM_BASE) as usize) {
-                Some((_, a)) => std::slice::from_ref(a),
-                None => return,
-            }
-        } else {
-            let c = self.card(pend.card);
-            // A transformed permanent's abilities are its back face's.
-            let transformed = pend
-                .source
-                .and_then(|id| self.idx(id))
-                .map(|i| &self.perms[i])
-                .or(pend.snapshot.as_ref())
-                .is_some_and(|x| x.transformed && x.card == Some(pend.card));
-            if pend.back || transformed {
-                match &c.back {
-                    Some(b) => &b.abilities,
-                    None => return,
-                }
-            } else {
-                match (pend.source.and_then(|id| self.idx(id)), &pend.snapshot) {
-                    // Tokens copying a card use the card's abilities; item tokens their own.
-                    (Some(i), _) if self.perms[i].card.is_none() => {
-                        self.abilities_of(&self.perms[i].clone())
-                    }
-                    // A card made a Food (Supper for Spiders): its abilities and a Food's.
-                    (Some(i), _) if self.perms[i].food => self.abilities_of(&self.perms[i].clone()),
-                    (None, Some(s)) if s.food => self.abilities_of(s),
-                    _ => &c.abilities,
-                }
-            }
-        };
+        let Some(abilities) = self.pending_abilities(&pend) else { return };
         let Some(ab) = abilities.get(if pend.ability >= EMBLEM_BASE {
             0
         } else {
@@ -5030,36 +5039,38 @@ impl<'a> Game<'a> {
 
     /// The ability a pending trigger or activation would resolve.
     pub(crate) fn pending_ability(&self, pend: &Pending) -> Option<&'a SimAbility> {
+        let k = if pend.ability >= EMBLEM_BASE { 0 } else { pend.ability as usize };
+        self.pending_abilities(pend)?.get(k)
+    }
+
+    /// The abilities of the object `pend` comes from, its own among them (at `Pending::ability`;
+    /// an emblem's is alone). As it was put on the stack, whatever its source has become since:
+    /// an ability on the stack exists independently of its source (CR 113.7a), which may have
+    /// stopped being a copy, transformed or lost its abilities.
+    fn pending_abilities(&self, pend: &Pending) -> Option<&'a [SimAbility]> {
         if pend.card.1 == NO_CARD {
+            // A token without a card, as it was then (`Pending::snapshot`).
             let perm = pend.snapshot.as_ref().or_else(|| {
-                pend.source
-                    .and_then(|id| self.idx(id))
-                    .map(|i| &self.perms[i])
+                let i = self.idx(pend.source?)?;
+                Some(&self.perms[i])
             })?;
-            return self.abilities_of(perm).get(pend.ability as usize);
+            return Some(self.token_own_abilities(perm));
         }
         let c = self.card(pend.card);
         if pend.ability >= EMBLEM_BASE {
-            return c
-                .emblems
-                .get((pend.ability - EMBLEM_BASE) as usize)
-                .map(|e| &e.1);
+            let (_, a) = c.emblems.get((pend.ability - EMBLEM_BASE) as usize)?;
+            return Some(std::slice::from_ref(a));
         }
-        let transformed = pend
-            .source
-            .and_then(|id| self.idx(id))
-            .map(|i| &self.perms[i])
-            .or(pend.snapshot.as_ref())
-            .is_some_and(|x| x.transformed && x.card == Some(pend.card));
-        match (&c.back, pend.back || transformed) {
-            (Some(b), true) => b.abilities.get(pend.ability as usize),
-            // A Food's ability on a card made a Food (Supper for Spiders), after its own.
-            _ => c.abilities.get(pend.ability as usize).or_else(|| {
-                c.food_abilities
-                    .get()
-                    .and_then(|v| v.get(pend.ability as usize))
-            }),
+        if pend.back {
+            return c.back.as_ref().map(|b| &b.abilities[..]);
         }
+        // A Food's ability on a card made a Food (Supper for Spiders) comes after its own.
+        if pend.ability as usize >= c.abilities.len() {
+            if let Some(v) = c.food_abilities.get() {
+                return Some(v);
+            }
+        }
+        Some(&c.abilities)
     }
 
     /// "As long as you have an enduring story, if an ability of a Dwarf you control triggers,
@@ -5100,12 +5111,7 @@ impl<'a> Game<'a> {
         if !staff && (src.ctrl as usize != p || !src.subtypes.iter().any(|s| s == "dwarf")) {
             return false;
         }
-        let c = self.card(pend.card);
-        let abilities = match (&c.back, pend.back || src.transformed) {
-            (Some(b), true) => &b.abilities,
-            _ => &c.abilities,
-        };
-        abilities.get(pend.ability as usize).is_some_and(|ab| {
+        self.pending_ability(pend).is_some_and(|ab| {
             matches!(
                 ab.trig,
                 Trig::Enters
@@ -5892,9 +5898,7 @@ impl<'a> Game<'a> {
             if let Some(c) = self.players[p].library.pop() {
                 self.players[p].grave_push(c);
                 self.players[p].px.milled_turn += 1;
-                if self.ext.later.on {
-                    self.ext.mbc.milled.push((p as u8, c));
-                }
+                self.mbc_from_library(p, c);
                 milled.push(c);
             }
         }

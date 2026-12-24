@@ -267,6 +267,8 @@ pub struct CastOpts {
     pub copies: Option<u8>,
     /// The X a person chose (the Play tab); None: the engine picks it.
     pub x: Option<u16>,
+    /// A person pays its mana cost though it could be cast for {0} (Dragon's Smile).
+    pub full_cost: bool,
 }
 
 /// Can a card of this deck block several attackers (`GameExtra::multi_block_cards`)?
@@ -865,7 +867,7 @@ impl<'a> Game<'a> {
             || free_cast
             || self.next_spell_free(p, c, back)
             || exiled.is_some_and(|x| x.pay_life || x.free)
-            || self.smiles(p, src);
+            || !opts.full_cost && self.smiles(p, src);
         let mut x = None;
         if no_mana_cost {
             // X is 0 when a spell is cast without paying its mana cost (CR 107.3b).
@@ -996,6 +998,7 @@ impl<'a> Game<'a> {
         for y in self.perms.iter().filter(|y| y.ctrl as usize == p) {
             let Some(r) = y.card else { continue };
             let card = self.card(r);
+            let Some((n, f)) = &card.cost_reduction else { continue };
             // "The first creature spell you cast each turn" (Radagast).
             if card.reduction_first && self.players[p].creature_spells_turn > 0 {
                 continue;
@@ -1003,35 +1006,33 @@ impl<'a> Game<'a> {
             if card.reduction_not_hand && matches!(src, Src::Hand(_)) {
                 continue;
             }
-            if let Some((n, f)) = &card.cost_reduction {
-                // "{X} less, where X is ~'s power" (The Scarlet Witch).
-                let n = if card.reduction_by_power {
-                    match y.attached {
-                        Some(on) if y.is(T_EQUIPMENT) => {
-                            self.idx(on).map_or(0, |i| self.perms[i].p.max(0) as u32)
-                        }
-                        _ => y.p.max(0) as u32,
+            // "{X} less, where X is ~'s power" (The Scarlet Witch).
+            let n = if card.reduction_by_power {
+                match y.attached {
+                    Some(on) if y.is(T_EQUIPMENT) => {
+                        self.idx(on).map_or(0, |i| self.perms[i].p.max(0) as u32)
                     }
-                } else {
-                    *n as u32
-                };
-                let type_ok = f.types == 0 || types & f.types != 0;
-                let not_ok = f.not_types == 0 || types & f.not_types == 0;
-                // "Kithkin spells and Soldier spells", "Instant and sorcery spells".
-                let sub_ok = if f.restr.is_empty() {
-                    f.subtype
-                        .as_ref()
-                        .is_none_or(|s| subtypes.iter().any(|t| t == s))
-                } else {
-                    let d = self.dyn_values(&f.restr, None, p, Some(y.id));
-                    // The spell's own mana value: with the X chosen for it (CR 202.3e), and the
-                    // Adventure's rather than its card's (CR 716.3b).
-                    let mv = c.face_mv(back) as u32 + x.unwrap_or(0).max(0) as u32;
-                    Game::spell_ok(&f.restr, c, types, subtypes, mv.min(255) as u8, &d)
-                };
-                if type_ok && not_ok && sub_ok {
-                    less += n;
+                    _ => y.p.max(0) as u32,
                 }
+            } else {
+                *n as u32
+            };
+            let type_ok = f.types == 0 || types & f.types != 0;
+            let not_ok = f.not_types == 0 || types & f.not_types == 0;
+            // "Kithkin spells and Soldier spells", "Instant and sorcery spells".
+            let sub_ok = if f.restr.is_empty() {
+                f.subtype
+                    .as_ref()
+                    .is_none_or(|s| subtypes.iter().any(|t| t == s))
+            } else {
+                let d = self.dyn_values(&f.restr, None, p, Some(y.id));
+                // The spell's own mana value: with the X chosen for it (CR 202.3e), and the
+                // Adventure's rather than its card's (CR 716.3b).
+                let mv = c.face_mv(back) as u32 + x.unwrap_or(0).max(0) as u32;
+                Game::spell_ok(&f.restr, c, types, subtypes, mv.min(255) as u8, &d)
+            };
+            if type_ok && not_ok && sub_ok {
+                less += n;
             }
         }
         // Armor Wars II.
@@ -1377,10 +1378,10 @@ impl<'a> Game<'a> {
             return true;
         }
         let ctx = self.target_ctx(p, c, src, a, text);
-        !self.candidates(&ctx, t, harmful).is_empty()
+        self.any_candidate(&ctx, t, harmful)
             || t.whose == W::Any
                 && !self.ext.wanted_side.get()
-                && !self.candidates(&ctx, t, !harmful).is_empty()
+                && self.any_candidate(&ctx, t, !harmful)
             // (For a person, one whose ward they can't pay too: a legal target, CR 702.21a.)
             || !self.ext.wanted_side.get() && !self.other_legal_targets(&ctx, t, &[]).is_empty()
     }
@@ -1854,7 +1855,7 @@ impl<'a> Game<'a> {
                 self.leave(i, Zone::Hand, false);
             }
         }
-        if self.smiles(p, src) && !opts.free && !matches!(src, Src::Exile(k) if self.players[p].playable[k].free) {
+        if !opts.full_cost && self.smiles(p, src) && !opts.free && !matches!(src, Src::Exile(k) if self.players[p].playable[k].free) {
             self.ext.mbc.smiled[p % 8] += 1;
         }
         if let Src::Exile(k) = src {
@@ -2424,7 +2425,9 @@ impl<'a> Game<'a> {
     /// it like any spell - a counterspell counters it - and it resolves. It isn't cast, so
     /// nothing "whenever you cast" sees it.
     pub(crate) fn drive_copy(&mut self, id: u32) {
+        self.ext.mbc.copied = true;
         self.announce_spell(id);
+        self.ext.mbc.copied = false;
         self.run_pending();
         self.sba();
         if self.countered_by_ward(id) {
@@ -3270,6 +3273,9 @@ impl<'a> Game<'a> {
         let most = (spare / xs.max(1) as u32).min(12) as i32;
         // (Jet Collector: the best creature card it can pay for.)
         if ab.text.contains("mana value x from your graveyard") {
+            if let Some(x) = self.ext.mbc.x_wanted {
+                return (x <= most).then_some(x);
+            }
             let pl = &self.players[p];
             let cards = pl.graveyard.iter().map(|&c| &pl.cards[c as usize]);
             let best = cards.filter(|c| c.is(T_CREATURE) && c.mv as i32 <= most).max_by(|a, b| a.value.total_cmp(&b.value));
@@ -3631,7 +3637,12 @@ impl<'a> Game<'a> {
     fn activate_inner(&mut self, p: usize, id: u32, k: usize, host: Option<u32>) -> bool {
         let Some(i) = self.idx(id) else { return false };
         let mut klingon = false;
-        let Some((cost, x_paid)) = self.activation_plan(p, i, k) else {
+        if self.ext.later.on {
+            self.mbc_pick_x(p, i, k);
+        }
+        let plan = self.activation_plan(p, i, k);
+        self.ext.mbc.x_wanted = None;
+        let Some((cost, x_paid)) = plan else {
             return false;
         };
         // A {T} cost taps the source itself: it can't also tap for mana to pay the rest
@@ -3876,7 +3887,7 @@ impl<'a> Game<'a> {
             ctrl: p as u8,
             source: Some(id),
             card,
-            back: false,
+            back: lent.is_none() && x.transformed,
             ability: k as u16,
             snapshot,
             subject: stationed.map(|s| s.0),
@@ -4418,7 +4429,7 @@ impl<'a> Game<'a> {
         self.run_delayed(phase);
         self.later_phase(a, phase);
         let mut add = Vec::new();
-        for x in &self.perms {
+        for x in self.perms.iter().filter(|x| self.may_have(x, SCAN_PHASE)) {
             for (k, ab) in self.abilities_of(x).iter().enumerate() {
                 if let Trig::Phase {
                     phase: ph,
@@ -4444,7 +4455,7 @@ impl<'a> Game<'a> {
                             ctrl: x.ctrl,
                             source: Some(x.id),
                             card: x.card.unwrap_or((x.ctrl, NO_CARD)),
-                            back: false,
+                            back: x.transformed,
                             ability: k as u16,
                             snapshot: (x.card.is_none() || x.tok != Tok::None).then(|| x.clone()),
                             subject: None,

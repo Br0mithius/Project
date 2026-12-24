@@ -120,7 +120,7 @@ pub(super) struct PlayState {
     banner: Option<String>,
     banner_at: Option<f64>,
     /// The round each player went out in.
-    out_round: Vec<Option<u32>>,
+    out_round: Vec<Option<(u32, String)>>,
     /// A player's graveyard and exile shown as cards.
     zone_view: Option<usize>,
     /// The keyboard shortcuts window.
@@ -245,9 +245,20 @@ impl PlayState {
                 .or_insert_with(|| arts.find_on_table(v, x));
         }
         self.out_round.resize(v.players.len(), None);
+        // From the log: once you're out the next view comes at the end of the game.
+        for (p, round, why) in v.new_log.iter().filter_map(|l| recap::knocked_out(l)) {
+            if let Some(o) = self.out_round.get_mut(p) {
+                let why = if why.ends_with(&format!(" from P{}", v.seat)) {
+                    why.replace(&format!("from P{}", v.seat), "from you")
+                } else {
+                    why
+                };
+                o.get_or_insert((round, why));
+            }
+        }
         for (k, p) in v.players.iter().enumerate() {
             if !p.alive && self.out_round[k].is_none() {
-                self.out_round[k] = Some(v.round);
+                self.out_round[k] = Some((v.round, String::new()));
             }
         }
     }
@@ -408,6 +419,47 @@ fn pool_label(ui: &mut Ui, pool: &[u8; 6]) {
 /// You control a creature that could attack this turn.
 fn can_attack(v: &GameView) -> bool {
     v.perms.iter().any(|x| x.ctrl == v.seat && x.creature && !x.tapped && !x.sick)
+}
+
+/// The attackers at you that nothing blocks have the power to finish you: "Skip to my turn"
+/// stops for that. (Trample aside.)
+fn deadly_attack(v: &GameView, blocked: &std::collections::HashSet<u32>) -> bool {
+    let free: Vec<&PermView> = v
+        .perms
+        .iter()
+        .filter(|x| x.attacking && x.attack_target == Some(v.seat) && x.ctrl != v.seat && !blocked.contains(&x.id))
+        .collect();
+    // (Half of a double striker's damage is dealt by then.)
+    if v.phase.starts_with("After first-strike damage") {
+        let coming: i32 = free.iter().map(|x| x.p.max(0) as i32).sum();
+        return coming > 0 && v.players.get(v.seat).is_some_and(|p| coming >= p.life);
+    }
+    finishes_you(v, &free)
+}
+
+/// The damage an unblocked attacker deals: its power, twice with double strike.
+fn hits_for(x: &PermView) -> i32 {
+    let twice = x.keywords.contains("double strike");
+    x.p.max(0) as i32 * if twice { 2 } else { 1 }
+}
+
+/// These attackers, unblocked, take the rest of your life, or bring one commander's damage to
+/// 21. (With two commanders in a deck, the higher count so far is taken.)
+fn finishes_you(v: &GameView, free: &[&PermView]) -> bool {
+    let Some(me) = v.players.get(v.seat) else { return false };
+    let so_far = |owner: usize| {
+        me.commander_damage
+            .iter()
+            .filter_map(|d| d.split_once(" from P"))
+            .filter(|(_, from)| from.parse() == Ok(owner))
+            .filter_map(|(n, _)| n.parse::<i32>().ok())
+            .max()
+            .unwrap_or(0)
+    };
+    let coming: i32 = free.iter().map(|x| hits_for(x)).sum();
+    coming > 0
+        && (coming >= me.life
+            || free.iter().any(|x| x.commander && hits_for(x) > 0 && so_far(x.owner) + hits_for(x) >= 21))
 }
 
 /// You hold a land you may still play: too easily forgotten for one tap to end the turn.
@@ -601,7 +653,7 @@ impl GuiApp {
                     }
                     // "Skip to my turn": pass the opponents' windows and stops for you.
                     if self.play.skip_to_mine {
-                        if view.active == view.seat {
+                        if view.active == view.seat || deadly_attack(&view, &self.play.blocked) {
                             self.play.skip_to_mine = false;
                         } else {
                             let auto = match &ask {
@@ -647,6 +699,7 @@ impl GuiApp {
                     self.play.note_changes(&view);
                     self.play.set_view(*view);
                     self.play.over = Some(winner);
+                    self.play.changed_at = Some(ctx.input(|i| i.time));
                     self.play.inspect = None;
                     self.save_game_record(winner, &transcript);
                     self.play.transcript = transcript;
@@ -1406,11 +1459,7 @@ impl GuiApp {
                     .show(ui, |ui| {
                         for (k, a) in actions.iter().enumerate() {
                             ui.horizontal(|ui| {
-                                let label = if a.cost.is_empty() {
-                                    a.label.clone()
-                                } else {
-                                    format!("{}  {}", a.label, a.cost)
-                                };
+                                let label = recap::action_label(a, true);
                                 let b = ui.add_enabled(
                                     a.payable,
                                     egui::Button::new(RichText::new(label).color(if a.payable {
@@ -1493,6 +1542,8 @@ impl GuiApp {
                 if (min, max) != (1, 1) {
                     let how = if min == max {
                         format!("Choose {}", min)
+                    } else if min == 0 {
+                        format!("Choose up to {}, or none", max)
                     } else {
                         format!("Choose {} to {}", min, max)
                     };
@@ -2306,6 +2357,43 @@ mod tests {
         s.bot_from = None;
         s.seen = Some(v.clone());
         assert_eq!(s.auto_answer(&ask(false), &v, false), None, "you just played something");
+    }
+
+    #[test]
+    fn skipping_stops_for_a_deadly_attack() {
+        let hit = |p| PermView { id: 7, ctrl: 1, p, attacking: true, attack_target: Some(0), ..Default::default() };
+        let v = |p| GameView {
+            players: vec![PlayerView { life: 5, ..Default::default() }],
+            perms: vec![hit(p)],
+            ..view(1, "Declare attackers step (P1's turn)")
+        };
+        assert!(deadly_attack(&v(5), &Default::default()));
+        assert!(!deadly_attack(&v(4), &Default::default()));
+        assert!(!deadly_attack(&v(5), &[7].into()), "it is blocked");
+        let mut w = v(3);
+        w.perms[0].keywords = "flying, double strike".into();
+        assert!(deadly_attack(&w, &Default::default()), "three twice");
+        w.phase = "After first-strike damage (combat tricks)".into();
+        assert!(!deadly_attack(&w, &Default::default()), "three more");
+        // 14 commander damage from P1 already, and 7 more.
+        w = v(7);
+        w.players[0] = PlayerView { life: 40, commander_damage: vec!["14 from P1".into()], ..Default::default() };
+        w.perms[0].owner = 1;
+        assert!(!deadly_attack(&w, &Default::default()));
+        w.perms[0].commander = true;
+        assert!(deadly_attack(&w, &Default::default()));
+    }
+
+    #[test]
+    fn a_lost_game_says_when_and_why() {
+        let mut s = PlayState::default();
+        let mut v = view(1, "End step");
+        v.round = 12;
+        v.players = vec![PlayerView::default(), PlayerView { alive: true, ..Default::default() }];
+        v.new_log = vec!["R7 *** P0 is ELIMINATED in round 7 (P1's turn): combat damage by P1 | life -3".into()];
+        s.note_changes(&v);
+        assert_eq!(s.out_round[0], Some((7, "combat damage from P1".to_string())));
+        assert_eq!(s.out_round[1], None);
     }
 
     #[test]

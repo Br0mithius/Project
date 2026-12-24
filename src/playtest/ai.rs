@@ -452,7 +452,11 @@ fn win_score_refit(g: &Game, o: usize, value: fn(&Game, usize) -> f32) -> f32 {
     if !g.players[o].alive {
         return f32::MIN;
     }
-    let f = win_features(g, o, value);
+    win_refit_of(&win_features(g, o, value))
+}
+
+/// `win_score_refit` from a player's `win_features`.
+fn win_refit_of(f: &[f32; WIN_FEATURES]) -> f32 {
     f[..5].iter().zip(&WIN_REFIT_TERMS).map(|(x, c)| x * c).sum()
 }
 
@@ -460,7 +464,11 @@ fn win_score_v2(g: &Game, o: usize, value: fn(&Game, usize) -> f32) -> f32 {
     if !g.players[o].alive {
         return f32::MIN;
     }
-    let f = win_features(g, o, value);
+    win_v2_of(g, &win_features(g, o, value))
+}
+
+/// `win_score_v2` from a player's `win_features`.
+fn win_v2_of(g: &Game, f: &[f32; WIN_FEATURES]) -> f32 {
     let b = if g.round <= 6 {
         &WIN_V2_EARLY
     } else {
@@ -657,20 +665,29 @@ pub fn weight(g: &Game, me: usize, o: usize) -> f32 {
 fn weight_uncached(g: &Game, me: usize, o: usize) -> f32 {
     let v2 = exp_on(g, me, exp::WIN_SCORE_V2);
     let refit = exp_on(g, me, exp::WIN_REFIT);
+    let opps = g.opponents(me);
+    // (All of them from one look at the battlefield.)
+    let mut all: smallvec::SmallVec<[[f32; WIN_FEATURES]; 8]> = smallvec::SmallVec::new();
+    if v2 || refit {
+        all.resize(opps.len(), [0.0; WIN_FEATURES]);
+        win_features_of(g, &opps, &mut all, perm_value);
+    }
     let score = |q: usize| {
         if v2 {
-            win_score_v2(g, q, perm_value)
+            match opps.iter().position(|&x| x == q) {
+                Some(k) => win_v2_of(g, &all[k]),
+                None => win_score_v2(g, q, perm_value),
+            }
         } else if refit {
-            win_score_refit(g, q, perm_value)
+            match opps.iter().position(|&x| x == q) {
+                Some(k) => win_refit_of(&all[k]),
+                None => win_score_refit(g, q, perm_value),
+            }
         } else {
             win_score(g, q)
         }
     };
-    let max = g
-        .opponents(me)
-        .iter()
-        .map(|&q| score(q))
-        .fold(f32::MIN, f32::max);
+    let max = opps.iter().map(|&q| score(q)).fold(f32::MIN, f32::max);
     let w = weight_from(g, me, o, score(o) - max);
     // `lab focus`: the table ganging up on our seat.
     match g.ext.hated {
@@ -722,6 +739,7 @@ fn own_mass_loss(g: &Game, p: usize) -> f32 {
 // ------------------------------------------------------------ targets
 
 pub fn choose_victims(g: &Game, me: usize, cands: &[usize], n: usize) -> Vec<usize> {
+    let discount = RemovalDiscount::new(g, me);
     let mut v: Vec<(f32, usize)> = cands
         .iter()
         .map(|&i| {
@@ -742,10 +760,10 @@ pub fn choose_victims(g: &Game, me: usize, cands: &[usize], n: usize) -> Vec<usi
             }) {
                 // "-3/-3 until end of turn" on a creature that survives it: only when
                 // there is nothing it kills (Last Gasp, Dark Deed).
-                0.2 * weight(g, me, owner) * removal_discount(g, me, i)
+                0.2 * weight(g, me, owner) * discount.of(i)
             } else {
                 // As removal is valued: less on a commander or a player about to die.
-                weight(g, me, owner) * removal_discount(g, me, i)
+                weight(g, me, owner) * discount.of(i)
             };
             // Cards it holds exiled "until ~ leaves the battlefield" (Banishing Light,
             // Celebrate the Mountain-king) come back: ours are ours again.
@@ -2501,7 +2519,7 @@ pub mod exp {
         | REMOVAL_LAST
         | COUNTER_LETHAL
         | NO_POWERUP_DRAW;
-    // LEARNED adopted at SIM_VERSION 85 (24 Dec; research/ai/learned-pilot.md), one seat: Thanos 75
+    // LEARNED adopted at SIM_VERSION 87 (24 Dec; research/ai/learned-pilot.md), one seat: Thanos 75
     // +2.33 +- 0.26 at the realistic and +2.38 +- 0.41 at the stress table, mean of the eight
     // league decks +1.68 +- 0.21, 20 practice decks with commanders it never trained on +3.02 +-
     // 0.11 (8 of 8 seeds each, 150211-150218); Will -0.4 +- 0.15 (reviewer). Every seat, a seat that stops:
@@ -3461,39 +3479,77 @@ pub(crate) fn worth_removing(g: &Game, p: usize, i: usize) -> bool {
 /// Removing permanent `i` is worth less when it's a commander (it comes back, for more
 /// mana) or its controller is about to die anyway.
 fn removal_discount(g: &Game, p: usize, i: usize) -> f32 {
-    let x = &g.perms[i];
-    let o = x.ctrl as usize;
-    let mut f = 1.0;
-    if exp_on(g, p, exp::REMOVAL_LAST)
-        && g.opponents(p).iter().any(|&q| win_score(g, q) > win_score(g, o))
-    {
-        f *= REMOVAL_NOT_LEADER;
+    RemovalDiscount::new(g, p).of(i)
+}
+
+/// `removal_discount` for many permanents of one board: what depends on their controller
+/// alone is worked out once for each.
+struct RemovalDiscount<'g, 'a> {
+    g: &'g Game<'a>,
+    p: usize,
+    /// By controller: (their controller isn't the leader, or is about to die).
+    seats: [std::cell::Cell<Option<(bool, bool)>>; 8],
+}
+
+impl<'g, 'a> RemovalDiscount<'g, 'a> {
+    fn new(g: &'g Game<'a>, p: usize) -> Self {
+        RemovalDiscount { g, p, seats: Default::default() }
     }
-    if x.commander > 0 {
-        // It comes back, but for two more mana each time: a real tempo gain still.
-        f *= 0.85;
+
+    fn of(&self, i: usize) -> f32 {
+        let x = &self.g.perms[i];
+        let o = x.ctrl as usize;
+        let (behind, dying) = match self.seats.get(o) {
+            Some(seat) => seat.get().unwrap_or_else(|| {
+                let now = self.seat(o);
+                seat.set(Some(now));
+                now
+            }),
+            None => self.seat(o),
+        };
+        let mut f = 1.0;
+        if behind {
+            f *= REMOVAL_NOT_LEADER;
+        }
+        if x.commander > 0 {
+            // It comes back, but for two more mana each time: a real tempo gain still.
+            f *= 0.85;
+        }
+        if dying {
+            f *= 0.5;
+        }
+        // A one-for-one in a four-player game: the creature removed was hurting one of three
+        // opponents' victims, and the card and mana could have gone on our own board instead.
+        // Every seat plays this, so it is tuned as a table-wide equilibrium (a Thanos deck with
+        // Hero's Downfall, 30,000-40,000 paired games per test, one seat changed against a
+        // table at the current setting): from 0.375, 0.6 for one seat gained +0.32 win-rate
+        // points; with the table at 0.6, 0.75 gained +0.2 more (and halving the hold-back in
+        // `options` +0.17); with the table at 0.75 and half the hold-back, no single seat
+        // gains from changing either (0.6, 1.0, full or quarter hold-back: all within
+        // ±0.15). An older test that changed every seat at once read higher values as worse,
+        // because the opponents' removal got better too.
+        f * 0.75
     }
-    // Our creatures that can attack now, against their life.
-    let clock: i32 = g
-        .perms
-        .iter()
-        .filter(|y| y.ctrl as usize == p && y.is_creature() && !y.tapped && !y.sick)
-        .map(|y| y.p.max(0) as i32)
-        .sum();
-    if g.players[o].life <= 3 || g.active == p && !g.in_combat && clock >= g.players[o].life * 2 {
-        f *= 0.5;
+
+    /// Is somebody else ahead of `o`, and is `o` about to die?
+    fn seat(&self, o: usize) -> (bool, bool) {
+        let (g, p) = (self.g, self.p);
+        let behind = exp_on(g, p, exp::REMOVAL_LAST)
+            && (0..g.players.len()).any(|q| {
+                q != p && g.players[q].alive && win_score(g, q) > win_score(g, o)
+            });
+        // Our creatures that can attack now, against their life.
+        let clock = || -> i32 {
+            g.perms
+                .iter()
+                .filter(|y| y.ctrl as usize == p && y.is_creature() && !y.tapped && !y.sick)
+                .map(|y| y.p.max(0) as i32)
+                .sum()
+        };
+        let life = g.players[o].life;
+        let dying = life <= 3 || g.active == p && !g.in_combat && clock() >= life * 2;
+        (behind, dying)
     }
-    // A one-for-one in a four-player game: the creature removed was hurting one of three
-    // opponents' victims, and the card and mana could have gone on our own board instead.
-    // Every seat plays this, so it is tuned as a table-wide equilibrium (a Thanos deck with
-    // Hero's Downfall, 30,000-40,000 paired games per test, one seat changed against a
-    // table at the current setting): from 0.375, 0.6 for one seat gained +0.32 win-rate
-    // points; with the table at 0.6, 0.75 gained +0.2 more (and halving the hold-back in
-    // `options` +0.17); with the table at 0.75 and half the hold-back, no single seat
-    // gains from changing either (0.6, 1.0, full or quarter hold-back: all within
-    // ±0.15). An older test that changed every seat at once read higher values as worse,
-    // because the opponents' removal got better too.
-    f * 0.75
 }
 
 /// What an effect would do for player `p` right now (card points).
@@ -3574,6 +3630,7 @@ fn effect_now_with(
             | Effect::Bounce(_)
             | Effect::Fight(_)
     );
+    let discount = RemovalDiscount::new(g, p);
     let opp_value = |t: &crate::abilities::Target, kill: &dyn Fn(&Perm) -> bool| -> f32 {
         let cands = g.candidates(&ctx, t, true);
         if t.mass {
@@ -3608,7 +3665,7 @@ fn effect_now_with(
                         * weight(g, p, g.perms[i].ctrl as usize)
                         * 0.8
                         * if removal {
-                            removal_discount(g, p, i)
+                            discount.of(i)
                         } else {
                             1.0
                         }
@@ -3636,7 +3693,7 @@ fn effect_now_with(
                         .iter()
                         .filter(|&&i| g.perms[i].ctrl as usize == o)
                         .map(|&i| {
-                            perm_value(g, i) * weight(g, p, o) * 0.8 * removal_discount(g, p, i)
+                            perm_value(g, i) * weight(g, p, o) * 0.8 * discount.of(i)
                         })
                         .fold(0.0, f32::max)
                 })
@@ -5689,6 +5746,7 @@ fn choose_land(g: &Game, p: usize) -> Option<usize> {
     if lands.len() <= 1 {
         return lands.first().copied();
     }
+    let _sources = g.ext.sources_memo.scope();
     let missing = missing_colors(g, p);
     let mana = g.mana_available(p);
     let have = g.sources(p).iter().fold(0u8, |m, s| m | s.1);
@@ -6620,6 +6678,7 @@ pub(crate) fn mana_only(a: &SimAbility) -> bool {
 /// (game logs: a Dwarves deck on three lands held Mind Stone for turns behind its 2-drops,
 /// planned at its full cost).
 fn rock_first(g: &Game, p: usize, post: bool) -> Option<usize> {
+    let _sources = g.ext.sources_memo.scope();
     let pl = &g.players[p];
     let h = (0..pl.hand.len()).find(|&h| {
         let c = &pl.cards[pl.hand[h] as usize];
@@ -6721,7 +6780,7 @@ fn pumps_team_on_entry(g: &Game, p: usize, c: &SimCard) -> bool {
 
 /// The best set of actions for the mana (a small knapsack): the chosen options and their
 /// total value. Options in `skip` are left out.
-pub(super) fn plan_set(options: &[(f32, u32, Act)], budget: u32, skip: &[usize]) -> Option<(Vec<usize>, f32)> {
+fn plan_set(options: &[(f32, u32, Act)], budget: u32, skip: &[usize]) -> Option<(Vec<usize>, f32)> {
     let items: Vec<usize> = (0..options.len())
         .filter(|&i| options[i].0 > 0.3 && !skip.contains(&i))
         .collect();
@@ -6755,6 +6814,19 @@ pub(super) fn plan_set(options: &[(f32, u32, Act)], budget: u32, skip: &[usize])
         .map(|(_, &i)| i)
         .collect();
     Some((chosen, total))
+}
+
+/// The total value of `plan_set`'s best set (0 for none), without option `skip`.
+pub(super) fn plan_worth(options: &[(f32, u32, Act)], budget: u32, skip: Option<usize>) -> f32 {
+    let b = budget.min(30) as usize;
+    let mut best = [0.0f32; 31];
+    let items = options.iter().enumerate().filter(|&(i, o)| o.0 > 0.3 && Some(i) != skip);
+    for (_, &(v, cost, _)) in items.take(64).filter(|(_, o)| o.1 as usize <= b) {
+        for m in (cost as usize..=b).rev() {
+            best[m] = best[m].max(best[m - cost as usize] + v);
+        }
+    }
+    best[b]
 }
 
 /// The mana an action costs (pips included), as it would be paid now.
@@ -6896,6 +6968,7 @@ fn do_act(g: &mut Game, p: usize, act: Act) -> bool {
 /// than what it would cost to tap out.
 /// Mana to keep open for the best instant-speed card in hand, and that card's hand slot.
 fn holdup(g: &Game, p: usize, opts: &[(f32, u32, Act)], avail: u32) -> (u32, Option<usize>) {
+    let _sources = g.ext.sources_memo.scope();
     let pl = &g.players[p];
     let rmhold = false;
     // Only a card the untapped mana can pay for, colours included: a counterspell's {U}{U}
@@ -7149,6 +7222,7 @@ fn plan_turn(
     opts: &[(f32, u32, Act)],
     budget: u32,
 ) -> Option<(usize, f32)> {
+    let _sources = g.ext.sources_memo.scope();
     // A creature cast with its power-up is listed twice (with and without the power-up):
     // plan with each version and keep the better plan.
     let mut twins: Vec<(usize, usize)> = Vec::new();
@@ -7341,6 +7415,7 @@ pub fn post_combat_loss(g: &Game, p: usize, k: u32) -> f32 {
     if k == 0 || g.active != p {
         return 0.0;
     }
+    let _sources = g.ext.sources_memo.scope();
     let avail = g.mana_available(p);
     if k > avail {
         return 1000.0;
@@ -7368,6 +7443,7 @@ pub fn modes_worth_paying(g: &Game, p: usize, vals: &[f32], n: u32) -> usize {
     if g.active != p {
         return vals.len();
     }
+    let _sources = g.ext.sources_memo.scope();
     let avail = g.mana_available(p);
     let opts = options(g, p, true);
     let worth = |b: u32| plan_payable(g, p, &opts, b, Vec::new()).map_or(0.0, |x| x.1);
@@ -7541,7 +7617,7 @@ fn learned_choice(
     if moves.len() < 3 {
         return pick;
     }
-    ch.plan = plan_set(ch.opts, ch.budget, &[]).map_or(0.0, |x| x.1);
+    ch.plan = plan_worth(ch.opts, ch.budget, None);
     let best = super::learned::best(g, ch, &moves);
     if best > 0 {
         // (Only the plan's own first action has mana set aside for what follows it.)
@@ -7575,7 +7651,7 @@ fn teach_choice(
     {
         return None;
     }
-    ch.plan = plan_set(ch.opts, ch.budget, &[]).map_or(0.0, |x| x.1);
+    ch.plan = plan_worth(ch.opts, ch.budget, None);
     let deals = tuned!("MSH_TEACH_DEALS", 2.0) as u32;
     let rounds = tuned!("MSH_TEACH_ROUNDS", 2.0) as u32;
     let t = super::search::table(g, p, moves.len(), deals, rounds, |c, m| match moves[m] {
@@ -7623,11 +7699,12 @@ fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
             return;
         }
         // (Experiment) the land waits for the plan when a landfall permanent is affordable.
-        let defer_land = g.players[p].lands_played < g.land_drops(p)
+        let land_left = g.land_left(p);
+        let defer_land = land_left
             && exp_on(g, p, exp::LANDFALL_PLANNED)
             && landfall_castable(g, p).is_some()
             && choose_land(g, p).is_some();
-        if g.players[p].lands_played < g.land_drops(p) && !defer_land {
+        if land_left && !defer_land {
             // Lands from the graveyard (Mole Man, Muldrotha) or exile first: they're free
             // cards; the hand's lands wait.
             if let Some(k) = other_zone_land(g, p) {
@@ -8292,7 +8369,11 @@ pub fn respond_to_spell(g: &mut Game, caster: usize, card: CardRef, back: bool) 
             let cname = g.players[o].cards[g.players[o].hand[h] as usize]
                 .name
                 .clone();
-            g.h_counter(o, caster, &spell.name, &cname, threat_v >= threshold)
+            let yes = g.h_counter(o, caster, &spell.name, &cname, threat_v >= threshold);
+            // (A hint's play-outs mustn't know whether the other seats hold a counterspell.
+            // This seat's own hand, and so `h`, stays as it is.)
+            g.fork_check(false);
+            yes
         } else {
             threat_v >= threshold
         };

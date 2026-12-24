@@ -149,6 +149,7 @@ impl<'a> Game<'a> {
         }
         let barred = (0..self.perms.len()).any(|i| {
             self.perms[i].ctrl as usize == d
+                && self.may_have(&self.perms[i], SCAN_FLYER_BAR)
                 && self.static_holds(i, |t| has!(t, "creatures with flying can't attack you"))
         });
         assert!(self.ext.flyer_bar_cards || !barred, "a flyer-barring card nobody's list holds");
@@ -587,7 +588,7 @@ impl<'a> Game<'a> {
                         ctrl: x.ctrl,
                         source: Some(x.id),
                         card: x.card.unwrap_or((x.ctrl, NO_CARD)),
-                        back: false,
+                        back: x.transformed,
                         ability: k as u16,
                         snapshot: (x.card.is_none() || x.tok != Tok::None).then(|| x.clone()),
                         subject: Some(x.id),
@@ -818,7 +819,7 @@ impl<'a> Game<'a> {
                                 ctrl: x.ctrl,
                                 source: Some(x.id),
                                 card: r,
-                                back: false,
+                                back: x.transformed,
                                 ability: k as u16,
                                 snapshot: None,
                                 subject: Some(b),
@@ -1478,7 +1479,7 @@ impl<'a> Game<'a> {
                         ctrl: x.ctrl,
                         source: Some(x.id),
                         card: x.card.unwrap_or((x.ctrl, NO_CARD)),
-                        back: false,
+                        back: x.transformed,
                         ability: k as u16,
                         snapshot: (x.card.is_none() || x.tok != Tok::None).then(|| x.clone()),
                         subject: Some(x.id),

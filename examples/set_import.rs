@@ -8,6 +8,9 @@
 //!
 //! `--from <file>`  read Scryfall JSON from a file (a card list or search page) instead of
 //!                  downloading; needs `--name` and `--released` for a set not in the index
+//! `--all`          the set isn't out but its whole card list officially is: take every card
+//! `--join-league`  the set joins the league: its cards go into cards.json and its tokens into
+//!                  token_art.tsv (`--data`), and its own files are removed
 //! `--report-only`  no import: report on the set's cards as they are
 //! `--compare`      no writing: list where a downloaded league set differs from cards.json
 //! `--previewed <file>` for a set that isn't out: cards known to be officially previewed though
@@ -15,7 +18,8 @@
 //! `--data <dir>`   data folder (default `data`), `--root <dir>` where `sets/` is (default here)
 //! `--report <file>` where the report goes (default `research/sets/<CODE>.md`)
 //!
-//! Before a set's release only officially previewed cards are taken, marked as previews.
+//! Before a set's release only officially previewed cards are taken (all with `--all`), marked
+//! as previews.
 use msh_deckbuilder::card::Card;
 use msh_deckbuilder::db::{CardDb, normalize};
 use msh_deckbuilder::playtest::coverage::{Handling, card_coverage, keyword_base};
@@ -84,7 +88,7 @@ fn run() -> Result<(), String> {
             shown.insert(normalize(name), place.trim().to_string());
         }
     }
-    let (picked, held_back) = pick(&prints, &code, &info, &shown);
+    let (picked, held_back) = pick(&prints, &code, &info, &shown, has("--all"));
     if picked.is_empty() {
         return Err(format!("no cards of {code} to bring in ({} not previewed yet)", held_back.len()));
     }
@@ -114,13 +118,87 @@ fn run() -> Result<(), String> {
     write_index(&dir.join("index.tsv"), &info)?;
     println!("{}: {} cards in {}", info.name, cards.len(), dir.join(format!("{code}.json")).display());
     if !held_back.is_empty() {
-        println!("Left out, not officially previewed: {}", held_back.join(", "));
+        println!(
+            "Left out, not officially previewed: {} (once the whole card list is out, take them with --all)",
+            held_back.join(", ")
+        );
     }
     let keywords = picked
         .iter()
         .map(|v| (front_name(v), strings(&v["keywords"])))
         .collect();
-    report(&info, &cards, &league, &keywords, &opt("--report"))
+    report(&info, &cards, &league, &keywords, &opt("--report"))?;
+    if has("--join-league") {
+        join_league(&root, &data, &code)?;
+    }
+    Ok(())
+}
+
+/// Moves the set from its own files into the league's: cards.json and token_art.tsv.
+fn join_league(root: &Path, data: &Path, code: &str) -> Result<(), String> {
+    let cards = sets::cards(root, code)?;
+    let tokens = sets::token_art(root, code);
+    let path = data.join("cards.json");
+    let read = |p: &Path| std::fs::read_to_string(p).map_err(|e| format!("{}: {e}", p.display()));
+    let write = |p: &Path, t: String| std::fs::write(p, t).map_err(|e| format!("{}: {e}", p.display()));
+    let text = read(&path)?;
+    let league: Vec<Card> = serde_json::from_str(&text).map_err(|e| e.to_string())?;
+    let mut have: BTreeSet<String> = league.iter().map(|c| normalize(&c.name)).collect();
+    let new: Vec<Card> =
+        cards.into_iter().filter(|c| !c.is_basic() && have.insert(normalize(&c.name))).collect();
+    if !new.is_empty() {
+        // (Added at the end of the list: the cards already there keep their lines.)
+        let list = text.trim_end().strip_suffix(']').ok_or("cards.json isn't a list")?.trim_end();
+        let more = serde_json::to_string_pretty(&new).map_err(|e| e.to_string())?;
+        let comma = if league.is_empty() { "" } else { "," };
+        write(&path, format!("{list}{comma}{}\n", more.strip_prefix('[').unwrap_or(&more)))?;
+    }
+    let added = new.len();
+
+    let art = data.join("token_art.tsv");
+    let mut text = read(&art)?;
+    let old: BTreeSet<String> = text.lines().map(String::from).collect();
+    if !text.is_empty() && !text.ends_with('\n') {
+        text.push('\n');
+    }
+    for l in tokens.lines().filter(|l| !old.contains(*l)) {
+        text += l;
+        text.push('\n');
+    }
+    write(&art, text)?;
+
+    // (The tests that every league card is played wait for this set's: `sets::unfinished`.)
+    let dir = root.join("sets");
+    let joined = dir.join(sets::JOINED);
+    let mut codes = std::fs::read_to_string(&joined).unwrap_or_else(|_| {
+        "# Sets that joined the league before all their cards were played as printed. Take a set off\n\
+         # once its report has nothing left to do. Written by examples/set_import.rs.\n"
+            .into()
+    });
+    if !codes.lines().any(|l| l == code) {
+        codes += &format!("{code}\n");
+        write(&joined, codes)?;
+    }
+
+    // The set's own files go last, once the league has everything.
+    let index = dir.join("index.tsv");
+    write(&index, without(&read(&index)?, code).join("\n") + "\n")?;
+    for f in [format!("{code}.json"), format!("{code}.tokens.tsv")] {
+        match std::fs::remove_file(dir.join(&f)) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(format!("{f}: {e}")),
+            _ => {}
+        }
+    }
+    println!(
+        "{code} joined the league: {added} cards added to {}. Next: research/NEW_SET_IMPORT.md, \"The day the list is out\".",
+        path.display()
+    );
+    Ok(())
+}
+
+/// The index's lines, without the set's.
+fn without(index: &str, code: &str) -> Vec<String> {
+    index.lines().filter(|l| l.split('\t').next() != Some(code)).map(String::from).collect()
 }
 
 fn download(code: &str) -> Result<Vec<Value>, String> {
@@ -165,8 +243,15 @@ fn front_name(v: &Value) -> String {
 }
 
 /// One printing per card: the plainest (in boosters, lowest collector number). Basic lands
-/// are left out. Before release, so are cards without an official preview (returned by name).
-fn pick(prints: &[Value], code: &str, info: &SetInfo, shown: &BTreeMap<String, String>) -> (Vec<Value>, Vec<String>) {
+/// are left out. Before release, so are cards without an official preview (returned by name),
+/// unless `all` says the whole list is out.
+fn pick(
+    prints: &[Value],
+    code: &str,
+    info: &SetInfo,
+    shown: &BTreeMap<String, String>,
+    all: bool,
+) -> (Vec<Value>, Vec<String>) {
     let rank = |v: &Value| {
         let num = v["collector_number"].as_str().unwrap_or("");
         let digits: String = num.chars().filter(|c| c.is_ascii_digit()).collect();
@@ -178,7 +263,7 @@ fn pick(prints: &[Value], code: &str, info: &SetInfo, shown: &BTreeMap<String, S
         )
     };
     let previewed = |v: &Value| {
-        !info.is_preview()
+        all || !info.is_preview()
             || v["preview"]["previewed_at"].is_string()
             || shown.contains_key(&normalize(&front_name(v)))
     };
@@ -301,11 +386,7 @@ fn tokens(cards: &[Value], online: bool) -> Result<String, String> {
 
 fn write_index(path: &Path, info: &SetInfo) -> Result<(), String> {
     let old = std::fs::read_to_string(path).unwrap_or_default();
-    let mut lines: Vec<String> = old
-        .lines()
-        .filter(|l| l.split('\t').next() != Some(info.code.as_str()))
-        .map(String::from)
-        .collect();
+    let mut lines = without(&old, &info.code);
     lines.push(format!("{}\t{}\t{}\t{}", info.code, info.name, info.released, info.fetched));
     std::fs::write(path, lines.join("\n") + "\n").map_err(|e| e.to_string())
 }
@@ -417,6 +498,21 @@ fn report(
 ) -> Result<(), String> {
     // A mechanic is new when no league card has it and the engine's keyword list lacks it.
     let texts: Vec<String> = league.cards.iter().map(|c| c.oracle_text.to_lowercase()).collect();
+    // Each card's verdict against its printed text, kept by hand.
+    let verdicts = format!("{}_verdicts.tsv", info.code);
+    let checked = std::fs::read_to_string(Path::new("research/sets").join(&verdicts)).unwrap_or_default();
+    let checked: HashMap<String, String> = checked
+        .lines()
+        .skip(1)
+        .filter_map(|l| {
+            let mut f = l.split('\t');
+            Some((normalize(f.next()?), f.next()?.to_string()))
+        })
+        .collect();
+    let exact = |c: &Card| checked.get(&normalize(&c.name)).is_some_and(|v| v == "exact");
+    let named = |c: &Card| -> BTreeSet<String> { mechanics(c, keywords).iter().map(|m| base_name(m)).collect() };
+    // What a card with a test plays as printed isn't new to the engine.
+    let played: BTreeSet<String> = cards.iter().filter(|c| exact(c)).flat_map(|c| named(c)).collect();
     let mut is_new: BTreeMap<String, bool> = BTreeMap::new();
     let mut users: BTreeMap<String, Vec<&str>> = BTreeMap::new();
     let mut labels: BTreeMap<String, Vec<&str>> = BTreeMap::new();
@@ -432,7 +528,7 @@ fn report(
         for w in plain_words(c) {
             words.entry(w).or_default().push(&c.name);
         }
-        for m in mechanics(c, keywords).iter().map(|m| base_name(m)).collect::<BTreeSet<_>>() {
+        for m in named(c) {
             // ("typecycling" and the like are cycling, which is played.)
             if m.is_empty() || m.contains("cycling") {
                 continue;
@@ -442,7 +538,7 @@ fn report(
                 continue;
             }
             let new = *is_new.entry(m.clone()).or_insert_with(|| {
-                keyword_base(&m).is_none() && !texts.iter().any(|t| contains_word(t, &m))
+                !played.contains(&m) && keyword_base(&m).is_none() && !texts.iter().any(|t| contains_word(t, &m))
             });
             if new {
                 users.entry(m.clone()).or_default().push(&c.name);
@@ -495,14 +591,17 @@ fn report(
         groups[0].len(), groups[1].len(), groups[2].len(), groups[3].len(), cards.len()
     );
     out += "\"Read in full\" is the parser's own verdict. Each card still needs a test against its printed text\nbefore it counts as exact.\n\n";
-    // Each card's verdict against its printed text, kept by hand.
-    let verdicts = format!("{}_verdicts.tsv", info.code);
-    if let Ok(list) = std::fs::read_to_string(Path::new("research/sets").join(&verdicts)) {
-        let n = |v: &str| list.lines().skip(1).filter(|l| l.split('\t').nth(1) == Some(v)).count();
+    if !checked.is_empty() {
+        let n = |v: &str| checked.values().filter(|x| *x == v).count();
         out += &format!(
-            "Checked card by card (`{verdicts}`): {} exact, each named by a test in play; {} partial; {} missing.\n\n",
+            "Checked card by card (`{verdicts}`): {} exact, each named by a test in play; {} partial; {} missing",
             n("exact"), n("partial"), n("missing")
         );
+        let new = cards.iter().filter(|c| !checked.contains_key(&normalize(&c.name)) && league.get(&c.name).is_none());
+        out += &match new.count() {
+            0 => ".\n\n".to_string(),
+            k => format!("; {k} not checked yet.\n\n"),
+        };
     }
     out += "## New mechanics, most cards first\n\n";
     let users = ranked(users);

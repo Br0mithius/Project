@@ -191,7 +191,7 @@ pub(crate) fn cand(g: &Game, ch: &Choice, k: Option<usize>, own: bool) -> [f32; 
     f[3] = cost as f32 * 0.1;
     f[4] = cost as f32 / avail.max(1) as f32;
     f[5] = (avail - cost.min(avail)) as f32 * 0.1;
-    let rest = ai::plan_set(opts, budget.saturating_sub(cost), &[k]).map_or(0.0, |x| x.1);
+    let rest = ai::plan_worth(opts, budget.saturating_sub(cost), Some(k));
     f[6] = rest * 0.05;
     f[7] = (v + rest - plan) * 0.05;
     f[8] = opts.iter().filter(|o| o.0 > v).count() as f32 * 0.1;
@@ -392,19 +392,33 @@ impl Net {
 
     /// Adds inputs `x`, the first of them number `at`, to the first layer's sums.
     fn feed(&self, sums: &mut [f32; H1], x: &[f32], at: usize) {
-        for (x, rows) in x.chunks(8).zip(self.first[at..].chunks(8)) {
-            // (Most inputs are zero: eight at a time are passed over.)
-            if x.iter().fold(0, |a, v| a | v.to_bits()) == 0 {
-                continue;
+        // The inputs that aren't zero (most are: eight at a time are passed over) ...
+        let mut used = [0u8; CAND];
+        let mut n = 0;
+        let mut note = |i: usize| {
+            used[n] = i as u8;
+            n += usize::from(x[i] != 0.0);
+        };
+        let blocks = x.chunks_exact(8);
+        let rest = x.len() - blocks.remainder().len();
+        for (c, x) in blocks.enumerate() {
+            if x.iter().fold(0, |a, v| a | v.to_bits()) != 0 {
+                (c * 8..c * 8 + 8).for_each(&mut note);
             }
-            for (v, row) in x.iter().zip(rows) {
-                if *v != 0.0 {
-                    let v = v.clamp(-LIMIT, LIMIT);
-                    for (s, w) in sums.iter_mut().zip(row) {
-                        *s += v * w;
-                    }
+        }
+        (rest..x.len()).for_each(&mut note);
+        let rows = &self.first[at..at + x.len()];
+        // ... go in half a layer at a time, which fits the processor's registers.
+        for half in [0, H1 / 2] {
+            let mut part: [f32; H1 / 2] = std::array::from_fn(|k| sums[half + k]);
+            for &i in &used[..n] {
+                let v = x[i as usize].clamp(-LIMIT, LIMIT);
+                let row: &[f32; H1 / 2] = rows[i as usize][half..half + H1 / 2].try_into().unwrap();
+                for (s, w) in part.iter_mut().zip(row) {
+                    *s += v * w;
                 }
             }
+            sums[half..half + H1 / 2].copy_from_slice(&part);
         }
     }
 

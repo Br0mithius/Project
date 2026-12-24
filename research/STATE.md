@@ -1,4 +1,4 @@
-# Where everything stands (24 Dec 2026, SIM_VERSION 85)
+# Where everything stands (24 Dec 2026, SIM_VERSION 87)
 
 One page of what is true now. Dated evidence: `FINDINGS.md` (to 15 Dec) and the version log in
 `src/playtest/simvalues.rs` (one entry per SIM_VERSION, to today). What is left: `ROADMAP.md`.
@@ -38,7 +38,7 @@ history of the card-value campaigns to 12 Dec, is `audit/state_2026-12-11.md`.
 ## The bots
 
 - Rules on by default: `exp::ADOPTED` in `src/playtest/ai.rs`, each with its numbers beside it. The
-  last adopted is `LEARNED` (SIM 85): a small network picks the play before combat
+  last adopted is `LEARNED` (SIM 87): a small network picks the play before combat
   (`ai/learned-pilot.md`).
 - `pilot_vs_ref_pts` (gain over the SIM 22 pilot) was +0.26 +- 0.04 at SIM 38, reviewer's seeds.
 - Rules judged one decision at a time are near their ceiling; habits kept up all game (creatures

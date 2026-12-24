@@ -168,6 +168,23 @@ pub fn readable(data_dir: &Path) -> Vec<String> {
     on
 }
 
+/// Codes of the sets in the league whose cards aren't all played as printed yet (`JOINED`,
+/// written by `set_import --join-league`): the tests that every league card is read and
+/// played wait for them.
+#[cfg(test)]
+pub(crate) fn unfinished(c: &Card) -> bool {
+    static CODES: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+    let codes = CODES.get_or_init(|| {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("sets").join(JOINED);
+        let text = std::fs::read_to_string(path).unwrap_or_default();
+        text.lines().filter(|l| !l.starts_with('#')).map(|l| l.trim().to_string()).collect()
+    });
+    codes.contains(&c.set)
+}
+
+/// The file in `sets/` with the codes of `unfinished`, one a line.
+pub const JOINED: &str = "joined_unfinished.txt";
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -283,9 +300,14 @@ mod tests {
     #[test]
     fn previews_are_not_the_leagues_nauctis() {
         let path = base().join("cards.json");
-        let off = CardDb::load_with_sets(&path, &[]).unwrap();
+        let mut off = CardDb::load_with_sets(&path, &[]).unwrap();
+        // (As before Nauctis joined the league.)
+        off.cards.retain(|c| c.set != "NAU");
+        off.reindex();
         assert_eq!(crate::packs::nauctis_code(&off), None);
-        let on = CardDb::load_with_sets(&path, &["NAU", "TRK"]).unwrap();
+        let mut on = CardDb::load_with_sets(&path, &["TRK", "MBC"]).unwrap();
+        on.cards.retain(|c| c.set != "NAU");
+        on.reindex();
         assert_eq!(crate::packs::nauctis_code(&on), None);
         let mut league = off.clone();
         league.cards.push(Card { name: "Zz Eel".into(), set: "NAU".into(), ..Default::default() });

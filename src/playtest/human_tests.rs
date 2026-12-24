@@ -629,7 +629,7 @@ fn fire(g: &mut Game, id: u32, what: &str) {
         ctrl: g.perms[i].ctrl,
         source: Some(id),
         card: g.perms[i].card.unwrap(),
-        back: false,
+        back: g.perms[i].transformed,
         ability: k as u16,
         snapshot: None,
         subject: None,
@@ -4248,6 +4248,44 @@ fn a_fork_leaves_its_question_alone() {
         })
         .collect();
     assert!(changed.is_empty(), "changed: {changed:?} of {later:?}");
+}
+
+/// A hint for "counter this?": once the person has answered, the other seats' hands are dealt
+/// again before one of them may counter the spell itself.
+#[test]
+fn a_fair_fork_hides_the_other_counterspells() {
+    let d: &'static _ = Box::leak(Box::new(prep(&[
+        Card::basic_land("Island", 'U'),
+        card("Cancel", "{U}", "Instant", "Counter target spell.", None),
+        card("Drain", "{U}", "Sorcery", "Each opponent loses 9 life.", None),
+    ])));
+    let countered = |fork: bool| {
+        let mut g = game(&[d, d, d]);
+        g.active = 2;
+        for p in 0..3 {
+            put(&mut g, p, 0);
+            g.players[p].library = vec![0; 40].into();
+            g.players[p].life = 9;
+        }
+        g.players[0].hand = vec![1];
+        g.players[1].hand = vec![1];
+        g.players[2].hand = vec![2];
+        human(&mut g, |ask, _| match ask {
+            Ask::YesNo { .. } => Answer::Yes(false),
+            _ => Answer::Auto,
+        });
+        if fork {
+            let h = g.human.as_ref().unwrap();
+            h.fork.set(Some((0, 77)));
+            h.fork_fair.set(true);
+        }
+        assert!(g.cast(2, Src::Hand(0), CastOpts::default()));
+        assert_eq!(g.players[0].hand, [1], "the person said no");
+        assert_eq!(g.human.as_ref().unwrap().transcript.borrow().len(), 1);
+        g.players[1].graveyard.contains(&1)
+    };
+    assert!(countered(false), "the next seat counters it in the real game");
+    assert!(!countered(true), "a play-out deals that seat a new hand first");
 }
 
 /// `inspect_at` looks at the game at a main-phase question, before it is asked.

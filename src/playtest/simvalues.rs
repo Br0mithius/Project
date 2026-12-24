@@ -528,11 +528,11 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    vs SIM 82 (daa7b13b): 1,328 of 10k league and 584 of 10k peer logs change (7001 / 7002),
 //    mostly Andrew's Crawler: Spencer 11.86 -> 11.30 in the league, Andrew 6.91 -> 6.08
 //    against peers, no other deck by more than 0.62.
-// 85: A small network trained on the look-ahead's choices picks every bot's play before combat
+// 87: A small network trained on the look-ahead's choices picks every bot's play before combat
 //    (`exp::LEARNED`, learned.rs, research/ai/learned-pilot.md). One seat: Thanos 75 +2.3 at the
 //    realistic and +2.4 at the stress table, the league decks +1.7 on average (`exp::ADOPTED`).
 //    vs the same build with it switched off: nearly every game changes.
-pub const SIM_VERSION: u32 = 85;
+pub const SIM_VERSION: u32 = 87;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

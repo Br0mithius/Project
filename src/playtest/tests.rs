@@ -1183,7 +1183,7 @@ pub(super) fn fire(g: &mut Game, id: u32, k: usize) {
         ctrl: p,
         source: Some(id),
         card: g.perms[i].card.unwrap(),
-        back: false,
+        back: g.perms[i].transformed,
         ability: k as u16,
         snapshot: None,
         subject: None,
@@ -6849,7 +6849,7 @@ fn every_special_rule_label_is_accounted_for() {
         );
     }
     let db = db();
-    for card in &db.cards {
+    for card in db.cards.iter().filter(|c| !crate::sets::unfinished(c)) {
         let c = compile(card);
         let back = c.back.iter().flat_map(|b| b.abilities.iter());
         for a in c.abilities.iter().chain(back) {

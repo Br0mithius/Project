@@ -1599,6 +1599,7 @@ pub struct Pending {
     pub ctrl: u8,
     pub source: Option<u32>,
     pub card: CardRef,
+    /// An ability of the card's back face (a transformed permanent's).
     pub back: bool,
     pub ability: u16,
     /// Snapshot of the source for leaves-the-battlefield triggers ("its power").
@@ -2433,6 +2434,15 @@ pub struct GameExtra {
 /// A list that is nearly always short, kept on the stack.
 type Short<T> = smallvec::SmallVec<[T; 24]>;
 
+/// Where a source comes among those that can pay generic mana, in the high 16 bits (the low
+/// ones are for its place in the list): sacrificed ones last, then those the rest of the turn
+/// needs (`reserve`), then those kept for last (`multi`), then the smallest, then the one with
+/// the fewest colours.
+pub(super) fn spend_order(s: &Source, reserve: u8, multi: bool) -> u32 {
+    let last = (s.3 as u32) << 2 | ((s.1 & reserve != 0) as u32) << 1 | multi as u32;
+    last << 28 | (s.2 as u32) << 20 | s.1.count_ones() << 16
+}
+
 /// One answer of `Game::sources`.
 type Source = (usize, u8, u8, bool);
 type Sources = Vec<Source>;
@@ -2460,6 +2470,8 @@ pub struct SourcesMemo {
     on: std::cell::Cell<bool>,
     /// (player, their sources before asking what is being paid for).
     raw: std::cell::RefCell<Vec<(usize, Vec<RawSource>)>>,
+    /// (player, `sources`) of players without restricted mana: the same for any purpose.
+    plain: std::cell::RefCell<Vec<(usize, Sources)>>,
     /// One attacker against one blocker, by their places on the battlefield (`Game::duel_memo`).
     duels: std::cell::RefCell<Vec<u8>>,
 }
@@ -2496,6 +2508,7 @@ impl Drop for SourcesScope<'_> {
         if self.opened {
             self.memo.on.set(false);
             self.memo.raw.borrow_mut().clear();
+            self.memo.plain.borrow_mut().clear();
             self.memo.duels.borrow_mut().clear();
         }
     }
@@ -2901,6 +2914,24 @@ impl<'a> Game<'a> {
         self.abilities_before_loss(perm)
     }
 
+    /// Can permanent `x` have an ability of the kind `what` (`compile::SCAN_*`)? "No" is
+    /// certain; it saves reading its abilities.
+    pub(super) fn may_have(&self, x: &Perm, what: u8) -> bool {
+        let known = matches!(x.tok, Tok::None | Tok::Creature | Tok::Other) && !x.food;
+        let may = match (x.card, x.tok_src) {
+            (None, None) => true,
+            (a, b) => {
+                !known || [a, b].into_iter().flatten().any(|r| self.card(r).scans & what != 0)
+            }
+        };
+        #[cfg(any(test, feature = "verify-facts"))]
+        assert!(
+            may || self.abilities_before_loss(x).iter().all(|a| scan_bits(a) & what == 0),
+            "an ability missed"
+        );
+        may
+    }
+
     /// The abilities a permanent has before layer 6 takes any away ("loses all abilities"):
     /// what its static abilities do in layers 1 to 5 still applies (CR 613.6).
     pub fn abilities_before_loss(&self, perm: &Perm) -> &'a [SimAbility] {
@@ -2917,12 +2948,19 @@ impl<'a> Game<'a> {
                     _ => &c.abilities,
                 }
             }
-            // A token with abilities in quotes ("Landfall — ..." on Zabu).
-            (Tok::Creature, None) => match perm.tok_src.and_then(|r| self.card(r).token.as_ref()) {
+            _ => self.token_own_abilities(perm),
+        }
+    }
+
+    /// The abilities a token without a card was made with (also while it's a copy of a card).
+    pub(super) fn token_own_abilities(&self, perm: &Perm) -> &'a [SimAbility] {
+        match perm.tok {
+            // In quotes ("Landfall — ..." on Zabu).
+            Tok::Creature => match perm.tok_src.and_then(|r| self.card(r).token.as_ref()) {
                 Some(t) => &t.abilities,
                 None => &[],
             },
-            (t, _) => token_abilities(t),
+            t => token_abilities(t),
         }
     }
 
@@ -4762,6 +4800,24 @@ impl<'a> Game<'a> {
     /// The third value is the mana the plan makes beyond what it spends on a filter's own
     /// activation cost, so `pay` floats only real leftovers.
     fn plan_payment(&self, p: usize, cost: &Mana) -> Option<(Vec<usize>, u8, u32)> {
+        let memo = &self.ext.sources_memo;
+        if memo.on.get() && self.human.is_none() {
+            let known = memo.plain.borrow().iter().position(|s| s.0 == p);
+            let at = known.or_else(|| {
+                let plain = self.with_sources(p, |raw| {
+                    raw.iter().all(|s| s.limit.is_none()).then(|| self.sources_for(raw, p))
+                })?;
+                let mut all = memo.plain.borrow_mut();
+                all.push((p, plain));
+                Some(all.len() - 1)
+            });
+            if let Some(k) = at {
+                let plain = memo.plain.borrow();
+                #[cfg(any(test, feature = "verify-facts"))]
+                assert_eq!(plain[k].1, self.pay_sources(p), "remembered sources differ");
+                return self.plan_payment_from(p, cost, &plain[k].1);
+            }
+        }
         self.plan_payment_from(p, cost, &self.pay_sources(p))
     }
 
@@ -4989,11 +5045,16 @@ impl<'a> Game<'a> {
         // Best fit: sources that make no more than what's still needed (keeping the colours
         // the rest of the turn's plan needs, `GameExtra::reserve`), then the smallest one
         // that covers the rest - a big source isn't burnt on a small cost.
-        let mut cands: Short<usize> = (0..srcs.len()).filter(|&i| !used[i]).collect();
-        cands.sort_by_key(|&i| {
-            let s = &srcs[i];
-            (s.3, s.1 & reserve != 0, is_multi(s), s.2, s.1.count_ones())
-        });
+        // (The order as one number each: what counts most in the highest bits, then the place
+        // in the list. Nothing left to pay: no order needed.)
+        let mut order: Short<u32> = smallvec::SmallVec::new();
+        if need > 0 {
+            order.extend((0..srcs.len()).filter(|&i| !used[i]).map(|i| {
+                spend_order(&srcs[i], reserve, is_multi(&srcs[i])) | i as u32
+            }));
+            order.sort_unstable();
+        }
+        let cands: Short<usize> = order.iter().map(|&k| (k & 0xffff) as usize).collect();
         for &i in &cands {
             if need == 0 {
                 break;
@@ -6798,9 +6859,8 @@ impl<'a> Game<'a> {
         self.shuffle_away_from_graveyard(p, c)
     }
 
-    /// Puts card `c` of player `p` into their graveyard from anywhere but the battlefield
-    /// and the stack (surveil, "put the rest into your graveyard") - or into exile under
-    /// Rest in Peace.
+    /// Puts card `c` of player `p` into their graveyard from their library (surveil, "put
+    /// the rest into your graveyard") - or into exile under Rest in Peace.
     pub fn put_in_graveyard(&mut self, p: usize, c: u16) {
         if self.shuffled_instead(p, c) {
             return;
@@ -6809,6 +6869,7 @@ impl<'a> Game<'a> {
             self.players[p].exile.push(c);
         } else {
             self.players[p].grave_push(c);
+            self.mbc_from_library(p, c);
         }
     }
 
@@ -7286,7 +7347,7 @@ impl<'a> Game<'a> {
                     ctrl: src.ctrl,
                     source: Some(src.id),
                     card: r,
-                    back: false,
+                    back: src.transformed,
                     ability: ai as u16,
                     snapshot: if src.tok != Tok::None {
                         Some(src.clone())
@@ -8507,6 +8568,13 @@ impl<'a> Game<'a> {
             })
             .count() as u8;
         1 + statics + self.players[p].extra_lands
+    }
+
+    /// May player `p` still play a land this turn (`land_drops`)?
+    pub(crate) fn land_left(&self, p: usize) -> bool {
+        let pl = &self.players[p];
+        // (Everybody has one: the permanents that give more are looked for only after it.)
+        pl.lands_played < 1 + pl.extra_lands || pl.lands_played < self.land_drops(p)
     }
 
     /// "You can't lose the game" (Herald of Eternal Dawn).

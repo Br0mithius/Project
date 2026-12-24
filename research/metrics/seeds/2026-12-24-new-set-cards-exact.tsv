@@ -1,0 +1,6 @@
+purpose	first	last	used_by	date	note
+identity	7001	7002	nine new-set cards made exact (author): 4,000 league (7001) and 4,000 peer games (7002) vs main 51395fe8, sets off	2026-12-24	same games; 8 peer logs differ only by the new option's name in a "couldn't do" line
+fuzz	283001	283061	nine new-set cards made exact (author): 65 Mystery Booster decks, sets on, checked build, 60 games per 5 decks (before Star Trek batch 2 was merged in)	2026-12-24	0 crashes
+fuzz	283101	283161	the same, 400 games per 5 decks	2026-12-24	0 crashes
+fuzz	284001	284061	the same with Star Trek batch 2 merged in, 400 games per 5 decks	2026-12-24	0 crashes
+human_fuzz	9401	9461	the same decks, 100 games per 5 decks	2026-12-24	0 failed
