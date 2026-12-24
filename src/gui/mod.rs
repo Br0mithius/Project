@@ -500,6 +500,8 @@ pub struct GuiApp {
     touch_style: Option<(bool, u32)>,
     /// The zoom last set here: any other value is the user's own Ctrl + / Ctrl -.
     zoom_set: f32,
+    /// The full deck's suggested cards are shown.
+    suggest_open: bool,
     /// egui was told about the touch screen (`raw_input_hook`).
     #[cfg(target_arch = "wasm32")]
     touch_told: bool,
@@ -729,6 +731,7 @@ impl GuiApp {
             play: Default::default(),
             touch_style: None,
             zoom_set: ctx.zoom_factor(),
+            suggest_open: false,
             #[cfg(target_arch = "wasm32")]
             touch_told: false,
             lab_table: None,
@@ -870,6 +873,10 @@ impl GuiApp {
         card: &Card,
         note: Option<String>,
     ) -> egui::Response {
+        // (A phone has no pointer to rest, and the large copy is wider than its screen.)
+        if resp.ctx.content_rect().width() < NARROW_WIDTH {
+            return resp;
+        }
         if !self.settings.hover_zoom {
             return match note {
                 Some(n) => resp.on_hover_text(n),
@@ -1849,6 +1856,17 @@ impl GuiApp {
                         .color(Color32::from_rgb(110, 220, 120))
                         .strong(),
                 );
+            } else if Self::narrow(ui) {
+                // Nothing to hover with: a tap opens the list.
+                let text = RichText::new(format!("{} to fix ▾", errors.len()))
+                    .color(Color32::from_rgb(255, 120, 100))
+                    .strong();
+                ui.menu_button(text, |ui| {
+                    ui.set_max_width(ui.ctx().content_rect().width() - 60.0);
+                    for e in &errors {
+                        ui.label(e.as_str());
+                    }
+                });
             } else {
                 ui.label(
                     RichText::new(format!("{} to fix (hover)", errors.len()))
@@ -2404,13 +2422,27 @@ impl GuiApp {
         });
     }
 
+    /// How the deck is laid out: as cards or a list, grouped by mana value or by job.
+    fn deck_view_choice(&mut self, ui: &mut Ui) {
+        ui.selectable_value(&mut self.settings.visual_deck, true, "Cards");
+        ui.selectable_value(&mut self.settings.visual_deck, false, "List");
+        ui.separator();
+        ui.add(egui::Label::new(RichText::new("Group by").weak()).wrap_mode(egui::TextWrapMode::Extend));
+        let before = self.settings.group_by_job;
+        ui.selectable_value(&mut self.settings.group_by_job, false, "Mana value");
+        ui.selectable_value(&mut self.settings.group_by_job, true, "Job")
+            .on_hover_text("Columns by what the cards do: locks, answers, card advantage, ramp, threats - and filler, cards with no job.");
+        if before != self.settings.group_by_job {
+            self.save_settings();
+        }
+    }
+
     fn deck_panel(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
         let narrow = Self::narrow(ui);
         // Commander row.
         ui.horizontal(|ui| {
-            // A small phone, or a phone at a large text size: a smaller card leaves room for
-            // the buttons beside it.
-            let cmd_w = if ui.available_width() < 320.0 { 72.0 } else { 118.0 };
+            // A phone: a smaller card, so the buttons fit beside it and your cards start higher.
+            let cmd_w = if narrow { 72.0 } else { 118.0 };
             let commanders: Vec<String> = self.deck.commanders().into_iter().cloned().collect();
             if commanders.is_empty() {
                 let (rect, resp) = ui.allocate_exact_size(card_size(cmd_w), Sense::click());
@@ -2500,21 +2532,11 @@ impl GuiApp {
                     if ui.button("Clear").clicked() {
                         acts.push(Action::ClearDeck);
                     }
-                    ui.separator();
-                    ui.selectable_value(&mut self.settings.visual_deck, true, "Cards");
-                    ui.selectable_value(&mut self.settings.visual_deck, false, "List");
-                    if Self::narrow(ui) {
-                        ui.end_row();
-                    } else {
+                    if !narrow {
                         ui.separator();
                     }
-                    ui.add(egui::Label::new(RichText::new("Group by").weak()).wrap_mode(egui::TextWrapMode::Extend));
-                    let before = self.settings.group_by_job;
-                    ui.selectable_value(&mut self.settings.group_by_job, false, "Mana value");
-                    ui.selectable_value(&mut self.settings.group_by_job, true, "Job")
-                        .on_hover_text("Columns by what the cards do: locks, answers, card advantage, ramp, threats - and filler, cards with no job.");
-                    if before != self.settings.group_by_job {
-                        self.save_settings();
+                    if !narrow {
+                        self.deck_view_choice(ui);
                     }
                 });
                 // The Prismatic Piper offer for mono-colour commanders.
@@ -2554,8 +2576,7 @@ impl GuiApp {
         ui.separator();
         // Basic land controls.
         if let Some(id) = self.deck.identity(&self.db) {
-            let narrow = Self::narrow(ui);
-            ui.horizontal_wrapped(|ui| {
+            let basics = |ui: &mut Ui| {
                 if narrow {
                     ui.spacing_mut().item_spacing.x = 5.0;
                 } else {
@@ -2590,6 +2611,14 @@ impl GuiApp {
                         ui.add_space(8.0);
                     }
                 }
+            };
+            if narrow {
+                // One row that scrolls sideways.
+                scroll_row(ui, "basics", basics);
+            } else {
+                ui.horizontal_wrapped(basics);
+            }
+            ui.horizontal_wrapped(|ui| {
                 let st = analysis::stats(&self.deck, &self.db);
                 let (lo, hi) = analysis::land_range(&self.rules);
                 ui.add(egui::Label::new(
@@ -2613,6 +2642,12 @@ impl GuiApp {
             });
             ui.separator();
         }
+        if narrow {
+            scroll_row(ui, "deck_view", |ui| self.deck_view_choice(ui));
+        }
+        // A full deck: suggestions only when asked for, so your cards get the room.
+        let full = self.deck.total_count(&self.rules) >= self.rules.deck_size;
+        let suggest = !full || self.suggest_open;
         let mut body = |this: &mut Self, ui: &mut Ui| {
             if this.deck.cards.is_empty() {
                 ui.label(RichText::new("The deck is empty. Double-click cards in your pool to add them, or press Auto-build.").weak());
@@ -2630,12 +2665,20 @@ impl GuiApp {
             let avail_h = ui.available_height();
             ScrollArea::both()
                 .id_salt("deck_scroll")
-                .max_height(avail_h - 190.0)
+                .max_height(avail_h - if !suggest { 44.0 } else if full { 222.0 } else { 190.0 })
                 .auto_shrink([false, false])
                 .show(ui, |ui| body(self, ui));
         }
         ui.separator();
-        self.suggestion_strip(ui, acts);
+        if full {
+            let label = if suggest { "Hide suggested cards" } else { "Suggested cards to swap in" };
+            if small_btn(ui, label).clicked() {
+                self.suggest_open = !self.suggest_open;
+            }
+        }
+        if suggest {
+            self.suggestion_strip(ui, acts);
+        }
     }
 
     /// Cards in columns by mana value, stacked like a real table spread.
@@ -2868,8 +2911,12 @@ impl GuiApp {
             ui.label(RichText::new("Suggested additions").strong());
             ui.label(
                 RichText::new(format!(
-                    "({} slots open · double-click to add)",
-                    space.max(0)
+                    "({} · double-click to add)",
+                    match space {
+                        1 => "1 slot open".to_string(),
+                        n if n > 1 => format!("{} slots open", n),
+                        _ => "the deck is full: take something out first".to_string(),
+                    }
                 ))
                 .small()
                 .weak(),

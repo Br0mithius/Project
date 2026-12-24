@@ -277,7 +277,7 @@ impl GuiApp {
     }
 
     fn night_setup(&mut self, ui: &mut Ui) {
-        page_title(ui, "New game");
+        page_title(ui, "Game night");
         ui.label("Tap the players in turn order, starting with whoever goes first.");
         let people = self.night_people();
         self.night.order.retain(|n| people.iter().any(|p| p.name == *n));
