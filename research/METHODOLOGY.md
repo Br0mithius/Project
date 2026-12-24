@@ -7,8 +7,8 @@ consistent" in `ROADMAP.md`. The current numbers live in `research/metrics/score
 ## 1. State the test before running it
 
 Every PR that claims a gain writes, **before** the confirming games are played, in its
-description: the change type and primary metric (table below), the seeds (taken from
-`research/metrics/seed_ledger.tsv`), games per seed, and the decision rule. Anything chosen
+description: the change type and primary metric (table below), the seeds (fresh ones:
+`scoreboard.py --seeds`, and record them in a new file in `research/metrics/seeds/`), games per seed, and the decision rule. Anything chosen
 after seeing results (a z-threshold, a pool, which export, which variant) is exploration:
 its seeds can't carry the headline number. The headline is the estimate on seeds played
 after the last choice was made, normally the independent reviewer's.
