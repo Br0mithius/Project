@@ -5631,7 +5631,7 @@ pub(crate) fn other_zone_land(g: &Game, p: usize) -> Option<(bool, usize)> {
         }
     }
     // Ka-Zar: a land on top of the library is a free card.
-    if g.rules[p % 8] & R_LANDS_FROM_TOP != 0
+    if (g.rules[p % 8] & R_LANDS_FROM_TOP != 0 || g.top_any(p))
         && g.active == p
         && pl
             .library

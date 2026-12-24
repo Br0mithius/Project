@@ -186,7 +186,7 @@ impl<'a> Game<'a> {
         if at.has(SKULK) && bl.p > at.p {
             return false;
         }
-        if at.protection & bl.colors != 0 || at.protection & PROT_ALL != 0 {
+        if at.protection & bl.colors != 0 || at.protection & PROT_ALL != 0 || self.type_protected(at, &bl.subtypes) {
             return false;
         }
         !self.evades(a, b)
@@ -1225,7 +1225,9 @@ impl<'a> Game<'a> {
                 }
                 continue;
             }
-            if self.perms[ti].protection & (colors | PROT_ALL) != 0 {
+            let typed = self.ext.later.on
+                && self.idx(src).is_some_and(|s| self.type_protected(&self.perms[ti], &self.perms[s].subtypes));
+            if self.perms[ti].protection & (colors | PROT_ALL) != 0 || typed {
                 if self.log.is_some() {
                     let (s, t) = (self.id_desc(src), self.id_desc(target));
                     self.note(|| format!("  {} -> {}: {} damage prevented (protection)", s, t, n));

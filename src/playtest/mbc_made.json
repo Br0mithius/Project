@@ -253,5 +253,51 @@
   "color_identity": [],
   "set": "7ed",
   "collector_number": "295"
+ },
+ {
+  "name": "Cat",
+  "mana_cost": "",
+  "cmc": 0.0,
+  "type_line": "Token Creature — Cat",
+  "oracle_text": "{T}: Put a loyalty counter on each planeswalker you control.",
+  "rarity": "token",
+  "color_identity": [],
+  "set": "tmbc",
+  "collector_number": "",
+  "power": "1",
+  "toughness": "1"
+ },
+ {
+  "name": "Powerstone",
+  "mana_cost": "",
+  "cmc": 0.0,
+  "type_line": "Token Artifact — Powerstone",
+  "oracle_text": "{T}: Add {C}. This mana can't be spent to cast a nonartifact spell.",
+  "rarity": "token",
+  "color_identity": [],
+  "set": "tmbc",
+  "collector_number": ""
+ },
+ {
+  "name": "Sanctum",
+  "mana_cost": "",
+  "cmc": 0.0,
+  "type_line": "Token Land",
+  "oracle_text": "{T}: Add one mana of any color.",
+  "rarity": "token",
+  "color_identity": [],
+  "set": "tmbc",
+  "collector_number": ""
+ },
+ {
+  "name": "Selenia's Curse",
+  "mana_cost": "",
+  "cmc": 0.0,
+  "type_line": "Token Legendary Enchantment — Aura Curse",
+  "oracle_text": "Enchant player\nIf enchanted player would lose life, they lose twice that much life instead.",
+  "rarity": "token",
+  "color_identity": [],
+  "set": "tmbc",
+  "collector_number": ""
  }
 ]

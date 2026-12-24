@@ -11,6 +11,41 @@ use super::state::*;
 
 /// See `special::SPECIALS`.
 pub const SPECIALS: &[Special] = &[
+    // ---- What is conjured, or made a token of
+    sp("conjure a card named mox ruby into your hand. this ability triggers only once", "special: conjures a card into the hand, once", Aim::None, 2.5),
+    sp("conjure a card named mox emerald into your hand. this ability triggers only once", "special: conjures a card into the hand, once", Aim::None, 2.5),
+    sp("conjure a card named mox pearl into your hand. this ability triggers only once", "special: conjures a card into the hand, once", Aim::None, 2.5),
+    sp("conjure a card named mox sapphire into your hand. this ability triggers only once", "special: conjures a card into the hand, once", Aim::None, 2.5),
+    sp("conjure a card named mox jet into your hand. this ability triggers only once", "special: conjures a card into the hand, once", Aim::None, 2.5),
+    sp("conjure four cards named fblthp, the lost into your library, then shuffle. draw a card", "special: conjures four into the library, a card", Aim::None, 2.0),
+    sp("conjure the power nine into your library, then shuffle", "special: conjures into the library", Aim::None, 3.0),
+    sp("for each creature your opponents control, conjure a card named stab wound onto the battlefield attached to that creature", "special: conjures a stab wound on each", Aim::None, 5.0),
+    sp("create a food token. if two or more nonland permanents entered the battlefield under your control this turn, instead conjure a card named food fight onto the battlefield", "special: a food, or a food fight", Aim::None, 1.0),
+    sp("you may forage. when you do, conjure a card named chitterspitter onto the battlefield", "special: forage for a chitterspitter", Aim::None, 2.0),
+    sp("you may sacrifice a token. if you do, put an acorn counter on each permanent you control named chitterspitter", "special: a token for acorn counters", Aim::None, 1.0),
+    sp("you may sacrifice a token. if you do, put an acorn counter on ~", "special: a token for an acorn counter", Aim::None, 0.8),
+    sp("create an akroma, angel of wrath token", "special: tokens of a named card", Aim::None, 6.0),
+    sp("create a lord of the pit token", "special: tokens of a named card", Aim::None, 5.0),
+    sp("create a giant badger token", "special: tokens of a named card", Aim::None, 1.4),
+    sp("create ten scryb sprites tokens", "special: tokens of a named card", Aim::None, 7.0),
+    sp("create a black lotus token", "special: tokens of a named card", Aim::None, 3.0),
+    sp("create a ~'s ban token", "special: tokens of a named card", Aim::None, 3.0),
+    sp("create two tapped powerstone tokens", "special: tokens of a named card", Aim::None, 2.0),
+    sp("create a 1/1 white cat creature token with \"{t}: put a loyalty counter on each planeswalker you control.\"", "special: tokens of a named card", Aim::None, 2.0),
+    sp("target opponent creates a tapped baneslayer angel token. the token is goaded for the rest of the game", "special: a goaded baneslayer angel for an opponent", Aim::Player, -1.0),
+    sp("sacrifice a creature other than ~. if you can't, ~ deals 7 damage to you", "special: another creature, or 7 damage to you", Aim::None, -1.5),
+    sp("each player shuffles their hand and graveyard into their library, then draws seven cards", "special: everyone's hand and graveyard anew", Aim::None, 3.0),
+    sp("draw a card. if it entered from your library or was cast from your library, draw two cards instead", "special: a card, or two from the library", Aim::None, 1.2),
+    sp("shuffle ~ into its owner's library", "special: into its owner's library, shuffled", Aim::None, 0.2),
+    sp("solve ~", "special: the case is solved", Aim::None, 1.0),
+    // ---- Mystery Booster: Commander Edition, by colour
+    sp("untap x target artifacts", "special: x loyalty to untap artifacts", Aim::None, 1.0),
+    sp("you may sacrifice a creature. if you do, add {b}{b}{b}", "special: a creature for three black mana", Aim::None, 0.6),
+    sp("mill three cards. put all permanent cards from among them into your hand", "special: permanents among three milled", Aim::None, 2.5),
+    sp("draw a card. you may put a permanent card with mana value 4 or less from your hand onto the battlefield", "special: a card, and a permanent from the hand", Aim::None, 3.0),
+    sp("put target creature card with mana value x from your graveyard onto the battlefield with a finality counter on it", "special: a creature of mana value x back", Aim::None, 2.5),
+    sp("another target creature perpetually gains lifelink", "special: lifelink for good", Aim::Perm("creature", false), 1.0),
+    sp("target instant or sorcery card in your graveyard gains flashback until end of turn. the flashback cost is equal to its mana cost", "special: flashback this turn", Aim::Card, 1.2),
     // ---- Nauctis
     sp(
         "you may search your library for up to two creature cards with power 2 or less, reveal them, put them into your hand, then shuffle",
@@ -64,27 +99,123 @@ pub const SPECIALS: &[Special] = &[
     ),
 ];
 
+const POWER_NINE: &[&str] = &[
+    "Black Lotus", "Mox Pearl", "Mox Sapphire", "Mox Jet", "Mox Ruby", "Mox Emerald", "Ancestral Recall", "Time Walk", "Timetwister",
+];
+
+/// What a card's text conjures or makes a token of, a card of `mbc_made.json`.
+const MAKES: &[(&str, &[&str])] = &[
+    ("conjure the power nine", POWER_NINE),
+    ("conjure a card named mox ruby", &["Mox Ruby"]),
+    ("conjure a card named mox emerald", &["Mox Emerald"]),
+    ("conjure a card named mox pearl", &["Mox Pearl"]),
+    ("conjure a card named mox sapphire", &["Mox Sapphire"]),
+    ("conjure a card named mox jet", &["Mox Jet"]),
+    ("conjure four cards named fblthp, the lost", &["Fblthp, the Lost"]),
+    ("conjure a card named stab wound", &["Stab Wound"]),
+    ("conjure a card named food fight", &["Food Fight"]),
+    ("conjure a card named chitterspitter", &["Chitterspitter"]),
+    ("create an akroma, angel of wrath token", &["Akroma, Angel of Wrath"]),
+    ("creates a tapped baneslayer angel token", &["Baneslayer Angel"]),
+    ("create a lord of the pit token", &["Lord of the Pit"]),
+    ("create a giant badger token", &["Giant Badger"]),
+    ("create ten scryb sprites tokens", &["Scryb Sprites"]),
+    ("create a black lotus token", &["Black Lotus"]),
+    ("create a ~'s ban token", &["Feroz's Ban"]),
+    ("white cat creature token with \"{t}: put a loyalty counter", &["Cat"]),
+    ("tapped powerstone tokens", &["Powerstone"]),
+    ("land token named sanctum", &["Sanctum"]),
+    ("named ~'s curse", &["Selenia's Curse"]),
+];
+
+pub fn makes_of(text: &str) -> Vec<&'static str> {
+    MAKES.iter().filter(|m| text.contains(m.0)).flat_map(|m| m.1.iter().copied()).collect()
+}
+
+/// "Protection from Demons and from Dragons": the creature types ("demon", "dragon").
+pub fn protected_from(kw: &[String]) -> Vec<String> {
+    kw.iter()
+        .filter_map(|k| k.strip_prefix("protection from "))
+        .flat_map(|k| k.split(" and from "))
+        .filter(|w| ["demons", "dragons", "angels", "archons"].contains(w))
+        .map(|w| w.trim_end_matches('s').to_string())
+        .collect()
+}
+
+/// Those cards, compiled once.
+pub(crate) fn made() -> &'static [SimCard] {
+    static MADE: std::sync::OnceLock<Vec<SimCard>> = std::sync::OnceLock::new();
+    MADE.get_or_init(|| {
+        let cards: Vec<crate::card::Card> =
+            serde_json::from_str(include_str!("mbc_made.json")).expect("mbc_made.json");
+        let sim = |c: &crate::card::Card| {
+            let mut s = compile(c);
+            s.made = true;
+            // (Tokens without a mana cost.)
+            s.colors |= match c.name.as_str() {
+                "Cat" => 1,
+                "Selenia's Curse" => 1 << 2,
+                _ => 0,
+            };
+            s
+        };
+        cards.iter().map(sim).collect()
+    })
+}
+
+/// Adds to a deck's cards what they conjure or make tokens of: in no zone until then.
+pub fn add_made(cards: &mut Vec<SimCard>) {
+    if cards.iter().all(|c| c.makes.is_empty()) {
+        return;
+    }
+    for k in 0..cards.len() {
+        for name in cards[k].makes.clone() {
+            if !cards.iter().any(|c| c.made && c.name == name) {
+                cards.extend(made().iter().find(|c| c.name == name).cloned());
+            }
+        }
+    }
+}
+
 /// See `special::STATICS`.
 pub const STATICS: &[&str] = &[
+    "creature spells cost {2} more to cast",
     "~ costs {x} less to cast, where x is your devotion to blue",
     "~ costs {1} less to cast for each permanent card in your graveyard",
 ];
 
 /// See `later::LATERS`.
-pub const LATERS: &[&str] = &["put that exiled land onto the battlefield tapped"];
+pub const LATERS: &[&str] = &["put that exiled land onto the battlefield tapped", "conjure a chitterspitter"];
 
 /// See `later::CONDS`.
 pub const CONDS: &[&str] = &[
     "eight or more permanent cards in your graveyard",
     "you've sacrificed two or more permanents this turn",
+    "you gained 4 or more life this turn",
+    "~ is solved",
+    "you control a legendary homunculus",
 ];
 
 /// See `restate::STEPS`.
-pub const STEPS: &[(&str, &str)] = &[];
+pub const STEPS: &[(&str, &str)] = &[
+    ("take an extra turn after this one.", "take one extra turn after this one."),
+    // (Whole, as `special` plays them.)
+    (
+        "draw a card. if it entered from your library or was cast from your library, draw two cards instead.",
+        "draw a card. if it entered from your library or was cast from your library, draw two cards instead.",
+    ),
+    (
+        "create a food token. if two or more nonland permanents entered the battlefield under your control this turn, instead conjure a card named food fight onto the battlefield.",
+        "create a food token. if two or more nonland permanents entered the battlefield under your control this turn, instead conjure a card named food fight onto the battlefield.",
+    ),
+];
 
 /// Triggers the reader takes for something else: how the line starts, and what it is.
 pub fn trigger_of(t: &str) -> Option<Trig> {
     let any = Filter::default();
+    if t.starts_with("when ~ becomes the target of a spell, shuffle") {
+        return Some(Trig::Event(Ev::Targeted, any));
+    }
     if t.starts_with("whenever a player loses life during your turn, ") {
         return Some(Trig::Event(Ev::LoseLife, any));
     }
@@ -96,7 +227,25 @@ pub fn reworded(line: String) -> String {
     if let Some(rest) = line.strip_suffix(" tap her.") {
         return format!("{rest} tap ~.");
     }
+    // A Case: solved at its controller's end step.
+    if let Some(what) = line.strip_prefix("to solve — ") {
+        return format!("at the beginning of your end step, if {}, solve ~.", what.trim_end_matches('.'));
+    }
+    if let Some(what) = line.strip_prefix("solved — ") {
+        return format!("as long as ~ is solved, {what}");
+    }
+    // Food Fight's ability is the artifacts': here Food Fight's own, for one of them.
+    if line.starts_with("artifacts you control have \"{2}, sacrifice ~: it deals damage to any target equal to 1 plus") {
+        return "{2}, sacrifice an artifact: ~ deals damage to any target equal to 1 plus the number of permanents named food fight you control.".into();
+    }
     line
+}
+
+/// "You may ... If you do, ...", asked and paid by `special_mbc` itself.
+pub fn pays_itself(text: &str) -> bool {
+    ["sacrifice a token. if you do, put an acorn counter", "you may sacrifice a creature. if you do, add {b}{b}{b}"]
+        .iter()
+        .any(|w| text.contains(w))
 }
 
 /// Modes that cost pawprints are one ability: on one line.
@@ -131,12 +280,89 @@ pub struct Mbc {
     pub done: Vec<(u32, &'static str)>,
     /// The cards discarded together last, and which effect did it (`GameExtra::effect_serial`).
     pub discarded: (u32, Vec<CardRef>),
+    /// The second main phase of this turn has begun.
+    pub second_main: bool,
+    /// Abilities that trigger only once, and did: whose, and which.
+    pub only_once: Vec<(u32, &'static str)>,
+    /// Creatures goaded for the rest of the game, and by whom.
+    pub goaded_for_good: Vec<(u32, u8)>,
+    /// Keywords cards have "perpetually", in every zone.
+    pub perpetual: Vec<(CardRef, u32)>,
+    /// Permanents that entered from a library, or were cast from one.
+    pub from_library: Vec<u32>,
+    /// Cases that are solved.
+    pub solved: Vec<u32>,
+    /// Spells cast from the top of a library.
+    pub cast_top: Vec<CardRef>,
 }
 
 impl<'a> Game<'a> {
     pub(crate) fn mbc_cleanup(&mut self) {
         self.ext.mbc.sacrificed = [0; 8];
         self.ext.mbc.done.clear();
+        self.ext.mbc.second_main = false;
+    }
+
+    /// Player `a`'s turn begins: goads for the rest of the game stay.
+    pub(crate) fn mbc_turn(&mut self, _a: usize) {
+        for k in 0..self.ext.mbc.goaded_for_good.len() {
+            let (id, by) = self.ext.mbc.goaded_for_good[k];
+            if let Some(i) = self.idx(id) {
+                self.perms[i].goad |= 1 << (by % 8);
+            }
+        }
+    }
+
+    /// Player `p` casts card `r`: from the top of their library?
+    pub(crate) fn mbc_casting(&mut self, r: CardRef, top: bool) {
+        self.ext.mbc.cast_top.retain(|&x| x != r);
+        if top {
+            self.ext.mbc.cast_top.push(r);
+        }
+    }
+
+    /// Permanent `id` is entering (`Game::later_entering`).
+    pub(crate) fn mbc_entering(&mut self, id: u32) {
+        let Some(i) = self.idx(id) else { return };
+        if let (Some(r), Tok::None) = (self.perms[i].card, self.perms[i].tok) {
+            for &(c, kw) in &self.ext.mbc.perpetual {
+                if c == r {
+                    self.perms[i].kw |= kw;
+                }
+            }
+            if let Some(k) = self.ext.mbc.cast_top.iter().position(|&x| x == r) {
+                self.ext.mbc.cast_top.remove(k);
+                self.ext.mbc.from_library.push(id);
+            }
+        }
+    }
+
+    /// What a spell of these types costs more, whoever casts it (Feroz's Ban).
+    pub(crate) fn mbc_tax(&self, types: u16) -> u32 {
+        if types & T_CREATURE == 0 {
+            return 0;
+        }
+        let all = |p| self.statics(p, None, "creature spells cost {2} more to cast").max(0) as u32;
+        2 * (0..self.players.len()).map(all).sum::<u32>()
+    }
+
+    /// "You may play lands and cast spells from the top of your library".
+    pub(crate) fn top_any(&self, p: usize) -> bool {
+        self.ext.later.on
+            && self.controls_static(p, None, |t| t.contains("you may play lands and cast spells from the top of your library"))
+    }
+
+    /// "This ability triggers only once": did it?
+    pub(crate) fn spent(&self, id: u32, a: &SimAbility) -> bool {
+        a.text.ends_with("this ability triggers only once.") && self.ext.mbc.only_once.iter().any(|x| x.0 == id)
+    }
+
+    fn untap_one(&mut self, i: usize) {
+        if self.perms[i].tapped {
+            self.perms[i].tapped = false;
+            let (p, id) = (self.perms[i].ctrl as usize, self.perms[i].id);
+            self.emit(Ev::Untapped, p, Some(id));
+        }
     }
 
     /// Player `p` discarded card `c`: it is in their graveyard now.
@@ -151,10 +377,15 @@ impl<'a> Game<'a> {
         self.ext.mbc.discarded.1.push((p as u8, c));
     }
 
-    pub(crate) fn mbc_cond(&self, what: &str, p: usize, _src: Option<usize>) -> bool {
+    pub(crate) fn mbc_cond(&self, what: &str, p: usize, src: Option<usize>) -> bool {
         match what {
             "eight or more permanent cards in your graveyard" => self.permanent_cards(p) >= 8,
             "you've sacrificed two or more permanents this turn" => self.ext.mbc.sacrificed[p % 8] >= 2,
+            "~ is solved" => src.is_some_and(|i| self.ext.mbc.solved.contains(&self.perms[i].id)),
+            "you control a legendary homunculus" => {
+                !self.mine(p, |x| x.is(T_LEGENDARY) && x.subtypes.iter().any(|s| s == "homunculus")).is_empty()
+            }
+            "you gained 4 or more life this turn" => self.players[p].life_gained_turn >= 4,
             _ => false,
         }
     }
@@ -164,6 +395,9 @@ impl<'a> Game<'a> {
         Some(match p {
             "devotion to blue" => self.devotion(me, 1 << 1) as i32,
             "permanent card in your graveyard" => self.permanent_cards(me) as i32,
+            p if p.contains("permanents named food fight") => {
+                1 + self.mine(me, |x| x.card.is_some_and(|r| self.card(r).name == "Food Fight")).len() as i32
+            }
             _ => return None,
         })
     }
@@ -211,7 +445,10 @@ impl<'a> Game<'a> {
     }
 
     /// Does permanent `src`'s ability `a` trigger on this event? (What its filter can't say.)
-    pub(crate) fn mbc_event(&self, ev: Ev, _p: usize, src: &Perm, a: &SimAbility, _subject: Option<&Perm>) -> bool {
+    pub(crate) fn mbc_event(&self, ev: Ev, _p: usize, src: &Perm, a: &SimAbility, subject: Option<&Perm>) -> bool {
+        if self.spent(src.id, a) {
+            return false;
+        }
         // Goramou: a land, and once for the cards discarded together.
         if ev == Ev::Discard && a.text.contains("discard one or more land cards") {
             let me = src.ctrl as usize;
@@ -219,12 +456,27 @@ impl<'a> Game<'a> {
             let waits = self.pending.iter().any(|q| q.source == Some(src.id) && self.pending_ability(q).is_some_and(|x| x.text.contains("discard one or more land cards")));
             return land && !waits;
         }
+        // The Collectors: the third card, the second noncreature spell of the turn.
+        let me = src.ctrl as usize;
+        if ev == Ev::Draw && a.text.starts_with("when you draw your third card in a turn") {
+            return self.players[me].drawn_this_turn == 3;
+        }
+        if ev == Ev::Cast && a.text.starts_with("when you cast your second noncreature spell in a turn") {
+            return self.players[me].noncreature_spells_turn == 2;
+        }
+        if ev == Ev::Targeted && a.text.starts_with("when ~ becomes the target of a spell") {
+            return subject.is_some_and(|s| s.id == src.id) && self.ext.cast_watch.as_ref().is_some_and(|w| w.live);
+        }
         true
     }
 
     /// May the card in a graveyard be the target of the special effect `label`?
-    pub(crate) fn mbc_card_ok(&self, _me: usize, _label: &str, _o: usize, _c: &SimCard) -> bool {
-        false
+    pub(crate) fn mbc_card_ok(&self, me: usize, label: &str, o: usize, c: &SimCard) -> bool {
+        o == me
+            && match label {
+                "special: flashback this turn" => c.is(T_INSTANT | T_SORCERY),
+                _ => false,
+            }
     }
 
     /// `n` creature tokens for player `me` at the same time.
@@ -298,6 +550,103 @@ impl<'a> Game<'a> {
             self.players[me].hand.push(c);
         }
         self.shuffle_library(me);
+    }
+
+    /// The names of what the source conjures or makes tokens of.
+    fn makes(&self, ctx: &Ctx) -> Vec<&'static str> {
+        makes_of(ctx.text)
+    }
+
+    /// Has permanent `x` protection from `from`, by its creature types? (`Later::on` only.)
+    pub(crate) fn type_protected(&self, x: &Perm, from: &[String]) -> bool {
+        self.ext.later.on
+            && !x.no_abilities
+            && !x.blank
+            && x.card.is_some_and(|r| {
+                let c = self.card(r);
+                !c.protected_from.is_empty() && !x.transformed && c.protected_from.iter().any(|s| from.contains(s))
+            })
+    }
+
+    /// The first time this game that `ctx`'s permanent does it ("this ability triggers only
+    /// once").
+    fn first_ever(&mut self, ctx: &Ctx, what: &'static str) -> bool {
+        let Some(id) = ctx.src else { return true };
+        let new = !self.ext.mbc.only_once.contains(&(id, what));
+        if new {
+            self.ext.mbc.only_once.push((id, what));
+        }
+        new
+    }
+
+    /// The made card `name` in player `p`'s own list. (One conjured by a card borrowed from
+    /// another player isn't there: it is lost.)
+    pub(crate) fn made_own(&self, p: usize, name: &str) -> Option<u16> {
+        self.players[p].cards.iter().position(|c| c.made && c.name == name).map(|k| k as u16)
+    }
+
+    /// ... or in any player's.
+    pub(crate) fn made_ref(&self, p: usize, name: &str) -> Option<CardRef> {
+        let n = self.players.len();
+        (0..n).map(|k| (p + k) % n).find_map(|o| Some((o as u8, self.made_own(o, name)?)))
+    }
+
+    /// `n` tokens of the made card `name` for player `me`.
+    pub(crate) fn tokens_named(&mut self, me: usize, name: &str, n: i32, tapped: bool) -> Vec<u32> {
+        self.tokens_of(me, me, name, n, tapped)
+    }
+
+    /// ... that player `by` has player `me` create.
+    fn tokens_of(&mut self, me: usize, by: usize, name: &str, n: i32, tapped: bool) -> Vec<u32> {
+        let Some(r) = self.made_ref(by, name) else { return Vec::new() };
+        let creature = self.card(r).is(T_CREATURE);
+        let n = self.tokens_made(me, n, creature);
+        (0..n).filter_map(|_| self.token_of(me, r, |x| x.tapped = tapped)).collect()
+    }
+
+    /// Player `p` may forage: exile three cards from their graveyard or sacrifice a Food.
+    pub(crate) fn forage(&mut self, p: usize) -> bool {
+        let foods = self.mine(p, |x| x.tok == Tok::Food || x.subtypes.iter().any(|s| s == "food"));
+        let cards = self.players[p].graveyard.len() >= 3;
+        let ways = [
+            cards.then_some("Exile three cards from your graveyard"),
+            (!foods.is_empty()).then_some("Sacrifice a Food"),
+        ];
+        let ways: Vec<&str> = ways.into_iter().flatten().collect();
+        if ways.is_empty() {
+            return false;
+        }
+        let list = || ways.iter().map(|s| s.to_string()).collect();
+        let Some(k) = self.h_choose(p, "Forage? (or none)", list, Some(0), true) else { return false };
+        if ways[k].starts_with("Exile") {
+            for left in (1..=3).rev() {
+                let pl = &self.players[p];
+                let all: Vec<usize> = (0..pl.graveyard.len()).collect();
+                let v = |k: usize| pl.cards[pl.graveyard[k] as usize].value;
+                let least = all.iter().copied().min_by(|&a, &b| v(a).total_cmp(&v(b)));
+                let k = self
+                    .h_card(p, p, super::human::Pile::Graveyard, &all, &format!("Exile which card? ({left} to go)"), least, false)
+                    .unwrap_or(0);
+                let c = self.players[p].graveyard.remove(k);
+                self.players[p].exile.push(c);
+            }
+            self.emit(Ev::LeavesGraveyard, p, None);
+        } else if let Some(i) = self.h_pick(p, &foods, "Sacrifice which Food?", foods.first().copied(), false) {
+            self.sacrifice(i);
+        }
+        true
+    }
+
+    /// Does `n` more mana let player `p` cast something they hold and can't cast now?
+    fn wants_mana(&self, p: usize, n: u32) -> bool {
+        let have = self.mana_available(p);
+        let pl = &self.players[p];
+        self.active == p
+            && !self.in_combat
+            && pl.hand.iter().any(|&h| {
+                let c = &pl.cards[h as usize];
+                !c.is(T_LAND) && (have + 1..=have + n).contains(&(c.mv as u32))
+            })
     }
 
     /// What player `p` controls that `ok` allows.
@@ -403,6 +752,245 @@ impl<'a> Game<'a> {
                     }
                 }
             }
+            // The Collectors.
+            "special: conjures a card into the hand, once" => {
+                if self.first_ever(ctx, "conjures") {
+                    for name in self.makes(ctx) {
+                        if let Some(c) = self.made_own(me, name) {
+                            self.note(|| format!("  P{me} conjures {name} into their hand"));
+                            self.players[me].hand.push(c);
+                        }
+                    }
+                }
+            }
+            // Oracle of the Alpha, Case of the Lost Witness.
+            "special: conjures into the library" | "special: conjures four into the library, a card" => {
+                let four = label.contains("four");
+                for name in self.makes(ctx) {
+                    if let Some(c) = self.made_own(me, name) {
+                        for _ in 0..if four { 4 } else { 1 } {
+                            self.players[me].library.push(c);
+                        }
+                    }
+                }
+                self.note(|| format!("  P{me} conjures cards into their library"));
+                self.shuffle_library(me);
+                if four {
+                    self.draw(me, 1);
+                }
+            }
+            // Perforator Crocodile.
+            "special: conjures a stab wound on each" => {
+                let hosts: Vec<u32> = self.perms.iter().filter(|x| x.is_creature() && x.ctrl as usize != me).map(|x| x.id).collect();
+                for h in hosts {
+                    let Some((list, c)) = self.made_ref(me, "Stab Wound") else { break };
+                    let i = self.new_perm(me, list as usize, Some((list, c)), Tok::None);
+                    self.attach_to(i, h);
+                    self.after_enter(i);
+                }
+            }
+            "special: a food, or a food fight" => {
+                let entered = self.perms.iter().filter(|x| x.ctrl as usize == me && x.entered_turn && !x.is(T_LAND)).count();
+                match self.made_ref(me, "Food Fight").filter(|_| entered >= 2) {
+                    Some((list, c)) => {
+                        self.enter_card(list as usize, c, me, false);
+                    }
+                    None => {
+                        self.make_item(me, "food");
+                    }
+                }
+            }
+            // Euru, Acorn Scrounger.
+            "special: forage for a chitterspitter" => {
+                if self.forage(me) {
+                    self.when_you_do(ctx, "conjure a chitterspitter", None);
+                }
+            }
+            "special: a token for acorn counters" | "special: a token for an acorn counter" => {
+                let ids: Vec<u32> = match src {
+                    Some(i) if label.ends_with("an acorn counter") => vec![self.perms[i].id],
+                    None if label.ends_with("an acorn counter") => Vec::new(),
+                    _ => {
+                        let named = |x: &Perm| x.card.is_some_and(|r| self.card(r).name == "Chitterspitter");
+                        self.mine(me, named).into_iter().map(|i| self.perms[i].id).collect()
+                    }
+                };
+                let tokens = self.mine(me, |x| x.is_token());
+                let least = tokens.iter().copied().min_by(|&a, &b| self.worth(a).total_cmp(&self.worth(b)));
+                // (Each counter is +1/+1 for every Squirrel.)
+                let squirrels = self.mine(me, |x| x.is_creature() && x.subtypes.iter().any(|s| s == "squirrel")).len();
+                let gain = 0.6 * (squirrels * ids.len()) as f32;
+                let bot = least.filter(|&i| self.worth(i) < gain + 0.3);
+                if let Some(i) = self.h_pick(me, &tokens, "Sacrifice a token for acorn counters?", bot, true) {
+                    self.sacrifice(i);
+                    for id in ids {
+                        if let Some(i) = self.idx(id) {
+                            self.put_other_counters(i, me, 1);
+                        }
+                    }
+                    self.recalc();
+                }
+            }
+            "special: tokens of a named card" => {
+                let tapped = ctx.text.contains("tapped powerstone");
+                let n = if ctx.text.contains("create ten") { 10 } else { 1 + i32::from(tapped) };
+                for name in self.makes(ctx) {
+                    self.tokens_named(me, name, n, tapped);
+                }
+            }
+            // Balefang the Unslayable. (The opponent least able to use an Angel that must
+            // attack someone else: the one with the most life.)
+            "special: a goaded baneslayer angel for an opponent" => {
+                let bot = self.opponents(me).into_iter().filter(|&o| !self.player_hexproof(o)).max_by_key(|&o| self.players[o].life);
+                let Some(o) = self.player_target(ctx, |g| if g.is_human(me) { g.h_choose_opponent(me, 0, true) } else { bot }) else { return };
+                for id in self.tokens_of(o, me, "Baneslayer Angel", 1, true) {
+                    if let Some(i) = self.idx(id) {
+                        self.perms[i].goad |= 1 << (me % 8);
+                        self.ext.mbc.goaded_for_good.push((id, me as u8));
+                    }
+                }
+            }
+            // Lord of the Pit.
+            "special: another creature, or 7 damage to you" => {
+                let me_id = ctx.src;
+                if self.mine(me, |x| x.is_creature() && Some(x.id) != me_id).is_empty() {
+                    self.damage_player(me, me, 7, 0, false);
+                } else {
+                    self.each_sacrifices(&[me], |x| x.is_creature() && Some(x.id) != me_id);
+                }
+            }
+            // Timetwister, Arzakon.
+            "special: everyone's hand and graveyard anew" => {
+                let alive: Vec<usize> = (0..self.players.len()).filter(|&o| self.players[o].alive).collect();
+                for &o in &alive {
+                    let had = !self.players[o].graveyard.is_empty();
+                    let mut cards = std::mem::take(&mut self.players[o].hand);
+                    cards.append(&mut self.players[o].graveyard);
+                    for c in cards {
+                        self.players[o].library.push(c);
+                    }
+                    self.shuffle_library(o);
+                    if had {
+                        self.emit(Ev::LeavesGraveyard, o, None);
+                    }
+                }
+                for o in alive {
+                    self.draw(o, 7);
+                }
+            }
+            // Fblthp, the Lost.
+            "special: a card, or two from the library" => {
+                let from = ctx.src.is_some_and(|id| self.ext.mbc.from_library.contains(&id));
+                self.draw(me, if from { 2 } else { 1 });
+            }
+            "special: into its owner's library, shuffled" => {
+                if let Some(i) = src {
+                    let o = self.perms[i].owner as usize;
+                    self.leave(i, Zone::Library(true), false);
+                    self.shuffle_library(o);
+                }
+            }
+            // Dyfed, the Guiding Hand: X is chosen, and paid, as it resolves.
+            "special: x loyalty to untap artifacts" => {
+                let have = src.map_or(0, |i| self.perms[i].loyalty.max(0));
+                for _ in 0..have {
+                    let mut cands = self.mine(me, |x| x.is(T_ARTIFACT) && x.tapped);
+                    let bot = self.best_of(&cands).filter(|_| src.is_some_and(|i| self.perms[i].loyalty > 2));
+                    if self.is_human(me) {
+                        cands = (0..self.perms.len()).filter(|&i| self.perms[i].is(T_ARTIFACT) && self.perms[i].tapped).collect();
+                    }
+                    let Some(i) = self.h_pick(me, &cands, "Untap which artifact, for one loyalty? (or none)", bot, true) else { break };
+                    self.untap_one(i);
+                    if let Some(s) = self.src_idx(ctx) {
+                        self.perms[s].loyalty -= 1;
+                    }
+                }
+            }
+            // Thomil, the Destroyer.
+            "special: a creature for three black mana" => {
+                let cands = self.mine(me, |x| x.is_creature());
+                let least = cands.iter().copied().min_by(|&a, &b| self.worth(a).total_cmp(&self.worth(b)));
+                let bot = least.filter(|&i| self.worth(i) < 3.5 && self.wants_mana(me, 3));
+                if let Some(i) = self.h_pick(me, &cands, "Sacrifice a creature for {B}{B}{B}?", bot, true) {
+                    self.sacrifice(i);
+                    self.players[me].pool = self.players[me].pool.saturating_add(3);
+                }
+            }
+            // Greensleeves.
+            "special: permanents among three milled" => {
+                let before = self.players[me].graveyard.len();
+                self.mill(me, 3);
+                let pl = &self.players[me];
+                let mut go: Vec<usize> = (before.min(pl.graveyard.len())..pl.graveyard.len())
+                    .filter(|&k| pl.cards[pl.graveyard[k] as usize].is_permanent())
+                    .collect();
+                let any = !go.is_empty();
+                while let Some(k) = go.pop() {
+                    let c = self.players[me].graveyard.remove(k);
+                    self.players[me].hand.push(c);
+                }
+                if any {
+                    self.emit(Ev::LeavesGraveyard, me, None);
+                }
+            }
+            // Feroz, Ulgrotha's Warden.
+            "special: a card, and a permanent from the hand" => {
+                self.draw(me, 1);
+                let pl = &self.players[me];
+                let all: Vec<usize> = (0..pl.hand.len())
+                    .filter(|&k| {
+                        let c = &pl.cards[pl.hand[k] as usize];
+                        c.is_permanent() && c.mv <= 4
+                    })
+                    .collect();
+                let v = |k: usize| {
+                    let c = &pl.cards[pl.hand[k] as usize];
+                    (c.mv, c.value)
+                };
+                let best = all.iter().copied().max_by(|&a, &b| v(a).0.cmp(&v(b).0).then(v(a).1.total_cmp(&v(b).1)));
+                if let Some(k) = self.h_card(me, me, super::human::Pile::Hand, &all, "Put which card onto the battlefield? (or none)", best, true) {
+                    let c = self.players[me].hand.remove(k);
+                    self.enter_card(me, c, me, false);
+                }
+            }
+            // Jet Collector: a card of mana value X (`Game::choose_x`).
+            "special: a creature of mana value x back" => {
+                let pl = &self.players[me];
+                let all: Vec<usize> = (0..pl.graveyard.len())
+                    .filter(|&k| {
+                        let c = &pl.cards[pl.graveyard[k] as usize];
+                        c.is(T_CREATURE) && Some(c.mv as i32) == ctx.x
+                    })
+                    .collect();
+                let v = |k: usize| pl.cards[pl.graveyard[k] as usize].value;
+                let best = all.iter().copied().max_by(|&a, &b| v(a).total_cmp(&v(b)));
+                if let Some(k) = self.h_card(me, me, super::human::Pile::Graveyard, &all, "Return which creature card?", best, false) {
+                    let c = self.players[me].graveyard.remove(k);
+                    self.emit(Ev::LeavesGraveyard, me, None);
+                    if let Some(i) = self.enter_card(me, c, me, false) {
+                        self.perms[i].finality = true;
+                    }
+                }
+            }
+            "special: the case is solved" => self.ext.mbc.solved.extend(ctx.src),
+            // Pearl Collector.
+            "special: lifelink for good" => {
+                let me_id = ctx.src;
+                if let Some(i) = self.special_perm(ctx, label, "Which creature perpetually gains lifelink?").filter(|&i| Some(self.perms[i].id) != me_id) {
+                    self.perms[i].kw |= LIFELINK;
+                    if let (Some(r), false) = (self.perms[i].card, self.perms[i].is_token()) {
+                        self.ext.mbc.perpetual.push((r, LIFELINK));
+                    }
+                    self.recalc();
+                }
+            }
+            // Sapphire Collector.
+            "special: flashback this turn" => {
+                if let Some((o, k)) = self.special_card(ctx, label, "Which card gains flashback?") {
+                    let c = self.players[o].graveyard[k];
+                    self.players[o].recast.push(c);
+                }
+            }
             _ => debug_assert!(false, "no code for {label}"),
         }
     }
@@ -423,6 +1011,11 @@ impl<'a> Game<'a> {
                     if let Some(i) = self.return_from_exile(me, c, me) {
                         self.perms[i].tapped = true;
                     }
+                }
+            }
+            "conjure a chitterspitter" => {
+                if let Some((list, c)) = self.made_ref(me, "Chitterspitter") {
+                    self.enter_card(list as usize, c, me, false);
                 }
             }
             _ => debug_assert!(false, "no code for {what}"),

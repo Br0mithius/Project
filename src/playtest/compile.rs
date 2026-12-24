@@ -496,6 +496,8 @@ pub enum Phase {
     Draw,
     /// "At the beginning of your (pre-combat / first) main phase".
     Main,
+    /// "At the beginning of your second main phase".
+    SecondMain,
     Combat,
     End,
 }
@@ -4414,6 +4416,12 @@ pub struct SimCard {
     pub mana_ability: bool,
     /// Used up for three mana of any one colour (Black Lotus, Abyssal Lotus): its ability.
     pub lotus: Option<u8>,
+    /// The cards it conjures or makes tokens of (`mbc::add_made`), by name.
+    pub makes: Vec<&'static str>,
+    /// "Protection from Demons and from Dragons": creature types.
+    pub protected_from: Vec<String>,
+    /// One of those: not a card of the deck.
+    pub made: bool,
     /// What its mana ability counts ("Elf you control", "~'s power"), if it does.
     pub mana_count: Option<String>,
     /// "Remove N +1/+1 counters from ~: Add {W}{W}{U}{U}..." once each turn (Ramos):
@@ -5403,6 +5411,8 @@ fn trig_of(w: &When, a: &abilities::Ability) -> Trig {
                 || head.contains("beginning of each combat")
             {
                 Phase::Combat
+            } else if head.contains("second main phase") {
+                Phase::SecondMain
             } else if head.contains("main phase") {
                 Phase::Main
             } else {
@@ -5887,7 +5897,11 @@ fn pay_of(text: &str) -> Option<PayCost> {
         .min()?;
     // Gifts and overload have their own rules; "when the fourth plan counter is put on ~,
     // sacrifice it. When you do" is sacrificed as the counter goes on.
-    if text.contains("gift") || text.contains("overload") || text.contains(" counter is put on") {
+    if text.contains("gift")
+        || text.contains("overload")
+        || text.contains(" counter is put on")
+        || super::mbc::pays_itself(text)
+    {
         return None;
     }
     let before = &text[..end];
@@ -7865,6 +7879,9 @@ pub fn compile(card: &Card) -> SimCard {
         extra_cost: extra_cost_of(&abilities),
         mana_ability,
         lotus: super::mbc::lotus_of(&abilities),
+        makes: super::mbc::makes_of(&own_text.to_lowercase()),
+        protected_from: super::mbc::protected_from(&kw_words),
+        made: false,
         mana_count,
         counter_mana: counter_mana_of(&abilities),
         abilities,

@@ -3529,7 +3529,7 @@ fn read_line(line: &str, card: &Card, is_spell: bool) -> Option<Ability> {
         // "[-X]": a typical X.
         let n = cost
             .parse()
-            .unwrap_or(if cost.trim() == "-x" { -TYPICAL_X } else { 0 });
+            .unwrap_or(if cost.trim() == "-x" && crate::playtest::special::find(effect.trim()).is_none() { -TYPICAL_X } else { 0 });
         ability.when = vec![When::Loyalty(n)];
         body = effect.trim().to_string();
     } else if line.starts_with("when ") || line.starts_with("whenever ") || line.starts_with("at ")

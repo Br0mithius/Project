@@ -1625,7 +1625,7 @@ impl<'a> Game<'a> {
                 }
                 // Protection from a colour: no source of that colour targets it, its
                 // controller's included (CR 702.16b).
-                if x.protection & src_colors != 0 {
+                if x.protection & src_colors != 0 || ctx.card.is_some_and(|c| self.type_protected(x, &c.subtypes)) {
                     continue;
                 }
                 // Protection from everything: no one can target it, its controller either.

@@ -35,8 +35,9 @@ pub(super) fn deck_and(names: &[&str], more: Vec<Card>) -> Prepared {
 #[ignore]
 fn dump() {
     let db = sets();
+    let made: Vec<Card> = serde_json::from_str(include_str!("mbc_made.json")).unwrap();
     let want = std::env::var("CARDS").unwrap_or_default();
-    for c in db.cards.iter().filter(|c| ["MBC", "NAU", "MDD"].contains(&c.set.as_str())) {
+    for c in db.cards.iter().filter(|c| ["MBC", "NAU", "MDD"].contains(&c.set.as_str())).chain(&made) {
         if !want.is_empty() && !want.split('|').any(|w| c.name.contains(w)) {
             continue;
         }
@@ -427,4 +428,449 @@ fn temple_of_khonshu_wants_a_dimension() {
     for (cost, ok) in [("{W}", true), ("{B}", true), ("{G}", false)] {
         assert_eq!(g.can_pay(0, &Mana::parse(cost)), ok, "{cost}");
     }
+}
+
+// ------------------------------------------ Mystery Booster: Commander Edition
+
+fn hand_names(g: &Game, p: usize) -> Vec<String> {
+    let pl = &g.players[p];
+    pl.hand.iter().map(|&c| pl.cards[c as usize].name.clone()).collect()
+}
+
+/// Permanents of player `p` that are the card or a token of it.
+fn called<'g>(g: &'g Game, p: usize, name: &str) -> Vec<&'g Perm> {
+    g.perms.iter().filter(|x| x.ctrl as usize == p && x.card.is_some_and(|r| g.card(r).name == name)).collect()
+}
+
+fn loyalty(g: &mut Game, id: u32, n: i16) {
+    let i = g.idx(id).unwrap();
+    g.perms[i].loyalty = n;
+    g.perms[i].loyalty_turn = 0;
+    g.players[0].loyalty_turn = false;
+}
+
+/// A combat of player 0's: these attack player 1 (who blocks as a bot does), nobody else.
+#[track_caller]
+fn swing(g: &mut Game, ids: &[u32]) {
+    for x in g.perms.iter_mut().filter(|x| x.ctrl == 0 && x.is_creature()) {
+        x.tapped = !ids.contains(&x.id);
+        x.sick = false;
+        x.attacked_turn = false;
+    }
+    g.combat(0);
+    let went = ids.iter().all(|&id| g.idx(id).is_none_or(|i| g.perms[i].attacked_turn));
+    assert!(went, "not all attacked: {:?}", g.log);
+}
+
+fn gone(g: &mut Game, id: u32) {
+    let i = g.idx(id).unwrap();
+    g.sacrifice(i);
+    g.run_pending();
+    g.sba();
+}
+
+#[test]
+fn ruby_collector_conjures_once_for_three_attackers() {
+    let d = deck(&["Ruby Collector"]);
+    let mut g = table(&d, 1);
+    let r = put(&mut g, 0, 7);
+    let cubs = [CUB; 2].map(|c| put(&mut g, 0, c));
+    let ids = [r, cubs[0], cubs[1]];
+    for &id in &ids {
+        let i = g.idx(id).unwrap();
+        g.perms[i].sick = false;
+    }
+    swing(&mut g, &ids[..2]);
+    assert!(hand_names(&g, 0).is_empty(), "two attackers");
+    for &id in &ids {
+        let i = g.idx(id).unwrap();
+        g.perms[i].tapped = false;
+    }
+    swing(&mut g, &ids);
+    assert_eq!(hand_names(&g, 0), ["Mox Ruby"]);
+    for &id in &ids {
+        let i = g.idx(id).unwrap();
+        g.perms[i].tapped = false;
+    }
+    swing(&mut g, &ids);
+    assert_eq!(hand_names(&g, 0).len(), 1, "only once");
+    act(&mut g, r, "+1/+0");
+    assert_eq!((pt(&g, r), pt(&g, cubs[0])), ((2, 1), (3, 2)));
+    // The Mox makes red.
+    let mut g = table(&d, 0);
+    let c = g.made_own(0, "Mox Ruby").unwrap();
+    cast(&mut g, c, plain());
+    assert!(g.can_pay(0, &Mana::parse("{R}")) && !g.can_pay(0, &Mana::parse("{G}")));
+}
+
+#[test]
+fn emerald_collector_conjures_at_the_third_card() {
+    let d = deck(&["Emerald Collector"]);
+    let mut g = table(&d, 1);
+    let e = put(&mut g, 0, 7);
+    library(&mut g, 0, &[0; 9]);
+    g.draw(0, 2);
+    g.run_pending();
+    assert_eq!(g.players[0].hand.len(), 2);
+    g.draw(0, 1);
+    g.run_pending();
+    assert_eq!(hand_names(&g, 0).last().unwrap(), "Mox Emerald");
+    g.draw(0, 1);
+    g.players[0].drawn_this_turn = 2;
+    g.draw(0, 1);
+    g.run_pending();
+    assert_eq!(hand_names(&g, 0).iter().filter(|n| *n == "Mox Emerald").count(), 1);
+    let n = g.players[0].hand.len();
+    swing(&mut g, &[e]);
+    assert_eq!(g.players[0].hand.len(), n + 1);
+    act(&mut g, e, "base power and toughness 4/4");
+    assert_eq!(pt(&g, e), (4, 4));
+}
+
+#[test]
+fn oracle_of_the_alpha_conjures_the_power_nine() {
+    let d = deck(&["Oracle of the Alpha"]);
+    let mut g = table(&d, 1);
+    library(&mut g, 0, &[0; 5]);
+    cast(&mut g, 7, plain());
+    let pl = &g.players[0];
+    let mut names: Vec<&str> = pl.library.iter().filter(|&&c| c != 0).map(|&c| pl.cards[c as usize].name.as_str()).collect();
+    names.sort_unstable();
+    let nine = ["Ancestral Recall", "Black Lotus", "Mox Emerald", "Mox Jet", "Mox Pearl", "Mox Ruby", "Mox Sapphire", "Time Walk", "Timetwister"];
+    assert_eq!((names, pl.library.len()), (nine.to_vec(), 14));
+    // What they do.
+    let made = |n: &str| g.made_own(0, n).unwrap();
+    let (recall, walk, twister, lotus) = (made("Ancestral Recall"), made("Time Walk"), made("Timetwister"), made("Black Lotus"));
+    untap(&mut g);
+    cast(&mut g, recall, plain());
+    assert_eq!(g.players[0].hand.len(), 3);
+    untap(&mut g);
+    cast(&mut g, walk, plain());
+    assert_eq!(g.players[0].extra_turns, 1);
+    untap(&mut g);
+    g.players[1].hand = vec![0, 0];
+    library(&mut g, 1, &[1; 9]);
+    let all = g.players[0].library.len() + g.players[0].hand.len() + g.players[0].graveyard.len();
+    cast(&mut g, twister, plain());
+    assert_eq!((g.players[0].hand.len(), g.players[1].hand.len()), (7, 7));
+    assert_eq!((g.players[0].graveyard.clone(), g.players[0].library.len()), (vec![twister], all - 7));
+    let mut g = table(&d, 0);
+    cast(&mut g, lotus, plain());
+    assert_eq!(g.mana_available(0), 3);
+    assert!(!g.can_pay(0, &Mana::parse("{G}{U}")) && g.pay(0, &Mana::parse("{U}{U}{U}")));
+    assert_eq!((g.perms.len(), g.players[0].graveyard.clone()), (0, vec![lotus]));
+}
+
+#[test]
+fn pearl_and_jet_collectors_look_at_the_second_main_phase() {
+    use super::compile::Phase;
+    let d = deck(&["Pearl Collector", "Jet Collector"]);
+    let mut g = table(&d, 2);
+    let p = put(&mut g, 0, 7);
+    let j = put(&mut g, 0, 8);
+    g.gain_life(0, 3);
+    g.players[0].graveyard = vec![RITE, RITE, RITE];
+    phase(&mut g, 0, Phase::SecondMain);
+    assert!(hand_names(&g, 0).is_empty());
+    g.gain_life(0, 1);
+    g.players[0].graveyard = vec![RITE, RITE, CUB, 8];
+    phase(&mut g, 0, Phase::Main);
+    assert!(hand_names(&g, 0).is_empty(), "not the first main phase");
+    phase(&mut g, 0, Phase::SecondMain);
+    let mut got = hand_names(&g, 0);
+    got.sort();
+    assert_eq!(got, ["Mox Jet", "Mox Pearl"]);
+    phase(&mut g, 0, Phase::SecondMain);
+    assert_eq!(g.players[0].hand.len(), 2, "each only once");
+    // Lifelink for good, even after another cast.
+    act(&mut g, p, "perpetually gains lifelink");
+    let who = perm(&g, j);
+    assert!(who.has(LIFELINK));
+    let i = g.idx(j).unwrap();
+    g.leave(i, state::Zone::Hand, false);
+    g.players[0].hand = vec![];
+    untap(&mut g);
+    cast(&mut g, 8, plain());
+    assert!(called(&g, 0, "Jet Collector")[0].has(LIFELINK));
+    // {X}{B}: the Cub, X = 2, with a finality counter.
+    untap(&mut g);
+    let j = called(&g, 0, "Jet Collector")[0].id;
+    g.players[0].graveyard = vec![CUB, RITE];
+    act(&mut g, j, "mana value x");
+    let back = named(&g, 0, CUB);
+    assert_eq!(back.len(), 1);
+    assert!(back[0].finality);
+}
+
+#[test]
+fn sapphire_collector_conjures_and_gives_flashback() {
+    let d = deck(&["Sapphire Collector"]);
+    let mut g = table(&d, 3);
+    let s = put(&mut g, 0, 7);
+    cast(&mut g, RITE, plain());
+    assert!(hand_names(&g, 0).is_empty());
+    assert_eq!(pt(&g, s), (4, 4), "prowess");
+    cast(&mut g, RITE, plain());
+    assert_eq!(hand_names(&g, 0), ["Mox Sapphire"]);
+    g.players[0].hand.clear();
+    act(&mut g, s, "gains flashback");
+    let k = g.players[0].graveyard.iter().position(|&c| c == RITE).unwrap();
+    let mana = g.mana_available(0);
+    assert!(g.cast(0, Src::Graveyard(k), plain()), "{:?}", g.log);
+    g.run_pending();
+    assert_eq!((g.players[0].exile.clone(), g.mana_available(0)), (vec![RITE], mana - 2));
+}
+
+#[test]
+fn perforator_crocodile_wounds_every_opposing_creature() {
+    let big = card("Ox", "{3}{G}", "Creature — Ox", "", Some(("4", "4")));
+    let d = deck_and(&["Perforator Crocodile"], vec![big]);
+    let mut g = table(&d, 2);
+    let mine = put(&mut g, 0, CUB);
+    let small = put(&mut g, 1, CUB);
+    let ox = put(&mut g, 1, 8);
+    untap(&mut g);
+    for _ in 0..3 {
+        put(&mut g, 0, 3);
+    }
+    cast(&mut g, 7, plain());
+    assert!(g.idx(small).is_none());
+    assert_eq!((pt(&g, ox), pt(&g, mine)), ((2, 2), (2, 2)));
+    let w = called(&g, 0, "Stab Wound");
+    assert_eq!((w.len(), w[0].attached), (1, Some(ox)));
+    let before = g.players[1].life;
+    phase(&mut g, 1, super::compile::Phase::Upkeep);
+    assert_eq!(g.players[1].life, before - 2);
+}
+
+#[test]
+fn overcooked_makes_food_or_a_food_fight() {
+    use super::compile::Phase;
+    let d = deck(&["Overcooked"]);
+    let mut g = table(&d, 2);
+    let o = put(&mut g, 0, 7);
+    g.gain_life(0, 3);
+    assert_eq!(life(&g, 0), 0, "nobody gains life");
+    for x in 0..g.perms.len() {
+        g.perms[x].entered_turn = false;
+    }
+    phase(&mut g, 0, Phase::End);
+    let food = g.perms.iter().filter(|x| x.tok == Tok::Food).count();
+    assert_eq!((food, called(&g, 0, "Food Fight").len()), (1, 0));
+    // (The Food entered this turn; a land doesn't count.)
+    g.enter_card(0, 0, 0, false);
+    phase(&mut g, 0, Phase::End);
+    assert_eq!(called(&g, 0, "Food Fight").len(), 0);
+    put(&mut g, 0, CUB);
+    let n = g.perms.len();
+    g.perms[n - 1].entered_turn = true;
+    phase(&mut g, 0, Phase::End);
+    assert_eq!(called(&g, 0, "Food Fight").len(), 1);
+    // {2}, sacrifice an artifact: 1 plus one Food Fight.
+    let f = called(&g, 0, "Food Fight")[0].id;
+    let before = g.players[1].life;
+    act(&mut g, f, "deals damage to any target");
+    assert_eq!(g.players[1].life, before - 2);
+    let _ = o;
+}
+
+#[test]
+fn case_of_the_lost_witness_conjures_fblthps_and_is_solved() {
+    use super::compile::Phase;
+    let d = deck(&["Case of the Lost Witness"]);
+    let mut g = table(&d, 3);
+    let had = g.players[0].library.len();
+    cast(&mut g, 7, plain());
+    let f = g.made_own(0, "Fblthp, the Lost").unwrap();
+    let all = g.players[0].library.len() + g.players[0].hand.len();
+    assert_eq!((all, g.players[0].hand.len()), (had + 4, 1));
+    // Cast from the hand: one card.
+    g.players[0].hand.clear();
+    library(&mut g, 0, &[0; 6]);
+    cast(&mut g, f, plain());
+    assert_eq!(g.players[0].hand.len(), 1);
+    // Not solved yet: nothing from the library.
+    library(&mut g, 0, &[0, 0, 0, f]);
+    assert!(!g.can_cast(0, Src::Top, plain()));
+    phase(&mut g, 0, Phase::End);
+    assert!(g.can_cast(0, Src::Top, plain()), "solved");
+    let old = called(&g, 0, "Fblthp, the Lost")[0].id;
+    gone(&mut g, old);
+    let n = g.players[0].hand.len();
+    assert!(g.cast(0, Src::Top, plain()));
+    g.run_pending();
+    assert_eq!(g.players[0].hand.len(), n + 2, "cast from the library: two cards");
+}
+
+#[test]
+fn euru_forages_for_a_chitterspitter() {
+    let d = deck(&["Euru, Acorn Scrounger"]);
+    let mut g = table(&d, 2);
+    g.players[0].graveyard = vec![RITE, RITE];
+    cast(&mut g, 7, plain());
+    assert_eq!(called(&g, 0, "Chitterspitter").len(), 0, "two cards and no Food");
+    let e = called(&g, 0, "Euru, Acorn Scrounger")[0].id;
+    gone(&mut g, e);
+    g.players[0].graveyard = vec![RITE, RITE, RITE];
+    untap(&mut g);
+    cast(&mut g, 7, plain());
+    let c = called(&g, 0, "Chitterspitter");
+    assert_eq!((c.len(), g.players[0].exile.len()), (1, 3));
+    let c = c[0].id;
+    untap(&mut g);
+    act(&mut g, c, "squirrel creature token");
+    let e = called(&g, 0, "Euru, Acorn Scrounger")[0].id;
+    assert_eq!(pt(&g, e), (3, 3));
+    // A Food to sacrifice for an acorn counter: Squirrels get bigger.
+    g.make_item(0, "food");
+    let i = g.idx(e).unwrap();
+    g.perms[i].sick = false;
+    swing(&mut g, &[e]);
+    assert_eq!((pt(&g, e), perm(&g, c).other_counters), ((4, 4), 1), "{:?}", g.log);
+}
+
+#[test]
+fn walkers_make_tokens_of_named_cards() {
+    let d = deck(&["Worzel, the Protector", "Dyfed, the Guiding Hand", "Thomil, the Destroyer", "Greensleeves", "Arzakon", "Feroz, Ulgrotha's Warden"]);
+    // Worzel.
+    let mut g = table(&d, 1);
+    let w = put(&mut g, 0, 7);
+    loyalty(&mut g, w, 4);
+    act(&mut g, w, "white cat");
+    let cat = called(&g, 0, "Cat")[0];
+    assert_eq!((cat.p, cat.t, cat.colors, cat.is_token()), (1, 1, 1, true));
+    let cat = cat.id;
+    let i = g.idx(cat).unwrap();
+    g.perms[i].sick = false;
+    act(&mut g, cat, "loyalty counter on each planeswalker");
+    assert_eq!(perm(&g, w).loyalty, 5);
+    loyalty(&mut g, w, 9);
+    act(&mut g, w, "scryb sprites");
+    let s = called(&g, 0, "Scryb Sprites");
+    assert_eq!(s.len(), 10);
+    assert!(s.iter().all(|x| (x.p, x.t) == (1, 1) && x.has(FLYING)));
+    library(&mut g, 0, &[1, 0, 0, 1, 0, 0, 0]);
+    loyalty(&mut g, w, 4);
+    act(&mut g, w, "look at the top six");
+    assert_eq!((g.players[0].hand.clone(), g.players[0].library.len()), (vec![1], 6), "a basic Plains");
+    // Dyfed.
+    let mut g = table(&d, 0);
+    let w = put(&mut g, 0, 8);
+    loyalty(&mut g, w, 4);
+    act(&mut g, w, "powerstone");
+    let ps: Vec<u32> = called(&g, 0, "Powerstone").iter().map(|x| x.id).collect();
+    assert_eq!((ps.len(), ps.iter().all(|&p| perm(&g, p).tapped)), (2, true));
+    loyalty(&mut g, w, 5);
+    act(&mut g, w, "untap x target artifacts");
+    assert!(ps.iter().all(|&p| !perm(&g, p).tapped));
+    assert_eq!(perm(&g, w).loyalty, 3);
+    g.players[0].hand = vec![CUB];
+    assert!(!g.can_cast(0, Src::Hand(0), plain()), "not for a nonartifact spell");
+    loyalty(&mut g, w, 6);
+    let lotus = g.made_own(0, "Black Lotus").unwrap();
+    library(&mut g, 0, &[0, lotus, CUB]);
+    act(&mut g, w, "artifact card");
+    assert_eq!(called(&g, 0, "Black Lotus").len(), 1);
+    // Thomil.
+    let mut g = table(&d, 0);
+    let w = put(&mut g, 0, 9);
+    loyalty(&mut g, w, 4);
+    act(&mut g, w, "zombie");
+    assert_eq!(toks(&g, 0).iter().map(|x| (x.p, x.t)).collect::<Vec<_>>(), [(2, 2)]);
+    loyalty(&mut g, w, 5);
+    act(&mut g, w, "lord of the pit");
+    let l = called(&g, 0, "Lord of the Pit")[0];
+    assert!((l.p, l.t) == (7, 7) && l.has(FLYING) && l.has(TRAMPLE));
+    let l = l.id;
+    let before = g.players[0].life;
+    phase(&mut g, 0, super::compile::Phase::Upkeep);
+    assert_eq!((toks(&g, 0).len(), g.players[0].life), (1, before), "the Zombie");
+    phase(&mut g, 0, super::compile::Phase::Upkeep);
+    assert_eq!((g.idx(l).is_some(), g.players[0].life), (true, before - 7));
+    // A creature for three mana when it casts something.
+    let w = put(&mut g, 0, 9);
+    gone(&mut g, l);
+    put(&mut g, 0, CUB);
+    loyalty(&mut g, w, 4);
+    g.players[0].hand = vec![RITE];
+    act(&mut g, w, "you may sacrifice a creature");
+    assert_eq!((named(&g, 0, CUB).len(), g.players[0].pool), (0, 3));
+    // Greensleeves.
+    let mut g = table(&d, 0);
+    let w = put(&mut g, 0, 10);
+    loyalty(&mut g, w, 5);
+    act(&mut g, w, "giant badger");
+    let b = called(&g, 0, "Giant Badger")[0].id;
+    assert_eq!(pt(&g, b), (2, 2));
+    library(&mut g, 0, &[0, CUB, RITE, 0]);
+    loyalty(&mut g, w, 5);
+    act(&mut g, w, "mill three");
+    let mut hand = g.players[0].hand.clone();
+    hand.sort_unstable();
+    assert_eq!((hand, g.players[0].graveyard.clone()), (vec![0, CUB], vec![RITE]));
+    loyalty(&mut g, w, 8);
+    act(&mut g, w, "8/8");
+    assert!(pt(&g, b) == (8, 8) && perm(&g, b).has(TRAMPLE));
+    // Arzakon.
+    let mut g = table(&d, 0);
+    let w = put(&mut g, 0, 11);
+    loyalty(&mut g, w, 4);
+    let before = g.players[1].life;
+    act(&mut g, w, "3 damage");
+    assert_eq!(g.players[1].life, before - 3);
+    loyalty(&mut g, w, 4);
+    act(&mut g, w, "black lotus");
+    assert!(called(&g, 0, "Black Lotus")[0].is_token());
+    loyalty(&mut g, w, 7);
+    g.players[1].hand = vec![0];
+    library(&mut g, 0, &[0; 8]);
+    library(&mut g, 1, &[0; 8]);
+    act(&mut g, w, "shuffles their hand");
+    assert_eq!((g.players[0].hand.len(), g.players[1].hand.len()), (7, 7));
+    // Feroz.
+    let mut g = table(&d, 0);
+    let w = put(&mut g, 0, 12);
+    loyalty(&mut g, w, 5);
+    act(&mut g, w, "bird");
+    assert!(toks(&g, 0).len() == 2 && toks(&g, 0).iter().all(|x| x.has(FLYING) && (x.p, x.t) == (1, 1)));
+    loyalty(&mut g, w, 5);
+    g.players[0].hand = vec![CUB, RITE];
+    library(&mut g, 0, &[RITE]);
+    act(&mut g, w, "mana value 4 or less");
+    assert_eq!((named(&g, 0, CUB).len(), g.players[0].hand.clone()), (1, vec![RITE, RITE]));
+    loyalty(&mut g, w, 7);
+    act(&mut g, w, "ban token");
+    g.players[1].hand = vec![CUB, RITE];
+    assert_eq!(g.cast_cost(1, Src::Hand(0), plain()).unwrap().total(), 4);
+    assert_eq!(g.cast_cost(1, Src::Hand(1), plain()).unwrap().total(), 2);
+}
+
+#[test]
+fn balefang_gives_a_goaded_angel() {
+    let d = deck(&["Balefang the Unslayable"]);
+    let mut g = table(&d, 2);
+    cast(&mut g, 7, plain());
+    let a = called(&g, 1, "Baneslayer Angel")[0];
+    assert!((a.p, a.t) == (5, 5) && a.tapped && a.goad == 1 && a.is_token());
+    let (a, b) = (a.id, called(&g, 0, "Balefang the Unslayable")[0].id);
+    g.gain_life(0, 5);
+    assert_eq!(life(&g, 0), 0);
+    g.mbc_turn(0);
+    assert_eq!(perm(&g, a).goad, 1);
+    let (i, j) = (g.idx(a).unwrap(), g.idx(b).unwrap());
+    g.perms[i].tapped = false;
+    assert!(!g.can_block(i, j), "protection from Angels");
+    assert!(!g.can_block(j, i), "protection from Dragons");
+}
+
+#[test]
+fn nivea_becomes_akroma() {
+    let d = deck(&["Nivea, Beloved Battlemage"]);
+    let mut g = table(&d, 3);
+    let n = put(&mut g, 0, 7);
+    act(&mut g, n, "akroma");
+    assert!(g.idx(n).is_none());
+    let a = called(&g, 0, "Akroma, Angel of Wrath")[0];
+    assert!((a.p, a.t) == (6, 6) && a.has(FLYING) && a.has(FIRST_STRIKE) && a.has(VIGILANCE) && a.has(TRAMPLE) && a.has(HASTE));
+    assert_eq!(a.protection & 0b01100, 0b01100, "from black and from red");
 }

@@ -286,6 +286,7 @@ impl<'a> Game<'a> {
         }
         let Some(i) = self.idx(id) else { return };
         let me = self.perms[i].ctrl as usize;
+        self.mbc_entering(id);
         self.enters_choosing(id, me);
         self.enters_as_copy(id, me);
         let Some(i) = self.idx(id) else { return };
@@ -738,6 +739,9 @@ impl<'a> Game<'a> {
     /// "Once during each of your turns, you may cast an artifact spell from the top of your
     /// library" (Zefram Cochrane): may player `p` cast `card` from there now?
     pub(crate) fn top_artifact(&self, p: usize, card: &SimCard) -> bool {
+        if self.ext.later.on && !card.is(T_LAND) && self.top_any(p) {
+            return true;
+        }
         self.ext.later.on
             && self.active == p
             && self.ext.later.cast_top & (1 << (p % 8)) == 0

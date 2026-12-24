@@ -30,7 +30,11 @@ pub(super) fn card(name: &str, cost: &str, ty: &str, text: &str, pt: Option<(&st
 pub(super) fn prep(cards: &[Card]) -> Prepared {
     Prepared {
         family: crate::playtest::new_family(),
-        cards: cards.iter().map(compile).collect(),
+        cards: {
+            let mut all = cards.iter().map(compile).collect();
+            mbc::add_made(&mut all);
+            all
+        },
         library: Vec::new(),
         commanders: Vec::new(),
         ai_flags: 0,

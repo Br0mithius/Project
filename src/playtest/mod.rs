@@ -149,6 +149,7 @@ impl Prepared {
                 commanders.push(((cards.len() - 1) as u16, slot));
             }
         }
+        mbc::add_made(&mut cards);
         let names: Vec<&str> = deck.cards.keys().map(String::as_str).collect();
         let ai_profile = deck
             .commander
@@ -853,6 +854,9 @@ impl<'a> Game<'a> {
             }
             cost = cost.plus_generic(tax);
         }
+        if self.ext.later.on {
+            cost = cost.plus_generic(self.mbc_tax(types));
+        }
         // "You may cast this spell as though it had flash if you pay {2} more to cast it"
         // (Harbinger of the Tides): the extra is paid whenever it isn't cast as a sorcery
         // could be (another player's turn, or during combat).
@@ -1458,6 +1462,9 @@ impl<'a> Game<'a> {
         // "This spell costs {3} less to cast if it targets a tapped creature": cast for less,
         // it must target one (CR 601.2f).
         let must_target = if back || opts.free { 0 } else { self.discount_target(p, c) };
+        if self.ext.later.on {
+            self.mbc_casting((list as u8, idx), src == Src::Top);
+        }
         // Muldrotha: a permanent type used up for this turn.
         let gy_type = match src {
             Src::Graveyard(_)
@@ -1738,7 +1745,7 @@ impl<'a> Game<'a> {
             }
             Src::Top => {
                 let c = &self.players[p].cards[idx as usize];
-                if !(c.is(T_CREATURE) && self.rules[p % 8] & R_CREATURES_FROM_TOP != 0) {
+                if !(c.is(T_CREATURE) && self.rules[p % 8] & R_CREATURES_FROM_TOP != 0) && !self.top_any(p) {
                     self.ext.later.cast_top |= 1 << (p % 8);
                 }
                 self.players[p].library.pop();
@@ -3031,6 +3038,13 @@ impl<'a> Game<'a> {
     fn choose_x(&self, p: usize, i: usize, ab: &SimAbility, fixed: u32, xs: u8) -> Option<i32> {
         let spare = self.mana_available(p).saturating_sub(fixed);
         let most = (spare / xs.max(1) as u32).min(12) as i32;
+        // (Jet Collector: the best creature card it can pay for.)
+        if ab.text.contains("mana value x from your graveyard") {
+            let pl = &self.players[p];
+            let cards = pl.graveyard.iter().map(|&c| &pl.cards[c as usize]);
+            let best = cards.filter(|c| c.is(T_CREATURE) && c.mv as i32 <= most).max_by(|a, b| a.value.total_cmp(&b.value));
+            return best.map(|c| c.mv as i32);
+        }
         if has!(ab.text, "mana value x") {
             // Steel Hellkite: the mana value that destroys the most of the players it hit.
             let hit = self.perms[i].hit_turn;
@@ -4171,6 +4185,7 @@ impl<'a> Game<'a> {
                     if ph == phase
                         && (mine && !opponents_only || !mine && any_player)
                         && !ab.from_graveyard
+                        && !(self.ext.later.on && self.spent(x.id, ab))
                     {
                         add.push(Pending {
                             ctrl: x.ctrl,
@@ -4290,6 +4305,9 @@ impl<'a> Game<'a> {
             x.dt_by = 0;
             x.attacked_turn = false;
             x.entered_turn = false;
+        }
+        if self.ext.later.on {
+            self.mbc_turn(a);
         }
         // "Until your next turn" copy effects end as the turn begins (CR 611.2b).
         if self.perms.iter().any(|x| x.copy_back.is_some()) {
@@ -4553,6 +4571,9 @@ impl<'a> Game<'a> {
     /// A main phase after a combat (the second main phase, or an additional one).
     fn post_combat_main(&mut self, a: usize) {
         self.enter_step(Step::Main2);
+        if self.ext.later.on && !std::mem::replace(&mut self.ext.mbc.second_main, true) {
+            self.phase_triggers(a, Phase::SecondMain);
+        }
         self.priority_window_except(1 << a);
         if self.is_human(a) {
             self.human_main(a, true);
