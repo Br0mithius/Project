@@ -1,0 +1,165 @@
+refine stage: 614 s, changed the auto-build
+optimiser took 614 s
+race full took 1935 s
+Deck optimiser - Black Widow, Double Agent (1935 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +3.0 ± 0.6 pts  out Phyrexian Arena, Exemplar of Light, Nullpriest of Oblivion, Visions of Villainy, Avengers Tower, Swamp, Meticulous Commons | in Long-Bodied Grey Dog, Swords to Plowshares, Helpful Hunter, Massacre Wurm, Plains, Room of Refuge, Rogue's Passage
+  +1.0 ± 0.6 pts  out Rune-Scarred Demon, Helpful Hunter, Sanguine Indulgence, The Vision | in Hinterland Sanctifier, Exsanguinate, Mabel, Bitter Recluse, Burglar Rat
+  +3.9 ± 0.7 pts  out Ghalta the Immovable, Archive Arbiter, The Kingpin of Crime, Exsanguinate, Along the Crooked Way, Cast Away Doubt, Marauding Blight-Priest, Cosmic Cube | in Infestation Sage, Skyknight Squire, Arcane Signet, Rank Rat, Fellwar Stone, Ancestor Dragon, Helpful Hunter, Mind Stone
+  +1.0 ± 0.5 pts  out Ancestor Dragon, Zombify | in Rewrite Regrets, The Vision
+  +0.8 ± 0.5 pts  out Helpful Hunter, Cloak and Dagger, Entwined | in Rune-Scarred Demon, Visions of Villainy
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +7.2 ± 0.5 pts  (your table +9.9 ± 0.8 pts, peer field +6.0 ± 0.7 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Arcane Signet
+  + 1 Burglar Rat
+  + 1 Fellwar Stone
+  + 1 Hinterland Sanctifier
+  + 1 Infestation Sage
+  + 1 Long-Bodied Grey Dog
+  + 1 Mabel, Bitter Recluse
+  + 1 Massacre Wurm
+  + 1 Mind Stone
+  + 1 Plains
+  + 1 Rank Rat
+  + 1 Rewrite Regrets
+  + 1 Rogue's Passage
+  + 1 Room of Refuge
+  + 1 Skyknight Squire
+  + 1 Swords to Plowshares
+  - 1 Along the Crooked Way
+  - 1 Archive Arbiter
+  - 1 Avengers Tower
+  - 1 Cast Away Doubt
+  - 1 Cloak and Dagger, Entwined
+  - 1 Cosmic Cube
+  - 1 Exemplar of Light
+  - 1 Ghalta the Immovable
+  - 1 Marauding Blight-Priest
+  - 1 Meticulous Commons
+  - 1 Nullpriest of Oblivion
+  - 1 Phyrexian Arena
+  - 1 Sanguine Indulgence
+  - 1 Swamp
+  - 1 The Kingpin of Crime
+  - 1 Zombify
+
+Note: Stage 1: out Phyrexian Arena, Exemplar of Light, Nullpriest of Oblivion, Visions of Villainy, Avengers Tower, Swamp, Meticulous Commons | in Long-Bodied Grey Dog, Swords to Plowshares, Helpful Hunter, Massacre Wurm, Plains, Room of Refuge, Rogue's Passage: expected +3.95, measured +2.86 ± 0.50, kept
+Note: Stage 2: out Rune-Scarred Demon, Helpful Hunter, Sanguine Indulgence, The Vision | in Hinterland Sanctifier, Exsanguinate, Mabel, Bitter Recluse, Burglar Rat: expected +4.21, measured +0.93 ± 0.46, kept
+Note: Stage 3: out Ghalta the Immovable, Archive Arbiter, The Kingpin of Crime, Exsanguinate, Along the Crooked Way, Cast Away Doubt, Marauding Blight-Priest, Cosmic Cube | in Infestation Sage, Skyknight Squire, Arcane Signet, Rank Rat, Fellwar Stone, Ancestor Dragon, Helpful Hunter, Mind Stone: expected +3.04, measured +3.92 ± 0.54, kept
+Note: Stage 4: out Ancestor Dragon, Zombify | in Rewrite Regrets, The Vision: expected +0.84, measured +1.45 ± 0.39, kept
+Note: Stage 5: out Helpful Hunter, Cloak and Dagger, Entwined | in Rune-Scarred Demon, Visions of Villainy: expected +0.97, measured +0.85 ± 0.43, kept
+Note: Weakest cards left in: Arcane Signet +0.35; Way of the Mentor +0.36; Visions of Villainy +0.37; Captain Marvel, Earth's Protector +0.40; Fellwar Stone +0.41; Skyknight Squire +0.42
+Note: Best cards left out: Cloak and Dagger, Entwined +0.33; Myojin of Night's Reach +0.31; White Widow, Free Agent +0.30; Valorous Stance +0.29; Marauding Blight-Priest +0.27; Decoy Ploy +0.21
+race small took 729 s
+Deck optimiser - Black Widow, Double Agent (729 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +0.6 ± 0.8 pts  out Phyrexian Arena, Arbiter of Woe, Exemplar of Light, Orzhov Guildgate, Avengers Tower, Swamp | in Long-Bodied Grey Dog, Helpful Hunter, Exsanguinate, Plains, Demolition Field, Crawling Barrens
+  +2.5 ± 0.8 pts  out Rune-Scarred Demon, Cast Away Doubt, Mazemind Tome, Exsanguinate | in Arbiter of Woe, Swords to Plowshares, Massacre Wurm, Hinterland Sanctifier
+  +1.5 ± 0.6 pts  out Way of the Mentor, Crawling Barrens | in Mabel, Bitter Recluse, Swamp
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +4.3 ± 0.6 pts  (your table +9.3 ± 0.9 pts, peer field +2.2 ± 0.8 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Demolition Field
+  + 1 Helpful Hunter
+  + 1 Hinterland Sanctifier
+  + 1 Long-Bodied Grey Dog
+  + 1 Mabel, Bitter Recluse
+  + 1 Massacre Wurm
+  + 1 Plains
+  + 1 Swords to Plowshares
+  - 1 Avengers Tower
+  - 1 Cast Away Doubt
+  - 1 Exemplar of Light
+  - 1 Mazemind Tome
+  - 1 Orzhov Guildgate
+  - 1 Phyrexian Arena
+  - 1 Rune-Scarred Demon
+  - 1 Way of the Mentor
+
+Note: Stage 1: out Phyrexian Arena, Arbiter of Woe, Exemplar of Light, Orzhov Guildgate, Avengers Tower, Swamp | in Long-Bodied Grey Dog, Helpful Hunter, Exsanguinate, Plains, Demolition Field, Crawling Barrens: expected +1.71, measured +1.53 ± 0.69, kept
+Note: Stage 2: out Rune-Scarred Demon, Cast Away Doubt, Mazemind Tome, Exsanguinate | in Arbiter of Woe, Swords to Plowshares, Massacre Wurm, Hinterland Sanctifier: expected +0.89, measured +2.19 ± 0.66, kept
+Note: Stage 3: out Way of the Mentor, Crawling Barrens | in Mabel, Bitter Recluse, Swamp: expected +0.62, measured +1.76 ± 0.46, kept
+Note: Weakest cards left in: Long-Bodied Grey Dog +0.19; Arbiter of Woe +0.22; Cosmic Cube +0.31; Along the Crooked Way +0.31; H.E.R.B.I.E. Scout Unit +0.34; Generous Revival +0.38
+Note: Best cards left out: Gilded Lotus +0.19; Hedron Archive +0.16; Rune-Scarred Demon +0.14; Mazemind Tome +0.12; Crystal Barricade +0.08; Yellowjacket, Heartless Marauder +0.08
+judged [search opponents] optimised vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [search opponents] race full vs start: +8.77 ± 0.45 (table +10.67 ± 0.67, league +7.95 ± 0.57; 8000 games per set)
+judged [search opponents] race small vs start: +4.03 ± 0.40 (table +8.41 ± 0.62, league +2.15 ± 0.51; 8000 games per set)
+judged [search opponents] auto-build vs start: -2.38 ± 0.37 (table -5.54 ± 0.56, league -1.02 ± 0.48; 8000 games per set)
+judged [held-out peer half] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] race full vs start: +6.38 ± 0.59 (table -, league +6.38 ± 0.59; 8000 games per set)
+judged [held-out peer half] race small vs start: +2.29 ± 0.55 (table -, league +2.29 ± 0.55; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -2.24 ± 0.51 (table -, league -2.24 ± 0.51; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +8.86 ± 0.68 (table -, league +8.86 ± 0.68; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +6.62 ± 0.61 (table -, league +6.62 ± 0.61; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -3.97 ± 0.56 (table -, league -3.97 ± 0.56; 8000 games per set)
+final deck (Black Widow, Double Agent):
+1 Along the Crooked Way
+1 Arbiter of Woe
+1 Archive Arbiter
+1 Austere Command
+1 Avengers Tower
+1 Baxter Building
+1 Bojuka Bog
+1 Captain Marvel, Earth's Protector
+1 Cast Away Doubt
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Cloak and Dagger, Entwined
+1 Command Tower
+1 Cosmic Cube
+1 Dáin, Lord of the Iron Hills
+1 Exemplar of Light
+1 Exotic Orchard
+1 Felidar Retreat
+1 Fisk Tower
+1 Fumigate
+1 Garruk, Veiled Butcher
+1 Generous Revival
+1 Ghalta the Immovable
+1 H.E.R.B.I.E. Scout Unit
+1 Head of the Hunt
+1 Herald of Eternal Dawn
+1 Hero in Training
+1 High-Society Hunter
+1 Inspiring Overseer
+1 Liliana, Dreadhorde General
+1 Marauding Blight-Priest
+1 Mazemind Tome
+1 Meticulous Commons
+1 Nullpriest of Oblivion
+1 Orzhov Guildgate
+1 Path of Ancestry
+1 Phyrexian Arena
+8 Plains
+1 Political Triumph
+1 Rise of the Dark Realms
+1 Rune-Scarred Demon
+1 Sanguine Indulgence
+1 Scoured Barrens
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sire of Seven Deaths
+1 Sol Ring
+1 Surveillance Room
+9 Swamp
+1 Temple of Silence
+1 The Arkenstone
+1 The Kingpin of Crime
+1 The Vision
+1 Valkyrie's Call
+1 Vampire Nighthawk
+1 Villainous Hideout
+1 Visions of Villainy
+1 Way of the Mentor
+1 Zombify
+
