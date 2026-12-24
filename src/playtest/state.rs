@@ -370,6 +370,8 @@ struct RecalcPlayerValues {
     noncombat_damaged_turn: bool,
     noncombat_damaged_last_turn: bool,
     milled_turn: u16,
+    dilemmas_turn: u16,
+    no_attack_turn: u32,
     mountain_bonus: u32,
     jace_instant: u32,
     next_uncounterable: u32,
@@ -698,6 +700,8 @@ impl RecalcInputs {
             fight_bonus: _,
             ability_targets: _,
             ability_stored: _,
+            step_targets: _,
+            step_now: _,
             legal_check: _,
             for_later: _,
             wanted_side: _,
@@ -815,6 +819,8 @@ impl RecalcInputs {
                 noncombat_damaged_turn,
                 noncombat_damaged_last_turn,
                 milled_turn,
+                dilemmas_turn,
+                no_attack_turn,
                 commander_types,
                 chosen_type,
                 gy_start,
@@ -969,6 +975,14 @@ impl RecalcInputs {
             piece!(
                 to.values.milled_turn != *milled_turn,
                 to.values.milled_turn = *milled_turn
+            );
+            piece!(
+                to.values.dilemmas_turn != *dilemmas_turn,
+                to.values.dilemmas_turn = *dilemmas_turn
+            );
+            piece!(
+                to.values.no_attack_turn != *no_attack_turn,
+                to.values.no_attack_turn = *no_attack_turn
             );
             piece!(
                 to.values.mountain_bonus != *mountain_bonus,
@@ -2010,6 +2024,10 @@ pub struct GameExtra {
     pub ability_targets: Vec<(u32, Announced)>,
     /// The announced targets of the triggered ability `run_pending` is about to resolve.
     pub ability_stored: Option<Announced>,
+    /// The targets of an ability's further steps (`Trig::Then`), by stack object id and
+    /// the step's place among the card's abilities; `step_now`: of the one resolving.
+    pub step_targets: Vec<(u32, u16, Announced)>,
+    pub step_now: Vec<(u16, Announced)>,
     /// `candidates` is asked what is a legal target now (for an announced target as its
     /// ability resolves), not what the caster would choose: ward it could not pay again
     /// and a cost reduction's "must target" don't count.
@@ -2387,6 +2405,10 @@ pub struct PlayerExtra {
     pub noncombat_damaged_last_turn: bool,
     /// Cards milled from this player's library this turn.
     pub milled_turn: u16,
+    /// Dilemmas this player has faced this turn (CR 700.17).
+    pub dilemmas_turn: u16,
+    /// This player can't attack: the turn it lasts plus one, 0 for none.
+    pub no_attack_turn: u32,
     /// The creature types of this player's commanders (Path of Ancestry).
     pub commander_types: Vec<String>,
     /// The creature type chosen "as ~ enters" (the deck's most common one).
@@ -3948,6 +3970,9 @@ impl<'a> Game<'a> {
                     })
                     .count()
                     >= *n as usize
+            }
+            Cond::CountAtLeast(n, what) => {
+                self.count_of(p, src.map(|s| self.perms[s].id), what).unwrap_or(0) >= *n as i32
             }
             Cond::TotalPower(n) => {
                 mine()
@@ -5854,6 +5879,10 @@ impl<'a> Game<'a> {
                 self.perms[i].tapped = true;
             }
         }
+        // "Lands you control enter untapped" (Warp Speed).
+        if self.perms[i].tapped && self.lands_enter_untapped(i) {
+            self.perms[i].tapped = false;
+        }
         // "Creatures your opponents control enter tapped" (Authority of the Consuls).
         if c.is(T_CREATURE)
             && self.rule_anywhere(R_OPP_CREATURES_TAPPED)
@@ -6751,7 +6780,8 @@ impl<'a> Game<'a> {
                 // not again while this trigger is still waiting.
                 // (Likewise "one or more opponents are dealt noncombat damage": Master of
                 // Barbs.)
-                if matches!(ev, Ev::Tapped | Ev::NoncombatDamage)
+                // ("One or more cards leave your graveyard": Sela.)
+                if matches!(ev, Ev::Tapped | Ev::NoncombatDamage | Ev::LeavesGraveyard)
                     && trig_has!(a.text, "one or more")
                     && self
                         .pending
@@ -7920,6 +7950,15 @@ impl<'a> Game<'a> {
         })
     }
 
+    /// "Lands you control enter untapped" (Warp Speed): is permanent `i`, just entering, such
+    /// a land? Also one that an effect puts onto the battlefield tapped: its controller
+    /// applies the replacement effects in the order they like (CR 616.1).
+    pub(crate) fn lands_enter_untapped(&self, i: usize) -> bool {
+        let x = &self.perms[i];
+        x.is(T_LAND)
+            && self.controls_static(x.ctrl as usize, None, |t| has!(t, "lands you control enter untapped"))
+    }
+
     /// Player `p`'s maximum hand size (CR 402.2): seven, changed by "you have no maximum hand
     /// size" (Ms. Marvel, Thought Vessel, Finale of Revelation), "your maximum hand size is
     /// ten" (The Ten Rings) and "... is five" (Necrodominance), applied in timestamp order
@@ -7974,6 +8013,7 @@ impl<'a> Game<'a> {
             pl.px.noncombat_damaged_last_turn = pl.px.noncombat_damaged_turn;
             pl.px.noncombat_damaged_turn = false;
             pl.px.milled_turn = 0;
+            pl.px.dilemmas_turn = 0;
             pl.px.gy_start = pl.graveyard.clone();
         }
         if self.perms.iter().any(|x| x.countered_turn) {

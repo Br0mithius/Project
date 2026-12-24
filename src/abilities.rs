@@ -416,6 +416,9 @@ pub enum When {
     Chapter(u32),
     /// "When you do, ..." after a choice or a counter milestone.
     Reflexive,
+    /// The next step of the ability before it, done right after it as part of the same
+    /// resolution (`restate::STEP`).
+    Then,
     /// Continuous effect (anthems, Equipment and Aura bonuses, "can't be blocked"...).
     Static,
 }
@@ -2664,6 +2667,7 @@ fn is_keyword_line(line: &str) -> Option<Vec<String>> {
             || p.starts_with("kicker")
             || p.starts_with("overload")
             || p.starts_with("sneak")
+            || p.starts_with("beam me up {")
             || p.starts_with("equip—")
             || p.starts_with("split second")
             || p.contains("cycling") && p.len() < 30;
@@ -2817,6 +2821,34 @@ fn parse_face(text: &str, card: &Card) -> Parsed {
     while i < lines.len() {
         let line = lines[i].clone();
         i += 1;
+        // An ability read step by step: the first step is the ability itself, the others
+        // follow it, each with its own condition (`restate`).
+        let line = match crate::restate::restate(&line) {
+            Some(steps) => {
+                let mut steps = steps.into_iter();
+                let first = steps.next().unwrap_or_default();
+                match read_line(&first, card, is_spell).filter(|a| !a.effects.is_empty()) {
+                    Some(a) => out.abilities.push(a),
+                    None => {
+                        out.unparsed.push(line);
+                        continue;
+                    }
+                }
+                for s in steps {
+                    match read_line(&s, card, is_spell).filter(|a| !a.effects.is_empty()) {
+                        Some(mut a) => {
+                            if !is_spell {
+                                a.when = vec![When::Then];
+                            }
+                            out.abilities.push(a);
+                        }
+                        None => out.unparsed.push(s),
+                    }
+                }
+                continue;
+            }
+            None => line,
+        };
         if let Some(kws) = is_keyword_line(&line) {
             out.keywords.extend(kws);
             continue;
@@ -3552,6 +3584,12 @@ fn read_line(line: &str, card: &Card, is_spell: bool) -> Option<Ability> {
     if body.starts_with("if ") || body.starts_with("as long as") {
         ability.conditional = true;
     }
+    // What `special` plays itself is read whole.
+    if let Some(s) = crate::playtest::special::find(&body) {
+        ability.effects = vec![Effect::Rule(s.label.to_string())];
+        ability.optional = body.starts_with("you may ") && !s.asks;
+        return Some(ability);
+    }
     for s in sentences(&body) {
         for e in read_effects(&s) {
             // "Gain control of target creature. ... gain control of it" is one steal.
@@ -3725,6 +3763,7 @@ impl When {
             When::Loyalty(n) => format!("Loyalty [{:+}]", n),
             When::Chapter(n) => format!("Chapter {}", n),
             When::Reflexive => "Then (when you do)".into(),
+            When::Then => "Then".into(),
             When::Static => "Always".into(),
         }
     }

@@ -369,7 +369,14 @@ impl Card {
 
     /// Colours of mana a land (or mana rock) can produce, from "Add {R}" style text.
     pub fn produces(&self) -> ColorSet {
-        let text = self.oracle_text.to_lowercase();
+        let mut text = self.oracle_text.to_lowercase();
+        // What a land token it creates taps for is the token's ("create a tapped Planet land
+        // token named New Planet with "{T}: Add one mana of any color."").
+        while let Some(at) = text.find(" land token named ") {
+            let open = text[at..].find('"').map_or(text.len(), |k| at + k);
+            let close = text.get(open + 1..).and_then(|r| r.find('"')).map_or(text.len(), |k| open + k + 2);
+            text.replace_range(at..close, " token");
+        }
         let mut set = ColorSet(0);
         if text.contains("mana of any color")
             || text.contains("one mana of any")

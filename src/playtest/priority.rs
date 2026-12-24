@@ -262,7 +262,8 @@ impl<'a> Game<'a> {
                 || instant(c)
                     && (pl.recast.contains(&k)
                         || c.flashback.is_some()
-                        || self.graveyard_type_free(p, c).is_some())
+                        || self.graveyard_type_free(p, c).is_some()
+                        || self.beam_cost(p, c).is_some())
         }) {
             return true;
         }

@@ -311,6 +311,9 @@ pub const RULES_NOT_PLAYED: &[(&str, &str)] = &[
 /// How the simulator handles an `Effect::Rule` label: ("exact" / "approximated" /
 /// "no effect", note).
 pub fn rule_handling(label: &str) -> (&'static str, &'static str) {
+    if super::special::is(label) {
+        return ("exact", "played by its own code (`special`)");
+    }
     if let Some(&(_, exact, how)) = RULES_ELSEWHERE.iter().find(|r| r.0 == label) {
         return (if exact { "exact" } else { "approximated" }, how);
     }
@@ -375,6 +378,7 @@ const COUNT_FACTS: &[&str] = &[
     "attacking",
     "with a +1/+1 counter",
     "differently named land",
+    "dilemma",
     "creature types among",
 ];
 
@@ -1022,6 +1026,9 @@ impl<'a> Game<'a> {
         }
         if pc!("cards drawn this way") {
             return Some(self.last_drawn);
+        }
+        if pc!("dilemma") {
+            return Some(pl.px.dilemmas_turn as i32);
         }
         if pc!("you've discarded this turn") || pc!("you discarded this turn") {
             return Some(pl.discarded_turn as i32);
@@ -1824,6 +1831,7 @@ impl<'a> Game<'a> {
             None => {
                 let modes = self.pick_modes(ctx, ab);
                 self.mark_modes(ctx, ab, &modes);
+                self.face_dilemma(ctx.ctrl, &modes);
                 modes
             }
         };
@@ -1875,6 +1883,16 @@ impl<'a> Game<'a> {
         let mut modes = self.h_modes(ctx, ab, used);
         modes.sort_unstable();
         modes
+    }
+
+    /// Player `p` chose `modes` for a spell or ability: one or more of them is a dilemma
+    /// faced, one however many modes (CR 700.17).
+    fn face_dilemma(&mut self, p: usize, modes: &[usize]) {
+        if modes.is_empty() {
+            return;
+        }
+        self.players[p].px.dilemmas_turn = self.players[p].px.dilemmas_turn.saturating_add(1);
+        self.emit(Ev::Dilemma, p, None);
     }
 
     /// Remembers the modes chosen, for "choose one that hasn't been chosen".
@@ -2584,7 +2602,7 @@ impl<'a> Game<'a> {
     /// returns (owner, place): announced, the card chosen then if it is still there (CR
     /// 608.2b); while announcing, chosen as the effect chooses and kept (nothing returns
     /// yet); otherwise chosen now.
-    fn grave_target(
+    pub(crate) fn grave_target(
         &mut self,
         ctx: &Ctx,
         choose: impl FnOnce(&Self) -> Option<(usize, usize)>,
@@ -2999,7 +3017,7 @@ impl<'a> Game<'a> {
     /// targets: announced, the one chosen then if still in the game (CR 608.2b); while
     /// announcing, chosen as the effect chooses, made a target, and kept (nothing happens
     /// yet); otherwise chosen now.
-    fn player_target(
+    pub(crate) fn player_target(
         &mut self,
         ctx: &Ctx,
         choose: impl FnOnce(&Self) -> Option<usize>,
@@ -3439,7 +3457,12 @@ impl<'a> Game<'a> {
                 }
             }
         }
-        self.resolve_pending_inner(pend);
+        let steps = self.steps_after(&pend);
+        if steps == 0 {
+            self.resolve_pending_inner(pend);
+        } else {
+            self.resolve_steps(pend, steps);
+        }
         self.ext.resolving_depth -= 1;
         self.ext.that_player = outer_that;
         if let Some(id) = src {
@@ -3455,6 +3478,65 @@ impl<'a> Game<'a> {
             w.live = live;
         }
         self.cause = outer;
+    }
+
+    /// How many abilities right after `pend`'s are further steps of it (`Trig::Then`).
+    fn steps_after(&self, pend: &Pending) -> u16 {
+        if pend.ability >= EMBLEM_BASE || pend.reflexive {
+            return 0;
+        }
+        (1..)
+            .take_while(|&k| {
+                let next = pend.ability + k;
+                self.pending_step(pend, next).is_some_and(|a| a.trig == Trig::Then)
+            })
+            .count() as u16
+    }
+
+    /// Ability `k` of the object `pend` comes from.
+    fn pending_step(&self, pend: &Pending, k: u16) -> Option<&'a SimAbility> {
+        if pend.card.1 != NO_CARD && !pend.back && self.card(pend.card).back.is_none() {
+            return self.card(pend.card).abilities.get(k as usize);
+        }
+        self.pending_ability(&Pending { ability: k, ..pend.clone() })
+    }
+
+    /// An ability read step by step resolves: each step in order, with its own condition
+    /// as things are then, and the targets chosen for it as the ability went on the stack.
+    fn resolve_steps(&mut self, pend: Pending, steps: u16) {
+        let mut held = std::mem::take(&mut self.ext.step_now);
+        // (With targets, none of which is legal any more, none of it happens: CR 608.2b.)
+        if !held.is_empty() && self.ext.stored_targets.as_ref().is_none_or(|a| a.slots.iter().all(|s| s.is_empty())) {
+            let any = held.iter().any(|(_, a)| a.slots.iter().any(|s| !s.is_empty()));
+            let legal = held.iter().any(|(k, a)| {
+                a.warded
+                    || self.pending_step(&pend, *k).is_some_and(|ab| {
+                        let ctx = self.announce_ctx(&pend, ab);
+                        let slots = announce_slots(ab).unwrap_or_default();
+                        a.slots.iter().zip(&slots).any(|(ids, s)| {
+                            ids.iter().any(|&id| self.target_legal_now(&ctx, s.target, id))
+                        })
+                    })
+            });
+            if any && !legal || held.iter().any(|(_, a)| a.warded) {
+                self.ext.not_resolving = true;
+                self.note(|| "    (none of its targets is legal any more: it doesn't resolve)".into());
+                return;
+            }
+        }
+        for k in 0..=steps {
+            if k > 0 {
+                let at = held.iter().position(|e| e.0 == pend.ability + k);
+                self.ext.stored_targets = at.map(|i| held.swap_remove(i).1);
+            }
+            self.resolve_pending_inner(Pending {
+                ability: pend.ability + k,
+                ..pend.clone()
+            });
+            if self.ext.not_resolving {
+                break;
+            }
+        }
     }
 
     fn resolve_pending_inner(&mut self, pend: Pending) {
@@ -3885,6 +3967,7 @@ impl<'a> Game<'a> {
             }
             if !was_announced {
                 self.mark_modes(&ctx, ab, &modes);
+                self.face_dilemma(me, &modes);
             }
             // A mode with a cost of its own happens only if it's paid.
             let modes: Vec<usize> = modes
@@ -4461,6 +4544,36 @@ impl<'a> Game<'a> {
             if let Some(a) = announced {
                 self.ext.ability_targets.push((id, a));
             }
+            // The targets of its further steps, chosen now too (CR 603.3d).
+            let StackKind::Ability(pend) = &self.stack.last().unwrap().kind else {
+                continue;
+            };
+            let steps = self.steps_after(pend);
+            if steps == 0 {
+                continue;
+            }
+            let pend = pend.clone();
+            let oi = self.ext.announcing_id.replace(id);
+            let mut gone = false;
+            for k in 1..=steps {
+                let step = Pending { ability: pend.ability + k, ..pend.clone() };
+                let Some(ab) = self.pending_ability(&step) else { continue };
+                if !ab.text.contains("target") {
+                    continue;
+                }
+                let card = (pend.card.1 != NO_CARD).then(|| self.card(pend.card));
+                gone |= !self.ability_targets_exist(pend.ctrl as usize, card, pend.source, ab);
+                if let Some(a) = self.announce_on_stack(&step) {
+                    self.ext.step_targets.push((id, step.ability, a));
+                }
+            }
+            self.ext.announcing_id = oi;
+            if gone {
+                self.note(|| "    (it has no legal target: removed from the stack)".into());
+                self.ext.unresolved.push(id);
+                self.stack.retain(|x| x.id != id);
+                self.forget_ability_targets();
+            }
         }
     }
 
@@ -4623,6 +4736,13 @@ impl<'a> Game<'a> {
             if let Some(k) = self.ext.ability_targets.iter().position(|e| e.0 == stack_id) {
                 self.ext.ability_stored = Some(self.ext.ability_targets.swap_remove(k).1);
             }
+            self.ext.step_now.clear();
+            if !self.ext.step_targets.is_empty() {
+                let (now, rest): (Vec<_>, Vec<_>) =
+                    std::mem::take(&mut self.ext.step_targets).into_iter().partition(|e| e.0 == stack_id);
+                self.ext.step_targets = rest;
+                self.ext.step_now = now.into_iter().map(|e| (e.1, e.2)).collect();
+            }
             // One of a spell's own abilities (CR 608.2b): when the one that targets found none
             // of its targets legal, the spell doesn't resolve, so its other abilities are
             // skipped - the flag stays set for them and for `resolve_spell`.
@@ -4662,6 +4782,9 @@ impl<'a> Game<'a> {
         let stack = &self.stack;
         self.ext
             .ability_targets
+            .retain(|e| stack.iter().any(|x| x.id == e.0));
+        self.ext
+            .step_targets
             .retain(|e| stack.iter().any(|x| x.id == e.0));
     }
 
@@ -4753,6 +4876,7 @@ impl<'a> Game<'a> {
                     | Trig::Event(..)
                     | Trig::Chapter(_)
                     | Trig::Reflexive
+                    | Trig::Then
             )
         })
     }
@@ -4955,7 +5079,7 @@ impl<'a> Game<'a> {
             _ => Tok::Other,
         };
         let i = self.new_token(ctrl, ctrl, None, tok)?;
-        self.perms[i].tapped = tapped;
+        self.perms[i].tapped = tapped && !(tok == Tok::NewPlanet && self.lands_enter_untapped(i));
         let id = self.perms[i].id;
         self.after_enter(i);
         Some(id)
@@ -5511,7 +5635,7 @@ impl<'a> Game<'a> {
         }
         if to_battlefield {
             if let Some(i) = self.enter_card(p, c, p, false) {
-                if tapped {
+                if tapped && !self.lands_enter_untapped(i) {
                     self.perms[i].tapped = true;
                 }
             }
@@ -5521,7 +5645,7 @@ impl<'a> Game<'a> {
     }
 
     /// Deals noncombat damage from a source to a permanent.
-    fn hurt(&mut self, ctx: &Ctx, id: u32, n: i32) {
+    pub(crate) fn hurt(&mut self, ctx: &Ctx, id: u32, n: i32) {
         // (Announcing a spell chooses targets; nothing is dealt until it resolves.)
         debug_assert!(!self.ext.announcing, "damage dealt while a spell is being announced");
         // "Prevent all damage that would be dealt by" the source (Old Fat Spider).
@@ -5635,7 +5759,7 @@ impl<'a> Game<'a> {
             .sum()
     }
 
-    fn hurt_player(&mut self, ctx: &Ctx, o: usize, n: i32) {
+    pub(crate) fn hurt_player(&mut self, ctx: &Ctx, o: usize, n: i32) {
         debug_assert!(!self.ext.announcing, "damage dealt while a spell is being announced");
         if self
             .src_idx(ctx)
@@ -11829,6 +11953,8 @@ impl<'a> Game<'a> {
                 }
         };
         let until = t.contains("until you reveal");
+        // "Until you reveal two land cards. Put those land cards onto the battlefield".
+        let two = until && t.contains("until you reveal two ");
         // "Reveal cards until you reveal a creature card. If its mana value is less than or
         // equal to the number of lands you control, put it onto the battlefield. Otherwise,
         // put it into your hand" (Part in Friendship): the first creature, either way.
@@ -11854,7 +11980,7 @@ impl<'a> Game<'a> {
         let revealed: Vec<u16> = if until {
             // Up to and including the first card that fits.
             let lib = &self.players[me].library;
-            let stop = (0..lib.len()).rev().find(|&j| stops(self, lib[j]));
+            let stop = (0..lib.len()).rev().filter(|&j| stops(self, lib[j])).nth(two as usize);
             match stop {
                 Some(j) => self.players[me].library.split_off(j),
                 None => std::mem::take(&mut self.players[me].library),
@@ -11865,7 +11991,8 @@ impl<'a> Game<'a> {
         // "You may put a creature card ... If this spell was cast using teamwork, put any
         // number of creature cards ... instead" (Earth's Mightiest Heroes).
         let all = t.contains("any number of")
-            && (ctx.teamwork || !t.contains("cast using teamwork, put any number"));
+            && (ctx.teamwork || !t.contains("cast using teamwork, put any number"))
+            || two;
         // (Not "put the rest on the bottom of your library in a random order".)
         let random = t.contains("put a random ");
         let mut picks: Vec<u16> = revealed
@@ -11890,8 +12017,8 @@ impl<'a> Game<'a> {
         }
         // The player at the table takes the ones they want ("you may put", "any number of":
         // or none).
-        let may = all || t.contains("you may put") || t.contains("you may reveal a ");
-        if self.is_human(me) && !random && (may || could.len() > 1) {
+        let may = all && !two || t.contains("you may put") || t.contains("you may reveal a ");
+        if self.is_human(me) && !random && !two && (may || could.len() > 1) {
             let bot: Vec<usize> =
                 (0..could.len()).filter(|&j| all || picks.contains(&could[j])).take(if all { could.len() } else { 1 }).collect();
             picks = self
@@ -11933,7 +12060,7 @@ impl<'a> Game<'a> {
         let may_transform = t.contains("if it's a double-faced card, you may transform it");
         for c in picks {
             if let Some(i) = self.enter_card(me, c, me, false) {
-                if tapped {
+                if tapped && !self.lands_enter_untapped(i) {
                     self.perms[i].tapped = true;
                 }
                 let dfc = self.card((me as u8, c)).back.as_ref().is_some_and(|b| b.kind == BackKind::Transform);
@@ -12471,6 +12598,9 @@ impl<'a> Game<'a> {
     fn apply_rule(&mut self, ctx: &Ctx, label: &str) {
         let me = ctx.ctrl;
         let text = ctx.text;
+        if super::special::is(label) {
+            return self.special(ctx, label);
+        }
         match label {
             // "Counter target noncreature spell. Its controller creates two Treasure
             // tokens" (An Offer You Can't Refuse): the countered spell's controller.

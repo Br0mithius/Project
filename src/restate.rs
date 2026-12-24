@@ -1,0 +1,67 @@
+//! Lines the reader can't take in one go, said again in words it knows. Each entry keeps the
+//! printed meaning: the same instructions, one step after another, with each step's own
+//! condition checked when its turn comes ("Put a quest counter on ~. Then discard a card
+//! unless ~ has three or more quest counters on it").
+//!
+//! The first step is the ability itself; the others are resolved right after it, as part of
+//! the same resolution (`When::Then`), with any targets chosen as the ability goes on the
+//! stack. Only wordings of sets the simulator learned after Reality Fracture are here.
+
+/// Between two steps of an entry of `STEPS`.
+pub const STEP: char = '⟫';
+
+/// (what a line says, how it is read): the rest of the line stays as it is. The later steps
+/// start with the line's own trigger or cost.
+const STEPS: &[(&str, &str)] = &[
+    // Mission enchantments: the quest counter first, then what depends on them.
+    (
+        "put a quest counter on ~. draw a card. then discard a card unless ~ has three or more quest counters on it.",
+        "put a quest counter on ~. draw a card.⟫if ~ has two or fewer quest counters on it, discard a card.",
+    ),
+    (
+        "put a quest counter on ~. put a +1/+1 counter on that creature. if ~ has five or more quest counters on it, instead put two +1/+1 counters on that creature.",
+        "put a quest counter on ~.⟫if ~ has four or fewer quest counters on it, put a +1/+1 counter on that creature.⟫if ~ has five or more quest counters on it, put two +1/+1 counters on that creature.",
+    ),
+    (
+        "put a quest counter on ~. create a 1/1 colorless borg artifact creature token. if ~ has six or more quest counters on it, create two of those tokens instead.",
+        "put a quest counter on ~.⟫if ~ has five or fewer quest counters on it, create a 1/1 colorless borg artifact creature token.⟫if ~ has six or more quest counters on it, create two 1/1 colorless borg artifact creature tokens.",
+    ),
+    (
+        "put a quest counter on ~. then exile cards from the top of your library until you exile a nonland card. you may play that card this turn. if ~ has five or more quest counters on it, add {r}{r}.",
+        "put a quest counter on ~.⟫exile cards from the top of your library until you exile a nonland card. you may play that card this turn.⟫if ~ has five or more quest counters on it, add {r}{r}.",
+    ),
+    (
+        "put a quest counter on ~. target opponent loses 1 life. that player loses 2 life instead if there are seven or more quest counters on ~.",
+        "put a quest counter on ~.⟫target opponent loses 1 life. that player loses 2 life instead if there are seven or more quest counters on ~.",
+    ),
+    (
+        "put a promotion counter on her. then if there are three or more promotion counters on her, remove those counters and she deals 2 damage to each opponent.",
+        "put a promotion counter on ~.⟫if ~ has three or more promotion counters on it, remove those counters and she deals 2 damage to each opponent.",
+    ),
+    (
+        "draw a card. then discard a card unless you control five or more differently named lands.",
+        "draw a card.⟫if you control four or fewer differently named lands, discard a card.",
+    ),
+    // (X is counted once, as the spell resolves; nothing changes the lands in between.)
+    (
+        "where x is the number of differently named lands you control. if x is 6 or more, create two 2/1 red klingon warrior creature tokens with haste.",
+        "where x is the number of differently named lands you control.⟫if you control six or more differently named lands, create two 2/1 red klingon warrior creature tokens with haste.",
+    ),
+];
+
+/// The steps `line` (lower case, the card's name as "~") is read as, each a whole line with
+/// its trigger or cost; `None` when it is read as it is.
+pub fn restate(line: &str) -> Option<Vec<String>> {
+    // (An ability word or name in front says nothing: "landfall — ...".)
+    let line = match line.split_once(" — ") {
+        Some((label, rest)) if !label.contains([',', '.', ':']) => rest,
+        _ => line,
+    };
+    let (from, to) = STEPS.iter().find(|(from, _)| line.contains(from))?;
+    let (before, after) = line.split_once(from)?;
+    Some(
+        to.split(STEP)
+            .map(|step| format!("{before}{step}{after}"))
+            .collect(),
+    )
+}

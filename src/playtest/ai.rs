@@ -122,6 +122,7 @@ fn engine_value(abilities: &[SimAbility]) -> f32 {
             Trig::Loyalty(_) => 0.8,
             Trig::Static => 1.5,
             Trig::PowerUp(_) => 0.6,
+            Trig::Then => 1.5,
             _ => 0.0,
         };
         v += e
@@ -5729,6 +5730,31 @@ pub(crate) fn sneak_returns(g: &Game, p: usize) -> Option<(u32, Def)> {
         .min_by_key(|&(id, _)| g.idx(id).map_or(i16::MAX, |i| g.perms[i].p))
 }
 
+/// What returning permanent `i` to its owner's hand costs its controller: a token is gone;
+/// a card is only the mana to cast it again, less what its arrival does a second time.
+fn beam_loss(g: &Game, i: usize) -> f32 {
+    let x = &g.perms[i];
+    let worth = perm_value(g, i).max(0.0);
+    let Some(c) = x.card.filter(|_| !x.is_token()).map(|r| g.card(r)) else {
+        return worth;
+    };
+    let arrives: f32 = c
+        .abilities
+        .iter()
+        .filter(|a| matches!(a.trig, Trig::Enters))
+        .flat_map(|a| a.effects.iter())
+        .map(effect_value)
+        .sum();
+    0.35 * worth + 0.15 * c.mv as f32 + 0.3 * x.counters.max(0) as f32 - 0.5 * arrives
+}
+
+/// Which creature to return for a beam me up cost (CR 702.196a): the one missed least.
+pub(crate) fn beam_returns(g: &Game, p: usize, given: bool) -> Option<usize> {
+    g.beamable(p, given)
+        .into_iter()
+        .min_by(|&a, &b| beam_loss(g, a).total_cmp(&beam_loss(g, b)))
+}
+
 /// Sneak (CR 702.190): in the declare blockers step, cast a creature from hand for its
 /// sneak cost, trading an unblocked attacker for it (it enters tapped and attacking), when
 /// the creature hits at least as hard as the one returned.
@@ -6109,6 +6135,14 @@ fn options(g: &Game, p: usize, post: bool) -> Vec<(f32, u32, Act)> {
             || g.graveyard_type_free(p, c).is_some()
         {
             push_cast(&mut out, Src::Graveyard(k), idx, false, false);
+        } else if let Some((_, given)) = g.beam_cost(p, c) {
+            // Beam me up: less what returning the creature loses.
+            let from = out.len();
+            push_cast(&mut out, Src::Graveyard(k), idx, false, false);
+            let lost = beam_returns(g, p, given).map_or(0.0, |i| beam_loss(g, i));
+            for e in &mut out[from..] {
+                e.0 -= lost;
+            }
         }
         // Abilities that work from the graveyard ("{3}{B}, Exile this card from your
         // graveyard: ...", Gallia returning herself).

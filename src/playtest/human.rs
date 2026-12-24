@@ -1524,6 +1524,14 @@ impl<'a> Game<'a> {
                     false,
                     " from your graveyard",
                 );
+            } else if self.beam_cost(p, c).is_some() {
+                cast(
+                    &mut out,
+                    Src::Graveyard(k),
+                    idx,
+                    false,
+                    " from your graveyard (beam me up: return a creature you control to its owner's hand)",
+                );
             }
         }
         for x in self
@@ -2509,6 +2517,19 @@ impl<'a> Game<'a> {
             Answer::Pick(v) => v.first().and_then(|&k| cands.get(k).copied()).or(ai_pick),
             _ => ai_pick,
         }
+    }
+
+    /// Which creature returns to its owner's hand for a beam me up cost.
+    pub(crate) fn h_beam_returns(&self, p: usize, given: bool) -> Option<usize> {
+        let ai_pick = ai::beam_returns(self, p, given);
+        let cands = self.beamable(p, given);
+        self.h_pick(
+            p,
+            &cands,
+            "Beam me up: return which creature to its owner's hand?",
+            ai_pick,
+            false,
+        )
     }
 
     /// Where damage goes ("deals 3 damage to any target").

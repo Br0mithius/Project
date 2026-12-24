@@ -78,6 +78,8 @@ impl<'a> Game<'a> {
             && !defender
             && !x.locked
             && !barred
+            // "They can't attack this turn" (Peace in Our Time).
+            && self.players[x.ctrl as usize].px.no_attack_turn != self.ext.turn_no + 1
     }
 
     /// Permanent `i`'s own static abilities, each with whether its condition holds.

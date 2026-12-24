@@ -157,6 +157,8 @@ fn copy_extra(to: &mut GameExtra, from: &GameExtra) {
         announce_division,
         ability_targets,
         ability_stored,
+        step_targets,
+        step_now,
         legal_check,
         for_later,
         wanted_side,

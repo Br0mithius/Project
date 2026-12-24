@@ -53,11 +53,14 @@ mod league_cards_tests;
 #[cfg(test)]
 mod trk_tests;
 #[cfg(test)]
+mod trk_mech_tests;
+#[cfg(test)]
 mod payment_tests;
 #[cfg(test)]
 mod pool_cards_tests;
 pub mod review;
 pub mod simvalues;
+pub mod special;
 pub mod state;
 pub mod synergy;
 pub mod targets;
@@ -505,6 +508,51 @@ impl<'a> Game<'a> {
             .find(|&t| c.is(t) && used & t == 0)
     }
 
+    /// Can `p` cast card `c` from their graveyard for a beam me up cost (CR 702.196), its own
+    /// or the one Scotty gives: that cost, and a creature they could return for it. (The
+    /// `bool`: Scotty's, for which he can't be the one returned.)
+    pub fn beam_cost(&self, p: usize, c: &SimCard) -> Option<(Mana, bool)> {
+        if c.is_permanent() {
+            return None;
+        }
+        let own = c.beam.map(|m| (m, false));
+        // "During your main phase, each card in your graveyard has beam me up. The beam me
+        // up cost is equal to that spell's mana cost."
+        let main = self.active == p
+            && matches!(self.ext.step, priority::Step::Setup | priority::Step::Main1 | priority::Step::Main2);
+        let scotty = main
+            && self.perms.iter().any(|x| {
+                x.ctrl as usize == p
+                    && !x.blank
+                    && !x.no_abilities
+                    && x.card.is_some_and(|r| self.card(r).beam_rule == 2)
+            });
+        let given = scotty.then_some((c.cost, true));
+        [own, given]
+            .into_iter()
+            .flatten()
+            .filter(|&(_, s)| !self.beamable(p, s).is_empty())
+            .min_by_key(|(m, _)| m.total())
+    }
+
+    /// The creatures `p` can return to their owners' hands for a beam me up cost (`given`:
+    /// one Scotty gave).
+    pub(crate) fn beamable(&self, p: usize, given: bool) -> Vec<usize> {
+        (0..self.perms.len())
+            .filter(|&i| {
+                let x = &self.perms[i];
+                let rule = |y: &Perm| match y.card {
+                    Some(r) if !y.blank && !y.no_abilities => self.card(r).beam_rule,
+                    _ => 0,
+                };
+                x.ctrl as usize == p
+                    && x.is_creature()
+                    && !(given && rule(x) == 2)
+                    && !self.perms.iter().any(|y| y.attached == Some(x.id) && rule(y) == 1)
+            })
+            .collect()
+    }
+
     /// What casting from `src` costs right now (tax, reductions, extras), if it's allowed.
     pub fn cast_cost(&self, p: usize, src: Src, opts: CastOpts) -> Option<Mana> {
         // Yuriko, Blade of the Mighty: no spells during combat.
@@ -622,7 +670,11 @@ impl<'a> Game<'a> {
             && c.flashback.is_none()
             && self.graveyard_type_free(p, c).is_some();
         if let Src::Graveyard(_) = src {
-            if !self.players[p].recast.contains(&idx) && c.flashback.is_none() && !muldrotha {
+            if !self.players[p].recast.contains(&idx)
+                && c.flashback.is_none()
+                && !muldrotha
+                && self.beam_cost(p, c).is_none()
+            {
                 return None;
             }
             // "Flashback—{1}{U/R}{U/R}, Discard a card".
@@ -645,6 +697,13 @@ impl<'a> Game<'a> {
             muldrotha,
         ) {
             (fb, c.types, &c.subtypes)
+        } else if let (Src::Graveyard(_), Some((m, _)), false, false) = (
+            src,
+            self.beam_cost(p, c).filter(|_| c.flashback.is_none()),
+            self.players[p].recast.contains(&idx),
+            muldrotha,
+        ) {
+            (m, c.types, &c.subtypes)
         } else if opts.overload && c.overload.is_some() {
             (c.overload.unwrap(), c.types, &c.subtypes)
         } else if opts.sneak && c.sneak.is_some() && self.sneak_window(p) {
@@ -980,6 +1039,9 @@ impl<'a> Game<'a> {
         effects: &[crate::abilities::Effect],
     ) -> bool {
         use crate::abilities::Effect as E;
+        if let Some(slot) = special::slot_of(effects) {
+            return self.special_target_exists(p, c, src, a, text, effects, slot);
+        }
         let words = a.target_words(text);
         if !words.target || words.first_optional {
             return true;
@@ -1359,6 +1421,11 @@ impl<'a> Game<'a> {
         let by_flashback = matches!(src, Src::Graveyard(_))
             && !self.players[p].recast.contains(&idx)
             && gy_type.is_none();
+        // Beam me up: whose cost is paid (Scotty's or its own).
+        let beam = (by_flashback && c.flashback.is_none())
+            .then(|| self.beam_cost(p, c))
+            .flatten()
+            .map(|b| b.1);
         // X paid (for "enters with X counters" and the spell's own X).
         let x_paid = x;
         // Pyromancer's Goggles: its mana casting a red instant or sorcery copies it.
@@ -1529,6 +1596,17 @@ impl<'a> Game<'a> {
         } else {
             None
         };
+        // Beam me up: a creature returns to its owner's hand as part of the cost (CR
+        // 702.196a).
+        if let Some(given) = beam {
+            if let Some(i) = self.h_beam_returns(p, given) {
+                if self.log.is_some() {
+                    let d = self.perm_desc(&self.perms[i]);
+                    self.note(|| format!("  P{} beams up {}", p, d));
+                }
+                self.leave(i, Zone::Hand, false);
+            }
+        }
         if let Src::Exile(k) = src {
             if self.players[p].playable[k].pay_life {
                 self.lose_life(p, c.mv as i32);

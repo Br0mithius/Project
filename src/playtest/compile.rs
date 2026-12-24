@@ -529,6 +529,8 @@ pub enum Ev {
     LeavesGraveyard,
     Bounced,
     Blocks,
+    /// Choosing one or more modes for a spell or ability ("you face a dilemma", CR 700.17).
+    Dilemma,
     /// One creature attacking ("whenever a white creature you control attacks"), per attacker.
     EachAttacker,
     /// Cards put into a graveyard from anywhere - dying, discarded, milled ("whenever one or
@@ -620,6 +622,8 @@ pub enum Trig {
     Chapter(u8),
     /// "When you do": fires from its card's counters or a choice (see `SimAbility::counter_goal`).
     Reflexive,
+    /// The next step of the ability before it (`When::Then`): resolved right after it.
+    Then,
     Static,
 }
 
@@ -894,6 +898,9 @@ pub enum Cond {
     Treasures(u8),
     /// You control at least N creatures (or permanents) of this type or subtype.
     ControlCount(u8, String),
+    /// At least this many of what `Game::count_of` counts ("differently named lands you
+    /// control", "dilemma you've faced this turn").
+    CountAtLeast(u8, String),
     /// Creatures you control have total power N or greater.
     TotalPower(u16),
     /// The source's power is N or greater.
@@ -1015,6 +1022,7 @@ pub const FACTS: &[&str] = &[
     "a player or permanent becomes",
     "activate only during your turn",
     "activate only if",
+    "lands you control enter untapped",
     "all other damage already dealt to him is healed",
     "an opponent controls",
     "any combination of colors",
@@ -3064,6 +3072,11 @@ pub fn announce_slots_or_gap(ab: &SimAbility) -> Result<Vec<Slot<'_>>, AnnounceG
     if ab.modal {
         return Err(G::Modal);
     }
+    // (An effect with code of its own says what it targets.)
+    if let Some(s) = super::special::slot_of(&ab.effects) {
+        let (kind, target, harmful) = s.ok_or(G::NoEffect)?;
+        return Ok(vec![Slot { effect: 0, target, harmful, kind }]);
+    }
     // "Whenever ~ attacks, you may pay {R}. If you do, target creature can't block this
     // turn" (Frenzied Goblin): the target is chosen as the trigger goes on the stack (CR
     // 603.3d), the mana paid as it resolves. Only a plain mana payment before all of the
@@ -3944,6 +3957,7 @@ pub fn cond_of_state(c: &Cond) -> bool {
         | Cond::CastNoncreatureThisTurn
         | Cond::Control(..)
         | Cond::ControlCount(..)
+        | Cond::CountAtLeast(..)
         | Cond::ControlLands(_)
         | Cond::ControlOtherPower(_)
         | Cond::ControlPower(_)
@@ -4039,6 +4053,7 @@ pub fn announces_on_stack(t: &Trig) -> bool {
             | Trig::Event(..)
             | Trig::Chapter(_)
             | Trig::Reflexive
+            | Trig::Then
             | Trig::Activated { .. }
             | Trig::Loyalty(_)
             | Trig::PowerUp(_)
@@ -4262,6 +4277,12 @@ pub struct SimCard {
     pub overload: Option<Mana>,
     /// MSH Sneak: an alternative cost when you attacked this turn.
     pub sneak: Option<Mana>,
+    /// "Beam me up {cost}" (CR 702.196): castable from the graveyard for it and a creature
+    /// returned to its owner's hand.
+    pub beam: Option<Mana>,
+    /// "... can't be beamed up": 1 for the permanent this is attached to (Marooned), 2 for
+    /// itself, by its own ability (Scotty, whose graveyard cards have beam me up).
+    pub beam_rule: u8,
     pub teamwork: Option<u8>,
     pub offspring: Option<u8>,
     pub gift: bool,
@@ -5058,8 +5079,23 @@ fn cond_from(t: &str) -> Cond {
     if t.contains("shield counter on") {
         return Cond::HasShield;
     }
-    if let Some(n) = number_before(t, " or more charge counters on") {
-        return Cond::OtherCountersAtLeast(n as i16);
+    if let Some(n) = number_before(t, " or more differently named lands") {
+        return Cond::CountAtLeast(n, "differently named lands you control".into());
+    }
+    if let Some(n) = number_before(t, " or fewer differently named lands") {
+        let c = Cond::CountAtLeast(n + 1, "differently named lands you control".into());
+        return Cond::Not(Box::new(c));
+    }
+    if t.contains("if you faced a dilemma this turn") {
+        return Cond::CountAtLeast(1, "dilemmas you've faced this turn".into());
+    }
+    for kind in ["charge", "quest", "promotion", "peace"] {
+        if let Some(n) = number_before(t, &format!(" or more {kind} counters on")) {
+            return Cond::OtherCountersAtLeast(n as i16);
+        }
+        if let Some(n) = number_before(t, &format!(" or fewer {kind} counters on")) {
+            return Cond::Not(Box::new(Cond::OtherCountersAtLeast(n as i16 + 1)));
+        }
     }
     if t.contains("or more +1/+1 counters on") {
         return Cond::CountersAtLeast(number_before(t, " or more +1/+1").unwrap_or(3) as i16);
@@ -5398,7 +5434,9 @@ fn trig_of(w: &When, a: &abilities::Ability) -> Trig {
                         Ev::NoncombatDamage
                     } else if t.contains("combat damage") || t.contains("deal damage to a player") {
                         Ev::CombatDamageAny
-                    } else if t.contains("leaves your graveyard") {
+                    } else if t.contains("whenever you face a dilemma") {
+                        Ev::Dilemma
+                    } else if t.contains("leaves your graveyard") || t.contains("cards leave your graveyard") {
                         Ev::LeavesGraveyard
                     } else if t.contains("owner's hand") {
                         Ev::Bounced
@@ -5556,6 +5594,7 @@ fn trig_of(w: &When, a: &abilities::Ability) -> Trig {
         When::Loyalty(n) => Trig::Loyalty((*n).clamp(-20, 20) as i8),
         When::Chapter(n) => Trig::Chapter((*n).min(10) as u8),
         When::Reflexive => Trig::Reflexive,
+        When::Then => Trig::Then,
         When::Static => Trig::Static,
     }
 }
@@ -6303,7 +6342,8 @@ fn compile_abilities(parsed: &abilities::Parsed) -> Vec<SimAbility> {
                     at += modes[m] as usize;
                 }
             }
-            let event = matches!(trig, Trig::Event(..));
+            let event = matches!(trig, Trig::Event(..))
+                || trig == Trig::Then && a.text.starts_with("whenever ");
             // A trigger about another creature: "it"/"that creature" may be that one (not
             // when the trigger is about the card itself: "whenever ~ is dealt damage, put a
             // counter on him").
@@ -7603,6 +7643,14 @@ pub fn compile(card: &Card) -> SimCard {
         kicker: keyword_cost(kw_words, "kicker"),
         overload: keyword_cost(kw_words, "overload"),
         sneak: keyword_cost(kw_words, "sneak"),
+        beam: keyword_cost(kw_words, "beam me up"),
+        beam_rule: if front_text.contains("and can't be beamed up") {
+            1
+        } else if front_text.contains("each card in your graveyard has beam me up") {
+            2
+        } else {
+            0
+        },
         teamwork: kw_words
             .iter()
             .any(|k| k.starts_with("teamwork"))
@@ -7998,6 +8046,7 @@ impl Cond {
             | Cond::AttackingCreatureToTarget(_)
             | Cond::GainedLifeAtLeast(_)
             | Cond::CastNoncreatureThisTurn
+            | Cond::CountAtLeast(..)
             | Cond::Chance(_) => READS_REST,
         }
     }
