@@ -2,6 +2,8 @@
 //! happened since your last move, grouped by whose turn it was. Text only: nothing here
 //! touches the game.
 
+use crate::playtest::human::ActOption;
+
 /// "9/9", "-1/4", "*/3".
 fn is_stat(w: &str) -> bool {
     let mut parts = w.split('/');
@@ -86,9 +88,26 @@ fn from_your_side(line: &str, seat: usize) -> String {
     out.join(" ")
 }
 
+/// "*** P0 is ELIMINATED in round 7 (P1's turn): combat damage by P1 | life ...": who, when
+/// and why ("combat damage from P1").
+pub(super) fn knocked_out(line: &str) -> Option<(usize, u32, String)> {
+    let (who, rest) = line.split_once("*** P")?.1.split_once(" is ELIMINATED in round ")?;
+    let (round, rest) = rest.split_once(' ')?;
+    let why = rest.split_once("): ")?.1.split(" | ").next()?;
+    let why = match why.split_once(" by P") {
+        Some((how, by)) => format!("{} from P{}", how, by),
+        None if why.starts_with("other") => "an effect".to_string(),
+        None => why.to_string(),
+    };
+    Some((who.parse().ok()?, round.parse().ok()?, why))
+}
+
 /// A log line in plain words (its round already cut off): without the bots' scores, mana
 /// arithmetic and "~" for the card's own name.
 pub(super) fn tidy_line(line: &str, seat: usize) -> String {
+    if let Some((p, _, why)) = knocked_out(line) {
+        return from_your_side(&format!("P{} is out of the game: {}", p, why), seat);
+    }
     let mut s = line.trim_start().to_string();
     // The targeting rules' scores: "... targets X 9/9 (P1) v31.1 | passed over: ...".
     if let Some(at) = s.find(" | passed over:") {
@@ -217,6 +236,54 @@ pub(super) fn tidy_prompt(prompt: &str, seat: usize) -> String {
 /// An answer in a list: "double target creature's power..." starts with a capital.
 pub(super) fn tidy_option(o: &str) -> String {
     capital(&upper_symbols(o))
+}
+
+/// The mana symbols of a cost in a fixed order, "{G/U}" and "{U/G}" alike; not {T}, nor {0}.
+fn mana_in(cost: &str) -> Vec<String> {
+    let mut out: Vec<String> = cost
+        .split('{')
+        .skip(1)
+        .filter_map(|s| s.split_once('}'))
+        .map(|(s, _)| s.to_uppercase())
+        .filter(|s| s != "0" && (s.parse::<u32>().is_ok() || s.split('/').all(|c| "WUBRGCXSP2".contains(c))))
+        .map(|s| {
+            let mut parts: Vec<&str> = s.split('/').collect();
+            parts.sort_unstable();
+            parts.join("/")
+        })
+        .collect();
+    out.sort_unstable();
+    out
+}
+
+/// An action's button: "{5}{W}{W}: Put a +1/+1 counter on Captain Marvel" for an ability (its
+/// card's name in front only when `named`), or "Cast Opt  {U}".
+pub(super) fn action_label(a: &ActOption, named: bool) -> String {
+    let ability = a
+        .card
+        .as_deref()
+        .and_then(|n| Some((n, a.label.strip_prefix(n)?.strip_prefix(": ")?)));
+    let Some((name, text)) = ability else {
+        return if a.cost.is_empty() { a.label.clone() } else { format!("{}  {}", a.label, a.cost) };
+    };
+    let text = upper_symbols(&text.replace('~', short_name(name)));
+    let mut s = match text.split_once(": ") {
+        Some((cost, effect)) => {
+            let effect = capital(effect.strip_suffix('.').unwrap_or(effect));
+            // What it costs now, when that isn't what the card says.
+            match (mana_in(cost) == mana_in(&a.cost), a.cost.as_str()) {
+                (true, _) => format!("{}: {}", cost, effect),
+                (false, "") => format!("{}: {} (now free of mana)", cost, effect),
+                (false, now) => format!("{}: {} (now {})", cost, effect, now),
+            }
+        }
+        None if a.cost.is_empty() => text,
+        None => format!("{}  {}", text, a.cost),
+    };
+    if named {
+        s = format!("{}: {}", name, s);
+    }
+    s
 }
 
 /// The card a prompt is about ("Web Up: ..." -> "Web Up"), for showing it.
@@ -443,7 +510,43 @@ mod tests {
             "P2 attacks with 1: Smaug 7/7 (P2) -> you"
         );
         assert_eq!(t("(P0 lets the bot play the rest of this phase)"), "(you let the bot play the rest of this phase)");
+        let out = "*** P0 is ELIMINATED in round 7 (P1's turn): combat damage by P1 | life -3 poison 0 hand 7 | threat rank 4 of 4 | their permanents leave the game";
+        assert_eq!(knocked_out(out), Some((0, 7, "combat damage from P1".into())));
+        assert_eq!(t(out), "You are out of the game: combat damage from P1");
+        assert_eq!(t(&out.replace("P0 is", "P2 is").replace("by P1", "by P0")), "P2 is out of the game: combat damage from you");
         assert_eq!(t("  P0's graveyard is exiled (3 cards)"), "Your graveyard is exiled (3 cards)");
+    }
+
+    #[test]
+    fn ability_buttons_in_plain_words() {
+        let mut a = ActOption {
+            label: "Captain Marvel, Earth's Protector: {5}{w}{w}: put a +1/+1 counter on ~.".into(),
+            cost: "{5}{W}{W}".into(),
+            card: Some("Captain Marvel, Earth's Protector".into()),
+            ..Default::default()
+        };
+        assert_eq!(action_label(&a, false), "{5}{W}{W}: Put a +1/+1 counter on Captain Marvel");
+        a.cost = "{2}".into();
+        assert_eq!(
+            action_label(&a, true),
+            "Captain Marvel, Earth's Protector: {5}{W}{W}: Put a +1/+1 counter on Captain Marvel (now {2})"
+        );
+        // Part of the printed cost, and nothing at all: both say what it costs now.
+        a.card = Some("Serpent Specialist".into());
+        a.label = "Serpent Specialist: {3}{g}: put two +1/+1 counters on ~.".into();
+        let full = "{3}{G}: Put two +1/+1 counters on Serpent Specialist";
+        for (now, says) in [("{3}{G}", ""), ("{3}", " (now {3})"), ("", " (now free of mana)")] {
+            a.cost = now.into();
+            assert_eq!(action_label(&a, false), format!("{}{}", full, says));
+        }
+        // No mana in it to begin with, or the same mana in another order.
+        for (text, now) in [("{t}", ""), ("+1", ""), ("{0}", ""), ("{1}{u/g}, {t}, sacrifice ~", "{1}{G/U}")] {
+            a.label = format!("Serpent Specialist: {}: draw a card.", text);
+            a.cost = now.into();
+            assert!(!action_label(&a, false).contains("now"), "{}", text);
+        }
+        a = ActOption { label: "Cast Opt".into(), cost: "{U}".into(), card: Some("Opt".into()), ..a };
+        assert_eq!(action_label(&a, false), "Cast Opt  {U}");
     }
 
     #[test]

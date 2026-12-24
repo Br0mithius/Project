@@ -98,7 +98,7 @@ fn unblocked(v: &GameView, blocked: &HashSet<u32>) -> String {
     let free: Vec<i32> = mine
         .iter()
         .filter(|a| !blocked.contains(&a.id))
-        .map(|a| a.p.max(0) as i32)
+        .map(|a| hits_for(a))
         .collect();
     match (mine.len(), free.len()) {
         (0, _) => "Blocks are set".into(),
@@ -116,7 +116,7 @@ fn phase_label(v: &GameView, phase: &str, blocked: &HashSet<u32>) -> String {
         .perms
         .iter()
         .filter(|x| x.attacking && x.attack_target == Some(seat) && x.ctrl != seat)
-        .map(|x| x.p.max(0) as i32)
+        .map(hits_for)
         .collect();
     let coming = |rest: &str| match hits.iter().sum::<i32>() {
         0 => format!("You're attacked - {}", rest),
@@ -165,9 +165,28 @@ fn perm_card(db: &crate::db::CardDb, x: &PermView, art: Option<usize>) -> Card {
     token_card(x, art.and_then(|k| db_art.get(k)))
 }
 
+/// The chip on a card's top corner: its +1/+1 counters, other counters, and whether it is a
+/// commander (a star on a small card). In `short`, "+1" and "3".
+fn counter_chip(x: &PermView, short: bool, star: bool) -> String {
+    let mut top = Vec::new();
+    if x.counters != 0 {
+        top.push(if short { format!("{:+}", x.counters) } else { format!("{:+}/{:+}", x.counters, x.counters) });
+    }
+    if x.other_counters > 0 {
+        top.push(if short { x.other_counters.to_string() } else { format!("{} ctr", x.other_counters) });
+    }
+    if x.commander {
+        top.push(if star { "★" } else { "CMDR" }.into());
+    }
+    top.join(" ")
+}
+
 /// The simulator's own bookkeeping lines (board summaries, AI reasoning): shown in the text
 /// view, not on the table.
 pub(super) fn is_debug(line: &str) -> bool {
+    if line.contains(" is ELIMINATED in round ") {
+        return false;
+    }
     line.contains(" threat ")
         || line.contains("board P")
         || line.contains("| board:")
@@ -953,9 +972,8 @@ impl GuiApp {
                             self.play
                                 .out_round
                                 .get(k)
-                                .copied()
-                                .flatten()
-                                .unwrap_or(u32::MAX),
+                                .and_then(|o| o.as_ref())
+                                .map_or(u32::MAX, |o| o.0),
                         ),
                     )
                 });
@@ -971,8 +989,9 @@ impl GuiApp {
                         let finish = if k == w {
                             "winner".to_string()
                         } else {
-                            match self.play.out_round.get(k).copied().flatten() {
-                                Some(r) => format!("out in round {}", r),
+                            match self.play.out_round.get(k).and_then(|o| o.as_ref()) {
+                                Some((r, why)) if why.is_empty() => format!("out in round {}", r),
+                                Some((r, why)) => format!("out in round {}: {}", r, why),
                                 None => "still in".to_string(),
                             }
                         };
@@ -1003,7 +1022,16 @@ impl GuiApp {
                     });
                 }
                 ui.add_space(8.0);
+                // Asleep for a second: on a phone "Rematch" comes up where "Pass" was, and a
+                // tap meant for that threw the result away.
+                let wait = self.play.changed_at.map_or(0.0, |at| at + 1.0 - ui.input(|i| i.time));
+                if wait > 0.0 {
+                    ui.ctx().request_repaint_after(std::time::Duration::from_secs_f64(wait));
+                }
                 let buttons = |ui: &mut Ui| {
+                    if wait > 0.0 {
+                        ui.disable();
+                    }
                     if ui
                         .button(RichText::new("Rematch").strong())
                         .on_hover_text("Same decks, a new shuffle")
@@ -1264,7 +1292,8 @@ impl GuiApp {
                                 "Spells and abilities waiting to resolve, top (next) first",
                             );
                         for it in v.stack.iter().rev() {
-                            ui.label(RichText::new(format!("P{}", it.ctrl)).small().strong());
+                            let who = if it.ctrl == v.seat { "You".to_string() } else { format!("P{}", it.ctrl) };
+                            ui.label(RichText::new(&who).small().strong());
                             let card = hand_card(&self.db, &it.name);
                             let r = self.table_card(ui, &card, 26.0, None, false);
                             ui.painter().rect_stroke(
@@ -1275,8 +1304,8 @@ impl GuiApp {
                             );
                             self.note_hover(&r, &it.name);
                             r.on_hover_text(format!(
-                                "P{}: {}{}",
-                                it.ctrl,
+                                "{}: {}{}",
+                                who,
                                 it.name,
                                 if it.ability { " (ability)" } else { "" }
                             ));
@@ -1296,7 +1325,7 @@ impl GuiApp {
                         .cloned()
                         .collect();
                     if !turns.is_empty() {
-                        ui.separator();
+                        // (On its own line; a separator here could wrap onto one too.)
                         self.recap_strip(ui, v, &turns);
                     } else {
                         let players = v.players.len();
@@ -1705,10 +1734,15 @@ impl GuiApp {
                         }
                     }
                     if !pl.commander_damage.is_empty() {
+                        // "14/21 from P2", red once one more good hit loses the game.
+                        let far = |d: &str| d.split(' ').next().and_then(|n| n.parse::<i32>().ok()).unwrap_or(0);
+                        let most = pl.commander_damage.iter().map(|d| far(d)).max().unwrap_or(0);
+                        let of_21: Vec<String> =
+                            pl.commander_damage.iter().map(|d| d.replacen(' ', "/21 ", 1)).collect();
                         ui.label(
-                            RichText::new(format!("cmdr dmg {}", pl.commander_damage.join(", ")))
+                            RichText::new(format!("{} {}", if phone { "cmdr" } else { "cmdr dmg" }, of_21.join(", ")))
                                 .small()
-                                .color(WARN),
+                                .color(if most >= 14 { BAD } else { WARN }),
                         )
                         .on_hover_text("Commander damage taken (21 from one commander loses)");
                     }
@@ -1763,6 +1797,8 @@ impl GuiApp {
                     .auto_shrink([false, false])
                     .max_height(room.y)
                     .show(ui, |ui| {
+                        // Room for the first row's outlines (within `fit_card_w`'s slack).
+                        ui.add_space(3.0);
                         // Creatures and planeswalkers first, then other permanents and land
                         // stacks: on one shared row when that gives bigger cards.
                         let mut groups: Vec<(String, bool, Vec<&PermView>)> = Vec::new();
@@ -2074,21 +2110,15 @@ impl GuiApp {
             );
         }
         // Counters, damage, loyalty, power/toughness.
-        let mut top = Vec::new();
-        if x.counters != 0 {
-            top.push(format!("{:+}/{:+}", x.counters, x.counters));
-        }
-        if x.other_counters > 0 {
-            top.push(format!("{} ctr", x.other_counters));
-        }
-        if x.commander {
-            // A small card has no room for the word next to its counters.
-            top.push(if w < 70.0 { "★" } else { "CMDR" }.into());
-        }
-        if !top.is_empty() {
-            let t = top.join(" ");
-            // As wide as its text, so nothing sticks out of the chip.
-            let text = painter.layout_no_wrap(t, small.clone(), Color32::WHITE);
+        let full = counter_chip(x, false, w < 70.0);
+        if !full.is_empty() {
+            // As wide as its text, so nothing sticks out of the chip; in short when the card is
+            // narrower than that ("+1/+1" cut at its left edge read as "-1/+1").
+            let lay = |t: String| painter.layout_no_wrap(t, small.clone(), Color32::WHITE);
+            let mut text = lay(full);
+            if text.size().x + 8.0 > w {
+                text = lay(counter_chip(x, true, true));
+            }
             let size = text.size() + vec2(6.0, 2.0);
             let r = Rect::from_min_size(rect.right_top() + vec2(-size.x - 2.0, 2.0), size);
             painter.rect_filled(r, CornerRadius::from(3.0), Color32::from_rgb(30, 90, 50));
@@ -2191,20 +2221,20 @@ impl GuiApp {
                     ui.label(RichText::new(phase_label(v, phase, &self.play.blocked)).strong());
                     let phone = Self::narrow(ui);
                     let playable = actions.iter().filter(|a| a.payable || a.auto_ok).count();
-                    ui.label(
-                        RichText::new(if playable == 0 {
-                            "Nothing to play right now.".to_string()
-                        } else {
-                            format!(
-                                "{} play{} available{}",
-                                playable,
-                                if playable == 1 { "" } else { "s" },
-                                if phone { "" } else { " - glowing cards" }
-                            )
-                        })
-                        .small()
-                        .weak(),
-                    );
+                    let count = match (playable, phone) {
+                        // No room next to "You attacked - do anything before blocks?".
+                        (_, true) if *window => String::new(),
+                        (0, _) => "Nothing to play right now.".into(),
+                        (n, _) => format!(
+                            "{} play{} available{}",
+                            n,
+                            if n == 1 { "" } else { "s" },
+                            if phone { "" } else { " - glowing cards" }
+                        ),
+                    };
+                    if !count.is_empty() {
+                        ui.label(RichText::new(count).small().weak());
+                    }
                     let bot = self.play.bot_from.filter(|b| b.0 == v.round && v.active == v.seat).map(|(_, from)| {
                         let from = from.min(self.play.log.len());
                         recap::done_by(self.play.log[from..].iter().map(|l| l.as_str()), v.seat)
@@ -2249,7 +2279,7 @@ impl GuiApp {
                     }
                     if v.active != v.seat {
                         if ui
-                            .button("Skip to my turn")
+                            .button(if phone { "To my turn" } else { "Skip to my turn" })
                             .on_hover_text("Pass every chance to respond until your next turn")
                             .clicked()
                         {
@@ -2260,11 +2290,7 @@ impl GuiApp {
                     // Everything, as a list (for actions that aren't on a card).
                     ui.menu_button(if phone { "More" } else { "All actions" }, |ui| {
                         for (k, a) in actions.iter().enumerate() {
-                            let label = if a.cost.is_empty() {
-                                a.label.clone()
-                            } else {
-                                format!("{}  {}", a.label, a.cost)
-                            };
+                            let label = recap::action_label(a, true);
                             if ui
                                 .add_enabled(a.payable || a.auto_ok, egui::Button::new(label))
                                 .clicked()
@@ -2369,23 +2395,31 @@ impl GuiApp {
                     }
                     let n = self.play.blocks.iter().filter(|b| b.is_some()).count();
                     let phone = Self::narrow(ui);
-                    // What gets through, by power (trample and the like aside).
-                    let through: i32 = attackers
+                    // What gets through (trample aside).
+                    let free: Vec<&PermView> = attackers
                         .iter()
                         .filter(|a| !self.play.blocks.contains(&Some(a.0)))
                         .filter_map(|a| v.perms.iter().find(|x| x.id == a.0))
-                        .map(|x| x.p.max(0) as i32)
-                        .sum();
+                        .collect();
+                    let through: i32 = free.iter().map(|x| hits_for(x)).sum();
+                    let deadly = finishes_you(v, &free);
+                    // The table isn't told which attackers go for a planeswalker of yours.
+                    let walker = v.perms.iter().any(|x| x.ctrl == v.seat && x.planeswalker);
                     let life = v.players.get(v.seat).map_or(0, |p| p.life);
                     let gets_through = |ui: &mut Ui| {
                         ui.label(
-                            RichText::new(format!("{} unblocked", through))
+                            RichText::new(match (walker, deadly) {
+                                (true, _) => format!("up to {} unblocked", through),
+                                (false, true) => format!("{} unblocked: deadly", through),
+                                (false, false) => format!("{} unblocked", through),
+                            })
                                 .small()
-                                .color(if through >= life { BAD } else { Color32::LIGHT_GRAY }),
+                                .color(if deadly { BAD } else { Color32::LIGHT_GRAY }),
                         )
                         .on_hover_text(format!(
-                            "Power of the attackers you don't block; you have {} life. Trample and double strike add to it.",
-                            life
+                            "Damage from the attackers you don't block (double strike counted); you have {} life. 21 from one commander also ends your game. Trample adds to it.{}",
+                            life,
+                            if walker { " Attackers going for your planeswalker are in this number too." } else { "" }
                         ));
                     };
                     // One button per attacker: the one your next creature blocks. (On the
@@ -2421,12 +2455,17 @@ impl GuiApp {
                         pick(ui, self);
                         ui.label(RichText::new("then click the creature that blocks it").small().weak());
                     }
+                    // Not with none chosen ("No blocks" says that): on a phone it sits where
+                    // "Pass" was, and one tap too many let everything through.
                     if ui
-                        .button(
-                            RichText::new(if phone { format!("Block ({})", n) } else { format!("Block with {}", n) })
-                                .size(16.0)
-                                .strong()
-                                .color(BLOCK),
+                        .add_enabled(
+                            n > 0,
+                            egui::Button::new(
+                                RichText::new(if phone { format!("Block ({})", n) } else { format!("Block with {}", n) })
+                                    .size(16.0)
+                                    .strong()
+                                    .color(BLOCK),
+                            ),
                         )
                         .clicked()
                     {
@@ -2849,15 +2888,23 @@ impl GuiApp {
                 }
                 // A choice among cards (surveil, discard, tutor, a graveyard target): the
                 // cards themselves, click to choose.
-                if let Ask::Pick { prompt, options, min, max, suggested, .. } = &ask {
-                    let names: Vec<Option<String>> = options
+                if let Ask::Pick { prompt, options, min, max, suggested, perms } = &ask {
+                    // Each option's card: a permanent's own (a token has no other), or by name.
+                    let cards: Vec<Card> = options
                         .iter()
-                        .map(|o| {
-                            let base = option_card_name(o);
-                            self.db.get(base).map(|c| c.name.clone())
+                        .enumerate()
+                        .map_while(|(k, o)| {
+                            let id = perms.get(k).copied().flatten();
+                            match id.and_then(|id| v.perms.iter().find(|x| x.id == id)) {
+                                Some(x) => {
+                                    let art = self.play.token_pick.get(&x.id).copied().flatten();
+                                    Some(perm_card(&self.db, x, art))
+                                }
+                                None => self.db.get(option_card_name(o)).cloned(),
+                            }
                         })
                         .collect();
-                    if !options.is_empty() && names.iter().all(|n| n.is_some()) && options.len() <= 24 {
+                    if !options.is_empty() && cards.len() == options.len() && options.len() <= 24 {
                         if self.play.picks.len() != options.len() {
                             self.play.picks = (0..options.len()).map(|k| suggested.contains(&k)).collect();
                         }
@@ -2888,8 +2935,7 @@ impl GuiApp {
                             ui.set_min_width(row.min(screen.width() - 60.0));
                         }
                         ui.horizontal_wrapped(|ui| {
-                            for (k, name) in names.iter().enumerate() {
-                                let card = hand_card(&self.db, name.as_deref().unwrap_or(""));
+                            for (k, card) in cards.iter().enumerate() {
                                 // Whose it is (a permanent on the table) and the bot's pick.
                                 let owner = options[k]
                                     .rsplit_once("(P")
@@ -2904,7 +2950,7 @@ impl GuiApp {
                                     (None, true) => Some("bot".to_string()),
                                     (None, false) => None,
                                 };
-                                let r = self.table_card(ui, &card, w, badge, false);
+                                let r = self.table_card(ui, card, w, badge, false);
                                 self.note_hover(&r, &card.name);
                                 if self.play.picks.get(k).copied().unwrap_or(false) {
                                     ui.painter().rect_stroke(
@@ -2929,7 +2975,7 @@ impl GuiApp {
                         let ok = match (n, self.play.picks.iter().position(|&p| p)) {
                             (0, _) if *min == 0 => "Choose none".to_string(),
                             (1, Some(k)) => {
-                                let name = names[k].as_deref().unwrap_or("it");
+                                let name = &cards[k].name;
                                 format!("Choose {}", name.split(", ").next().unwrap_or(name))
                             }
                             (n, _) if n > 1 => format!("Choose these {}", n),
@@ -3235,11 +3281,7 @@ impl GuiApp {
                         From::Field => !cast(&a.label),
                     })
                     .filter_map(|(k, a)| {
-                        let label = if a.cost.is_empty() {
-                            a.label.clone()
-                        } else {
-                            format!("{}  {}", a.label, a.cost)
-                        };
+                        let label = recap::action_label(a, false);
                         if a.payable {
                             Some((label, Answer::Pick(vec![k])))
                         } else if a.auto_ok {
@@ -3574,6 +3616,16 @@ mod tests {
         assert_eq!(option_player("P2 Smaug (36 life)", &v), Some(2));
         assert_eq!(option_player("P7 (36 life)", &v), None);
         assert_eq!(option_player("Pacifism (P2)", &v), None);
+    }
+
+    #[test]
+    fn counters_in_full_or_in_short() {
+        let mut x = PermView { counters: 2, commander: true, ..Default::default() };
+        assert_eq!(counter_chip(&x, false, false), "+2/+2 CMDR");
+        assert_eq!(counter_chip(&x, true, true), "+2 ★");
+        x = PermView { counters: -1, other_counters: 3, ..Default::default() };
+        assert_eq!(counter_chip(&x, false, true), "-1/-1 3 ctr");
+        assert_eq!(counter_chip(&x, true, true), "-1 3");
     }
 
     #[test]
