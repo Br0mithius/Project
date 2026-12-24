@@ -544,7 +544,11 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    vs SIM 87 (47c6a546): 2 of 10k league and 113 of 10k peer logs change beside the wording of
 //    Prince's log line (7001 / 7002); no league win rate moves, no peer deck's by more
 //    than 0.32.
-pub const SIM_VERSION: u32 = 88;
+// 89: Opening hands by the league's own rule (`dig`, `db::OpeningRule::League`): everyone draws
+//    ten cards once, puts any number on the bottom and draws back up to seven. The bots choose
+//    by what a finished hand was worth in 500,000 games. Every game changes; with
+//    `Rules::opening` on London the games are SIM 88's.
+pub const SIM_VERSION: u32 = 89;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

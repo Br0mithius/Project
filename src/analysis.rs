@@ -1926,6 +1926,12 @@ pub fn mechanic_needs() -> impl Iterator<Item = &'static str> {
     MECHANICS.iter().map(|m| m.need)
 }
 
+/// How many feeders a 60-card deck wants for this `need`, and whether its payoffs do little
+/// without them.
+pub fn mechanic_wants(need: &str) -> Option<(f32, bool)> {
+    MECHANICS.iter().find(|m| m.need == need).map(|m| (m.wanted, m.gates))
+}
+
 /// How strongly `card` rewards the mechanic with this `need` (0..1; the commander reading,
 /// so loose heuristics count), or None for an unknown need.
 pub fn mechanic_payoff(need: &str, card: &Card) -> Option<f32> {
@@ -2761,6 +2767,17 @@ pub struct SimResult {
 }
 
 pub fn simulate(deck: &Deck, db: &CardDb, trials: u32) -> SimResult {
+    simulate_with(deck, db, trials, |_| {})
+}
+
+/// `simulate`, with `open` changing each shuffled library before its first seven cards are
+/// taken as the opening hand (a mulligan rule).
+pub fn simulate_with<'a>(
+    deck: &Deck,
+    db: &'a CardDb,
+    trials: u32,
+    mut open: impl FnMut(&mut Vec<&'a Card>),
+) -> SimResult {
     let mut lib = library(deck, db);
     // A fixed seed: every deck is dealt the same shuffles, so results don't change from
     // run to run and decks are compared on equal luck.
@@ -2772,6 +2789,7 @@ pub fn simulate(deck: &Deck, db: &CardDb, trials: u32) -> SimResult {
     let mut cmd_hits = 0;
     for _ in 0..trials {
         rng.shuffle(&mut lib);
+        open(&mut lib);
         let hand_lands = lib.iter().take(7).filter(|c| c.is_land()).count();
         hist[hand_lands.min(7)] += 1;
         if (2..=5).contains(&hand_lands) {

@@ -1,0 +1,9 @@
+purpose	first	last	used_by	date	note
+hand_data	76001	76001	SIM 89 (author): random hands of seven, 350,000 games, nine league decks	2026-12-24	fit of dig::Worth
+hand_data	76002	76002	SIM 89 (author): random hands of seven, 150,000 games, twelve peer decks	2026-12-24	fit of dig::Worth
+hand_data	76901	76901	SIM 89 (author): smoke run	2026-12-24	
+opening_ten	76101	76101	SIM 89 (author): ab, Thanos 75, realistic table, 24,000 deals	2026-12-24	bot +5.7 over typical
+opening_ten	76102	76102	SIM 89 (author): ab, Will against the peer field, 12,000 deals (then stopped)	2026-12-24	wins under 1%: tells little
+opening_ten	76103	76103	SIM 89 (author): ab, Will, Drake, JD, Andrew at league tables, 12,000 deals each	2026-12-24	+1.8 to +11.4
+baseline_log_hash	7001	7002	SIM 89 (author): London setting vs 1385c698	2026-12-24	20,000 of 20,000 logs the same
+baseline	89001	89006	SIM 89 (author): timing, 1,500 games each	2026-12-24	no slowdown seen, noisy machine

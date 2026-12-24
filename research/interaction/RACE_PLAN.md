@@ -119,6 +119,11 @@ cells; over the start +4.14 against +2.77. Per commander: Tatyova +3.0, Thor +1.
 +1.5, Captain Marvel +1.4, Storm +0.9, The Sentry +0.9, Black Widow +0.3. Time 27.4 minutes a cell
 against 34.1. No sign that the learned bot turns the result around; the reserve seeds stay unused.
 
+**SIM 89** (the league's opening draw, PR 277 merged with main on 24 Dec) got no new comparison: the
+search changes neither rules nor bots. One phone plan from the Dec 24 Thanos list ran through in
+370 s and proposed three spell swaps, +1.59 ± 0.49 on fresh games. That is on the app's own referee
+(the next table and the peer field), not on Brom's two tables, so it is no advice for the list.
+
 ## The phone plans head to head (written 24 Dec about 15:05 UTC, before the run)
 
 The PR also replaces the small plan that phones play, and no run so far compares the two small

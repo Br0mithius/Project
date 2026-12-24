@@ -5,12 +5,14 @@ use eframe::egui;
 mod arch_tab;
 mod cards;
 mod hands;
+mod hands_dig;
 mod home;
 mod images;
 mod lab_extra;
 mod night;
 mod opponents;
 mod optimize_view;
+mod packs_view;
 mod picks_view;
 mod play;
 mod table_view;
@@ -18,7 +20,7 @@ mod token_art;
 
 use crate::analysis::{self, SimResult, curve_label};
 use crate::card::{BASIC_FOR_COLOR, COLORS, Card, ColorSet, Role};
-use crate::db::{CardDb, Collection, Lookup, Rules};
+use crate::db::{CardDb, Collection, Lookup, OpeningRule, Rules};
 use crate::deck::{Deck, PIPER, Severity};
 use crate::league;
 use crate::paths;
@@ -103,6 +105,7 @@ enum Tab {
     Play,
     Hands,
     Archetypes,
+    Packs,
 }
 
 /// Navigation: sections across the top, each with its pages underneath.
@@ -115,6 +118,7 @@ const GROUPS: [(&str, &[(Tab, &str)]); 5] = [
             (Tab::Stats, "Stats & mana"),
             (Tab::Commanders, "Commanders"),
             (Tab::Archetypes, "Archetypes"),
+            (Tab::Packs, "Packs & synergy"),
         ],
     ),
     (
@@ -155,13 +159,14 @@ const WEB_NOTE: &str = "The web version runs long jobs (Lab, card power, optimis
     Playgroup.gg ratings are desktop-only. Your pool, decks and settings are kept in this browser.";
 
 #[allow(dead_code)]
-const TABS: [(Tab, &str); 12] = [
+const TABS: [(Tab, &str); 13] = [
     (Tab::Build, "Deck Builder"),
     (Tab::Lab, "Playtest Lab"),
     (Tab::Play, "Play"),
     (Tab::Hands, "Opening hands"),
     (Tab::Commanders, "Commanders"),
     (Tab::Archetypes, "Archetypes"),
+    (Tab::Packs, "Packs & synergy"),
     (Tab::Draft, "Draft Helper"),
     (Tab::Picks, "Picks & trades"),
     (Tab::Stats, "Stats & Playtest"),
@@ -429,6 +434,8 @@ struct Memo {
     arch_rows: Option<Vec<arch_tab::ArchRow>>,
     /// The archetype the deck plays best: (index, closeness, fitting cards).
     best_arch: Option<Option<(usize, f32, usize)>>,
+    /// Packs & synergy: the readings of the deck.
+    packs: Option<std::rc::Rc<packs_view::Seen>>,
 }
 
 /// The ratings update button: the web version can only fetch Scryfall's tags.
@@ -519,6 +526,7 @@ pub struct GuiApp {
     home: home::HomeState,
     /// Archetypes tab.
     arch: arch_tab::ArchState,
+    packs: packs_view::PacksState,
     /// My table: the real opponents (data/table.json) and their editor.
     table: crate::table::Table,
     table_ui: table_view::TableUi,
@@ -742,6 +750,7 @@ impl GuiApp {
             opt: Default::default(),
             picks,
             arch: Default::default(),
+            packs: Default::default(),
             table: crate::table::Table::default(),
             table_ui: Default::default(),
             night: Default::default(),
@@ -1252,9 +1261,9 @@ impl GuiApp {
                     );
                 }
                 Action::Simulate => {
-                    let r = analysis::simulate(&self.deck, &self.db, 20000);
+                    let r = crate::playtest::opening::land_odds(&self.deck, &self.db, &self.rules, 20000);
                     self.status = format!(
-                        "Simulated 20,000 opening hands: {:.0}% are keepable.",
+                        "Simulated 20,000 opening hands: {:.0}% have two to five lands.",
                         r.keepable * 100.0
                     );
                     self.sim = Some(r);
@@ -4828,7 +4837,7 @@ impl GuiApp {
                 });
                 ui.separator();
                 text_row(ui, |ui| {
-                    ui.label("Sample hands, land odds, keep or mulligan:");
+                    ui.label("Sample hands, land odds, what to keep:");
                     if ui.link("Opening hands").clicked() {
                         self.tab = Tab::Hands;
                     }
@@ -4895,6 +4904,7 @@ impl GuiApp {
         ui.add_space(10.0);
         ui.label(RichText::new("Rules (all season)").strong().size(16.0));
         ui.label("• Commander(s) count toward the deck size. • Cards only from your league pool. • Basic lands are free. • Colour identity applies.");
+        ui.label("• Opening hands: everyone draws 10 cards once, puts any number of them on the bottom and draws back up to 7. No other mulligan.");
         ui.label("• The Prismatic Piper may partner with a mono-colour commander to add one colour (never a 3rd).");
         ui.label(format!(
             "• Land advice: {}-{} lands at this deck size.",
@@ -5001,6 +5011,13 @@ impl GuiApp {
                     "The Prismatic Piper doesn't need to be in my pool",
                 )
                 .changed();
+            ui.label("Opening hands (simulated games, the Play tab and the Opening hands page):");
+            for (rule, name) in [
+                (OpeningRule::League, "League: draw 10, any number to the bottom, redraw to 7"),
+                (OpeningRule::London, "Standard: London mulligan, the first one free"),
+            ] {
+                changed |= ui.radio_value(&mut self.rules.opening, rule, name).changed();
+            }
             if changed {
                 acts.push(Action::RulesChanged);
             }
@@ -5605,6 +5622,10 @@ impl eframe::App for GuiApp {
             Tab::Archetypes => {
                 self.side_inspector(ui, &mut acts, "inspector_a");
                 self.central(ui, "archetypes_tab", |this, ui| this.archetypes_tab(ui, &mut acts));
+            }
+            Tab::Packs => {
+                self.side_inspector(ui, &mut acts, "inspector_k");
+                self.central(ui, "packs_tab", |this, ui| this.packs_tab(ui, &mut acts));
             }
             Tab::Collection => {
                 self.side_inspector(ui, &mut acts, "inspector_p");

@@ -1006,8 +1006,9 @@ fn mulligans_keep_playable_hands() {
     ]);
     let mut d = lands_only;
     d.library = [vec![0u16; 25], vec![1u16; 35]].concat();
+    let london = Rules { opening: crate::db::OpeningRule::London, ..Rules::default() };
     for seed in 0..20 {
-        let g = Game::new(&[&d, &d], &Rules::default(), Rng::new(seed));
+        let g = Game::new(&[&d, &d], &london, Rng::new(seed));
         let pl = &g.players[0];
         let lands = pl
             .hand
