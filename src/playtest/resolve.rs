@@ -7938,7 +7938,7 @@ impl<'a> Game<'a> {
                 match self.h_hand_card(
                     me,
                     &cands,
-                    "Put which card onto the battlefield? (or none: draw a card)",
+                    "Put which card from your hand onto the battlefield? (or none: draw a card)",
                     best,
                 ) {
                     Some(h) => {
@@ -11192,7 +11192,7 @@ impl<'a> Game<'a> {
                         self.h_hand_card(
                             me,
                             &cands,
-                            "Cast which card without paying its mana cost? (or none)",
+                            "Cast which card from your hand without paying its mana cost? (or none)",
                             bot,
                         )
                     } else {
@@ -11429,7 +11429,7 @@ impl<'a> Game<'a> {
                 let Some(h) = self.h_hand_card(
                     me,
                     &cands,
-                    "Put which artifact onto the battlefield? (or none)",
+                    "Put which artifact from your hand onto the battlefield? (or none)",
                     best,
                 ) else {
                     return;
