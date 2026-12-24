@@ -7889,7 +7889,7 @@ impl<'a> Game<'a> {
                 // replace it (CR 701.19, 704.5g-h). A shield counter can't: it only stops
                 // damage and destruction by an effect (CR 122.1c).
                 let destroyed = x.is_creature() && x.t > 0;
-                if !(destroyed && self.regenerates(i)) {
+                if !(destroyed && (self.regenerates(i) || self.heals_instead(i))) {
                     going.push(id);
                 }
                 changed = true;
