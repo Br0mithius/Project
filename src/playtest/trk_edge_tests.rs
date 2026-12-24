@@ -284,6 +284,27 @@ fn a_bot_regrets_what_would_lose_it_the_game() {
     }
 }
 
+/// Fumigate's life comes before the look at who has lost: at -5 with ten creatures dying it
+/// saves the bot, at -10 it doesn't.
+#[test]
+fn a_wipe_that_gains_enough_life_is_no_regret() {
+    let d = deck_and(
+        &["Georgiou, Terran Emperor"],
+        vec![card("Fumes", "{3}{W}{W}", "Sorcery", "Destroy all creatures. You gain 1 life for each creature destroyed this way.", None)],
+    );
+    for (its_life, regret) in [(-5, false), (-10, true), (-9, false)] {
+        let mut g = table(&d, 2);
+        put(&mut g, 0, 7);
+        for _ in 0..9 {
+            put(&mut g, 1, CUB);
+        }
+        g.players[0].life = its_life;
+        assert_eq!(super::ai::regrets(&g, 0, &d.cards[8]), regret, "at {its_life}");
+        cast(&mut g, 8, CastOpts { free: true, ..plain() });
+        assert_eq!(g.players[0].alive, !regret, "at {its_life}: {:?}", g.log);
+    }
+}
+
 /// CR 707.5: a token created as a copy enters as the card would: with its counters, tapped,
 /// with its loyalty, and a Saga with its lore counter.
 #[test]

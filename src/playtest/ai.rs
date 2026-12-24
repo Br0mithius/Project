@@ -3549,7 +3549,14 @@ fn effect_now_with(
         let cands = g.candidates(&ctx, t, true);
         if t.mass {
             // (Never what alone keeps us from losing.)
-            if kept_alive_by(g, p, |x| kill(x) && cands.iter().any(|&i| g.perms[i].id == x.id)) {
+            let dies = |x: &Perm| kill(x) && cands.iter().any(|&i| g.perms[i].id == x.id);
+            // (Fumigate: 1 life for each, before anyone looks who has lost.)
+            let gain = if text.contains("you gain 1 life for each creature destroyed this way") {
+                g.perms.iter().filter(|x| dies(x)).count() as i32
+            } else {
+                0
+            };
+            if kept_alive_by(g, p, gain, dies) {
                 return -1000.0;
             }
             let own = own_mass_loss(g, p);
@@ -4636,7 +4643,7 @@ fn rule_now(g: &Game, p: usize, label: &str, src: Option<u32>) -> f32 {
         }
         "extra turn" => 6.0,
         // (Never what alone keeps it from losing: Georgiou, at 0 life or less.)
-        super::later::PHASE_OUT if kept_alive_by(g, p, |x| x.is(T_ARTIFACT) || x.is_creature()) => -1000.0,
+        super::later::PHASE_OUT if kept_alive_by(g, p, 0, |x| x.is(T_ARTIFACT) || x.is_creature()) => -1000.0,
         // (Two turns or so without them: an opponent's board on average, less our own.)
         super::later::PHASE_OUT => {
             let mut worth = [0.0f32; 8];
@@ -7826,11 +7833,12 @@ fn cast_instant(g: &mut Game, p: usize, h: usize, focus: Option<u32>, why: &str)
 }
 
 /// Would `p` lose the game at once without the permanents that `gone` tells? (0 life or less,
-/// ten poison counters or 21 commander damage, and something that holds the loss off.)
-fn kept_alive_by(g: &Game, p: usize, gone: impl Fn(&super::state::Perm) -> bool) -> bool {
+/// ten poison counters or 21 commander damage, and something that holds the loss off.) `gain`:
+/// the life it gets as they go.
+fn kept_alive_by(g: &Game, p: usize, gain: i32, gone: impl Fn(&super::state::Perm) -> bool) -> bool {
     let pl = &g.players[p];
     let out = pl.poison >= 10 || pl.cmd_damage.iter().flatten().any(|&d| d >= 21);
-    if !out && pl.life > 0 {
+    if !out && pl.life as i32 + gain > 0 {
         return false;
     }
     let stays = |f: &dyn Fn(&super::state::Perm) -> bool| g.perms.iter().any(|x| x.ctrl as usize == p && !gone(x) && f(x));
@@ -7848,7 +7856,7 @@ pub(crate) fn regrets(g: &Game, p: usize, c: &SimCard) -> bool {
     if c.is(T_SAGA) && saga_value(g, p, &c.abilities, 0) < 0.0 {
         return true;
     }
-    kept_alive_by(g, p, |_| true)
+    kept_alive_by(g, p, 0, |_| true)
         && c.abilities
             .iter()
             .any(|a| matches!(a.trig, Trig::Spell | Trig::Enters) && ability_now(g, p, a, None) < -500.0)
