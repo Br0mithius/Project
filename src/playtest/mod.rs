@@ -236,8 +236,8 @@ fn multi_block_cards(cards: &[SimCard]) -> bool {
             .iter()
             .chain(c.back.iter().flat_map(|b| b.abilities.iter()))
             .any(|a| {
-                a.text.contains("can block an additional")
-                    || a.text.contains("can block any number of creatures")
+                has!(a.text, "can block an additional")
+                    || has!(a.text, "can block any number of creatures")
             })
     })
 }

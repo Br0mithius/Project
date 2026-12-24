@@ -92,10 +92,19 @@ mod tests {
                 for j in i..=t.len() {
                     let Some(p) = t.get(i..j) else { continue };
                     assert!(has_bytes(t.as_bytes(), p.as_bytes()), "{p:?} in {t:?}");
-                    for q in [format!("{p}s"), format!("z{p}"), p.replacen('e', "f", 1), p.replacen('a', "b", 1)] {
+                    for q in [
+                        format!("{p}s"),
+                        format!("z{p}"),
+                        p.replacen('e', "f", 1),
+                        p.replacen('a', "b", 1),
+                    ] {
                         for t in texts {
                             let want = t.contains(&q);
-                            assert_eq!(has_bytes(t.as_bytes(), q.as_bytes()), want, "{q:?} in {t:?}");
+                            assert_eq!(
+                                has_bytes(t.as_bytes(), q.as_bytes()),
+                                want,
+                                "{q:?} in {t:?}"
+                            );
                             assert_eq!(Txt(t).contains(&q), want);
                             asked += 1;
                         }
@@ -110,10 +119,14 @@ mod tests {
     /// eight-at-a-time test marks places that don't fit.
     #[test]
     fn near_misses_are_not_found() {
-        let h: Vec<u8> = (0..4000u32).map(|i| (i.wrapping_mul(2_654_435_761) >> 13) as u8 & 0x83).collect();
+        let h: Vec<u8> = (0..4000u32)
+            .map(|i| (i.wrapping_mul(2_654_435_761) >> 13) as u8 & 0x83)
+            .collect();
         for n in 1..5 {
             for w in 0..400u32 {
-                let p: Vec<u8> = (0..n).map(|k| (w.wrapping_mul(40_503 + 7 * k) >> 5) as u8 & 0x83).collect();
+                let p: Vec<u8> = (0..n)
+                    .map(|k| (w.wrapping_mul(40_503 + 7 * k) >> 5) as u8 & 0x83)
+                    .collect();
                 let want = h.windows(p.len()).any(|x| x == p);
                 assert_eq!(has_bytes(&h, &p), want, "{p:?}");
             }
