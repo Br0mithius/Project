@@ -7,3 +7,4 @@ pod_compare	65290	65291	picking each commander's best tuned list	2026-12-24	choo
 pod_compare	65301	65308	commander confirmation, 4,000 games a table kind	2026-12-24	see research/other_commanders.md
 pod_compare	65401	65408	commander finalists with the look-ahead bot	2026-12-24	240 games a table kind
 pod_compare	65501	65503	first cast countered, and focus 3	2026-12-24	scratch switch, not in the repo
+pod_compare	65591	65592	commander_lab: smoke runs of the committed tool (SIM 78)	2026-12-24	trial only

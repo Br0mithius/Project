@@ -30,5 +30,8 @@ With each deck's first commander cast always countered (seeds 65501-65503): 21.8
   to use.
 - Not tested: Traxos (no legal 75), Glóin the Mighty (not in the card list then).
 
-Plan with every deviation, deck lists, raw results and the tool: project files, `commanders/`. Seeds:
+Plan with every deviation, deck lists, raw results: project files, `commanders/`. Seeds:
 `research/metrics/seeds/2026-12-24-other-commanders.tsv`.
+
+The tool is `examples/commander_lab.rs`. The land limit in it came afterwards: here the limit was applied by keeping only
+each deck's first land step.
