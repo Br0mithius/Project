@@ -222,9 +222,14 @@ swaps); the gate is read paired, so the list cancels but for noise. Rows keep th
 ## Tests (main 0112e997, SIM 82; raw output in `tests/`)
 - **30% or 50%:** at Brom's table mix N50's draft is level with N30's: 0.00 ± 0.10 (6 seeds x 20,000 games). It isn't ahead, so
   **N is N30**. The stress table can't change that, so its seeds 56007-56012 weren't used for the choice (56007 was started and dropped).
-- **Thanos gate** (seeds 1301-1306, 6,000 games, paired with main's values): **+0.14 ± 0.17**. Mean + 2 se = +0.47 (>= 0) and
-  mean - 2.02 se = -0.20 (>= -0.25): **passes**, though not by much on the second bar.
-  Per seed +0.78, +0.29, +0.36, -0.24, -0.13, -0.22. Against Brom's current list: main's draft -0.31, N's -0.17.
+- **Same opponents for both values files** (fix, 09:50 UTC): the table opponents' trade picks are slotted into their decks by
+  card score, so each values file made slightly different opponents. That flattered N: bench seed 1001 read +0.89 instead of
+  +0.51. `REF_VALUES` (in `tests/guard.patch`) now gives both sides the opponents main's values make. Seen while looking into a
+  mismatch between tools, after the first gate read (+0.14 +- 0.17, passing) and one bench seed; same seeds played again, first
+  reads kept in `tests/other_opponents/`. Earlier values benches (PRs 96, 109, 171) had the same flaw.
+- **Thanos gate** (seeds 1301-1306, 6,000 games, paired with main's values): **+0.32 ± 0.19**. Mean + 2 se = +0.70 (>= 0)
+  and mean - 2.02 se = -0.06 (>= -0.25): **passes**. Per seed +1.04, +0.35, +0.48, -0.30, -0.05, +0.39. Against Brom's
+  current list: main's draft -0.31, N's +0.01.
 - **Not planned, seen on the way:** at Brom's own table mix main's draft is 10.85 ± 0.19 points behind N's (same six seeds). It is
   ahead against the peer field, which counts 70% in the gate, so the two nearly cancel there.
 - **Bench crash:** the first try stopped at seed 1001 with main's values: the engine panicked (resolve.rs:4220, a "choose

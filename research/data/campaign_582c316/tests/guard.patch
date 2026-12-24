@@ -1,3 +1,45 @@
+diff --git a/examples/builder_bench.rs b/examples/builder_bench.rs
+index 26bbdd63..624b8c68 100644
+--- a/examples/builder_bench.rs
++++ b/examples/builder_bench.rs
+@@ -51,7 +51,15 @@ fn main() {
+     let mut db = CardDb::load(&dir.join("cards.json")).expect("cards.json");
+     db.attach_ratings(&dir);
+     let rules = msh_deckbuilder::league::app_rules(&dir, None);
+-    let referee = msh_deckbuilder::optimize::Opponents::standard(&dir, &db, &rules);
++    // `REF_VALUES=<data dir>`: the opponents' decks as that folder's card values make them
++    // (the table's trade picks are slotted in by card score), so two values files under
++    // test meet the same opponents.
++    let ref_db = std::env::var("REF_VALUES").ok().map(|d| {
++        let mut r = CardDb::load(&dir.join("cards.json")).expect("cards.json");
++        r.attach_ratings(std::path::Path::new(&d));
++        r
++    });
++    let referee = msh_deckbuilder::optimize::Opponents::standard(&dir, ref_db.as_ref().unwrap_or(&db), &rules);
+     // `BENCH_SEED=<n>`: other pools and other games (to confirm a result on fresh ones).
+     let bench_seed: u64 = std::env::var("BENCH_SEED")
+         .ok()
+diff --git a/examples/builder_gate.rs b/examples/builder_gate.rs
+index a2cebf87..e83a5115 100644
+--- a/examples/builder_gate.rs
++++ b/examples/builder_gate.rs
+@@ -42,7 +42,15 @@ fn main() {
+         .get(golden.commander.as_deref().expect("commander"))
+         .expect("commander card")
+         .clone();
+-    let referee = Opponents::standard(&dir, &db, &rules);
++    // `REF_VALUES=<data dir>`: the opponents' decks as that folder's card values make them
++    // (the table's trade picks are slotted in by card score), so two values files under
++    // test meet the same opponents.
++    let ref_db = std::env::var("REF_VALUES").ok().map(|d| {
++        let mut r = CardDb::load(&dir.join("cards.json")).expect("cards.json");
++        r.attach_ratings(std::path::Path::new(&d));
++        r
++    });
++    let referee = Opponents::standard(&dir, ref_db.as_ref().unwrap_or(&db), &rules);
+     let builds: Vec<Deck> = variants
+         .iter()
+         .map(|&v| {
 diff --git a/src/playtest/resolve.rs b/src/playtest/resolve.rs
 index 959db4a6..9cdb5856 100644
 --- a/src/playtest/resolve.rs

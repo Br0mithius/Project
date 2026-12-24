@@ -1,6 +1,6 @@
 card values: 1206 cards use stale values (measured on simulator version 72 or older; the code is at 82): re-measure to refresh them
 gate seed 1301
-variant 0: 64 of 74 cards in common, gap to the tested deck +0.10 ± 0.48 pts -> PASS
+variant 0: 64 of 74 cards in common, gap to the tested deck +0.36 ± 0.48 pts -> PASS
     tested deck has, build lacks: 1 Artifist Acumen, 1 HULK SMASH!, 1 Island, 1 Mountain, 1 Panther Pounce, 1 Plains, 1 Saheeli, Jewel of Avishkar, 1 She-Hulk, Jade Defender, 1 Swamp, 1 Visions of Villainy
     build has instead:            1 Arcane Amphisbaena, 1 Borough Backup, 3 Forest, 1 Infinite Coursework, 1 Political Triumph, 1 Red Hulk, 1 Serpent Specialist, 1 Undercover Skrull
       Artifist Acumen                score  6.10  measured +0.20 ± 0.07  | playtests: +0.2 win-rate pts over a vanilla 3-drop (9 decks, consistent, weight 99%); card advantage; card flow matters in long multiplayer games; feeds 1 instants and sorceries payoff(s) in the deck
@@ -17,7 +17,7 @@ variant 0: 64 of 74 cards in common, gap to the tested deck +0.10 ± 0.48 pts ->
       Serpent Specialist             score  6.54  measured +0.38 ± 0.07  | playtests: +0.4 win-rate pts over a vanilla 3-drop (9 decks, consistent, weight 99%); 185% of fair value for 1 mana (2 +1/+1 counter(s) on itself, 1/1 body, deathtouch); 7 mana sources in the deck feed it; 1 card(s) in the deck care about villains
       Undercover Skrull              score  6.13  measured +0.22 ± 0.08  | playtests: +0.2 win-rate pts over a vanilla 3-drop (9 decks, consistent, weight 99%); 171% of fair value for 2 mana (+2/+2 to itself, 1/1 body, add 1 mana); needs graveyard fillers: 6 in deck (wants ~8); mana for the commander's expensive abilities
 gate seed 1302
-variant 0: 64 of 74 cards in common, gap to the tested deck -0.54 ± 0.49 pts -> FAIL
+variant 0: 64 of 74 cards in common, gap to the tested deck -0.48 ± 0.49 pts -> PASS
     tested deck has, build lacks: 1 Artifist Acumen, 1 HULK SMASH!, 1 Island, 1 Mountain, 1 Panther Pounce, 1 Plains, 1 Saheeli, Jewel of Avishkar, 1 She-Hulk, Jade Defender, 1 Swamp, 1 Visions of Villainy
     build has instead:            1 Arcane Amphisbaena, 1 Borough Backup, 3 Forest, 1 Infinite Coursework, 1 Political Triumph, 1 Red Hulk, 1 Serpent Specialist, 1 Undercover Skrull
       Artifist Acumen                score  6.10  measured +0.20 ± 0.07  | playtests: +0.2 win-rate pts over a vanilla 3-drop (9 decks, consistent, weight 99%); card advantage; card flow matters in long multiplayer games; feeds 1 instants and sorceries payoff(s) in the deck
@@ -34,7 +34,7 @@ variant 0: 64 of 74 cards in common, gap to the tested deck -0.54 ± 0.49 pts ->
       Serpent Specialist             score  6.54  measured +0.38 ± 0.07  | playtests: +0.4 win-rate pts over a vanilla 3-drop (9 decks, consistent, weight 99%); 185% of fair value for 1 mana (2 +1/+1 counter(s) on itself, 1/1 body, deathtouch); 7 mana sources in the deck feed it; 1 card(s) in the deck care about villains
       Undercover Skrull              score  6.13  measured +0.22 ± 0.08  | playtests: +0.2 win-rate pts over a vanilla 3-drop (9 decks, consistent, weight 99%); 171% of fair value for 2 mana (+2/+2 to itself, 1/1 body, add 1 mana); needs graveyard fillers: 6 in deck (wants ~8); mana for the commander's expensive abilities
 gate seed 1303
-variant 0: 64 of 74 cards in common, gap to the tested deck +0.10 ± 0.48 pts -> PASS
+variant 0: 64 of 74 cards in common, gap to the tested deck +0.22 ± 0.48 pts -> PASS
     tested deck has, build lacks: 1 Artifist Acumen, 1 HULK SMASH!, 1 Island, 1 Mountain, 1 Panther Pounce, 1 Plains, 1 Saheeli, Jewel of Avishkar, 1 She-Hulk, Jade Defender, 1 Swamp, 1 Visions of Villainy
     build has instead:            1 Arcane Amphisbaena, 1 Borough Backup, 3 Forest, 1 Infinite Coursework, 1 Political Triumph, 1 Red Hulk, 1 Serpent Specialist, 1 Undercover Skrull
       Artifist Acumen                score  6.10  measured +0.20 ± 0.07  | playtests: +0.2 win-rate pts over a vanilla 3-drop (9 decks, consistent, weight 99%); card advantage; card flow matters in long multiplayer games; feeds 1 instants and sorceries payoff(s) in the deck
@@ -51,7 +51,7 @@ variant 0: 64 of 74 cards in common, gap to the tested deck +0.10 ± 0.48 pts ->
       Serpent Specialist             score  6.54  measured +0.38 ± 0.07  | playtests: +0.4 win-rate pts over a vanilla 3-drop (9 decks, consistent, weight 99%); 185% of fair value for 1 mana (2 +1/+1 counter(s) on itself, 1/1 body, deathtouch); 7 mana sources in the deck feed it; 1 card(s) in the deck care about villains
       Undercover Skrull              score  6.13  measured +0.22 ± 0.08  | playtests: +0.2 win-rate pts over a vanilla 3-drop (9 decks, consistent, weight 99%); 171% of fair value for 2 mana (+2/+2 to itself, 1/1 body, add 1 mana); needs graveyard fillers: 6 in deck (wants ~8); mana for the commander's expensive abilities
 gate seed 1304
-variant 0: 64 of 74 cards in common, gap to the tested deck -0.28 ± 0.48 pts -> PASS
+variant 0: 64 of 74 cards in common, gap to the tested deck -0.34 ± 0.48 pts -> PASS
     tested deck has, build lacks: 1 Artifist Acumen, 1 HULK SMASH!, 1 Island, 1 Mountain, 1 Panther Pounce, 1 Plains, 1 Saheeli, Jewel of Avishkar, 1 She-Hulk, Jade Defender, 1 Swamp, 1 Visions of Villainy
     build has instead:            1 Arcane Amphisbaena, 1 Borough Backup, 3 Forest, 1 Infinite Coursework, 1 Political Triumph, 1 Red Hulk, 1 Serpent Specialist, 1 Undercover Skrull
       Artifist Acumen                score  6.10  measured +0.20 ± 0.07  | playtests: +0.2 win-rate pts over a vanilla 3-drop (9 decks, consistent, weight 99%); card advantage; card flow matters in long multiplayer games; feeds 1 instants and sorceries payoff(s) in the deck
@@ -68,7 +68,7 @@ variant 0: 64 of 74 cards in common, gap to the tested deck -0.28 ± 0.48 pts ->
       Serpent Specialist             score  6.54  measured +0.38 ± 0.07  | playtests: +0.4 win-rate pts over a vanilla 3-drop (9 decks, consistent, weight 99%); 185% of fair value for 1 mana (2 +1/+1 counter(s) on itself, 1/1 body, deathtouch); 7 mana sources in the deck feed it; 1 card(s) in the deck care about villains
       Undercover Skrull              score  6.13  measured +0.22 ± 0.08  | playtests: +0.2 win-rate pts over a vanilla 3-drop (9 decks, consistent, weight 99%); 171% of fair value for 2 mana (+2/+2 to itself, 1/1 body, add 1 mana); needs graveyard fillers: 6 in deck (wants ~8); mana for the commander's expensive abilities
 gate seed 1305
-variant 0: 64 of 74 cards in common, gap to the tested deck -0.59 ± 0.47 pts -> FAIL
+variant 0: 64 of 74 cards in common, gap to the tested deck -0.51 ± 0.48 pts -> FAIL
     tested deck has, build lacks: 1 Artifist Acumen, 1 HULK SMASH!, 1 Island, 1 Mountain, 1 Panther Pounce, 1 Plains, 1 Saheeli, Jewel of Avishkar, 1 She-Hulk, Jade Defender, 1 Swamp, 1 Visions of Villainy
     build has instead:            1 Arcane Amphisbaena, 1 Borough Backup, 3 Forest, 1 Infinite Coursework, 1 Political Triumph, 1 Red Hulk, 1 Serpent Specialist, 1 Undercover Skrull
       Artifist Acumen                score  6.10  measured +0.20 ± 0.07  | playtests: +0.2 win-rate pts over a vanilla 3-drop (9 decks, consistent, weight 99%); card advantage; card flow matters in long multiplayer games; feeds 1 instants and sorceries payoff(s) in the deck
@@ -85,7 +85,7 @@ variant 0: 64 of 74 cards in common, gap to the tested deck -0.59 ± 0.47 pts ->
       Serpent Specialist             score  6.54  measured +0.38 ± 0.07  | playtests: +0.4 win-rate pts over a vanilla 3-drop (9 decks, consistent, weight 99%); 185% of fair value for 1 mana (2 +1/+1 counter(s) on itself, 1/1 body, deathtouch); 7 mana sources in the deck feed it; 1 card(s) in the deck care about villains
       Undercover Skrull              score  6.13  measured +0.22 ± 0.08  | playtests: +0.2 win-rate pts over a vanilla 3-drop (9 decks, consistent, weight 99%); 171% of fair value for 2 mana (+2/+2 to itself, 1/1 body, add 1 mana); needs graveyard fillers: 6 in deck (wants ~8); mana for the commander's expensive abilities
 gate seed 1306
-variant 0: 64 of 74 cards in common, gap to the tested deck +0.19 ± 0.48 pts -> PASS
+variant 0: 64 of 74 cards in common, gap to the tested deck +0.80 ± 0.48 pts -> PASS
     tested deck has, build lacks: 1 Artifist Acumen, 1 HULK SMASH!, 1 Island, 1 Mountain, 1 Panther Pounce, 1 Plains, 1 Saheeli, Jewel of Avishkar, 1 She-Hulk, Jade Defender, 1 Swamp, 1 Visions of Villainy
     build has instead:            1 Arcane Amphisbaena, 1 Borough Backup, 3 Forest, 1 Infinite Coursework, 1 Political Triumph, 1 Red Hulk, 1 Serpent Specialist, 1 Undercover Skrull
       Artifist Acumen                score  6.10  measured +0.20 ± 0.07  | playtests: +0.2 win-rate pts over a vanilla 3-drop (9 decks, consistent, weight 99%); card advantage; card flow matters in long multiplayer games; feeds 1 instants and sorceries payoff(s) in the deck
