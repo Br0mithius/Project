@@ -47,7 +47,7 @@ pub struct OptState {
     pub names_next: Option<Vec<String>>,
     /// The deck the running claims test plays them in.
     pub claims_deck: Option<crate::deck::Deck>,
-    /// The next job is the card-interaction optimiser (`interact`).
+    /// The next job is Deep optimise (`race`).
     pub deep_next: bool,
 }
 
@@ -120,20 +120,19 @@ impl GuiApp {
         let p = progress.clone();
         let (tx, rx) = std::sync::mpsc::channel();
         if deep {
-            // The card-interaction optimiser (`interact`): random multi-swap variants of the
-            // deck on paired games, a model of each card's worth in this deck, swaps chosen
-            // on it and kept only on fresh games. On the web its games are split over the
-            // workers (phones and low-memory devices run the small plan); with no workers it
+            // The swap race (`race`): one-card swaps on paired games, more games for the cards
+            // still in contention, and the best swaps kept only on fresh games. On the web its
+            // games are split over the workers (phones and low-memory devices run the small
+            // plan); with no workers it
             // doesn't start, since on the page it would freeze the tab for hours.
             #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
             {
-                let (plan, rounds) = deep_plan();
+                let plan = deep_plan();
                 if !crate::webjobs::deep(
                     &deck,
                     &coll,
                     &rules,
                     plan,
-                    rounds,
                     weight,
                     progress.clone(),
                     tx.clone(),
@@ -150,14 +149,13 @@ impl GuiApp {
                     league: crate::table::peer_field(&db, &rules),
                     table_weight: weight,
                 };
-                let r = OptResult::Opt(crate::interact::optimize(
+                let r = OptResult::Opt(crate::race::optimize(
                     &deck,
                     &db,
                     &coll,
                     &rules,
                     &opp,
-                    &crate::interact::Plan::default(),
-                    crate::interact::ROUNDS,
+                    &crate::race::Plan::default(),
                     &p,
                 ));
                 let _ = tx.send(r);
@@ -416,7 +414,7 @@ impl GuiApp {
                     show_claims(ui, c);
                 }
                 if self.opt.report.is_none() && self.opt.claims.is_none() {
-                    ui.label(RichText::new("No results yet. Optimise races whole-deck builds and single swaps against your deck; Deep optimise is slower and learns what each card is worth in this deck; Test Public Pool claims ranks what you could claim. Your deck only changes if you apply a result.").weak());
+                    ui.label(RichText::new("No results yet. Optimise races whole-deck builds and single swaps against your deck; Deep optimise tries your cards one swap at a time in real games; Test Public Pool claims ranks what you could claim. Your deck only changes if you apply a result.").weak());
                 }
             });
     }
@@ -587,34 +585,19 @@ fn minutes(secs: f32) -> String {
 /// The Deep optimise plan here: the full plan, or on the web on a phone or low-memory
 /// device the small one.
 #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
-fn deep_plan() -> (crate::interact::Plan, usize) {
-    // A sized-down plan for checks (browser storage `clo-deep-plan` = "variants,games,confirm").
+fn deep_plan() -> crate::race::Plan {
+    // A sized-down plan for checks (browser storage `clo-deep-plan` = "games,check,confirm").
     let check = web_sys::window()
         .and_then(|w| w.local_storage().ok().flatten())
         .and_then(|s| s.get_item("clo-deep-plan").ok().flatten())
-        .map(|v| {
-            v.split(',')
-                .filter_map(|x| x.trim().parse::<u32>().ok())
-                .collect::<Vec<u32>>()
-        })
-        .filter(|v| v.len() == 3);
-    if let Some(v) = check {
-        let plan = crate::interact::Plan {
-            variants: v[0] as usize,
-            games: v[1],
-            confirm_games: v[2],
-            ..crate::interact::Plan::default()
-        };
-        return (plan, 1);
-    }
-    if crate::webjobs::is_small_device() {
-        (
-            crate::interact::Plan::small(),
-            crate::interact::SMALL_ROUNDS,
-        )
-    } else {
-        (crate::interact::Plan::default(), crate::interact::ROUNDS)
-    }
+        .and_then(|v| crate::race::Plan::sized(&v));
+    check.unwrap_or_else(|| {
+        if crate::webjobs::is_small_device() {
+            crate::race::Plan::small()
+        } else {
+            crate::race::Plan::default()
+        }
+    })
 }
 
 // On the web the optimiser plays a 4-core desktop's games (`lab::budget_games`) at browser
@@ -661,21 +644,21 @@ const THOROUGH_HOVER: &str = if WEB {
 fn deep_label() -> &'static str {
     #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
     if crate::webjobs::is_small_device() {
-        return "Recommended here: Deep optimise (about +1, smaller plan; keep the screen on)";
+        return "Recommended here: Deep optimise (smaller plan; keep the screen on)";
     }
     if WEB {
-        return "Deep optimise (card values in this deck; the bar shows the time left)";
+        return "Deep optimise (card by card; the bar shows the time left)";
     }
-    "Deep optimise (card values in this deck, about 1 h)"
+    "Deep optimise (card by card, about 10 min)"
 }
 
 fn deep_hover() -> &'static str {
     #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
     if crate::webjobs::is_small_device() {
-        return "Plays random versions of this deck, learns what each card is worth in it, and keeps only the swaps that hold on fresh games. On this device it runs a smaller plan (about a fifth of the games): on average it adds about +1 win-rate point over an auto-build with refine (the full plan about +2). In a desktop browser the small plan took about 8 min (a phone likely 12-25 min). Keep this page open and the screen on: a phone pauses a page in the background. The bar shows the time left.";
+        return "Tries your available cards one swap at a time in real games, gives most games to the cards that might belong in the deck, and keeps only the swaps that hold on fresh games. On this device it plays two fifths of the full plan's games. Keep this page open and the screen on: a phone pauses a page in the background. The bar shows the time left.";
     }
     if WEB {
-        return "Plays hundreds of random versions of this deck, learns what each card is worth in it, and keeps only the swaps that hold on fresh games. On average about +2 win-rate points over an auto-build with refine. In a browser on 4 cores each of its 2 rounds took about 22.5 min, plus a final check. Keep the page open and the screen on; the bar shows the time left.";
+        return "Tries your available cards one swap at a time in real games, gives most games to the cards that might belong in the deck, and keeps only the swaps that hold on fresh games. Keep the page open and the screen on; the bar shows the time left.";
     }
-    "Plays hundreds of random versions of this deck, learns what each card is worth in it, and keeps only the swaps that hold on fresh games. On average about +2 win-rate points over an auto-build with refine. About 1 hour on 4 cores (up to 1.5 h); the bar shows the time left."
+    "Tries your available cards one swap at a time in real games, gives most games to the cards that might belong in the deck, and keeps only the swaps that hold on fresh games. About 10 minutes on 4 cores; the bar shows the time left."
 }

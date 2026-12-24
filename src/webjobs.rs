@@ -115,8 +115,8 @@ enum Job {
         /// The time budget in deck-games (`lab::Progress::budget`; 0: none).
         budget: usize,
     },
-    /// Deep optimise (`interact::optimize`), its games split over the workers.
-    Deep { deck: Deck, plan: crate::interact::Plan, rounds: usize, weight: f32 },
+    /// Deep optimise (`race::optimize`), its games split over the workers.
+    Deep { deck: Deck, plan: crate::race::Plan, weight: f32 },
     /// Measured card power in the deck (and every league deck with `league`).
     Measure { deck: Deck, games: u32, league: bool },
     /// The simulated season (`opponents::season`), as JSON (its cache's form).
@@ -306,7 +306,7 @@ fn exec(job: Job, db: &CardDb, rules: &Rules, dir: &std::path::Path, coll: &Coll
             );
             ser(&out)
         }
-        Job::Deep { deck, plan, rounds, weight } => {
+        Job::Deep { deck, plan, weight } => {
             let p = Arc::new(crate::lab::Progress::new());
             report_lab(p.clone());
             let opp = crate::optimize::Opponents {
@@ -315,7 +315,7 @@ fn exec(job: Job, db: &CardDb, rules: &Rules, dir: &std::path::Path, coll: &Coll
                 table_weight: weight,
             };
             web_sys::console::log_1(&format!("deep optimise inputs: {}", crate::interact::inputs_digest(&deck, &db, &coll, &rules, &opp)).into());
-            let out = crate::interact::optimize(&deck, &db, &coll, &rules, &opp, &plan, rounds, &p);
+            let out = crate::race::optimize(&deck, &db, &coll, &rules, &opp, &plan, &p);
             ser(&crate::optimize::JobResult::Opt(out))
         }
         Job::Measure { deck, games, league } => {
@@ -1081,21 +1081,20 @@ pub fn opt(
     })
 }
 
-/// Deep optimise with its games split over the workers (`interact::optimize` under
+/// Deep optimise with its games split over the workers (`race::optimize` under
 /// `playtest::lab::farm`, as card power): the same answer as on one thread.
 #[allow(clippy::too_many_arguments)]
 pub fn deep(
     deck: &Deck,
     coll: &Collection,
     rules: &Rules,
-    plan: crate::interact::Plan,
-    rounds: usize,
+    plan: crate::race::Plan,
     weight: f32,
     progress: Arc<crate::lab::Progress>,
     tx: Sender<crate::optimize::JobResult>,
 ) -> bool {
     let p = progress.clone();
-    let job = Job::Deep { deck: deck.clone(), plan, rounds, weight };
+    let job = Job::Deep { deck: deck.clone(), plan, weight };
     run_farmed(coll, rules, job, into_lab(progress), move || p.cancel.load(Relaxed), move |r: Option<crate::optimize::JobResult>| {
         if let Some(r) = r {
             let _ = tx.send(r);
