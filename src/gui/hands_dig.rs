@@ -428,7 +428,7 @@ impl GuiApp {
                     if working { ", still playing" } else { "" }
                 ),
                 &format!(
-                    "Each choice starts with these ten cards, puts its cards on the bottom, draws back up to {} from a new shuffle, and is played to the end with the bots in every seat, {}. The choices tried are the most promising ones by the bot's quick estimate{}. An even four-player game is 25%. People don't play like the bots, so trust a clear gap more than a small one.",
+                    "Each choice starts with these ten cards, puts its cards on the bottom, draws back up to {} from a new shuffle, and is played to the end with the bots in every seat, {}. The choices tried are the most promising ones by the bot's quick estimate{}. An even four-player game is 25%. People don't play like the bots, so trust a clear gap more than a small one. The best of several choices also looks a little better than it is, since luck helped pick it.",
                     hand_size,
                     match seat {
                         Some(s) => format!("you going {}", ordinal(s)),

@@ -357,10 +357,7 @@ mod tests {
     /// The bot's short list of choices holds one as good as the best of all.
     #[test]
     fn the_short_list_misses_nothing() {
-        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data");
-        let db = crate::db::CardDb::load(&dir.join("cards.json")).unwrap();
-        let text = include_str!("../../league_data/decks/Brom - Thanos 75-card singleton (Dec 17).txt");
-        let d = Prepared::new(&crate::deck::Deck::from_text("t", text, &db), &db);
+        let d = thanos();
         let mut rng = Rng::new(5);
         for _ in 0..300 {
             let mut lib = d.library.clone();
@@ -374,6 +371,53 @@ mod tests {
                 .map(|k| l.worth(k))
                 .fold(f32::MIN, f32::max);
             assert!(l.worth(l.best()) > best - 1e-5);
+        }
+    }
+
+    fn thanos() -> Prepared {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data");
+        let db = crate::db::CardDb::load(&dir.join("cards.json")).unwrap();
+        let text = include_str!("../../league_data/decks/Brom - Thanos 75-card singleton (Dec 17).txt");
+        Prepared::new(&crate::deck::Deck::from_text("t", text, &db), &db)
+    }
+
+    /// The look counts the lands left in the library: its odds of drawing none, one, ... are
+    /// those of that library.
+    #[test]
+    fn the_look_counts_the_lands_left() {
+        let d = thanos();
+        let mut g = Game::new(&[&d, &d], &Rules::default(), Rng::new(1));
+        g.players[0].hand = d.library[..10].to_vec();
+        g.players[0].library = d.library[10..].to_vec().into();
+        let left = d.library[10..].iter().filter(|&&c| d.cards[c as usize].is(T_LAND)).count() as f32;
+        let l = look(&g, 0, &crate::db::LEAGUE_DIG);
+        assert!(left > 10.0);
+        let share = left / (d.library.len() - 10) as f32;
+        assert!((l.lands[1][1] - share).abs() < 1e-5, "one card: {} not {share}", l.lands[1][1]);
+        // On average four cards hold four times that many lands.
+        let four: f32 = l.lands[4].iter().enumerate().map(|(n, p)| n as f32 * p).sum();
+        assert!((four - 4.0 * share).abs() < 1e-4, "four cards: {four}");
+    }
+
+    /// After the bot's own choice the others come best first, and none left out beats them.
+    #[test]
+    fn promising_choices_come_best_first() {
+        let d = thanos();
+        let mut rng = Rng::new(8);
+        for _ in 0..50 {
+            let mut lib = d.library.clone();
+            rng.shuffle(&mut lib);
+            let mut g = Game::new(&[&d, &d], &Rules::default(), Rng::new(1));
+            g.players[0].hand = lib[..10].to_vec();
+            g.players[0].library = lib[10..].to_vec().into();
+            let rule = &crate::db::LEAGUE_DIG;
+            let l = look(&g, 0, rule);
+            let worth = |down: &Vec<usize>| l.worth(1023 & !down.iter().fold(0u32, |m, i| m | 1 << i));
+            let all: Vec<f32> = promising(&g, 0, rule, usize::MAX).iter().map(worth).collect();
+            assert!(all.len() > 100);
+            assert!(all.windows(2).all(|w| w[0] >= w[1] - 1e-5));
+            let five: Vec<f32> = promising(&g, 0, rule, 5).iter().map(worth).collect();
+            assert_eq!(five, all[..5]);
         }
     }
 }

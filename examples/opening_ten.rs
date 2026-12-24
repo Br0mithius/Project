@@ -12,6 +12,15 @@
 //! choice: ten, choice, wins of its first and second half, lands and rocks seen, kept, what
 //! went down.
 //!
+//! `... -- cards|lands|spells <data dir> <deck file> <deals> <seed> [table]`: each deal played with
+//! the best choice (by the bot's estimate) that keeps one random nonland card and with the best
+//! that puts it down; or with the best that keep exactly 0, 1, 2, ... lands (or spells other than
+//! rocks). One row a deal: the card, or rocks in the ten and how many; then won?, for each choice.
+//!
+//! `... -- rule <data dir> <deck file> <deals> <seed> [table] --great <names;...> --good <names;...>`:
+//! `ab` with a rule for a person in the digger's place: up to four lands (three with a rock), those
+//! that make the most colours first; every rock; the great spells; good ones up to three spells.
+//!
 //! `[table]`: `--mix <pod_compare file>` or `--opp <deck file>...`, `--focus <x>` (default the
 //! rules'); without one, the peer field.
 
@@ -79,7 +88,7 @@ fn main() {
         vec![(1.0, table::peer_field(&cards, &rules))]
     };
     let total: f64 = tables.iter().map(|t| t.0).sum();
-    let seed: u64 = a[if a[0] == "ab" { 4 } else { 6 }].parse().expect("seed");
+    let seed: u64 = a[if a[0] == "tens" { 6 } else { 4 }].parse().expect("seed");
     let pick = |rng: &mut Rng| -> &Vec<Prepared> {
         let mut x = (rng.next() >> 11) as f64 / (1u64 << 53) as f64 * total;
         for (w, t) in &tables {
@@ -96,8 +105,36 @@ fn main() {
         lib[..rules.dig.draw as usize].to_vec()
     };
     let bench = |t, seed| Bench { deck: &hero, table: t, rules: &rules, seat: None, seed };
-    if a[0] == "ab" {
+    if a[0] == "ab" || a[0] == "rule" {
         let n: u64 = a[3].parse().expect("deals");
+        let listed = |f: &str| -> Vec<String> {
+            at(f).map_or(Vec::new(), |i| a[i + 1].split(';').map(|x| x.trim().to_string()).collect())
+        };
+        let (great, good) = (listed("--great"), listed("--good"));
+        for x in great.iter().chain(&good) {
+            assert!(hero.cards.iter().any(|c| c.name == *x), "{x} isn't in the deck");
+        }
+        let person = |first: &[u16]| -> Vec<usize> {
+            let card = |i: usize| &hero.cards[first[i] as usize];
+            let kind = |i: usize| dig::kind(card(i)).0;
+            let colours = |i: usize| if card(i).mana_identity { 5 } else { (card(i).produces & 31).count_ones() };
+            let all = 0..first.len();
+            let rocks: Vec<usize> = all.clone().filter(|&i| kind(i) == 1).collect();
+            let mut lands: Vec<usize> = all.clone().filter(|&i| kind(i) == 0).collect();
+            lands.sort_by_key(|&i| std::cmp::Reverse(colours(i)));
+            lands.truncate(if rocks.is_empty() { 4 } else { 3 });
+            let from = |v: &[String]| -> Vec<usize> {
+                let mut c: Vec<usize> = all.clone().filter(|&i| kind(i) == 2 && v.contains(&card(i).name)).collect();
+                c.sort_by_key(|&i| v.iter().position(|n| *n == card(i).name));
+                c
+            };
+            let mut spells = from(&great);
+            spells.extend(from(&good));
+            spells.truncate(3);
+            let mut keep = [lands, rocks, spells].concat();
+            keep.truncate(7);
+            all.filter(|i| !keep.contains(i)).collect()
+        };
         let rows = par(n, |i| {
             let mut rng = Rng::new((seed << 32) ^ i.wrapping_mul(0x9E37_79B9_7F4A_7C15));
             let t = pick(&mut rng);
@@ -119,7 +156,7 @@ fn main() {
             let arms = [
                 opening::promising(&hero, &rules, &first, 1).remove(0),
                 typical(0, true),
-                typical(4, false),
+                if a[0] == "rule" { person(&first) } else { typical(4, false) },
                 (7..first.len()).collect(),
             ];
             let b = bench(t, seed);
@@ -133,6 +170,40 @@ fn main() {
             let se = (d.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / n as f64 / n as f64).sqrt();
             println!("{name}\twins {:.2}\tdown {down:.2}\tbot better by {:+.2} +- {:.2}", 100.0 * m, 100.0 * mean, 100.0 * se);
         }
+        return;
+    }
+    if a[0] != "tens" {
+        let n: u64 = a[3].parse().expect("deals");
+        let rows = par(n, |i| {
+            let mut rng = Rng::new((seed << 32) ^ i.wrapping_mul(0x9E37_79B9_7F4A_7C15));
+            let t = pick(&mut rng);
+            let first = deal(&mut rng);
+            let kind = |k: usize| dig::kind(&hero.cards[first[k] as usize]).0;
+            let count = |f: &dyn Fn(usize) -> bool| (0..first.len()).filter(|&k| f(k)).count();
+            // Every choice, most promising first (`promising` stops when it has them all).
+            let all = opening::promising(&hero, &rules, &first, usize::MAX);
+            let b = bench(t, seed);
+            let play = |down: &Vec<usize>| b.game(i, &Opening::Dig { first: first.clone(), down: down.clone() }).wins;
+            if a[0] == "cards" {
+                let own: Vec<usize> = (0..first.len()).filter(|&k| kind(k) != 0).collect();
+                if own.is_empty() {
+                    return String::new();
+                }
+                let c = own[(rng.next() >> 33) as usize % own.len()];
+                let keep = play(all.iter().find(|d| !d.contains(&c)).unwrap());
+                let down = play(all.iter().find(|d| d.contains(&c)).unwrap());
+                let bot = all[0].contains(&c) as u8;
+                return format!("{}\t{keep}\t{down}\t{bot}\t{}\n", hero.cards[first[c] as usize].name, count(&|k| kind(k) == 0));
+            }
+            let which = if a[0] == "lands" { 0 } else { 2 };
+            let mut row = format!("{}\t{}", count(&|k| kind(k) == 0), count(&|k| kind(k) == 1));
+            for n in 0..=count(&|k| kind(k) == which).min(6) {
+                let d = all.iter().find(|d| count(&|k| kind(k) == which && !d.contains(&k)) == n).unwrap();
+                row += &format!("\t{}", play(d));
+            }
+            row + "\n"
+        });
+        print!("{}", rows.concat());
         return;
     }
     let (tens, games, choices): (u64, u64, usize) =
