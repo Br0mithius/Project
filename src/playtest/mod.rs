@@ -987,6 +987,7 @@ impl<'a> Game<'a> {
         for y in self.perms.iter().filter(|y| y.ctrl as usize == p) {
             let Some(r) = y.card else { continue };
             let card = self.card(r);
+            let Some((n, f)) = &card.cost_reduction else { continue };
             // "The first creature spell you cast each turn" (Radagast).
             if card.reduction_first && self.players[p].creature_spells_turn > 0 {
                 continue;
@@ -994,35 +995,33 @@ impl<'a> Game<'a> {
             if card.reduction_not_hand && matches!(src, Src::Hand(_)) {
                 continue;
             }
-            if let Some((n, f)) = &card.cost_reduction {
-                // "{X} less, where X is ~'s power" (The Scarlet Witch).
-                let n = if card.reduction_by_power {
-                    match y.attached {
-                        Some(on) if y.is(T_EQUIPMENT) => {
-                            self.idx(on).map_or(0, |i| self.perms[i].p.max(0) as u32)
-                        }
-                        _ => y.p.max(0) as u32,
+            // "{X} less, where X is ~'s power" (The Scarlet Witch).
+            let n = if card.reduction_by_power {
+                match y.attached {
+                    Some(on) if y.is(T_EQUIPMENT) => {
+                        self.idx(on).map_or(0, |i| self.perms[i].p.max(0) as u32)
                     }
-                } else {
-                    *n as u32
-                };
-                let type_ok = f.types == 0 || types & f.types != 0;
-                let not_ok = f.not_types == 0 || types & f.not_types == 0;
-                // "Kithkin spells and Soldier spells", "Instant and sorcery spells".
-                let sub_ok = if f.restr.is_empty() {
-                    f.subtype
-                        .as_ref()
-                        .is_none_or(|s| subtypes.iter().any(|t| t == s))
-                } else {
-                    let d = self.dyn_values(&f.restr, None, p, Some(y.id));
-                    // The spell's own mana value: with the X chosen for it (CR 202.3e), and the
-                    // Adventure's rather than its card's (CR 716.3b).
-                    let mv = c.face_mv(back) as u32 + x.unwrap_or(0).max(0) as u32;
-                    Game::spell_ok(&f.restr, c, types, subtypes, mv.min(255) as u8, &d)
-                };
-                if type_ok && not_ok && sub_ok {
-                    less += n;
+                    _ => y.p.max(0) as u32,
                 }
+            } else {
+                *n as u32
+            };
+            let type_ok = f.types == 0 || types & f.types != 0;
+            let not_ok = f.not_types == 0 || types & f.not_types == 0;
+            // "Kithkin spells and Soldier spells", "Instant and sorcery spells".
+            let sub_ok = if f.restr.is_empty() {
+                f.subtype
+                    .as_ref()
+                    .is_none_or(|s| subtypes.iter().any(|t| t == s))
+            } else {
+                let d = self.dyn_values(&f.restr, None, p, Some(y.id));
+                // The spell's own mana value: with the X chosen for it (CR 202.3e), and the
+                // Adventure's rather than its card's (CR 716.3b).
+                let mv = c.face_mv(back) as u32 + x.unwrap_or(0).max(0) as u32;
+                Game::spell_ok(&f.restr, c, types, subtypes, mv.min(255) as u8, &d)
+            };
+            if type_ok && not_ok && sub_ok {
+                less += n;
             }
         }
         // Armor Wars II.
@@ -1368,10 +1367,10 @@ impl<'a> Game<'a> {
             return true;
         }
         let ctx = self.target_ctx(p, c, src, a, text);
-        !self.candidates(&ctx, t, harmful).is_empty()
+        self.any_candidate(&ctx, t, harmful)
             || t.whose == W::Any
                 && !self.ext.wanted_side.get()
-                && !self.candidates(&ctx, t, !harmful).is_empty()
+                && self.any_candidate(&ctx, t, !harmful)
             // (For a person, one whose ward they can't pay too: a legal target, CR 702.21a.)
             || !self.ext.wanted_side.get() && !self.other_legal_targets(&ctx, t, &[]).is_empty()
     }
@@ -4409,7 +4408,7 @@ impl<'a> Game<'a> {
         self.run_delayed(phase);
         self.later_phase(a, phase);
         let mut add = Vec::new();
-        for x in &self.perms {
+        for x in self.perms.iter().filter(|x| self.may_have(x, SCAN_PHASE)) {
             for (k, ab) in self.abilities_of(x).iter().enumerate() {
                 if let Trig::Phase {
                     phase: ph,

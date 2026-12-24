@@ -1464,7 +1464,7 @@ impl<'a> Game<'a> {
     /// effects at opponents and helpful ones at itself.
     pub fn candidates(&self, ctx: &Ctx, t: &Target, harmful: bool) -> Vec<usize> {
         let words = aim_words(ctx.text);
-        let mut c = self.candidates_all(ctx, t, harmful, words);
+        let mut c = self.candidates_all(ctx, t, harmful, words, false);
         // "Each of up to two other targets" (Drakuseth): not what the ability already hit.
         if !self.ext.not_targets.is_empty() {
             c.retain(|&i| !self.ext.not_targets.contains(&self.perms[i].id));
@@ -1491,7 +1491,28 @@ impl<'a> Game<'a> {
         c
     }
 
-    fn candidates_all(&self, ctx: &Ctx, t: &Target, harmful: bool, words: u16) -> Vec<usize> {
+    /// Does `candidates` find any? Stops at the first one.
+    pub(super) fn any_candidate(&self, ctx: &Ctx, t: &Target, harmful: bool) -> bool {
+        let words = aim_words(ctx.text);
+        // (These leave some out afterwards. `keep_greatest` always keeps one.)
+        if !self.ext.not_targets.is_empty() || words & (aim::HIT_PLAYERS | aim::EXCEPT_TOKENS) != 0 {
+            return !self.candidates(ctx, t, harmful).is_empty();
+        }
+        let any = !self.candidates_all(ctx, t, harmful, words, true).is_empty();
+        #[cfg(any(test, feature = "verify-facts"))]
+        assert_eq!(any, !self.candidates(ctx, t, harmful).is_empty(), "a target missed");
+        any
+    }
+
+    /// `candidates` before what it leaves out; with `first`, only the first one found.
+    fn candidates_all(
+        &self,
+        ctx: &Ctx,
+        t: &Target,
+        harmful: bool,
+        words: u16,
+        first: bool,
+    ) -> Vec<usize> {
         let me = ctx.ctrl;
         let src_colors = ctx.card.map(|c| c.colors).unwrap_or(0);
         let src_id = ctx.src;
@@ -1543,6 +1564,16 @@ impl<'a> Game<'a> {
         // A spell cast for less because it targets a tapped (attacking) creature targets one.
         // (Checked as the spell is cast, not again when it resolves.)
         let discounted = src_id.is_none() && !t.mass && !self.ext.legal_check.get();
+        // (Whether a ward's mana can be paid is asked once for each amount in a row.)
+        let ward_mana = std::cell::Cell::new(None);
+        let ward_paid = |w: u8| match ward_mana.get() {
+            Some((of, ok)) if of == w => ok,
+            _ => {
+                let ok = self.ward_mana_payable(me, w);
+                ward_mana.set(Some((w, ok)));
+                ok
+            }
+        };
         let mut out = Vec::new();
         for (i, x) in self.perms.iter().enumerate() {
             if t.kind == Kind::Artifact && words & aim::EQUIPMENT != 0 && !x.is(T_EQUIPMENT) {
@@ -1650,11 +1681,14 @@ impl<'a> Game<'a> {
                     continue;
                 }
                 // (A choice, not a rule: a warded permanent is a legal target.)
-                if !mine && !self.ext.legal_check.get() && !self.ward_payable(me, x) {
+                if !mine && !self.ext.legal_check.get() && !self.ward_payable_with(me, x, ward_paid) {
                     continue;
                 }
             }
             out.push(i);
+            if first {
+                return out;
+            }
         }
         self.keep_greatest(r, &mut out);
         out
@@ -1694,13 +1728,19 @@ impl<'a> Game<'a> {
     /// Can `me` pay the ward of permanent `x` (mana, life, a discard, sacrifices, poison),
     /// without paying too much for it?
     pub fn ward_payable(&self, me: usize, x: &Perm) -> bool {
+        self.ward_payable_with(me, x, |w| self.ward_mana_payable(me, w))
+    }
+
+    /// Can `me` pay the mana of "ward {`ward`}"?
+    fn ward_mana_payable(&self, me: usize, ward: u8) -> bool {
+        self.can_pay(me, &Mana::generic(ward as u32 + self.ext.ward_extra.get()))
+    }
+
+    /// `ward_payable`, with `mana_paid` answering `ward_mana_payable`.
+    fn ward_payable_with(&self, me: usize, x: &Perm, mana_paid: impl Fn(u8) -> bool) -> bool {
         let w = x.card.map(|r| self.card(r).ward_cost).unwrap_or_default();
         let pl = &self.players[me];
-        let mana_ok = x.ward == 0
-            || self.can_pay(
-                me,
-                &Mana::generic(x.ward as u32 + self.ext.ward_extra.get()),
-            );
+        let mana_ok = x.ward == 0 || mana_paid(x.ward);
         let discard_ok = !pl.hand.is_empty();
         if w.discard_or_mana {
             return mana_ok || discard_ok;
