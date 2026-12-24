@@ -101,8 +101,6 @@ pub(super) struct PlayState {
     /// The table as it was when you last decided something: what "new" is measured from
     /// (questions answered for you in between don't count).
     seen: Option<GameView>,
-    /// How long the log was then: later lines are what led to the question you see.
-    asked_from: usize,
     /// What the others did since your turn, by turn, and the log line it starts from. It
     /// stays through your turn; `recap_next` (log line, round) is where the next one starts:
     /// your last answer on your own turn.
@@ -689,7 +687,6 @@ impl GuiApp {
         self.play.pick_list = false;
         self.play.recap_open = false;
         self.play.seen = self.play.view.clone();
-        self.play.asked_from = self.play.log.len();
         if let Some(v) = self.play.view.as_ref().filter(|v| v.active == v.seat) {
             self.play.recap_next = (self.play.log.len(), v.round);
         }

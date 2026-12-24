@@ -179,30 +179,6 @@ pub(super) fn is_debug(line: &str) -> bool {
         || line.contains("a reflexive trigger)")
 }
 
-/// Why you're asked something that doesn't name its card ("Discard a card"): the spell or
-/// ability that did it, from the log `lines` since your last answer.
-fn asked_by(lines: &[String], prompt: &str, v: &GameView) -> Option<String> {
-    if recap::prompt_card(prompt).is_some() {
-        return None;
-    }
-    for l in lines.iter().rev().filter(|l| !is_debug(l) && !private_to_a_bot(l, v.seat, v.players.len())) {
-        let (_, l) = split_round(l);
-        if l.starts_with("  ") || l.starts_with(" (") {
-            // The first of two discards: "P0 discards Opt [hand size]".
-            if l.contains("discards ") && l.ends_with(" [hand size]") {
-                break;
-            }
-            continue;
-        }
-        let t = recap::tidy_line(l, v.seat);
-        let verb = t.split(' ').nth(1).unwrap_or("");
-        return ["resolve", "resolves", "cast", "casts", "activate", "activates"].contains(&verb).then_some(t);
-    }
-    let me = v.players.get(v.seat)?;
-    (prompt == "Discard a card" && v.active == v.seat && me.hand.len() > 5)
-        .then(|| "Your turn is over, and you hold more cards than you may keep.".to_string())
-}
-
 /// How many log lines the table shows at first (more on request).
 const LOG_LINES: usize = 300;
 
@@ -2544,9 +2520,6 @@ impl GuiApp {
                         let name = card.name.clone();
                         self.note_hover(&r, &name);
                     }
-                    if let Some(why) = self.asked_by(prompt, v) {
-                        ui.label(RichText::new(why).small().weak());
-                    }
                     ui.end_row();
                     let mut toggled = None;
                     for (k, o) in options.iter().enumerate() {
@@ -2623,11 +2596,6 @@ impl GuiApp {
                 }
             }
         });
-    }
-
-    fn asked_by(&self, prompt: &str, v: &GameView) -> Option<String> {
-        let log = &self.play.log;
-        asked_by(&log[self.play.asked_from.min(log.len())..], prompt, v)
     }
 
     /// Your hand, fanned along the bottom: the card under the pointer lifts and comes to
@@ -2894,9 +2862,6 @@ impl GuiApp {
                             self.play.picks = (0..options.len()).map(|k| suggested.contains(&k)).collect();
                         }
                         ui.label(RichText::new(recap::tidy_prompt(prompt, v.seat)).strong());
-                        if let Some(why) = self.asked_by(prompt, v) {
-                            ui.label(RichText::new(why).small().weak());
-                        }
                         let how = match (*min, *max) {
                             (1, 1) => "Tap a card, then tap it again or press Choose.".to_string(),
                             (0, 1) => "Tap a card, or choose none.".to_string(),
@@ -3609,22 +3574,6 @@ mod tests {
         assert_eq!(option_player("P2 Smaug (36 life)", &v), Some(2));
         assert_eq!(option_player("P7 (36 life)", &v), None);
         assert_eq!(option_player("Pacifism (P2)", &v), None);
-    }
-
-    #[test]
-    fn a_question_without_a_card_says_what_asked() {
-        let me = PlayerView { hand: vec!["Opt".into(); 8], ..Default::default() };
-        let v = GameView { players: vec![me, PlayerView::default()], ..Default::default() };
-        let why = |lines: &[&str], prompt: &str| {
-            asked_by(&lines.iter().map(|l| l.to_string()).collect::<Vec<_>>(), prompt, &v)
-        };
-        let rot = ["R4 P1 casts Mind Rot (MV 3) for {2}{B} = 3, 0 mana left", "R4 P1 resolves Mind Rot: target player discards two cards.", "R4   P0 discards Opt [Mind Rot]"];
-        assert_eq!(why(&rot, "Discard a card").unwrap(), "P1 resolves Mind Rot: target player discards two cards.");
-        assert_eq!(why(&rot, "Mind Rot: \"x\" - choose 1 target(s)"), None, "it names its card");
-        let end = "Your turn is over, and you hold more cards than you may keep.";
-        assert_eq!(why(&[], "Discard a card").unwrap(), end);
-        assert_eq!(why(&["R4   P0 discards Opt [hand size]"], "Discard a card").unwrap(), end);
-        assert_eq!(why(&[], "Search for a basic land"), None);
     }
 
     #[test]
