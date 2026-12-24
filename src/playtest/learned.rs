@@ -54,6 +54,9 @@ fn kind(e: &Effect) -> usize {
     }
 }
 
+/// Seats at the largest table.
+const SEATS: usize = 8;
+
 /// Which group an ability is counted in: happens at once, keeps happening, or is paid for.
 fn group(a: &SimAbility) -> usize {
     match a.trig {
@@ -85,7 +88,11 @@ pub(crate) fn state(g: &Game, ch: &Choice) -> [f32; STATE] {
         plan,
     } = *ch;
     let n = opts.len();
-    let me = ai::win_features_of(g, p);
+    let players = g.players.len();
+    let who: [usize; SEATS] = std::array::from_fn(|q| q);
+    let mut wins = [[0.0; ai::WIN_FEATURES]; SEATS];
+    ai::win_features_of(g, &who[..players], &mut wins, ai::perm_value);
+    let me = wins[p];
     let mut s = [0.0; STATE];
     let pl = &g.players[p];
     s[0] = g.round as f32 * 0.1;
@@ -107,8 +114,13 @@ pub(crate) fn state(g: &Game, ch: &Choice) -> [f32; STATE] {
     s[16] = pl.spells_this_turn as f32 * 0.2;
     let (mut ready, mut nready, mut ready_evasive) = (0, 0, 0);
     let (mut reach, mut past) = (-40.0f32, -20.0f32);
-    for x in g.perms.iter() {
-        if x.ctrl as usize == p && x.is_creature() && !x.tapped && !x.sick && !x.locked {
+    let mut blockers = [0u32; SEATS];
+    for x in g.perms.iter().filter(|x| x.is_creature()) {
+        if x.ctrl as usize != p {
+            blockers[x.ctrl as usize] += u32::from(!x.tapped);
+            s[31] = s[31].max(x.p as f32 * 0.1);
+            s[32] = s[32].max(x.t as f32 * 0.1);
+        } else if !x.tapped && !x.sick && !x.locked {
             ready += x.p.max(0) as i32;
             nready += 1;
             if x.has(FLYING | UNBLOCKABLE) {
@@ -122,7 +134,7 @@ pub(crate) fn state(g: &Game, ch: &Choice) -> [f32; STATE] {
     let mut fewest = 99.0f32;
     let mut lowest = 200.0f32;
     for o in g.opponents(p) {
-        let f = ai::win_features_of(g, o);
+        let f = &wins[o];
         s[20] += 0.25;
         s[21] = s[21].max(f[2] * 0.05);
         s[22] += f[2] * 0.02;
@@ -130,11 +142,7 @@ pub(crate) fn state(g: &Game, ch: &Choice) -> [f32; STATE] {
         s[24] += f[4] * 0.01;
         s[25] += f[1] * 0.05;
         lowest = lowest.min(f[0]);
-        let bl = g
-            .perms
-            .iter()
-            .filter(|x| x.ctrl as usize == o && x.is_creature() && !x.tapped)
-            .count();
+        let bl = blockers[o];
         fewest = fewest.min(bl as f32);
         // Swinging at this one: how far short of lethal, and with how many past blockers.
         reach = reach.max(ready as f32 - f[0]);
@@ -143,18 +151,14 @@ pub(crate) fn state(g: &Game, ch: &Choice) -> [f32; STATE] {
     s[28] = reach.max(-40.0) * 0.05;
     s[29] = past * 0.1;
     s[30] = ready_evasive as f32 * 0.05;
-    for x in g.perms.iter() {
-        if x.ctrl as usize != p && x.is_creature() {
-            s[31] = s[31].max(x.p as f32 * 0.1);
-            s[32] = s[32].max(x.t as f32 * 0.1);
+    for (o, q) in g.players.iter().enumerate() {
+        let bodies = q.graveyard.iter().filter(|&&c| q.cards[c as usize].is(T_CREATURE)).count() as f32;
+        s[34] += bodies;
+        if o == p {
+            s[33] = bodies * 0.1;
         }
     }
-    let bodies = |o: usize| {
-        let q = &g.players[o];
-        q.graveyard.iter().filter(|&&c| q.cards[c as usize].is(T_CREATURE)).count() as f32
-    };
-    s[33] = bodies(p) * 0.1;
-    s[34] = (0..g.players.len()).map(bodies).sum::<f32>() * 0.03;
+    s[34] *= 0.03;
     s[35] = opts.iter().map(|o| o.1).sum::<u32>() as f32 * 0.02;
     s[36] = opts.iter().map(|o| o.0).fold(0.0, f32::max) * 0.05;
     s[37] = opts.iter().filter(|o| ai::waits_for_combat(g, p, &o.2)).count() as f32 * 0.2;
@@ -388,11 +392,17 @@ impl Net {
 
     /// Adds inputs `x`, the first of them number `at`, to the first layer's sums.
     fn feed(&self, sums: &mut [f32; H1], x: &[f32], at: usize) {
-        for (v, row) in x.iter().zip(&self.first[at..]) {
-            if *v != 0.0 {
-                let v = v.clamp(-LIMIT, LIMIT);
-                for (s, w) in sums.iter_mut().zip(row) {
-                    *s += v * w;
+        for (x, rows) in x.chunks(8).zip(self.first[at..].chunks(8)) {
+            // (Most inputs are zero: eight at a time are passed over.)
+            if x.iter().fold(0, |a, v| a | v.to_bits()) == 0 {
+                continue;
+            }
+            for (v, row) in x.iter().zip(rows) {
+                if *v != 0.0 {
+                    let v = v.clamp(-LIMIT, LIMIT);
+                    for (s, w) in sums.iter_mut().zip(row) {
+                        *s += v * w;
+                    }
                 }
             }
         }

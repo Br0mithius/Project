@@ -382,14 +382,24 @@ pub const WIN_FEATURE_NAMES: [&str; WIN_FEATURES] = [
 /// unblockables, the most commander damage it has taken from one commander, its nonland
 /// mana permanents, its commanders on the battlefield, and its creatures.
 fn win_features(g: &Game, o: usize, value: fn(&Game, usize) -> f32) -> [f32; WIN_FEATURES] {
-    let pl = &g.players[o];
-    let mut f = [0.0f32; WIN_FEATURES];
-    f[0] = pl.life as f32;
-    f[1] = pl.hand.len() as f32;
+    let mut f = [[0.0f32; WIN_FEATURES]];
+    win_features_of(g, &[o], &mut f, value);
+    f[0]
+}
+
+/// `win_features` of each player in `who`, going through the battlefield once: added to `all`,
+/// which starts at zero.
+pub(super) fn win_features_of(
+    g: &Game,
+    who: &[usize],
+    all: &mut [[f32; WIN_FEATURES]],
+    value: fn(&Game, usize) -> f32,
+) {
     for (i, x) in g.perms.iter().enumerate() {
-        if x.ctrl as usize != o {
+        let o = x.ctrl as usize;
+        let Some(f) = who.iter().position(|&q| q == o).map(|k| &mut all[k]) else {
             continue;
-        }
+        };
         if x.is(T_LAND) {
             f[3] += 1.0;
         }
@@ -411,8 +421,12 @@ fn win_features(g: &Game, o: usize, value: fn(&Game, usize) -> f32) -> [f32; WIN
             f[8] += 1.0;
         }
     }
-    f[6] = pl.cmd_damage.iter().flatten().copied().max().unwrap_or(0) as f32;
-    f
+    for (&o, f) in who.iter().zip(all) {
+        let pl = &g.players[o];
+        f[0] = pl.life as f32;
+        f[1] = pl.hand.len() as f32;
+        f[6] = pl.cmd_damage.iter().flatten().copied().max().unwrap_or(0) as f32;
+    }
 }
 
 /// (`exp::WIN_SCORE_V2`) How likely `o` is to win, as log-odds up to a constant: the
@@ -458,11 +472,6 @@ fn win_score_v2(g: &Game, o: usize, value: fn(&Game, usize) -> f32) -> f32 {
 /// The win predictor's log-odds for `o`, up to a constant shared by the table (`search`).
 pub fn win_odds(g: &Game, o: usize) -> f32 {
     win_score_v2(g, o, perm_value)
-}
-
-/// `win_features` with the bot's values.
-pub fn win_features_of(g: &Game, o: usize) -> [f32; WIN_FEATURES] {
-    win_features(g, o, perm_value)
 }
 
 /// `win_features` without filling caches (for collecting positions to fit the predictor).
@@ -7514,7 +7523,7 @@ fn learned_moves(ch: &super::learned::Choice, pick: Option<usize>) -> Vec<Option
 /// (`exp::LEARNED`) The action to take now, or None to end the main phase, by the network.
 fn learned_choice(
     g: &mut Game,
-    ch: &super::learned::Choice,
+    ch: &mut super::learned::Choice,
     pick: Option<usize>,
 ) -> Option<usize> {
     let moves = learned_moves(ch, pick);
@@ -7522,6 +7531,7 @@ fn learned_choice(
     if moves.len() < 3 {
         return pick;
     }
+    ch.plan = plan_set(ch.opts, ch.budget, &[]).map_or(0.0, |x| x.1);
     let best = super::learned::best(g, ch, &moves);
     if best > 0 {
         // (Only the plan's own first action has mana set aside for what follows it.)
@@ -7542,7 +7552,7 @@ fn learned_choice(
 /// its numbers. Returns the search's choice with `TEACH_FOLLOW`.
 fn teach_choice(
     g: &mut Game,
-    ch: &super::learned::Choice,
+    ch: &mut super::learned::Choice,
     pick: Option<usize>,
 ) -> Option<Option<usize>> {
     use super::learned::{self, teach};
@@ -7555,6 +7565,7 @@ fn teach_choice(
     {
         return None;
     }
+    ch.plan = plan_set(ch.opts, ch.budget, &[]).map_or(0.0, |x| x.1);
     let deals = tuned!("MSH_TEACH_DEALS", 2.0) as u32;
     let rounds = tuned!("MSH_TEACH_ROUNDS", 2.0) as u32;
     let t = super::search::table(g, p, moves.len(), deals, rounds, |c, m| match moves[m] {
@@ -7856,18 +7867,13 @@ fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
         }
         let mut pick = pick.map(|(i, _)| i);
         if learned || teaching {
-            let ch = super::learned::Choice {
-                p,
-                opts: &raw,
-                avail,
-                budget,
-                plan: plan_set(&raw, budget, &[]).map_or(0.0, |x| x.1),
-            };
+            // (`plan` is worked out once there is something to choose.)
+            let mut ch = super::learned::Choice { p, opts: &raw, avail, budget, plan: 0.0 };
             // (Training scores every play against the ordinary bot's, the network playing on.)
-            let taught = if teaching { teach_choice(g, &ch, pick) } else { None };
+            let taught = if teaching { teach_choice(g, &mut ch, pick) } else { None };
             pick = match taught {
                 Some(t) => t,
-                None if learned => learned_choice(g, &ch, pick),
+                None if learned => learned_choice(g, &mut ch, pick),
                 None => pick,
             };
         }
