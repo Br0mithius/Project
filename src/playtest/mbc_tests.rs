@@ -1532,3 +1532,268 @@ fn selenia_doubles_life_and_curses() {
     g.lose_life(1, 2);
     assert_eq!(life(&g, 1), b + 3 - 8);
 }
+
+#[test]
+fn dragons_smile_exiles_and_plays_one_free() {
+    let more = vec![bear("Ox", "{7}{G}", "Creature — Ox"), bear("Elk", "{7}{G}", "Creature — Elk")];
+    let d = deck_and(&["Dragon's Smile"], more);
+    let mut g = table(&d, 0);
+    let s = put(&mut g, 0, 7);
+    let i = g.idx(s).unwrap();
+    g.perms[i].hit_amount = 3;
+    library(&mut g, 1, &[CUB, 0, 8, 9]);
+    let k = ability_of(&g, s, |a| a.text.contains("combat damage"));
+    let mut q = g.pending_of(0, (0, 7), k as u16);
+    (q.source, q.that_player) = (Some(s), Some(1));
+    g.pending.push(q);
+    g.run_pending();
+    assert_eq!((g.players[1].exile.clone(), g.players[0].playable.len()), (vec![9, 8, 0], 3));
+    let at = |g: &Game, c: u16| Src::Exile(g.players[0].playable.iter().position(|x| x.card == (1, c)).unwrap());
+    let src = at(&g, 8);
+    g.active = 1;
+    assert!(!g.can_cast(0, src, plain()), "only in your turn");
+    g.active = 0;
+    assert!(g.cast(0, src, plain()), "for {{0}}");
+    assert_eq!(called(&g, 0, "Ox").len(), 1);
+    let src = at(&g, 9);
+    assert!(!g.can_cast(0, src, plain()), "once a turn");
+    g.mbc_cleanup();
+    assert!(g.can_cast(0, src, plain()));
+    // In a real combat: 4 damage, four cards.
+    let mut g = table(&d, 0);
+    put(&mut g, 0, 7);
+    let (a, b) = (put(&mut g, 0, CUB), put(&mut g, 0, CUB));
+    library(&mut g, 1, &[CUB; 9]);
+    let s = called(&g, 0, "Dragon's Smile")[0].id;
+    untap(&mut g);
+    assert!(g.crew(0, s) && perm(&g, a).tapped && perm(&g, b).tapped);
+    g.combat(0);
+    assert_eq!((life(&g, 1), g.players[1].library.len()), (-4, 5));
+}
+
+#[test]
+fn jabs_doubles_what_was_stolen() {
+    let elf = card("Elf", "{G}", "Creature — Elf", "Whenever you gain life, draw a card.", Some(("1", "1")));
+    let d = deck_and(&["Jabs, Mistress of Mockery"], vec![elf]);
+    let mut g = table(&d, 0);
+    let e = put(&mut g, 0, 8);
+    let j = put(&mut g, 0, 7);
+    let drew = |g: &mut Game| {
+        let n = g.players[0].hand.len();
+        g.gain_life(0, 1);
+        g.run_pending();
+        g.players[0].hand.len() - n
+    };
+    assert_eq!(drew(&mut g), 1, "your own");
+    let i = g.idx(e).unwrap();
+    g.perms[i].owner = 1;
+    assert_eq!(drew(&mut g), 2);
+    gone(&mut g, j);
+    assert_eq!(drew(&mut g), 1);
+}
+
+#[test]
+fn zagorka_gives_sanctums_for_peace() {
+    let d = deck(&["Zagorka, Mother of Sanctum"]);
+    let mut g = game(&[&d, &d, &d]);
+    g.active = 0;
+    let z = put(&mut g, 0, 7);
+    assert!(perm(&g, z).has(VIGILANCE) && perm(&g, z).has(TRAMPLE));
+    let c = put(&mut g, 1, CUB);
+    phase(&mut g, 0, super::compile::Phase::End);
+    for p in 0..3 {
+        let s = called(&g, p, "Sanctum");
+        assert!(s.len() == 1 && s[0].tapped && s[0].is(T_LAND) && s[0].is_token(), "P{p}");
+    }
+    untap(&mut g);
+    assert!([0, 1, 2, 3, 4].iter().all(|&k| g.can_pay(1, &Mana::parse(["{W}", "{U}", "{B}", "{R}", "{G}"][k]))));
+    let i = g.idx(c).unwrap();
+    assert!(!g.may_attack_player(i, 0) && g.may_attack_player(i, 2));
+    g.mbc_cleanup();
+    let i = g.idx(c).unwrap();
+    assert!(!g.may_attack_player(i, 0), "player 0's turn ends");
+    g.active = 1;
+    g.mbc_cleanup();
+    assert!(g.may_attack_player(i, 0), "their next turn is over");
+}
+
+#[test]
+fn tsagan_starts_the_engines() {
+    let d = deck(&["Tsagan, Raider Warlord"]);
+    let mut g = table(&d, 0);
+    let t = put(&mut g, 0, 7);
+    let c = put(&mut g, 0, CUB);
+    g.sba();
+    assert_eq!(g.ext.mbc.speed[..2], [1, 0]);
+    g.active = 1;
+    g.lose_life(1, 1);
+    g.lose_life(0, 1);
+    assert_eq!(g.ext.mbc.speed[0], 1, "not your turn");
+    g.active = 0;
+    for want in 2..=4 {
+        g.lose_life(0, 1);
+        assert_eq!(g.ext.mbc.speed[0], want - 1);
+        assert!(!perm(&g, t).has(DEATHTOUCH) && !perm(&g, c).has(FIRST_STRIKE));
+        g.lose_life(1, 1);
+        g.lose_life(1, 1);
+        assert_eq!(g.ext.mbc.speed[0], want, "once a turn");
+        g.mbc_cleanup();
+    }
+    g.lose_life(1, 1);
+    assert_eq!(g.ext.mbc.speed[0], 4);
+    g.recalc();
+    let (t1, c1) = (perm(&g, t), perm(&g, c));
+    assert!(t1.has(DEATHTOUCH) && t1.has(DOUBLE_STRIKE) && !t1.has(FIRST_STRIKE));
+    assert!(c1.has(FIRST_STRIKE) && !c1.has(DEATHTOUCH));
+    trigger(&mut g, t, "whenever ~ attacks");
+    assert_eq!((pt(&g, t), pt(&g, c)), ((3, 4), (4, 2)), "two of them: +2/+0");
+}
+
+#[test]
+fn itazura_sells_to_the_highest_number() {
+    let big = card("Ox", "{4}{G}", "Creature — Ox", "", Some(("5", "5")));
+    let d = deck_and(&["Itazura, Lingering Wick"], vec![big]);
+    let mut g = table(&d, 0);
+    put(&mut g, 0, 7);
+    library(&mut g, 0, &[0, 0, CUB, 8]);
+    phase(&mut g, 0, super::compile::Phase::Upkeep);
+    assert_eq!((life(&g, 1), called(&g, 1, "Ox").len()), (-5, 1), "the bot bids its mana value");
+    let p = &g.players[0];
+    assert_eq!((p.hand.clone(), p.exile.clone(), p.library.len()), (vec![0], vec![CUB], 1), "no land in play: the land");
+    let ox = called(&g, 1, "Ox")[0];
+    assert_eq!((ox.owner, ox.ctrl), (0, 1));
+    // Nothing to want: 0, and no damage.
+    let mut g = table(&d, 0);
+    put(&mut g, 0, 7);
+    library(&mut g, 0, &[0, 0, 0]);
+    phase(&mut g, 0, super::compile::Phase::Upkeep);
+    assert_eq!((life(&g, 1), g.players[0].hand.len(), g.players[0].exile.len()), (0, 1, 2));
+}
+
+#[test]
+fn massimo_teaches_a_spell() {
+    let bolt = card("Zap", "{R}", "Instant", "Zap deals 3 damage to target player.", None);
+    let two = card("Zap Two", "{1}{R}", "Instant", "Zap Two deals 3 damage to target player.", None);
+    let d = deck_and(&["Massimo, the Magician"], vec![bolt, two]);
+    let mut g = table(&d, 3);
+    g.players[0].graveyard = vec![9, 8, CUB];
+    cast(&mut g, 7, plain());
+    let m = named(&g, 0, 7)[0].id;
+    assert_eq!((g.players[0].graveyard.clone(), g.players[0].exile.clone()), (vec![9, CUB], vec![8]), "mana value 1");
+    g.players[0].graveyard.push(8);
+    cast(&mut g, CUB, plain());
+    let c = named(&g, 0, CUB)[0].id;
+    assert_eq!(g.players[0].exile, [8, 8]);
+    cast(&mut g, CUB, plain());
+    assert_eq!(g.players[0].exile.len(), 2, "none left");
+    swing(&mut g, &[m, c]);
+    assert_eq!(life(&g, 1), -3 - 2 - 6, "each its own copy");
+    assert_eq!(g.players[0].exile.len(), 2, "the card stays");
+}
+
+#[test]
+fn the_chief_magistrate_and_the_monarch() {
+    let d = deck(&["Chief Magistrate of Mercadia"]);
+    let mut g = table(&d, 2);
+    cast(&mut g, 7, plain());
+    assert_eq!(g.ext.mbc.monarch, Some(0));
+    phase(&mut g, 0, super::compile::Phase::Upkeep);
+    assert_eq!(tokens(&g, 0), [(2, 1); 2]);
+    assert!(toks(&g, 0).iter().all(|x| x.has(HASTE) && x.colors == 8 && x.subtypes == ["goblin"]));
+    phase(&mut g, 0, super::compile::Phase::Upkeep);
+    assert_eq!(tokens(&g, 0).len(), 6);
+    let n = g.players[0].hand.len();
+    g.mbc_end_step(0);
+    g.mbc_end_step(1);
+    g.run_pending();
+    assert_eq!((g.players[0].hand.len() - n, g.players[1].hand.len()), (1, 0));
+    // Combat damage takes the crown.
+    let c = put(&mut g, 1, CUB);
+    g.mbc_hit(c, 1, Some(0));
+    assert_eq!(g.ext.mbc.monarch, Some(1));
+    phase(&mut g, 0, super::compile::Phase::Upkeep);
+    assert_eq!(tokens(&g, 0).len(), 7, "only the Goblin");
+    let gob = toks(&g, 0)[0].id;
+    let i = g.idx(c).unwrap();
+    g.leave(i, Zone::Graveyard, false);
+    swing(&mut g, &[gob]);
+    assert_eq!(g.ext.mbc.monarch, Some(0), "in a real combat");
+}
+
+#[test]
+fn matoc_wants_exactly_two() {
+    let more = vec![
+        card("Zap", "{R}", "Instant", "Zap deals 2 damage to target player.", None),
+        card("Zip", "{R}", "Instant", "Zip deals 3 damage to target player.", None),
+        card("Quake", "{R}", "Sorcery", "Quake deals 2 damage to each creature.", None),
+    ];
+    let d = deck_and(&["Matoc, Lavamancer"], more);
+    let mut g = table(&d, 4);
+    let m = put(&mut g, 0, 7);
+    power(&mut g, m, 2, 9);
+    let can = |g: &Game| g.players[0].playable.len();
+    for (spell, want) in [(8, 1), (9, 1)] {
+        cast(&mut g, spell, plain());
+        assert_eq!(can(&g), want, "spell {spell}");
+    }
+    for _ in 0..3 {
+        put(&mut g, 1, CUB);
+    }
+    cast(&mut g, 10, plain());
+    assert_eq!(can(&g), 2, "one source, at once: one trigger");
+    let until = g.players[0].playable[0].until;
+    assert_eq!(until, g.play_until(0, true, false));
+    swing(&mut g, &[m]);
+    assert_eq!(can(&g), 3, "combat damage");
+    g.active = 1;
+    let b = put(&mut g, 1, CUB);
+    g.damage_player(1, 0, 2, 0, false);
+    g.mbc_dealt(1, Some(b), Some(0), 2);
+    g.run_pending();
+    assert_eq!(can(&g), 3, "their source");
+    // Its own ability: 2 damage for two cards of the graveyard.
+    g.active = 0;
+    untap(&mut g);
+    g.players[0].graveyard = vec![CUB, CUB, RITE];
+    let l = life(&g, 1);
+    act(&mut g, m, "to any other target");
+    assert_eq!((g.players[0].graveyard.len(), can(&g)), (1, 4));
+    assert!(life(&g, 1) == l - 2 || g.idx(b).is_none());
+    untap(&mut g);
+    let k = ability_of(&g, m, |a| a.text.contains("to any other target"));
+    assert!(g.activation_cost(0, g.idx(m).unwrap(), k).is_none(), "one card left");
+}
+
+#[test]
+fn sahir_grows_from_a_single_point() {
+    let more = vec![
+        card("Ache", "{B}", "Sorcery", "You lose 1 life.", None),
+        card("Woe", "{B}", "Sorcery", "You lose 2 life.", None),
+        card("Prick", "{B}", "Sorcery", "Each player loses 1 life.", None),
+    ];
+    let d = deck_and(&["Sahir, Visitor in Darkness"], more);
+    let mut g = table(&d, 4);
+    let s = put(&mut g, 0, 7);
+    phase(&mut g, 0, super::compile::Phase::Upkeep);
+    assert_eq!((life(&g, 0), counters(&g, s), drawn(&g, 0)), (-1, 1, 0));
+    cast(&mut g, 8, plain());
+    assert_eq!((life(&g, 0), counters(&g, s), drawn(&g, 0)), (-2, 2, 1), "the second time: a card");
+    cast(&mut g, 9, plain());
+    assert_eq!((life(&g, 0), counters(&g, s), drawn(&g, 0)), (-4, 2, 1), "two life");
+    cast(&mut g, 10, plain());
+    assert_eq!((life(&g, 0), counters(&g, s), drawn(&g, 0)), (-5, 3, 1));
+    g.damage_player(1, 0, 1, 0, false);
+    g.mbc_dealt(1, None, Some(0), 1);
+    g.lose_life(0, 1);
+    g.run_pending();
+    assert_eq!(counters(&g, s), 3, "not yours");
+    // From the command zone: the damage, no counter.
+    let mut g = table(&d, 0);
+    g.players[0].command.push((7, 0));
+    g.mbc_upkeep(0);
+    g.run_pending();
+    assert_eq!(life(&g, 0), -1);
+    g.mbc_upkeep(1);
+    g.run_pending();
+    assert_eq!(life(&g, 0), -1, "your upkeep");
+}

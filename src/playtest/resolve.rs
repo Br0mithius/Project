@@ -3573,6 +3573,7 @@ impl<'a> Game<'a> {
         // until it is done; then the outer resolution's again.)
         let outer_that = std::mem::replace(&mut self.ext.that_player, pend.that_player);
         self.ext.resolving_depth += 1;
+        self.ext.mbc.event = self.ext.mbc.event.wrapping_add(self.ext.later.on as u32);
         if total == 1 {
             if let Some(ab) = own_ability {
                 if pend.reflexive {
@@ -5894,6 +5895,7 @@ impl<'a> Game<'a> {
             .map_or(0, |s| s.eff_kw & (WITHER | INFECT))
             | if deathtouch { DEATHTOUCH } else { 0 };
         let dealt = self.damage_perm_kw(i, stat(n), kw);
+        self.mbc_dealt(ctx.ctrl, ctx.src, None, dealt as i32);
         if let Some(s) = self.src_idx(ctx) {
             self.perms[s].dealt_damage = true;
         }
@@ -5969,6 +5971,7 @@ impl<'a> Game<'a> {
         let n = self.modified_damage(ctx.ctrl, ctx.src, o, n);
         let infect = self.src_perm(ctx).is_some_and(|s| s.has(INFECT));
         self.damage_player(ctx.ctrl, o, n, 0, infect);
+        self.mbc_dealt(ctx.ctrl, ctx.src, Some(o), n);
         // (Damage a player deals to themselves counts for their opponents' "whenever an
         // opponent is dealt noncombat damage": Massacre Girl, Most Wanted.)
         if n > 0 {
@@ -7166,11 +7169,13 @@ impl<'a> Game<'a> {
                         if self.safe_from_creatures(b) { 0 } else { pa },
                         if self.safe_from_creatures(a) { 0 } else { pb },
                     );
-                    self.damage_perm_kw(b, pa, da);
+                    let dealt = self.damage_perm_kw(b, pa, da);
+                    self.mbc_dealt(ca, Some(my_id), None, dealt as i32);
                     if !text.contains("deals damage equal to its power") || text.contains("fight") {
                         if let Some(a) = self.idx(my_id) {
                             self.perms[a].hurt_by = id;
-                            self.damage_perm_kw(a, pb, db);
+                            let dealt = self.damage_perm_kw(a, pb, db);
+                            self.mbc_dealt(cb, Some(id), None, dealt as i32);
                         }
                     }
                 }
@@ -12420,7 +12425,7 @@ impl<'a> Game<'a> {
     /// "Create a token that's a copy of ...": of target creature, of the card itself, of
     /// each creature a player controls; "except it has haste and 'at the beginning of the
     /// end step, sacrifice this token'", "except it isn't legendary".
-    fn token_copies(&mut self, ctx: &Ctx, n: i32) {
+    pub(crate) fn token_copies(&mut self, ctx: &Ctx, n: i32) {
         let me = ctx.ctrl;
         let text = ctx.text;
         let mut models: Vec<(CardRef, Option<Perm>)> = Vec::new();
@@ -12433,6 +12438,14 @@ impl<'a> Game<'a> {
                     .filter(|x| x.ctrl as usize == me && x.is_creature() && !x.is_token())
                     .filter_map(card_of),
             );
+        } else if text.contains("for each creature token you control") {
+            // The Chief Magistrate of Mercadia.
+            for x in self.perms.iter().filter(|x| x.ctrl as usize == me && x.is_creature() && x.is_token()) {
+                match card_of(x) {
+                    Some(m) => models.push(m),
+                    None => token_models.push(x.clone()),
+                }
+            }
         } else if text.contains("choose x target creatures your opponents control") {
             // Dominion Infiltration: the best X of them (chosen as it resolves).
             let t = crate::abilities::target_of("creature an opponent controls", false);

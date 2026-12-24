@@ -808,7 +808,8 @@ impl<'a> Game<'a> {
         let no_mana_cost = opts.free
             || free_cast
             || self.next_spell_free(p, c, back)
-            || exiled.is_some_and(|x| x.pay_life || x.free);
+            || exiled.is_some_and(|x| x.pay_life || x.free)
+            || self.smiles(p, src);
         let mut x = None;
         if no_mana_cost {
             // X is 0 when a spell is cast without paying its mana cost (CR 107.3b).
@@ -1674,6 +1675,9 @@ impl<'a> Game<'a> {
                 }
                 self.leave(i, Zone::Hand, false);
             }
+        }
+        if self.smiles(p, src) && !opts.free && !matches!(src, Src::Exile(k) if self.players[p].playable[k].free) {
+            self.ext.mbc.smiled[p % 8] += 1;
         }
         if let Src::Exile(k) = src {
             if self.players[p].playable[k].pay_life {
@@ -4436,6 +4440,7 @@ impl<'a> Game<'a> {
         self.enter_step(Step::End);
         self.sacrifice_end_step_tokens();
         self.run_pending();
+        self.mbc_end_step(a);
         self.phase_triggers(a, Phase::End);
         if self
             .human

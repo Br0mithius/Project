@@ -5177,6 +5177,10 @@ impl<'a> Game<'a> {
             self.audit_life(p, before, false);
         }
         self.players[p].lost_life_turn = true;
+        if self.ext.later.on {
+            let damage = self.dmg_flag;
+            self.mbc_lost_life(p, n, damage);
+        }
         self.ext.later.life_lost[p % 8] += n;
         // The triggers know who lost how much ("that player mills that many cards").
         let from = self.pending.len();
@@ -8082,6 +8086,9 @@ impl<'a> Game<'a> {
                 {
                     losers.push(p);
                 }
+            }
+            if self.ext.later.on {
+                self.mbc_engines();
             }
             let legends = self.legend_rule();
             // (The searches below for one card type each are left out when no permanent has it.)

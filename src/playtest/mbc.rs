@@ -68,6 +68,13 @@ pub const SPECIALS: &[Special] = &[
     sp("you may copy that spell. do this only once each turn", "special: may copy the permanent spell once a turn", Aim::None, 3.0),
     sp("you may copy it. if you do, choose an opponent to also copy it", "special: demonstrate", Aim::None, 3.0),
     sp("create a legendary black aura curse enchantment token named ~'s curse attached to target opponent. the token has enchant player and \"if enchanted player would lose life, they lose twice that much life instead.\"", "special: a curse on an opponent", Aim::Player, 3.0),
+    sp("that player exiles that many cards from the top of their library. you may play those cards this turn", "special: their top cards, for this turn", Aim::None, 3.0),
+    sp("each player may create a tapped land token named sanctum with \"{t}: add one mana of any color.\" each opponent who does can't attack you during their next turn", "special: a sanctum for each player who wants one", Aim::None, 2.5),
+    sp("creatures you control get +1/+0 until end of turn for each creature you control with first strike or double strike", "special: +1/+0 for each first or double striker", Aim::None, 2.0),
+    sp("exile the top three cards of your library. each opponent secretly chooses a number 0 or greater. then those numbers are revealed. choose an opponent with the highest number. ~ deals that much damage to them, then they may cast a spell from among those cards without paying its mana cost. you put a card from among them that wasn't cast this way into your hand", "special: three cards, one for the highest number", Aim::None, 2.5),
+    sp("exile up to one target instant or sorcery card with mana value 1 from your graveyard. if a card is exiled this way, that creature gains \"whenever ~ deals combat damage to a player, copy the exiled card. you may cast the copy without paying its mana cost.\"", "special: exiles a one-mana spell for a creature", Aim::Card, 1.5),
+    sp("you become the monarch", "special: you become the monarch", Aim::None, 2.0),
+    sp("create a 2/1 red goblin creature token with haste. then if you're the monarch, for each creature token you control, create a token that's a copy of it", "special: a goblin, and the monarch's tokens copied", Aim::None, 4.0),
     // ---- Nauctis
     sp(
         "you may search your library for up to two creature cards with power 2 or less, reveal them, put them into your hand, then shuffle",
@@ -201,6 +208,9 @@ pub fn add_made(cards: &mut Vec<SimCard>) {
 
 /// See `special::STATICS`.
 pub const STATICS: &[&str] = &[
+    SMILE,
+    JABS,
+    ENGINES,
     "~ has shadow",
     TWICE_LIFE,
     VENSER,
@@ -218,6 +228,12 @@ pub const STATICS: &[&str] = &[
     "~ costs {1} less to cast for each permanent card in your graveyard",
 ];
 
+/// Dragon's Smile.
+const SMILE: &str = "once during each of your turns, you may pay {0} rather than pay the mana cost for a spell you cast from exile";
+/// Jabs.
+const JABS: &str = "if a triggered ability of a permanent you control but don't own triggers, that ability triggers an additional time";
+/// "Start your engines!" (CR 702.179).
+const ENGINES: &str = "~ starts its controller's engines";
 /// Selenia.
 const TWICE_LIFE: &str = "if you would gain life, you gain twice that much life instead";
 /// Venser.
@@ -235,8 +251,9 @@ const MUCKSLINGERS: &str = "each other creature you control gets +3/+3 as long a
 const MONOCOLORED: &str = "nephilim you control can't be blocked by monocolored creatures";
 
 /// See `later::LATERS`.
-pub const LATERS: &[&str] = &["put that exiled land onto the battlefield tapped", "conjure a chitterspitter", ODOR];
+pub const LATERS: &[&str] = &["put that exiled land onto the battlefield tapped", "conjure a chitterspitter", ODOR, MASSIMO];
 /// Olinda's creatures say so.
+const MASSIMO: &str = "cast a copy of the exiled card";
 const ODOR: &str = "you lose 2 life for the odor";
 
 /// See `later::CONDS`.
@@ -246,6 +263,7 @@ pub const CONDS: &[&str] = &[
     "you gained 4 or more life this turn",
     "~ is solved",
     "you control a legendary homunculus",
+    "you have max speed",
 ];
 
 /// See `restate::STEPS`.
@@ -253,6 +271,7 @@ pub const STEPS: &[(&str, &str)] = &[
     ("you may copy it. if you do, choose an opponent to also copy it.", "you may copy it. if you do, choose an opponent to also copy it."),
     ("take an extra turn after this one.", "take one extra turn after this one."),
     // (Whole, as `special` plays them.)
+    (GOBLINS, GOBLINS),
     (
         "draw a card. if it entered from your library or was cast from your library, draw two cards instead.",
         "draw a card. if it entered from your library or was cast from your library, draw two cards instead.",
@@ -263,8 +282,12 @@ pub const STEPS: &[(&str, &str)] = &[
     ),
 ];
 
+/// The Chief Magistrate's.
+const GOBLINS: &str = "create a 2/1 red goblin creature token with haste. then if you're the monarch, for each creature token you control, create a token that's a copy of it.";
 /// Triggers for `Game::fire_text`: how their lines start.
 const BLOCKED: &str = "whenever a creature you control becomes blocked";
+const MATOC: &str = "whenever a source you control deals exactly 2 damage";
+const SAHIR: &str = "whenever a source you control deals exactly 1 damage to you and whenever";
 const DEMONSTRATE: &str = "whenever you cast your first nonlegendary creature spell each turn";
 const EVERFORGER: &str = "whenever you cast an artifact creature or equipment spell";
 const ARTIFACT_GONE: &str = "whenever an artifact is put into a graveyard from the battlefield";
@@ -272,7 +295,7 @@ const ARTIFACT_GONE: &str = "whenever an artifact is put into a graveyard from t
 /// Triggers the reader takes for something else: how the line starts, and what it is.
 pub fn trigger_of(t: &str) -> Option<Trig> {
     let any = Filter::default();
-    if [BLOCKED, ARTIFACT_GONE].iter().any(|s| t.starts_with(s)) {
+    if [BLOCKED, ARTIFACT_GONE, MATOC, SAHIR].iter().any(|s| t.starts_with(s)) {
         return Some(Trig::Event(Ev::Other, any));
     }
     if t.starts_with("when ~ becomes the target of a spell, shuffle") {
@@ -291,6 +314,9 @@ pub fn trigger_of(t: &str) -> Option<Trig> {
 pub fn reworded(line: String) -> String {
     if let Some(rest) = line.strip_suffix(" tap her.") {
         return format!("{rest} tap ~.");
+    }
+    if let Some(rest) = line.strip_prefix("whenever a source you control deals damage, if at least one permanent or player was dealt exactly 2 of that damage, ") {
+        return format!("{MATOC}, {rest}");
     }
     // A Case: solved at its controller's end step.
     if let Some(what) = line.strip_prefix("to solve — ") {
@@ -330,6 +356,15 @@ pub fn split(line: &str) -> Option<Vec<String>> {
     if line.starts_with("whenever you tap an island for mana, if there are three or more tide counters on ~") {
         return Some(vec![format!("{TIDES}.")]);
     }
+    if line == "start your engines!" {
+        return Some(vec![format!("{ENGINES}.")]);
+    }
+    if line == "max speed — ~ has deathtouch and other creatures you control have first strike." {
+        return Some(vec![
+            "as long as you have max speed, ~ has deathtouch.".into(),
+            "as long as you have max speed, other creatures you control have first strike.".into(),
+        ]);
+    }
     if line == "shadow" {
         return Some(vec!["~ has shadow.".into()]);
     }
@@ -348,7 +383,8 @@ pub fn split(line: &str) -> Option<Vec<String>> {
 
 /// Cards without a special effect whose words are still read here (`Later::on`).
 pub fn needs(text: &str) -> bool {
-    ["tapped cats and/or zombies", "200 or more cards in your starting deck"].iter().any(|w| text.contains(w))
+    ["tapped cats and/or zombies", "200 or more cards in your starting deck",
+        "deals exactly 1 damage to you", "dealt exactly 2 of that damage"].iter().any(|w| text.contains(w))
 }
 
 /// "You may ... If you do, ...", asked and paid by `special_mbc` itself.
@@ -422,7 +458,25 @@ pub struct Mbc {
     pub curses: Vec<(u32, u8)>,
     /// Cards put into graveyards from libraries this turn.
     pub milled: Vec<CardRef>,
+    /// Spells each player cast from exile for {0} this turn (Dragon's Smile).
+    pub smiled: [u8; 8],
+    /// Attacking player and defender: can't attack them on their next turn (Zagorka).
+    pub truces: Vec<(u8, u8)>,
+    /// Each player's speed (0: none), and who sped up this turn.
+    pub speed: [u8; 8],
+    pub sped: u8,
+    pub monarch: Option<u8>,
+    /// What a creature copies when it hits a player (Massimo): cards in exile.
+    pub taught: Vec<(u32, CardRef)>,
+    /// Counts the abilities that resolved and the combat damage steps: damage in one of them
+    /// is dealt at once.
+    pub event: u32,
+    /// Triggers of exact amounts of damage already set off: in which event, by which source.
+    pub exact: Vec<(u32, u32, u8)>,
 }
+
+/// "Max speed".
+const MAX_SPEED: u8 = 4;
 
 impl<'a> Game<'a> {
     pub(crate) fn mbc_cleanup(&mut self) {
@@ -432,6 +486,11 @@ impl<'a> Game<'a> {
         self.ext.mbc.died.clear();
         self.ext.mbc.milled.clear();
         self.ext.mbc.plain_creatures = [0; 8];
+        self.ext.mbc.smiled = [0; 8];
+        self.ext.mbc.sped = 0;
+        self.ext.mbc.exact.clear();
+        let a = self.active as u8;
+        self.ext.mbc.truces.retain(|t| t.0 != a);
     }
 
     /// The triggers of permanents `ok` allows whose text starts with `starts`, an event the
@@ -471,11 +530,111 @@ impl<'a> Game<'a> {
 
     /// Player `p`'s upkeep begins: the odor counters on their creatures.
     pub(crate) fn mbc_upkeep(&mut self, p: usize) {
+        // Eminence: a commander in the command zone (Sahir).
+        for k in 0..self.players[p].command.len() {
+            let r = (p as u8, self.players[p].command[k].0);
+            let at = self.card(r).abilities.iter().position(|a| a.text.contains("only if ~ is in the command zone or on the battlefield"));
+            if let Some(at) = at {
+                self.pending.push(self.pending_of(p, r, at as u16));
+            }
+        }
         for k in 0..self.ext.mbc.odor.len() {
             let Some(i) = self.idx(self.ext.mbc.odor[k]).filter(|&i| self.perms[i].ctrl as usize == p) else { continue };
             let card = self.perms[i].card.unwrap_or((p as u8, NO_CARD));
             let mut q = self.pending_of(p, card, super::later::LATER_BASE + super::later::later_index(ODOR));
             q.source = Some(self.perms[i].id);
+            self.pending.push(q);
+        }
+    }
+
+    /// Player `from`'s source `src` dealt `n` damage at once to a permanent (`to`: None) or a
+    /// player.
+    pub(crate) fn mbc_dealt(&mut self, from: usize, src: Option<u32>, to: Option<usize>, n: i32) {
+        if !self.ext.later.on || !(n == 2 || n == 1 && to == Some(from)) {
+            return;
+        }
+        // (A source may deal damage to several at once: one trigger.)
+        let key = (self.ext.mbc.event, src.unwrap_or(u32::MAX), n as u8);
+        if self.ext.mbc.exact.contains(&key) {
+            return;
+        }
+        self.ext.mbc.exact.push(key);
+        self.fire_text(if n == 2 { MATOC } else { SAHIR }, |x| x.ctrl as usize == from, None, None);
+    }
+
+    /// Player `p` lost `n` life (`damage`: dealt as damage).
+    pub(crate) fn mbc_lost_life(&mut self, p: usize, n: i32, damage: bool) {
+        if n == 1 && !damage && self.ext.effect_ctrl == Some(p as u8) {
+            self.fire_text(SAHIR, |x| x.ctrl as usize == p, None, None);
+        }
+        let a = self.active;
+        let m = &mut self.ext.mbc;
+        if a != p && (1..MAX_SPEED).contains(&m.speed[a % 8]) && m.sped & 1 << (a % 8) == 0 {
+            m.sped |= 1 << (a % 8);
+            m.speed[a % 8] += 1;
+            let s = m.speed[a % 8];
+            self.note(|| format!("  P{a}'s speed is {s}"));
+            self.recalc();
+        }
+    }
+
+    /// Players without a speed who control a permanent that starts their engines have one.
+    pub(crate) fn mbc_engines(&mut self) {
+        for p in 0..self.players.len().min(8) {
+            if self.ext.mbc.speed[p] == 0 && self.statics(p, None, ENGINES) > 0 {
+                self.ext.mbc.speed[p] = 1;
+                self.note(|| format!("  P{p}'s speed is 1"));
+            }
+        }
+    }
+
+    /// Does player `p` cast this spell from exile for {0} (Dragon's Smile): once in each of
+    /// their turns, the first they cast?
+    pub(crate) fn smiles(&self, p: usize, src: super::Src) -> bool {
+        self.ext.later.on
+            && self.active == p
+            && matches!(src, super::Src::Exile(_) | super::Src::Adventure(_))
+            && (self.ext.mbc.smiled[p % 8] as i32) < self.statics(p, None, SMILE)
+    }
+
+    /// Is the source of the triggered ability of `src` controlled, but not owned, by player `p`
+    /// with Jabs? How many more times it triggers.
+    pub(crate) fn jabs(&self, p: usize, src: Option<&Perm>) -> i32 {
+        if src.is_some_and(|x| x.owner as usize != p) { self.statics(p, None, JABS) } else { 0 }
+    }
+
+    /// Did player `d` make player `a` a Sanctum, who can't attack them this turn?
+    pub(crate) fn truce(&self, a: usize, d: usize) -> bool {
+        self.ext.mbc.truces.contains(&(a as u8, d as u8))
+    }
+
+    /// Player `p` becomes the monarch (CR 725).
+    fn crown(&mut self, p: usize) {
+        if self.ext.mbc.monarch != Some(p as u8) {
+            self.ext.mbc.monarch = Some(p as u8);
+            self.note(|| format!("  P{p} becomes the monarch"));
+        }
+    }
+
+    /// Creature `id` of player `p` dealt combat damage to player `to`.
+    pub(crate) fn mbc_hit(&mut self, id: u32, p: usize, to: Option<u8>) {
+        if to.is_some() && self.ext.mbc.monarch == to {
+            self.crown(p);
+        }
+        for k in 0..self.ext.mbc.taught.len() {
+            let (who, r) = self.ext.mbc.taught[k];
+            if who == id {
+                let mut q = self.pending_of(p, r, super::later::LATER_BASE + super::later::later_index(MASSIMO));
+                q.source = Some(id);
+                self.pending.push(q);
+            }
+        }
+    }
+
+    /// Player `p`'s end step begins: the monarch draws a card.
+    pub(crate) fn mbc_end_step(&mut self, p: usize) {
+        if self.ext.mbc.monarch == Some(p as u8) {
+            let q = self.pending_of(p, (p as u8, NO_CARD), super::later::LATER_BASE + super::later::later_index("draw a card"));
             self.pending.push(q);
         }
     }
@@ -529,6 +688,12 @@ impl<'a> Game<'a> {
 
     /// Player `p` has lost the game: what they controlled is still there.
     pub(crate) fn mbc_lost(&mut self, p: usize) {
+        // (The active player is the monarch next, or the next player in turn order: CR 725.4.)
+        if self.ext.mbc.monarch == Some(p as u8) {
+            let n = self.players.len();
+            let next = (0..n).map(|k| (self.active + k) % n).find(|&o| o != p && self.players[o].alive);
+            self.ext.mbc.monarch = next.map(|o| o as u8);
+        }
         while let Some(k) = self.ext.mbc.contracts.iter().position(|c| c.0 as usize == p) {
             let me = self.ext.mbc.contracts.remove(k).1 as usize;
             if !self.players[me].alive {
@@ -690,6 +855,7 @@ impl<'a> Game<'a> {
             "you control a legendary homunculus" => {
                 !self.mine(p, |x| x.is(T_LEGENDARY) && x.subtypes.iter().any(|s| s == "homunculus")).is_empty()
             }
+            "you have max speed" => self.ext.mbc.speed[p % 8] >= MAX_SPEED,
             "you gained 4 or more life this turn" => self.players[p].life_gained_turn >= 4,
             _ => false,
         }
@@ -805,6 +971,7 @@ impl<'a> Game<'a> {
         o == me
             && match label {
                 "special: flashback this turn" => c.is(T_INSTANT | T_SORCERY),
+                "special: exiles a one-mana spell for a creature" => c.is(T_INSTANT | T_SORCERY) && c.mv == 1,
                 _ => false,
             }
     }
@@ -1659,6 +1826,63 @@ impl<'a> Game<'a> {
                     self.players[o].recast.push(c);
                 }
             }
+            // Dragon's Smile.
+            "special: their top cards, for this turn" => {
+                let Some(o) = self.ext.that_player.map(|o| o as usize) else { return };
+                let n = self.src_perm(ctx).map_or(0, |x| x.hit_amount.max(0));
+                let until = self.play_until(me, false, false);
+                for c in self.take_top(o, n as usize) {
+                    self.may_play_exiled(me, (o as u8, c), until);
+                }
+            }
+            // Zagorka. (A bot takes the land unless it could kill her player next turn, or has
+            // no one else to attack.)
+            "special: a sanctum for each player who wants one" => {
+                let n = self.players.len();
+                for o in (0..n).map(|k| (me + k) % n) {
+                    if !self.players[o].alive {
+                        continue;
+                    }
+                    let power: i32 = self.mine(o, |x| x.is_creature()).iter().map(|&i| self.perms[i].p as i32).sum();
+                    let others = self.opponents(o).iter().any(|&q| q != me);
+                    let bot = o == me || others && power < self.players[me].life || power == 0;
+                    let cost = if o == me { String::new() } else { format!(" (You can't attack P{me} on your next turn.)") };
+                    if self.h_yes(o, &format!("Create a tapped Sanctum?{cost}"), bot)
+                        && !self.tokens_of(o, me, "Sanctum", 1, true).is_empty()
+                        && o != me
+                    {
+                        self.ext.mbc.truces.push((o as u8, me as u8));
+                    }
+                }
+            }
+            // Tsagan.
+            "special: +1/+0 for each first or double striker" => {
+                let n = self.mine(me, |x| x.is_creature() && x.has(FIRST_STRIKE | DOUBLE_STRIKE)).len();
+                for i in self.mine(me, |x| x.is_creature()) {
+                    self.perms[i].temp_p = stat_add(self.perms[i].temp_p, n as i32);
+                }
+                self.recalc();
+            }
+            "special: three cards, one for the highest number" => self.itazura(ctx),
+            // Massimo.
+            "special: exiles a one-mana spell for a creature" => {
+                let id = ctx.subject.or(ctx.src);
+                if let Some((o, k)) = self.special_card(ctx, label, "Exile which card, for the creature to copy?") {
+                    let c = self.players[o].graveyard.remove(k);
+                    self.players[o].exile.push(c);
+                    self.emit(Ev::LeavesGraveyard, o, None);
+                    self.ext.mbc.taught.extend(id.map(|id| (id, (o as u8, c))));
+                }
+            }
+            // The Chief Magistrate.
+            "special: you become the monarch" => self.crown(me),
+            "special: a goblin, and the monarch's tokens copied" => {
+                self.creatures(me, 1, (2, 1), HASTE, &["goblin"], 1 << 3, false);
+                if self.ext.mbc.monarch == Some(me as u8) {
+                    let text = "for each creature token you control, create a token that's a copy of it";
+                    self.token_copies(&Ctx { text, ..ctx.clone() }, 1);
+                }
+            }
             _ => debug_assert!(false, "no code for {label}"),
         }
     }
@@ -1682,12 +1906,87 @@ impl<'a> Game<'a> {
                 }
             }
             ODOR => self.lose_life(me, 2),
+            MASSIMO => {
+                let Some(r) = ctx.card_ref.filter(|r| self.players[r.0 as usize].exile.contains(&r.1)) else { return };
+                let name = &self.card(r).name;
+                if self.free_cast_legal(me, r) && self.h_yes(me, &format!("Cast a copy of {name}?"), self.free_cast_useful(me, r)) {
+                    self.cast_foreign(me, r, true);
+                }
+            }
             "conjure a chitterspitter" => {
                 if let Some((list, c)) = self.made_ref(me, "Chitterspitter") {
                     self.enter_card(list as usize, c, me, false);
                 }
             }
             _ => debug_assert!(false, "no code for {what}"),
+        }
+    }
+
+    /// Takes player `p`'s card `c` out of exile.
+    fn unexile(&mut self, p: usize, c: u16) -> bool {
+        let at = self.players[p].exile.iter().position(|&x| x == c);
+        if let Some(k) = at {
+            self.players[p].exile.remove(k);
+        }
+        at.is_some()
+    }
+
+    /// Itazura's three cards. (A bot bids what the best of them it can use costs, up to a
+    /// quarter of its life.)
+    fn itazura(&mut self, ctx: &Ctx) {
+        let me = ctx.ctrl;
+        let cards = self.take_top(me, 3);
+        self.players[me].exile.extend(cards.iter().copied());
+        let castable = |g: &Self, o: usize| -> Vec<u16> {
+            cards.iter().copied().filter(|&c| !g.card((me as u8, c)).is(T_LAND) && g.free_cast_legal(o, (me as u8, c))).collect()
+        };
+        let best = |g: &Self, o: usize| -> Option<u16> {
+            let v = |c: u16| g.card((me as u8, c)).value;
+            let list = castable(g, o).into_iter().filter(|&c| g.free_cast_useful(o, (me as u8, c)));
+            list.max_by(|&a, &b| v(a).total_cmp(&v(b)))
+        };
+        let names: Vec<String> = cards.iter().map(|&c| self.card((me as u8, c)).name.clone()).collect();
+        let mut bids: Vec<(usize, i32)> = Vec::new();
+        for o in self.opponents(me) {
+            let life = self.players[o].life.max(0);
+            let bot = best(self, o).map_or(0, |c| self.card((me as u8, c)).mv as i32).min(life / 4);
+            let prompt = format!("Itazura exiled {}. Choose a number: whoever has the highest is dealt that much damage and may cast one for free.", names.join(", "));
+            let n = self.h_choose(o, &prompt, || (0..=life).map(|k| k.to_string()).collect(), Some(bot as usize), false);
+            bids.push((o, n.map_or(0, |n| n as i32)));
+        }
+        let Some(most) = bids.iter().map(|b| b.1).max() else { return };
+        self.note(|| format!("  numbers: {}", bids.iter().map(|b| format!("P{} {}", b.0, b.1)).collect::<Vec<_>>().join(", ")));
+        let top: Vec<usize> = bids.iter().filter(|b| b.1 == most).map(|b| b.0).collect();
+        // (A bot: one it kills, else one who can use none of the cards, else the lowest.)
+        let bot = (0..top.len()).min_by_key(|&k| (best(self, top[k]).is_some() && self.players[top[k]].life > most, self.players[top[k]].life));
+        let k = if top.len() > 1 {
+            self.h_choose(me, "Itazura deals the damage to which player?", || top.iter().map(|o| format!("P{o}")).collect(), bot, false).unwrap_or(0)
+        } else {
+            0
+        };
+        let o = top[k];
+        self.hurt_player(ctx, o, most);
+        let mut left = cards.clone();
+        let can = castable(self, o);
+        let name = |g: &Self, c: u16| g.card((me as u8, c)).name.clone();
+        let want = best(self, o).and_then(|c| can.iter().position(|&x| x == c));
+        let list = || can.iter().map(|&c| name(self, c)).collect();
+        if let Some(k) = self.h_choose(o, "Cast which of them for free? (or none)", list, want, true).filter(|&k| k < can.len()) {
+            let c = can[k];
+            left.retain({
+                let mut one = true;
+                move |&x| x != c || !std::mem::take(&mut one)
+            });
+            self.unexile(me, c);
+            self.cast_foreign(o, (me as u8, c), false);
+        }
+        let v = |k: usize| ai::card_worth(self, me, self.card((me as u8, left[k])));
+        let bot = (0..left.len()).max_by(|&a, &b| v(a).total_cmp(&v(b)));
+        let list = || left.iter().map(|&c| name(self, c)).collect();
+        if let Some(k) = self.h_choose(me, "Put which card into your hand?", list, bot, false).filter(|&k| k < left.len()) {
+            if self.unexile(me, left[k]) {
+                self.players[me].hand.push(left[k]);
+            }
         }
     }
 

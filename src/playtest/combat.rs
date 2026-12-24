@@ -157,7 +157,7 @@ impl<'a> Game<'a> {
 
     /// May creature `i` attack player `d`? (Storm, Windrider keeps flyers off its controller.)
     pub fn may_attack_player(&self, i: usize, d: usize) -> bool {
-        !(self.perms[i].has(FLYING) && self.flyers_barred(d))
+        !(self.perms[i].has(FLYING) && self.flyers_barred(d)) && !self.truce(self.perms[i].ctrl as usize, d)
     }
 
     pub fn can_block(&self, b: usize, a: usize) -> bool {
@@ -997,6 +997,7 @@ impl<'a> Game<'a> {
     }
 
     pub(crate) fn damage_step(&mut self, a: usize, attacks: &[Attack], first: bool) {
+        self.ext.mbc.event = self.ext.mbc.event.wrapping_add(self.ext.later.on as u32);
         // Attackers and blockers that left, stopped being creatures or changed controller
         // are removed from combat (CR 506.4): they deal and are dealt no combat damage. A
         // blocked attacker stays blocked.
@@ -1268,6 +1269,7 @@ impl<'a> Game<'a> {
             // Prevented damage (shield counters, "prevent all damage") gives no life.
             // (Wither and infect: as -1/-1 counters.)
             let dealt = self.damage_perm_kw(ti, n, kw);
+            self.mbc_dealt(ctrl as usize, Some(src), None, dealt as i32);
             if dealt > 0 {
                 to_others.push((src, dealt as i32));
             }
@@ -1290,6 +1292,7 @@ impl<'a> Game<'a> {
                 continue;
             }
             let dealt = self.damage_perm(wi, n, false);
+            self.mbc_dealt(ctrl as usize, Some(src), None, dealt as i32);
             if dealt > 0 {
                 to_others.push((src, dealt as i32));
             }
@@ -1336,6 +1339,7 @@ impl<'a> Game<'a> {
             }
             self.cause = super::audit::Cause::Combat(src, ctrl);
             self.damage_player(a, p, n, toxic, kw & INFECT != 0);
+            self.mbc_dealt(ctrl as usize, Some(src), Some(p), n);
             self.cause = outer_cause;
             if let Some(si) = self.idx(src) {
                 self.perms[si].dealt_damage = true;
@@ -1404,6 +1408,7 @@ impl<'a> Game<'a> {
             self.emit_about(Ev::CombatDamageAny, x.ctrl as usize, &x);
             self.that_many(k0, totals.get(&id).copied().unwrap_or(0));
             self.later_hit(x.id, x.hit_amount as i32);
+            self.mbc_hit(x.id, x.ctrl as usize, hit_player.get(&id).copied());
             for (k, ab) in self.abilities_of(&x).iter().enumerate() {
                 // "Until end of turn, whenever ~ deals combat damage to a player, ..."
                 // activated this turn (Lyra): once per activation.

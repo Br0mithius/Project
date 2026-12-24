@@ -736,7 +736,8 @@ impl<'a> Game<'a> {
         let gain = matches!(a.trig, Trig::Event(Ev::GainLife, _));
         let crushers = if gain { self.statics(p, None, "if you gaining life causes a triggered ability") } else { 0 };
         let troi = self.ext.later.twice.iter().filter(|t| t.1 == src && self.idx(t.0).is_some_and(|i| self.perms[i].tapped));
-        crushers as usize + troi.count()
+        let jabs = self.jabs(p, live.or(pend.snapshot.as_ref()));
+        crushers as usize + troi.count() + jabs as usize
     }
 
     /// "Once during each of your turns, you may cast an artifact spell from the top of your
