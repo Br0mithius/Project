@@ -1442,7 +1442,7 @@ fn a_stolen_kuroki_with_jabs_asks_twice() {
     g.players[1].hand = vec![9];
     let l = life(&g, 1);
     phase(&mut g, 0, super::compile::Phase::End);
-    assert_eq!((life(&g, 1), counters(&g, k)), (l - 3, 2), "four cards and a Bell, then a full hand");
+    assert_eq!((life(&g, 1), counters(&g, k)), (l - 6, 2), "four cards and their Bell (twice too), then a full hand");
     assert!(g.stack.is_empty() && g.ext.ability_targets.is_empty());
 }
 
