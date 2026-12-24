@@ -5901,6 +5901,11 @@ impl<'a> Game<'a> {
         if self.safe_from_creatures(i) && src.as_ref().is_some_and(|s| s.is_creature()) {
             return;
         }
+        // Protection from a creature type stops its damage too (CR 702.16e).
+        let kinds = src.as_ref().map(|s| &s.subtypes).or(ctx.card.map(|c| &c.subtypes));
+        if self.ext.later.on && kinds.is_some_and(|k| self.type_protected(&self.perms[i], k)) {
+            return;
+        }
         // Crystal Barricade: noncombat damage to its controller's other creatures.
         let (owner, target) = (self.perms[i].ctrl as usize, self.perms[i].id);
         if self.rules[owner % 8] & R_PREVENT_NONCOMBAT != 0
@@ -7216,8 +7221,8 @@ impl<'a> Game<'a> {
                     let pb = pb.saturating_mul(self.damage_times(cb, Some(id), ca) as i16);
                     self.perms[b].hurt_by = my_id;
                     let (pa, pb) = (
-                        if self.safe_from_creatures(b) { 0 } else { pa },
-                        if self.safe_from_creatures(a) { 0 } else { pb },
+                        if self.safe_from_creatures(b) || self.type_protected(&self.perms[b], &self.perms[a].subtypes) { 0 } else { pa },
+                        if self.safe_from_creatures(a) || self.type_protected(&self.perms[a], &self.perms[b].subtypes) { 0 } else { pb },
                     );
                     let dealt = self.damage_perm_kw(b, pa, da);
                     self.mbc_dealt(ca, Some(my_id), None, dealt as i32);

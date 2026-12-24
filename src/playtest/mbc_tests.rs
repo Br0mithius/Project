@@ -209,6 +209,18 @@ fn goramou_brings_a_discarded_land_back_tapped() {
     assert_eq!(g.perms.iter().filter(|x| x.is(T_LAND)).count(), lands + 1);
     assert!(g.perms.last().unwrap().tapped);
     assert!(g.players[0].exile.is_empty());
+    // Two lands at once: one trigger, one land. A creature card alone: none.
+    g.players[0].graveyard.clear();
+    g.players[0].hand = vec![0, 1];
+    g.discard(0);
+    g.discard(0);
+    assert_eq!(g.pending.len(), 1, "one or more");
+    g.run_pending();
+    assert_eq!((g.players[0].graveyard.len(), g.players[0].exile.len()), (1, 1));
+    g.players[0].exile.clear();
+    g.players[0].hand = vec![CUB];
+    g.discard(0);
+    assert!(g.pending.is_empty(), "not a land");
     // An opponent's discard isn't yours.
     g.players[1].hand = vec![0];
     g.discard(1);
@@ -863,6 +875,73 @@ fn balefang_gives_a_goaded_angel() {
     assert!(!g.can_block(j, i), "protection from Dragons");
 }
 
+/// "Goaded for the rest of the game": the goad outlasts its player's turns.
+#[test]
+fn the_angel_stays_goaded() {
+    let d = deck(&["Balefang the Unslayable"]);
+    let mut g = table(&d, 2);
+    cast(&mut g, 7, plain());
+    let a = called(&g, 1, "Baneslayer Angel")[0].id;
+    let c = put(&mut g, 1, CUB);
+    let i = g.idx(c).unwrap();
+    g.perms[i].goad = 1;
+    for p in 0..2 {
+        library(&mut g, p, &[0; 30]);
+    }
+    g.take_turn(0, false);
+    assert_eq!((perm(&g, a).goad, perm(&g, c).goad), (1, 0), "an ordinary goad ends with your next turn");
+}
+
+/// Protection from Dragons: their damage is prevented, targeted or not (CR 702.16e), in a
+/// fight and in combat too.
+#[test]
+fn protection_from_a_type_stops_its_damage() {
+    let more = vec![
+        card("Burner", "{1}", "Creature — Dragon", "When Burner enters, it deals 3 damage to each other creature.", Some(("2", "9"))),
+        card("Imp", "{1}", "Creature — Goblin", "When Imp enters, it deals 3 damage to each other creature.", Some(("2", "9"))),
+        card("Brawl", "{1}", "Sorcery", "Target creature you control fights target creature you don't control.", None),
+    ];
+    let d = deck_and(&["Balefang the Unslayable"], more);
+    let angel = |g: &mut Game| {
+        put(g, 0, 7);
+        g.run_pending();
+        called(g, 1, "Baneslayer Angel")[0].id
+    };
+    for (idx, hurt) in [(8, 0), (9, 3)] {
+        let mut g = table(&d, 0);
+        let a = angel(&mut g);
+        g.enter_card(0, idx, 0, false).unwrap();
+        g.run_pending();
+        assert_eq!(perm(&g, a).damage, hurt, "{idx}");
+    }
+    // A fight, and combat: an attacking Dragon blocked by the Angel.
+    for (idx, hurt) in [(8, 0), (9, 2)] {
+        let mut g = table(&d, 0);
+        let a = angel(&mut g);
+        let b = put(&mut g, 0, idx);
+        for x in g.perms.iter_mut() {
+            x.damage = 0;
+        }
+        g.damage_steps(0, &[1], &[super::combat::Attack { attacker: b, def: super::combat::Def::Player(1), blockers: vec![a], blocked: true }]);
+        assert_eq!((perm(&g, a).damage, perm(&g, b).damage), (hurt, 5), "{idx} in combat");
+    }
+    for (idx, hurt) in [(8, 0), (9, 2)] {
+        let mut g = table(&d, 0);
+        let a = angel(&mut g);
+        let balefang = called(&g, 0, "Balefang the Unslayable")[0].id;
+        gone(&mut g, balefang);
+        let b = put(&mut g, 0, idx);
+        for x in g.perms.iter_mut() {
+            x.damage = 0;
+        }
+        for _ in 0..2 {
+            put(&mut g, 0, 0);
+        }
+        cast(&mut g, 10, plain());
+        assert_eq!((perm(&g, a).damage, perm(&g, b).damage), (hurt, 5), "{idx} fights");
+    }
+}
+
 #[test]
 fn nivea_becomes_akroma() {
     let d = deck(&["Nivea, Beloved Battlemage"]);
@@ -934,6 +1013,13 @@ fn the_weaver_king_takes_what_was_milled() {
     let cubs = named(&g, 0, CUB);
     assert_eq!((cubs.len(), cubs[0].owner), (1, 1));
     assert!(named(&g, 0, 8).is_empty() && g.players[1].graveyard.contains(&8), "it was there before");
+    // Nothing milled now: the older cards stay, however good.
+    let mut g = table(&d, 0);
+    let w = put(&mut g, 0, 7);
+    g.players[1].graveyard = vec![8, CUB];
+    library(&mut g, 1, &[0; 5]);
+    swing(&mut g, &[w]);
+    assert_eq!((named(&g, 0, 8).len(), named(&g, 0, CUB).len()), (0, 0));
 }
 
 #[test]
@@ -1135,6 +1221,31 @@ fn goby_makes_merfolk_of_noncreature_spells() {
     assert_eq!((life(&g, 0), toks(&g, 0).len()), (l, 3));
 }
 
+/// What else casting the countered spell set off goes on the stack above it or below Goby's
+/// trigger, and all of it resolves before the game moves on.
+#[test]
+fn goby_leaves_the_other_triggers_their_turn() {
+    let more = vec![
+        card("Gift", "{2}{U}", "Sorcery", "You gain 5 life.", None),
+        card("Bard", "{U}", "Creature — Human Bard", "Whenever you cast a noncreature spell, you gain 1 life.", Some(("1", "1"))),
+    ];
+    let d = deck_and(&["Grandmother Goby"], more);
+    for order in [[7, 9, 9], [9, 7, 9], [9, 9, 7]] {
+        let mut g = table(&d, 6);
+        for c in order {
+            put(&mut g, 0, c);
+        }
+        let l = life(&g, 0);
+        cast(&mut g, 8, plain());
+        assert_eq!((life(&g, 0), toks(&g, 0).len(), g.players[0].graveyard.clone()), (l + 2, 3, vec![8]), "{order:?}");
+        assert!(g.stack.is_empty() && g.pending.is_empty(), "{order:?}");
+        // The same for a spell cast without paying.
+        g.cast_foreign(0, (0, 8), false);
+        assert!(g.stack.is_empty() && g.pending.is_empty(), "{order:?}");
+        assert_eq!((life(&g, 0), toks(&g, 0).len()), (l + 4, 3), "{order:?}");
+    }
+}
+
 #[test]
 fn homer_mills_for_crabs() {
     let d = deck_and(&["Homer, the Hermit"], vec![bear("Claw", "{U}", "Creature — Lobster")]);
@@ -1288,6 +1399,33 @@ fn kuroki_offers_four_cards() {
     assert_eq!((g.players[1].hand.len(), counters(&g, k)), (4, 2), "a full hand: no");
 }
 
+/// The spell cast from their hand can be any kind, with targets and enter triggers of its own.
+#[test]
+fn kuroki_casts_any_kind_of_spell() {
+    let more = vec![
+        card("Hound", "{4}{R}", "Creature — Dog", "When Hound enters, it deals 2 damage to target creature an opponent controls.", Some(("5", "5"))),
+        card("Bolt", "{4}{R}", "Instant", "Bolt deals 2 damage to target creature.", None),
+        card("Bell", "{5}", "Artifact", "When Bell enters, target opponent loses 3 life.", None),
+    ];
+    let d = deck_and(&["Kuroki, Thief of Talents"], more);
+    for idx in [8, 9, 10] {
+        let mut g = table(&d, 0);
+        put(&mut g, 0, 7);
+        let theirs = put(&mut g, 1, CUB);
+        library(&mut g, 1, &[0; 12]);
+        g.players[1].hand = vec![idx];
+        let l = life(&g, 1);
+        phase(&mut g, 0, super::compile::Phase::End);
+        assert!(!g.players[1].hand.contains(&idx), "{idx}: cast");
+        if idx == 10 {
+            assert_eq!(life(&g, 1), l - 3);
+        } else {
+            assert!(g.idx(theirs).is_none(), "{idx}: the Cub died");
+        }
+        assert!(g.stack.is_empty() && g.ext.ability_targets.is_empty(), "{idx}");
+    }
+}
+
 #[test]
 fn miss_highwater_collects_when_they_lose() {
     let more = vec![card("Rock", "{3}", "Artifact", "", None)];
@@ -1382,6 +1520,13 @@ fn venser_blinks_and_adds_counters() {
     let i = g.make_token(0, 1, 1, 0, Vec::new()).unwrap();
     g.after_enter(i);
     assert_eq!(g.perms[i].counters, 0);
+    // Cast, but from the command zone.
+    g.players[0].command.push((CUB, 0));
+    let old: Vec<u32> = named(&g, 0, CUB).iter().map(|x| x.id).collect();
+    assert!(g.cast(0, Src::Command(0), plain()));
+    g.run_pending();
+    let new = named(&g, 0, CUB).iter().find(|x| !old.contains(&x.id)).unwrap().counters;
+    assert_eq!(new, 2, "cast from elsewhere");
     library(&mut g, 0, &[0; 9]);
     let s = put(&mut g, 0, 8);
     act(&mut g, v, "exile up to one");
@@ -1447,7 +1592,9 @@ fn land_creatures_and_islands_make_more() {
 #[test]
 fn whtz_is_free_with_a_big_deck() {
     let small = deck(&["Whtz, the Bibliophile"]);
-    let big = deck_and(&["Whtz, the Bibliophile"], vec![bear("Page", "{W}", "Creature — Bear"); 193]);
+    // (Two hundred cards of a few names.)
+    let mut big = deck(&["Whtz, the Bibliophile"]);
+    big.library = vec![2; 200];
     for (d, spent) in [(&small, 3), (&big, 0)] {
         let mut g = table(d, 1);
         let w = put(&mut g, 0, 7);
@@ -1720,6 +1867,22 @@ fn the_chief_magistrate_and_the_monarch() {
     assert_eq!(g.ext.mbc.monarch, Some(0), "in a real combat");
 }
 
+/// CR 725.4: when the monarch leaves the game, the active player is the monarch, or the next
+/// one in turn order if that is who left.
+#[test]
+fn a_lost_monarchs_crown_goes_to_the_active_player() {
+    let d = deck(&["Chief Magistrate of Mercadia"]);
+    for (monarch, active, next) in [(1, 0, 0), (0, 2, 2), (2, 2, 0), (0, 0, 1)] {
+        let mut g = game(&[&d, &d, &d]);
+        g.active = active;
+        g.ext.mbc.monarch = Some(monarch as u8);
+        g.players[monarch].life = 0;
+        g.sba();
+        assert!(!g.players[monarch].alive);
+        assert_eq!(g.ext.mbc.monarch, Some(next), "P{monarch} lost in P{active}'s turn");
+    }
+}
+
 #[test]
 fn matoc_wants_exactly_two() {
     let more = vec![
@@ -1770,6 +1933,7 @@ fn sahir_grows_from_a_single_point() {
         card("Ache", "{B}", "Sorcery", "You lose 1 life.", None),
         card("Woe", "{B}", "Sorcery", "You lose 2 life.", None),
         card("Prick", "{B}", "Sorcery", "Each player loses 1 life.", None),
+        card("Scorch", "{R}", "Sorcery", "Scorch deals 3 damage to you.", None),
     ];
     let d = deck_and(&["Sahir, Visitor in Darkness"], more);
     let mut g = table(&d, 4);
@@ -1782,6 +1946,9 @@ fn sahir_grows_from_a_single_point() {
     assert_eq!((life(&g, 0), counters(&g, s), drawn(&g, 0)), (-4, 2, 1), "two life");
     cast(&mut g, 10, plain());
     assert_eq!((life(&g, 0), counters(&g, s), drawn(&g, 0)), (-5, 3, 1));
+    // Three damage from your own source: neither 1 damage nor 1 life.
+    cast(&mut g, 11, plain());
+    assert_eq!((life(&g, 0), counters(&g, s)), (-8, 3), "three damage");
     g.damage_player(1, 0, 1, 0, false);
     g.mbc_dealt(1, None, Some(0), 1);
     g.lose_life(0, 1);

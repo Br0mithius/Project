@@ -171,6 +171,9 @@ mod tests {
             let ok: Vec<&str> = all.into_iter().filter(|n| d.allows(&db, db.get(n).unwrap())).collect();
             assert_eq!(ok, may, "{who}");
         }
+        // (No maximum deck size, and nothing more: Whtz is white and blue.)
+        assert!(!led("Whtz, the Bibliophile").allows(&db, db.get("Mountain").unwrap()));
+        assert!(led("Seluma, Light of Aysen").allows(&db, db.get("Mountain").unwrap()));
         assert!(Deck::new("none").allows(&db, db.get("T Angel").unwrap()));
     }
 

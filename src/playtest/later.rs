@@ -163,6 +163,9 @@ impl<'a> Game<'a> {
     /// Does `special` have work in this game? (Set once, as it starts.)
     pub(crate) fn later_on(&mut self) {
         self.ext.later.on = self.players.iter().any(|p| p.cards.iter().any(|c| c.special || c.station_at > 0 || c.beam.is_some() || c.beam_rule > 0));
+        for (n, p) in self.ext.mbc.deck_size.iter_mut().zip(self.players.iter()) {
+            *n = (p.library.len() + p.hand.len() + p.command.len()) as u16;
+        }
     }
 
     pub(crate) fn watch(&mut self, ctx: &Ctx, on: On, who: Vec<u32>, what: &str, this_turn: bool) {

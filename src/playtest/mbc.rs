@@ -476,6 +476,8 @@ pub fn asks_once(a: &SimAbility) -> bool {
 /// What these cards keep over a turn or the game.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Mbc {
+    /// Cards in each player's starting deck, commanders included (`Game::later_on`).
+    pub deck_size: [u16; 8],
     /// Permanents each player sacrificed this turn.
     pub sacrificed: [u16; 8],
     /// Abilities done "only once each turn" (`Game::mbc_once`), this turn.
@@ -939,8 +941,7 @@ impl<'a> Game<'a> {
                 self.mine(me, |x| x.tapped && x.subtypes.iter().any(|s| s == "cat" || s == "zombie")).len() as i32
             }
             "of the three mana of a starting deck of 200 or more cards" => {
-                let own = self.players[me].cards.iter().filter(|c| !c.made).count();
-                if own >= 200 { 3 } else { 0 }
+                if self.ext.mbc.deck_size[me % 8] >= 200 { 3 } else { 0 }
             }
             "permanent card in your graveyard" => self.permanent_cards(me) as i32,
             p if p.contains("permanents named food fight") => {
@@ -1620,12 +1621,10 @@ impl<'a> Game<'a> {
                         n = self.ext.mana_spent_cast;
                     }
                 }
-                if !stays {
-                    let x = self.stack.remove(k);
-                    self.ext.unresolved.push(x.id);
-                    if let StackKind::Spell(sp) = x.kind {
-                        self.spell_countered(*sp);
-                    }
+                // (The cast is waiting for the triggers above the spell: it is marked, and
+                // leaves the stack as a countered spell once they are done, as for ward.)
+                if let (false, StackKind::Spell(sp)) = (stays, &mut self.stack[k].kind) {
+                    sp.targets.get_or_insert_default().warded = true;
                 }
                 self.creatures(me, n, (1, 1), 0, &["merfolk"], 1 << 1, false);
             }
