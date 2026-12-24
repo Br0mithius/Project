@@ -3984,7 +3984,7 @@ impl<'a> Game<'a> {
                     let have = self
                         .perms
                         .iter()
-                        .filter(|x| x.ctrl as usize == me && x.tok == Tok::Treasure)
+                        .filter(|x| x.ctrl as usize == me && x.is_treasure())
                         .count();
                     have + made >= *n as usize
                 }
@@ -6439,9 +6439,9 @@ impl<'a> Game<'a> {
                     self.fetch_land(p, true, true, true);
                 }
             }
-            // "Its owner may put it on the top of their library. If they do, ~ deals 2 damage
+            // "Its owner may put it on top of their library. If they do, ~ deals 2 damage
             // to them" (Clash of Elements): part of the choice (`Effect::Bounce`).
-            Effect::Damage { .. } if text.contains("may put it on the top of their library") => {}
+            Effect::Damage { .. } if text.contains("may put it on top of their library") => {}
             // "When one or more Equipment become attached to that creature this way, that creature
             // deals damage equal to its power to up to one target creature" (Thorin): the
             // creature the trigger is about, as it is or as it last was (CR 608.2h).
@@ -7404,10 +7404,10 @@ impl<'a> Game<'a> {
                 } else {
                     Zone::Hand
                 };
-                // "Its owner may put it on the top of their library. If they do, ~ deals 2
+                // "Its owner may put it on top of their library. If they do, ~ deals 2
                 // damage to them. If they didn't ..., on the bottom": the top (and the damage)
                 // while they can spare the life.
-                let top_for_damage = text.contains("may put it on the top of their library");
+                let top_for_damage = text.contains("may put it on top of their library");
                 let mut n = 0;
                 // "Return up to one other target permanent you control to its owner's hand"
                 // (Mirkwood Nurturer): the bot picks a cheap permanent or nothing, never
@@ -14390,7 +14390,7 @@ pub fn free_from_top_of(text: &str) -> Option<FreeTop> {
 /// "Has base power and toughness 4/5", "base power and toughness become 6/6".
 /// The card types and creature types a "becomes" names: "becomes a 0/0 Elemental creature",
 /// "becomes an artifact creature with base power ...", "becomes a Dinosaur Hero with base
-/// power ..." (CR 205.1b: in addition to its other types).
+/// power ..." (CR 205.1a-b).
 fn becomes_types(text: &str) -> (u16, Vec<String>) {
     let Some(rest) = text.split(" become").nth(1) else {
         return (0, Vec::new());
@@ -15139,6 +15139,11 @@ impl<'a> Game<'a> {
                 x.grant_eot(gains, ts);
                 // "Becomes a Dinosaur Hero" (Reptil), "an artifact creature" (I Am Iron Man).
                 let (types, subs) = becomes_types(text);
+                // "He'll no longer be Human" (release notes): the creature types it becomes
+                // replace the ones it had (CR 205.1a), unless they are added.
+                if !subs.is_empty() && !text.contains("in addition to its other") {
+                    x.lose_types_eot(&subs);
+                }
                 x.add_types_eot(types, &subs);
             } else {
                 x.base_p = pt.0;

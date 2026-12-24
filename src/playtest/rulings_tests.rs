@@ -14,26 +14,26 @@ const FREE: CastOpts = CastOpts {
 };
 
 /// Player 0's turn against two opponents, all with the same list.
-fn three(d: &Prepared) -> Game<'_> {
+pub(super) fn three(d: &Prepared) -> Game<'_> {
     let mut g = game(&[d, d, d]);
     g.active = 0;
     g.log = Some(Vec::new());
     g
 }
-fn at(g: &Game, id: u32) -> usize {
+pub(super) fn at(g: &Game, id: u32) -> usize {
     g.idx(id).expect("on the battlefield")
 }
-fn settle(g: &mut Game) {
+pub(super) fn settle(g: &mut Game) {
     g.run_pending();
     g.sba();
     g.run_pending();
     g.recalc();
 }
-fn draw(g: &mut Game, p: usize, n: u32) {
+pub(super) fn draw(g: &mut Game, p: usize, n: u32) {
     g.draw(p, n);
     settle(g);
 }
-fn cost(g: &mut Game, idx: u16, opts: CastOpts) -> u32 {
+pub(super) fn cost(g: &mut Game, idx: u16, opts: CastOpts) -> u32 {
     g.players[0].hand = vec![idx];
     g.cast_cost(0, Src::Hand(0), opts).unwrap().total()
 }
