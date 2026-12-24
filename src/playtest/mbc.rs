@@ -609,6 +609,7 @@ impl<'a> Game<'a> {
             if a.text.starts_with("whenever you sacrifice a creature, draw a card") {
                 let mut q = self.pending_of(x.ctrl as usize, r, k as u16);
                 q.source = Some(x.id);
+                q.back = x.transformed;
                 q.snapshot = Some(x.clone());
                 q.subject = Some(x.id);
                 self.pending.push(q);

@@ -2362,3 +2362,21 @@ league decks at league tables. Seeds and plan: `metrics/seeds/2026-12-24-removal
   only from round 6, only big targets, instants kept for the opponent's turn, only after combat, only
   what threatens us, commanders counted less, wipes at 0.5 or 1.5 times, counters more or less often.
 - These are fixed habits. A smarter choice in single cases could still gain something.
+
+## 24 Dec: a pickier first hand, tried and not kept (SIM 82)
+
+The first mulligan is free, so the bot might send slow first hands back: with 3-5 lands and no mana
+rock, keep only up to four lands with two castable plays of mana value 3 or less. The rule came from
+the opening-hands work (seeds 75001, 75004-75006). Below, ± is the 95% interval over the seeds, six
+decks, 6,000 games a deck and seed.
+
+| | Six decks | Thanos 75 | Thanos 75 at the table |
+|---|---|---|---|
+| SIM 72, one seat (8 seeds) | +0.085 ± 0.034 | +0.32 ± 0.17 | |
+| SIM 82, one seat (8 seeds) | +0.041 ± 0.048 | +0.26 ± 0.22 | +0.57 ± 0.28 |
+| SIM 82, every seat, one goes back to the old rule (4 seeds) | -0.037 ± 0.123 | +0.02 ± 0.91 | -0.09 ± 0.91 |
+
+It passed the pre-stated one-seat test (mean above 0, one-sided lower bound at least -0.25, Thanos not
+lower), but it stays out, a choice made after seeing the numbers: on the new bot the average gain is no
+longer clear of zero, and with every seat using it nothing shows. That is too little for a new
+simulator version. For a person playing Thanos the advice on the Opening hands page still stands.

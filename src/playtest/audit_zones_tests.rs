@@ -714,11 +714,11 @@ fn until_your_next_turn_effects_end_on_their_own_players_turns() {
     };
     assert_eq!(pt(&g), (4, 3), "2/2, -1/+1 from P1 and +3/+0 from P2");
     let i = g.idx(bear).unwrap();
-    g.perms[i].end_till(1);
+    g.perms[i].end_till(1 << 1);
     g.recalc();
     assert_eq!(pt(&g), (5, 2), "P1's end on P1's turn, P2's stays");
     let i = g.idx(bear).unwrap();
-    g.perms[i].end_till(2);
+    g.perms[i].end_till(1 << 2);
     g.recalc();
     assert_eq!(pt(&g), (2, 2));
 }

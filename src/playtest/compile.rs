@@ -4463,6 +4463,9 @@ pub struct SimCard {
     pub static_reads: u8,
     /// The steps of `Game::recalc` that find something to do on this card (`WORK_*`).
     pub static_work: u16,
+    /// The kinds of ability looked for on every permanent again and again that this card has
+    /// on some face, or gives the token it makes (`scan_bits`).
+    pub scans: u8,
     /// Counters it enters with: (kind - "+1/+1", "shield", other names -, amount, condition).
     pub enters_counters: Vec<(String, EntersCounters, Cond)>,
     /// Power and/or toughness defined by a count ("*/*": Crusader of Odric, Tarmogoyf).
@@ -7945,6 +7948,7 @@ pub fn compile(card: &Card) -> SimCard {
         has_static: false,
         static_reads: 0,
         static_work: 0,
+        scans: 0,
         enters_counters: enters_counters(&own_text),
         cda: cda_of(&own_text),
         spell_targets: 0,
@@ -8068,7 +8072,22 @@ pub fn compile(card: &Card) -> SimCard {
     }
     sc.static_reads = reads;
     sc.static_work = static_work(&sc);
+    let back = sc.back.iter().flat_map(|b| b.abilities.iter());
+    let token = sc.token.iter().flat_map(|t| t.abilities.iter());
+    sc.scans = sc.abilities.iter().chain(back).chain(token).fold(0, |m, a| m | scan_bits(a));
     sc
+}
+
+/// "At the beginning of ..." (`Trig::Phase`).
+pub const SCAN_PHASE: u8 = 1;
+/// "Creatures with flying can't attack you ..." (`Game::flyers_barred`).
+pub const SCAN_FLYER_BAR: u8 = 1 << 1;
+
+/// The `SCAN_*` kinds ability `a` is of (`Game::may_have`).
+pub fn scan_bits(a: &SimAbility) -> u8 {
+    let phase = matches!(a.trig, Trig::Phase { .. });
+    let bars = has!(a.text, "creatures with flying can't attack you");
+    (if phase { SCAN_PHASE } else { 0 }) | if bars { SCAN_FLYER_BAR } else { 0 }
 }
 
 /// `SimCard::static_work`: it sets what it's attached to, or takes its abilities away.

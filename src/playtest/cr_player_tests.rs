@@ -196,3 +196,108 @@ fn that_player_stays_when_the_creature_changes_hands() {
     g.run_pending();
     assert_eq!(lives(&g), [30, 29, 30]);
 }
+
+/// "Until your next turn" of a player who left the game: until that turn would have begun
+/// (Garruk, Veiled Butcher's -4/-1), neither at once nor for good.
+#[test]
+fn until_your_next_turn_ends_when_the_turn_would_have_begun() {
+    let d = prep(&[real("Garruk, Veiled Butcher"), beast("Boss", "9"), Card::basic_land("Island", 'U')]);
+    for leaves in [false, true] {
+        let mut g = table(&d, 2, 0);
+        let garruk = put(&mut g, 0, 0);
+        let i = g.idx(garruk).unwrap();
+        g.perms[i].loyalty = 4;
+        let boss = put(&mut g, 1, 1);
+        let k = g.activatable(perm(&g, garruk)).find(|(_, a)| a.text.contains("-4/-1")).unwrap().0;
+        assert!(g.activate(0, garruk, k));
+        g.run_pending();
+        let power = |g: &Game| perm(g, boss).p;
+        assert_eq!(power(&g), 5);
+        // (Garruk himself goes, so that he can't act again; his effect stays.)
+        let i = g.idx(garruk).unwrap();
+        g.destroy(i);
+        g.finish_turn(0);
+        if leaves {
+            g.players[0].life = 0;
+            g.sba();
+            assert!(!g.players[0].alive);
+        }
+        for p in [1, 2] {
+            g.take_turn(p, false);
+            g.recalc();
+            assert_eq!(power(&g), 5, "leaves {leaves}: player {p}'s turn");
+        }
+        // The round's next turn: player 0's, or player 1's with player 0 gone.
+        g.take_turn(leaves as usize, false);
+        g.recalc();
+        assert_eq!(power(&g), 9, "leaves {leaves}");
+    }
+}
+
+// Pumps, goads and copies of a player who left (CR 800.4m).
+
+/// Player `p` leaves the game.
+fn leaves(g: &mut Game, p: usize) { g.players[p].life = 0; g.sba(); assert!(!g.players[p].alive); }
+/// (till, goad, copy) of player 0 still there?
+fn lasting(g: &Game, id: u32) -> [bool; 3] {
+    let x = perm(g, id);
+    [!x.till.is_empty(), x.goad & 1 != 0, x.copy_back.as_ref().is_some_and(|b| b.ends == CopyEnds::NextTurn(0))]
+}
+/// A creature with a pump, a goad and a copy effect, all until player 0's next turn.
+fn set_three(g: &mut Game) -> u32 {
+    let src = put(g, 1, 0);
+    let k = g.abilities_of(perm(g, src)).iter().position(|a| a.text.contains("becomes a copy")).unwrap();
+    put(g, 2, 1);
+    fire(g, src, k);
+    let i = g.idx(src).unwrap();
+    assert!(g.perms[i].copy_back.is_some());
+    g.perms[i].copy_back.as_mut().unwrap().ends = CopyEnds::NextTurn(0);
+    g.perms[i].goad |= 1;
+    g.until_next_turn(i, 1, 1, 0);
+    src
+}
+fn mimics() -> Prepared { prep(&[real("Taskmaster, Mercenary Mimic"), beast("Boss", "9"), Card::basic_land("Island", 'U')]) }
+#[test]
+fn effects_of_a_player_who_left_in_their_own_turn_end_when_it_comes_round() {
+    let d = mimics();
+    let mut g = table(&d, 2, 0);
+    let s = set_three(&mut g);
+    leaves(&mut g, 0);
+    assert_eq!(lasting(&g, s), [true; 3]);
+    g.take_turn(1, false);
+    assert_eq!(lasting(&g, s), [true; 3], "first turn after");
+    g.take_turn(1, false);
+    assert_eq!(lasting(&g, s), [true; 3], "extra turn");
+    g.take_turn(2, false);
+    assert_eq!(lasting(&g, s), [true; 3]);
+    g.take_turn(2, false);
+    assert_eq!(lasting(&g, s), [true; 3], "extra turn, last seat");
+    g.take_turn(1, false);
+    assert_eq!(lasting(&g, s), [false; 3], "his turn would have begun");
+}
+#[test]
+fn effects_of_a_player_who_left_in_anothers_turn_end_when_theirs_is_due() {
+    let d = mimics();
+    let mut g = table(&d, 2, 0);
+    let s = set_three(&mut g);
+    g.take_turn(1, false);
+    g.take_turn(2, false);
+    assert_eq!(lasting(&g, s), [true; 3]);
+    leaves(&mut g, 0);
+    g.take_turn(1, false);
+    assert_eq!(lasting(&g, s), [false; 3]);
+}
+#[test]
+fn a_copied_game_ends_a_departed_players_effects_too() {
+    let d = mimics();
+    let mut g = table(&d, 2, 0);
+    let s = set_three(&mut g);
+    leaves(&mut g, 0);
+    g.take_turn(1, false);
+    g.take_turn(2, false);
+    let mut c = g.copy();
+    assert_eq!(c.active, 2);
+    c.take_turn(1, false);
+    assert_eq!(lasting(&c, s), [false; 3]);
+    assert_eq!(lasting(&g, s), [true; 3]);
+}
