@@ -429,6 +429,11 @@ fn deadly_attack(v: &GameView, blocked: &std::collections::HashSet<u32>) -> bool
         .iter()
         .filter(|x| x.attacking && x.attack_target == Some(v.seat) && x.ctrl != v.seat && !blocked.contains(&x.id))
         .collect();
+    // (Half of a double striker's damage is dealt by then.)
+    if v.phase.starts_with("After first-strike damage") {
+        let coming: i32 = free.iter().map(|x| x.p.max(0) as i32).sum();
+        return coming > 0 && v.players.get(v.seat).is_some_and(|p| coming >= p.life);
+    }
     finishes_you(v, &free)
 }
 
@@ -2367,6 +2372,8 @@ mod tests {
         let mut w = v(3);
         w.perms[0].keywords = "flying, double strike".into();
         assert!(deadly_attack(&w, &Default::default()), "three twice");
+        w.phase = "After first-strike damage (combat tricks)".into();
+        assert!(!deadly_attack(&w, &Default::default()), "three more");
         // 14 commander damage from P1 already, and 7 more.
         w = v(7);
         w.players[0] = PlayerView { life: 40, commander_damage: vec!["14 from P1".into()], ..Default::default() };

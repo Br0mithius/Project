@@ -1300,7 +1300,7 @@ impl GuiApp {
                         .cloned()
                         .collect();
                     if !turns.is_empty() {
-                        ui.separator();
+                        // (On its own line; a separator here could wrap onto one too.)
                         self.recap_strip(ui, v, &turns);
                     } else {
                         let players = v.players.len();
@@ -1715,7 +1715,7 @@ impl GuiApp {
                         let of_21: Vec<String> =
                             pl.commander_damage.iter().map(|d| d.replacen(' ', "/21 ", 1)).collect();
                         ui.label(
-                            RichText::new(format!("cmdr dmg {}", of_21.join(", ")))
+                            RichText::new(format!("{} {}", if phone { "cmdr" } else { "cmdr dmg" }, of_21.join(", ")))
                                 .small()
                                 .color(if most >= 14 { BAD } else { WARN }),
                         )
