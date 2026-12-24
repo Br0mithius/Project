@@ -477,7 +477,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    protection count them. Mischievous Mystic's text was missing "creature": its Faerie is one.
 //    vs SIM 73 (b231151d): 77 of 4k league and 168 of 4k peer logs change (7001 / 7002) by
 //    colours; the Mystic's text alone makes that 643 and 459. No deck moves by more than 0.3.
-// 78: Cards against their official rulings (rulings_tests.rs). A spell does all it says and is put
+// 76: Cards against their official rulings (rulings_tests.rs). A spell does all it says and is put
 //    into its graveyard before state-based actions and what it set off (CR 608.2m, 704.3). The X
 //    chosen, and an Adventure's own cost, count in a spell's mana value (The Scarlet Witch, Thor,
 //    Ovika, Loki). What an effect puts onto the battlefield at once enters at once (Genesis Wave,
@@ -489,7 +489,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    token's mana value is 0 for Lunar Insight.
 //    vs SIM 75 (8b5c1a1): 2,120 of 10k league and 5,310 of 10k peer logs change (7001 / 7002); no
 //    league deck moves by more than 0.4, Thanos 75 as hero 49.52 -> 49.56 (20k paired, se 0.35).
-pub const SIM_VERSION: u32 = 78;
+pub const SIM_VERSION: u32 = 76;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
