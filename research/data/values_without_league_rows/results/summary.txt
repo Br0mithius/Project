@@ -1,0 +1,35 @@
+== outside: per seed [0.8, 0.71, 2.04, 0.86, 0.79, 0.96, 1.33, 0.97] mean +1.06 se 0.16 t 6.81 lower95 +0.76; identical decks 0 of 512
+   1 colours: 183 commanders +0.67 +- 0.19
+   2 colours: 64 commanders +1.58 +- 0.34
+   3 colours: 3 commanders +4.63 +- 2.23
+   5 colours: 6 commanders +5.48 +- 1.34
+   other commanders with own rows: 4 +0.79 +- 1.51
+   no own rows: 247 +0.92 +- 0.16
+   league: Elrond, Moon-Reader [15.6, 18.8]
+   league: Gandalf, Goblins' Bane [4.8, 5.2]
+   league: Ramos, Dragon Engine [11.9, 7.1]
+   league: Super-Skrull [7.9, 5.1]
+   league: Thorin Oakenshield [3.9, 0.9]
+== panel: per seed [0.92, 0.14, 0.65, 0.51, 0.72, 0.76, 0.58, 0.16] mean +0.56 se 0.10 t 5.68 lower95 +0.37; identical decks 0 of 352
+   Nick Fury, Agent of S.H.I.E.L.D.       +6.26 +- 0.58
+   Zetalpa, Primal Dawn                   +3.95 +- 0.34
+   Black Widow, Double Agent              +3.14 +- 0.75
+   Black Panther, Vanguard                +2.73 +- 0.43
+   Kwia Vigorbloom                        +2.12 +- 0.83
+   Spider-Woman, Secret Agent             +1.85 +- 0.62
+   Bard the Bowman                        +1.82 +- 0.66
+   Tatyova, Benthic Druid                 +1.45 +- 1.21
+   Thor Odinson                           +0.31 +- 0.58
+   The Sentry, Golden Guardian            +0.10 +- 0.38
+   Dwalin, Weaponmaster                   -0.16 +- 0.35
+   Captain Marvel, Earth's Protector      -0.16 +- 0.41
+   Thanos, the Mad Titan                  -0.20 +- 0.76
+   Storm, Windrider                       -0.60 +- 0.64
+   The Lord of the Eagles                 -0.77 +- 0.31
+   Ghalta the Immovable                   -1.00 +- 0.44
+   Kykar, Zephyr Awakener                 -1.06 +- 0.41
+   Doctor Doom                            -1.10 +- 0.51
+   Smaug, Wicked Worm                     -1.21 +- 0.46
+   King T'Challa                          -1.57 +- 0.99
+   Vraska, Soul of Stone                  -1.82 +- 0.62
+   Elenda, Saint of Dusk                  -1.88 +- 0.63

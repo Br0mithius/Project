@@ -18,7 +18,7 @@ Why: author benches have run ahead of the reviewer's fresh seeds on every values
 
 | Change type | Primary metric (one) | Gate |
 |---|---|---|
-| Card values, builder logic | `builder_bench` panel: mean paired difference vs main, win-rate points, per seed | §3, plus `builder_gate` on the current Thanos list not worse beyond its CI |
+| Card values, builder logic | `builder_bench` panel: mean paired difference vs main, win-rate points, per seed | §3, plus Thanos not worse at Brom's tables (§4b); `builder_gate` is reported, it no longer decides |
 | Bot / pilot rule | `policy_ab` one-seat gain, mean over the fixed 7-deck panel (S5/S6 or current Thanos, Drake, Will, JD, Andrew, Spencer), then every seat | §3 on the panel mean; a deck-only rule needs §4 |
 | Pilot release (scoreboard) | `pilot_vs_ref_pts`: one seat with the current pilot vs one seat with the frozen reference pilot (§1a), panel mean, 8 fresh seeds | reported each SIM bump that changes the pilot; no gate |
 | Deck list advice (swaps, slot scans, packages) | paired `slot_test` gain of the confirmed swap | screen, then confirm on fresh seeds (§4) |
@@ -28,8 +28,8 @@ Why: author benches have run ahead of the reviewer's fresh seeds on every values
 | Model (card-interaction optimizer, any ML) | held-out score vs the additive-values model (§6), then `builder_bench` | both |
 
 `builder_bench` asks "does the builder do better in general" (22 commanders, random
-realistic pools); `builder_gate` asks "does Brom's deck do better" (Thanos, his real pool).
-They can disagree (12 Dec: PR 109's values +2.09 on the bench, but the Thanos 75 gate went
+realistic pools); §4b asks "does Brom's deck do better" (Thanos, his real pool, his tables;
+until 24 Dec `builder_gate` asked it against a field that is 70% peer decks). They can disagree (12 Dec: PR 109's values +2.09 on the bench, but the Thanos 75 gate went
 from -1.86 to -3.07 on the same games), so a values or builder change needs both.
 
 ### 1a. Pilot release metric (`pilot_vs_ref_pts`)
@@ -136,6 +136,32 @@ can't tell us (§7). So a swap in a real person's list is judged at several tabl
 - **Never pool gains or card values measured against a table across a change of its decks.** The
   same swaps differ 2.2 times as much at the rebuilt table as at the old one (true SD 0.92 and
   0.41), and the true correlation is 0.78. The peer part can be pooled (§5).
+
+## 4b. Who judges Thanos when card values or the builder change (since 24 Dec 2026)
+
+Auto-build drafts Thanos from Brom's pool with the old and the new version. The two drafts play the same games
+(`pod_compare`, both in one command) at `brom_top_table.tsv` (realistic) and `stress_table.tsv` (stress), each with three focus settings:
+on us (`--focus 1.3`), on nobody (`--focus 1`), on Will (`--focus 1.3 --focus-opp 0`; Will is first on every line of both files).
+
+- **Unit**: the seed. Its value at a table is the plain mean of the three focus settings, new draft minus old.
+- **Pass**: at **each** table on its own, over at least 8 seeds, mean >= 0 and one-sided 95% lower bound >= **-0.25**: §3's rule,
+  and the stress rule set for changes to Brom's list (`TRADE_TARGETS.md`; on SIM 87 the list itself misses it, -0.8 ± 0.2, and was
+  kept anyway). The tables are never averaged: the realistic
+  opponents are soft, so a gain there can't pay for a loss at the stress table. The same draft from both versions passes.
+- **Known cost**: a draft that is exactly level fails about half the time at one table on the mean alone, and about three times
+  in four if it is level at both. That is accepted. A softer rule
+  (the lower bound only) was considered after the result below read -0.05 at the stress table, which is why it wasn't taken.
+- **Games**: plan for a standard error of about 0.1 a table (10,000 games or more per deck, seed and focus).
+- `builder_gate` (30% table, 70% peer field) is still run and reported beside it, as information.
+
+**This rule was changed after seeing a result.** Until PR 320 the paired `builder_gate` decided. There it failed a values file
+(-0.65 ± 0.07) that gained 1.06 ± 0.16 for 256 other commanders and whose Thanos draft was 7.3 points ahead at the realistic tables and level
+at the stress tables. PR 320 stays a fail. The reason for the change is older than that result: changes to Brom's list already
+had to hold at these two tables, and Brom never meets the peer field, which was 70% of the gate. But the result is what
+prompted it, so no Thanos result measured before the change may be called a pass under the new rule (bench results
+are untouched). That needs fresh games, and a draft
+whose result at these tables is already known proves little when played again: then drafts from fresh pools must pass too. The
+rule binds later values files and builder changes as well, also when it says no.
 
 ## 5. Card values: pooling and SIM versions
 
