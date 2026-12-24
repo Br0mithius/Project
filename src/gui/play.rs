@@ -80,6 +80,8 @@ pub(super) struct PlayState {
     inspect: Option<table::Inspect>,
     /// The list of mana sources, opened while paying a cost.
     mana_list: bool,
+    /// A choice among cards on the table is shown as a list too.
+    pick_list: bool,
     /// The status text the phone's table last showed, and when it appeared.
     toast: (String, f64),
     menu_age: u32,
@@ -606,6 +608,7 @@ impl GuiApp {
         self.play.concede_armed = false;
         self.play.set_bot_phase(&a);
         self.play.tapped = None;
+        self.play.pick_list = false;
         self.play.recap_open = false;
         self.play.seen = self.play.view.clone();
         if let Some(v) = self.play.view.as_ref().filter(|v| v.active == v.seat) {
