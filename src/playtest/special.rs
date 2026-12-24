@@ -413,7 +413,7 @@ pub const SPECIALS: &[Special] = &[
     sp(
         "create a tapped token that's a copy of target token you control",
         "special: another of a token",
-        Aim::Perm("token you control", false),
+        Aim::Perm("permanent you control that's a token", false),
         1.5,
     ),
     sp("discard a card. if you do, draw two cards", "special: discard one, draw two", Aim::None, 1.2),

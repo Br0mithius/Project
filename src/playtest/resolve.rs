@@ -813,6 +813,8 @@ impl<'a> Game<'a> {
                 self.count_lki(ctx, me, m)
             } else if m.starts_with("your life total") {
                 Some(self.players[me].life)
+            } else if m.starts_with("one plus the amount of life you gained this turn") {
+                Some(1 + self.players[me].life_gained_turn)
             } else if m.starts_with("amount of life you gained this turn") {
                 Some(self.players[me].life_gained_turn)
             } else if m.starts_with("amount of mana spent to cast that spell") {

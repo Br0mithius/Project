@@ -1112,3 +1112,587 @@ fn creatures_that_watch() {
     });
     cards.done();
 }
+
+#[test]
+fn lands_mana_and_treasures() {
+    let shocks = [
+        ("Watery Grave", 6),
+        ("Hallowed Fountain", 3),
+        ("Godless Shrine", 5),
+        ("Breeding Pool", 18),
+        ("Steam Vents", 10),
+        ("Blood Crypt", 12),
+        ("Stomping Ground", 24),
+        ("Overgrown Tomb", 20),
+        ("Sacred Foundry", 9),
+        ("Temple Garden", 17),
+    ];
+    let mut names: Vec<&str> = shocks.iter().map(|s| s.0).collect();
+    names.extend([
+        "Xenobotanist",
+        "Savvy Profiteer",
+        "Quark, Humble Proprietor",
+        "Rok-Tahk, Budding Scientist",
+        "Hit It!",
+        "Isolinear Processor",
+        "Unexplored Territory",
+        "Replicator",
+    ]);
+    let d = deck(&names);
+    let n = |s: &str| at(&names, s);
+    let mut cards = Cards::default();
+    for (who, colors) in shocks {
+        cards.check(who, || {
+            // 2 life when the mana casts something now; tapped for free otherwise, and at 1 life.
+            for (hand, at_life, pays) in [(vec![RITE], 30, true), (vec![], 30, false), (vec![RITE], 1, false)] {
+                let mut g = table(&d, 0);
+                put(&mut g, 0, 0);
+                (g.players[0].hand, g.players[0].life) = (hand, at_life);
+                let l = put(&mut g, 0, n(who));
+                assert_eq!((perm(&g, l).tapped, g.players[0].life as i32 - at_life as i32), (!pays, if pays { -2 } else { 0 }));
+                set(&mut g, l, |x| x.tapped = false);
+                assert_eq!(mana(&g).last(), Some(&(colors, 1)));
+            }
+        });
+    }
+    cards.check("Xenobotanist", || {
+        let mut g = table(&d, 0);
+        put(&mut g, 0, n("Xeno"));
+        assert_eq!(mana(&g), [(31, 1)]);
+    });
+    cards.check("Savvy Profiteer", || {
+        let mut g = table(&d, 1);
+        let s = put(&mut g, 0, n("Savvy"));
+        assert_eq!(mana(&g).last(), Some(&(8, 1)));
+        act(&mut g, s, "create a treasure");
+        assert_eq!((toks(&g, 0, Tok::Treasure), perm(&g, s).tapped), (1, true));
+    });
+    cards.check("Quark", || {
+        let mut g = table(&d, 0);
+        let q = put(&mut g, 0, n("Quark"));
+        for p in [0, 1] {
+            g.active = p;
+            phase(&mut g, p, Phase::Upkeep);
+        }
+        assert_eq!(toks(&g, 0, Tok::Treasure), 2, "each upkeep");
+        g.active = 0;
+        assert_eq!(mana(&g), [], "they can't be sacrificed");
+        kill(&mut g, q);
+        assert_eq!(mana(&g).len(), 2);
+    });
+    cards.check("Rok-Tahk", || {
+        let mut g = table(&d, 0);
+        let cub = put(&mut g, 0, CUB);
+        let theirs = put(&mut g, 1, CUB);
+        let r = put(&mut g, 0, n("Rok"));
+        let murf = g.perms.iter().find(|x| x.is_token()).unwrap();
+        assert_eq!(((murf.p, murf.t), murf.colors, murf.has(INDESTRUCTIBLE), murf.is(T_LEGENDARY)), ((0, 1), 16, true, true));
+        assert_eq!(murf.subtypes, ["slug", "ooze"]);
+        assert_eq!(mana(&g), [(16, 2); 2], "each creature but Murf, just made: two green");
+        set(&mut g, cub, |x| x.sick = true);
+        assert_eq!(mana(&g).len(), 1, "not one that just came");
+        g.active = 1;
+        assert!(theirs > 0 && g.sources(1).is_empty(), "only its controller's");
+        kill(&mut g, r);
+        assert_eq!(mana(&g), []);
+    });
+    cards.check("Hit It!", || {
+        let mut g = table(&d, 0);
+        let (cub, theirs) = (put(&mut g, 0, CUB), put(&mut g, 1, CUB));
+        library(&mut g, 0, &[RITE, RITE, CUB, 0, CUB, RITE]);
+        put(&mut g, 0, n("Hit It"));
+        assert_eq!((has(&g, cub, HASTE), has(&g, theirs, HASTE)), (true, false));
+        assert_eq!((count(&g, 0, 0), g.players[0].graveyard.len(), g.players[0].library.len()), (1, 4, 1));
+        assert!(g.perms.iter().all(|x| x.card != Some((0, 0)) || x.tapped));
+    });
+    cards.check("Isolinear Processor", || {
+        // Its mana is for artifacts only.
+        for (idx, castable) in [(RITE, false), (n("Replicator"), true)] {
+            let mut g = table(&d, 0);
+            put(&mut g, 0, 0);
+            put(&mut g, 0, n("Isolinear"));
+            g.players[0].hand = vec![idx];
+            assert_eq!(g.cast(0, Src::Hand(0), plain()), castable);
+        }
+        let mut g = table(&d, 1);
+        let p = put(&mut g, 0, n("Isolinear"));
+        g.players[0].hand = vec![0];
+        act(&mut g, p, "then discard");
+        assert_eq!((drawn(&g, 0), g.players[0].graveyard.len(), perm(&g, p).tapped), (1, 1, true));
+    });
+    cards.check("Unexplored Territory", || {
+        let mut g = table(&d, 0);
+        put(&mut g, 0, 0);
+        let t = put(&mut g, 0, n("Unexplored"));
+        assert_eq!(mana(&g).last(), Some(&(COLORLESS, 1)));
+        library(&mut g, 0, &[CUB, 1, CUB]);
+        act(&mut g, t, "search your library");
+        assert_eq!((g.idx(t), count(&g, 0, 1), g.players[0].library.len()), (None, 1, 2));
+        assert!(g.perms.iter().all(|x| x.tapped));
+    });
+    cards.check("Replicator", || {
+        let mut g = table(&d, 1);
+        let r = put(&mut g, 0, n("Replicator"));
+        assert_eq!(toks(&g, 0, Tok::Food), 1);
+        act(&mut g, r, "copy of target token");
+        assert_eq!(toks(&g, 0, Tok::Food), 2);
+        assert_eq!(g.perms.iter().filter(|x| x.tok == Tok::Food && x.tapped).count(), 1);
+    });
+    cards.done();
+}
+
+#[test]
+fn creatures_that_grow_and_fight() {
+    let names = [
+        "Mugato",
+        "Syndicate Liquidators",
+        "Xindi Surveyors",
+        "Planetary Patrol",
+        "Phlox, Unorthodox Doctor",
+        "Sulu, Space Swashbuckler",
+        "U.S.S. Reliant, From Hell's Heart",
+        "Troubling Tribbles",
+        "Hive Mind Coprocessor",
+        "Antagonist Incorporator",
+        "Holo-Engineer",
+        "Neelix, Moral Support",
+        "MACO Strike Team",
+        "Moopsy",
+        "Pet Sehlat",
+        "Shuttle Ace",
+        "Starfleet Security",
+        "Starfleet Spanner Jockey",
+        "Tal Shiar Analyst",
+        "The Doctor, EMH",
+        "The Duras Sisters",
+        "Sickbay",
+        "Replicator",
+        "He's Dead, Jim",
+    ];
+    let d = deck(&names);
+    let n = |s: &str| at(&names, s);
+    let mut cards = Cards::default();
+    cards.check("Mugato", || {
+        let mut g = table(&d, 0);
+        let m = put(&mut g, 0, n("Mugato"));
+        assert_eq!(pt(&g, m), (6, 6));
+        assert!([REACH, VIGILANCE, DEATHTOUCH].iter().all(|&k| has(&g, m, k)));
+    });
+    cards.check("Landfall", || {
+        for (who, base, grows, for_good) in [("Syndicate", 4, 2, true), ("Xindi", 3, 1, true), ("Planetary", 2, 1, false)] {
+            let mut g = table(&d, 0);
+            let c = put(&mut g, 0, n(who));
+            put(&mut g, 1, 0);
+            assert_eq!(pt(&g, c).0, base, "{who}: a land of theirs");
+            put(&mut g, 0, 0);
+            assert_eq!(pt(&g, c).0, base + grows, "{who}");
+            g.cleanup(0);
+            g.recalc();
+            assert_eq!(pt(&g, c).0, base + if for_good { grows } else { 0 }, "{who}");
+        }
+        let mut g = table(&d, 0);
+        let s = put(&mut g, 0, n("Syndicate"));
+        assert!(has(&g, s, TRAMPLE));
+    });
+    cards.check("Phlox", || {
+        for counter in [0, 1] {
+            let mut g = table(&d, 0);
+            let cub = put(&mut g, 0, CUB);
+            set(&mut g, cub, |x| x.stun = 0);
+            set(&mut g, cub, |x| x.other_counters = counter);
+            let p = put(&mut g, 0, n("Phlox"));
+            assert!(has(&g, p, TRAMPLE));
+            attack(&mut g);
+            assert_eq!(drawn(&g, 0), counter as usize, "{:?}", g.log);
+        }
+    });
+    cards.check("Sulu", || {
+        for (what, cards) in [(CUB, 0), (n("U.S.S."), 1)] {
+            let mut g = table(&d, 0);
+            put(&mut g, 0, what);
+            let s = put(&mut g, 0, n("Sulu"));
+            assert!(has(&g, s, FIRST_STRIKE));
+            let i = g.idx(s).unwrap();
+            g.perms[i].tapped = true;
+            g.emit(Ev::Tapped, 0, Some(s));
+            g.run_pending();
+            assert_eq!(drawn(&g, 0), cards);
+        }
+    });
+    cards.check("U.S.S. Reliant", || {
+        let mut g = table(&d, 0);
+        g.players[0].graveyard = vec![n("Mugato"), CUB, RITE];
+        let ship = put(&mut g, 0, n("U.S.S."));
+        assert_eq!(count(&g, 0, CUB), 1, "mana value 4 or less");
+        assert!(!perm(&g, ship).is_creature());
+        let cub = g.perms.iter().find(|x| x.card == Some((0, CUB))).unwrap().id;
+        kill(&mut g, cub);
+        assert_eq!((g.players[0].graveyard.clone(), g.players[0].exile.clone()), (vec![n("Mugato"), RITE], vec![CUB]), "finality");
+        super::trk_tests::charge(&mut g, ship, 10);
+        assert_eq!((perm(&g, ship).is_creature(), pt(&g, ship), has(&g, ship, FLYING)), (true, (4, 3), true));
+        g.players[0].graveyard.push(CUB);
+        attack(&mut g);
+        assert_eq!((life(&g, 1), count(&g, 0, CUB)), (40 - 30 - 4, 1), "{:?}", g.log);
+    });
+    cards.check("Troubling Tribbles", || {
+        let mut g = table(&d, 0);
+        let t = put(&mut g, 0, n("Troubling"));
+        let foe = put(&mut g, 1, CUB);
+        assert!(!g.can_block(g.idx(t).unwrap(), g.idx(foe).unwrap()));
+        for k in [2, 4] {
+            phase(&mut g, 0, Phase::Upkeep);
+            assert_eq!(count(&g, 0, n("Troubling")), k, "each of them");
+        }
+        assert_eq!(g.perms.iter().filter(|x| x.is_token()).count(), 3);
+    });
+    cards.check("Hive Mind and Antagonist", || {
+        for (who, lands) in [("Hive", 0), ("Antagonist", 1)] {
+            let mut g = table(&d, lands);
+            put(&mut g, 0, n(who));
+            put(&mut g, 0, CUB);
+            attack(&mut g);
+            let borg = (n(who) == n("Hive")) as usize;
+            if borg == 1 {
+                assert_eq!((drawn(&g, 0), life(&g, 0)), (1, -1), "{who}: only the artifact creature: {:?}", g.log);
+            } else {
+                let t: Vec<_> = g.perms.iter().filter(|x| x.is_token()).collect();
+                assert_eq!(t.len(), 1, "{who}: {:?}", g.log);
+                assert_eq!((t[0].p, t[0].t, t[0].colors, t[0].is(T_ARTIFACT)), (1, 1, 0, true));
+                assert_eq!(t[0].subtypes, ["borg"]);
+            }
+        }
+    });
+    cards.check("Holo-Engineer", || {
+        let mut g = table(&d, 0);
+        put(&mut g, 0, n("Holo"));
+        assert_eq!(tokens(&g, 0), [(3, 3)]);
+        put(&mut g, 0, n("Replicator"));
+        put(&mut g, 1, n("Replicator"));
+        assert_eq!((tokens(&g, 0), toks(&g, 0, Tok::Food), toks(&g, 1, Tok::Food)), (vec![(3, 3); 2], 0, 1));
+        assert!(g.perms.iter().filter(|x| x.is_token() && x.ctrl == 0).all(|x| {
+            x.is(T_ARTIFACT) && x.is_creature() && x.colors == 0 && x.subtypes == ["illusion"]
+        }));
+    });
+    cards.check("Neelix", || {
+        let mut g = table(&d, 1);
+        let x = put(&mut g, 0, n("Neelix"));
+        assert_eq!(toks(&g, 0, Tok::Food), 1);
+        g.gain_life(1, 3);
+        g.run_pending();
+        assert_eq!(pt(&g, x), (1, 1), "you, not they");
+        g.gain_life(0, 3);
+        g.run_pending();
+        assert_eq!(pt(&g, x), (2, 2));
+    });
+    cards.check("MACO Strike Team", || {
+        let mut g = table(&d, 2);
+        put(&mut g, 1, n("MACO"));
+        put(&mut g, 1, CUB);
+        cast(&mut g, n("The Doctor"), plain());
+        assert_eq!(tokens(&g, 1), [], "its own creature targeted by its own controller");
+        let mut g = table(&d, 1);
+        put(&mut g, 1, n("MACO"));
+        put(&mut g, 1, CUB);
+        cast(&mut g, n("He's Dead"), plain());
+        assert_eq!(tokens(&g, 1), [(1, 1)], "{:?}", g.log);
+        assert!(g.perms.iter().any(|x| x.is_token() && x.tapped));
+    });
+    cards.check("Moopsy", || {
+        let mut g = table(&d, 1);
+        let m = put(&mut g, 0, n("Moopsy"));
+        assert_eq!((has(&g, m, DEATHTOUCH), has(&g, m, REACH)), (true, false));
+        act(&mut g, m, "gains reach");
+        assert!(has(&g, m, REACH));
+        g.cleanup(0);
+        g.recalc();
+        assert!(!has(&g, m, REACH));
+    });
+    cards.check("Pet Sehlat", || {
+        for others in [0, 1] {
+            let mut g = table(&d, 0);
+            put(&mut g, 0, n("Pet"));
+            for _ in 0..others {
+                put(&mut g, 0, CUB);
+            }
+            attack(&mut g);
+            assert_eq!(life(&g, 1) - 10, if others == 1 { -6 } else { 0 }, "{:?}", g.log);
+        }
+    });
+    cards.check("Shuttle Ace", || {
+        let mut g = table(&d, 0);
+        let a = put(&mut g, 0, n("Shuttle"));
+        g.recalc();
+        assert!(has(&g, a, FLYING));
+        attack(&mut g);
+        assert_eq!((life(&g, 1), life(&g, 0)), (6, 2));
+        g.active = 1;
+        g.recalc();
+        assert!(!has(&g, a, FLYING));
+    });
+    cards.check("Starfleet Security", || {
+        for p in [0, 1] {
+            let mut g = table(&d, 0);
+            let s = put(&mut g, 0, n("Starfleet Sec"));
+            assert!(has(&g, s, HASTE));
+            g.active = p;
+            kill(&mut g, s);
+            assert_eq!(toks(&g, 0, Tok::Clue), 1 - p, "during your turn");
+        }
+    });
+    cards.check("Starfleet Spanner Jockey", || {
+        let mut g = table(&d, 1);
+        let s = put(&mut g, 0, n("Starfleet Spa"));
+        set(&mut g, s, |x| x.sick = false);
+        assert!(!g.can_attack(g.idx(s).unwrap()));
+        cast(&mut g, CUB, plain());
+        assert!(!g.can_attack(g.idx(s).unwrap()));
+        cast(&mut g, RITE, plain());
+        g.recalc();
+        assert!(g.can_attack(g.idx(s).unwrap()));
+    });
+    cards.check("Tal Shiar Analyst", || {
+        let mut g = table(&d, 1);
+        let t = put(&mut g, 0, n("Tal"));
+        act(&mut g, t, "1 damage to each opponent");
+        assert_eq!((life(&g, 1), perm(&g, t).tapped), (-1, true));
+        cast(&mut g, CUB, plain());
+        assert!(perm(&g, t).tapped);
+        cast(&mut g, RITE, plain());
+        assert!(!perm(&g, t).tapped);
+    });
+    cards.check("The Doctor", || {
+        let mut g = table(&d, 0);
+        let (a, b) = (put(&mut g, 0, CUB), put(&mut g, 0, CUB));
+        set(&mut g, b, |x| x.counters = 1);
+        let doc = put(&mut g, 0, n("The Doctor"));
+        let total: i32 = [a, b, doc].iter().map(|&x| perm(&g, x).counters as i32).sum();
+        // One counter on some creature, then one on each creature with a counter.
+        let some = [a, b, doc].iter().filter(|&&x| perm(&g, x).counters > 0).count() as i32;
+        assert_eq!(total, 2 + some, "{:?}", g.log);
+        assert!(some <= 2 && perm(&g, b).counters >= 2);
+    });
+    cards.check("The Duras Sisters", || {
+        let mut g = table(&d, 0);
+        let s = put(&mut g, 0, n("The Duras"));
+        kill(&mut g, s);
+        let t = g.perms.iter().find(|x| x.is_token()).unwrap();
+        assert_eq!(((t.p, t.t), t.colors, t.has(HASTE)), ((2, 1), 8, true));
+        assert_eq!(t.subtypes, ["warrior", "klingon"]);
+    });
+    cards.check("Sickbay", || {
+        let mut g = table(&d, 0);
+        put(&mut g, 0, n("Sickbay"));
+        put(&mut g, 1, CUB);
+        assert_eq!(life(&g, 0), 0);
+        let cub = put(&mut g, 0, CUB);
+        assert_eq!(life(&g, 0), 1);
+        g.gain_life(0, 2);
+        phase(&mut g, 0, Phase::Combat);
+        assert_eq!(pt(&g, cub), (6, 6), "one plus the 3 life gained this turn");
+    });
+    cards.done();
+}
+
+/// The ability in player 0's graveyard of card `idx` that says `what`, used.
+fn from_grave(g: &mut Game, d: &Prepared, idx: u16, what: &str) -> bool {
+    let slot = g.players[0].graveyard.iter().position(|&c| c == idx).unwrap();
+    let done = g.activate_from_graveyard(0, slot, ability(d, idx, what));
+    g.run_pending();
+    g.sba();
+    done
+}
+
+#[test]
+fn equipment_and_the_graveyard() {
+    let names = [
+        "Bat'leth",
+        "Type-2 Phaser",
+        "Combadge",
+        "Captain's Tutelage",
+        "Photosynthetic Physician",
+        "Relentless Drednok",
+        "Tasha Yar, Out of Time",
+        "Horta",
+        "Humpback Whales",
+        "Ravenous Cosmozoan",
+        "Picard, Leading by Example",
+        "Rutherford, Upgraded Ensign",
+        "Spock, Always Your Friend",
+        "Hoshi Sato, Exolinguist",
+        "Worf, Intelligence Contractor",
+        "Enterprise NX-01",
+        "Mugato",
+        "Tenacious Drone",
+    ];
+    let d = deck(&names);
+    let n = |s: &str| at(&names, s);
+    let mut cards = Cards::default();
+    cards.check("Bat'leth", || {
+        let mut g = table(&d, 1);
+        let cub = put(&mut g, 0, CUB);
+        let (small, big) = (put(&mut g, 1, CUB), put(&mut g, 1, n("Mugato")));
+        set(&mut g, small, |x| x.counters = 1);
+        let e = put(&mut g, 0, n("Bat'leth"));
+        assert!(pt(&g, small) == (1, 1) || pt(&g, big) == (4, 4), "{:?}", g.log);
+        assert_eq!(pt(&g, cub), (2, 2));
+        assert!(g.equip(0, e, cub));
+        g.run_pending();
+        assert_eq!(pt(&g, cub), (4, 2));
+        assert_eq!(g.perms.iter().filter(|x| x.tapped).count(), 2, "equip {{2}}");
+    });
+    cards.check("Type-2 Phaser", || {
+        let mut g = table(&d, 1);
+        let (cub, foe) = (put(&mut g, 0, CUB), put(&mut g, 1, CUB));
+        let e = put(&mut g, 0, n("Type-2"));
+        assert_eq!((perm(&g, foe).tapped, perm(&g, foe).stun, perm(&g, cub).tapped), (true, 1, false));
+        assert!(g.equip(0, e, cub));
+        g.run_pending();
+        assert_eq!(pt(&g, cub), (5, 2));
+        assert_eq!(g.perms.iter().filter(|x| x.tapped && x.ctrl == 0).count(), 3, "equip {{3}}");
+    });
+    cards.check("Combadge", || {
+        // One creature with a badge: it can be blocked; two of them: neither can.
+        for both in [false, true] {
+            let mut g = table(&d, 2);
+            cast(&mut g, n("Combadge"), plain());
+            let badges: Vec<u32> = g.perms.iter().filter(|x| x.is(T_EQUIPMENT)).map(|x| x.id).collect();
+            assert_eq!(badges.len(), 2, "{:?}", g.log);
+            assert_eq!(badges.iter().filter(|&&b| perm(&g, b).is_token()).count(), 1);
+            let (a, b) = (put(&mut g, 0, CUB), put(&mut g, 0, CUB));
+            assert!(g.equip(0, badges[0], a), "{:?}", g.log);
+            assert!(!both || g.equip(0, badges[1], b), "{:?}", g.log);
+            g.run_pending();
+            for _ in 0..4 {
+                put(&mut g, 1, n("Mugato"));
+            }
+            untap(&mut g);
+            g.players[1].life = 3;
+            g.combat(0);
+            assert_eq!(g.players[1].life < 3, both, "{:?}", g.log);
+        }
+    });
+    cards.check("Captain's Tutelage", || {
+        let mut g = table(&d, 1);
+        let cub = put(&mut g, 0, CUB);
+        assert!(d.cards[n("Captain's") as usize].kw & FLASH != 0);
+        cast(&mut g, n("Captain's"), plain());
+        assert_eq!((pt(&g, cub), has(&g, cub, FIRST_STRIKE)), ((4, 2), true));
+        g.cleanup(0);
+        g.recalc();
+        assert_eq!((pt(&g, cub), has(&g, cub, FIRST_STRIKE)), ((4, 2), false));
+    });
+    cards.check("Photosynthetic Physician", || {
+        let mut g = table(&d, 1);
+        let p = put(&mut g, 0, n("Photo"));
+        assert_eq!((pt(&g, p), has(&g, p, REACH)), ((5, 5), true));
+        kill(&mut g, p);
+        g.active = 1;
+        assert!(!from_grave(&mut g, &d, n("Photo"), "exile ~ from your graveyard"), "only as a sorcery");
+        g.active = 0;
+        assert!(from_grave(&mut g, &d, n("Photo"), "exile ~ from your graveyard"));
+        assert_eq!((tokens(&g, 0), g.players[0].exile.clone()), (vec![(1, 1)], vec![n("Photo")]));
+    });
+    cards.check("Relentless Drednok", || {
+        let mut g = table(&d, 1);
+        let p = put(&mut g, 0, n("Relent"));
+        assert!(has(&g, p, LIFELINK));
+        kill(&mut g, p);
+        assert!(from_grave(&mut g, &d, n("Relent"), "exile ~ from your graveyard"));
+        assert_eq!((drawn(&g, 0), life(&g, 0), g.players[0].exile.len()), (1, -1, 1));
+    });
+    cards.check("Tasha Yar", || {
+        let mut g = table(&d, 1);
+        let t = put(&mut g, 0, n("Tasha"));
+        assert!(has(&g, t, HASTE));
+        kill(&mut g, t);
+        assert_eq!((g.players[0].playable.len(), g.players[0].exile.len()), (1, 1), "its top card");
+        assert!(from_grave(&mut g, &d, n("Tasha"), "copy of"));
+        let c: Vec<u32> = g.perms.iter().filter(|x| x.is_token()).map(|x| x.id).collect();
+        assert_eq!((c.len(), pt(&g, c[0]), has(&g, c[0], HASTE)), (1, (2, 1), true));
+        assert_eq!(g.players[0].exile.len(), 2);
+        g.sacrifice_end_step_tokens();
+        g.run_pending();
+        assert_eq!((g.idx(c[0]), g.players[0].exile.len()), (None, 3), "sacrificed, and dies");
+    });
+    cards.check("Horta and Humpback Whales", || {
+        for (who, kws) in [("Horta", TRAMPLE), ("Humpback", VIGILANCE)] {
+            let mut g = table(&d, 1);
+            let c = put(&mut g, 0, n(who));
+            assert!(has(&g, c, kws));
+            assert_eq!(perm(&g, c).ward, if who == "Horta" { 0 } else { 2 });
+            library(&mut g, 0, &[CUB, 3, CUB]);
+            g.players[0].hand = vec![n(who)];
+            assert!(g.cycle(0, 0));
+            g.run_pending();
+            assert_eq!((g.players[0].hand.clone(), g.players[0].graveyard.clone()), (vec![3], vec![n(who)]));
+            assert_eq!(g.perms.iter().filter(|x| x.tapped).count(), 2);
+        }
+    });
+    cards.check("Ravenous Cosmozoan", || {
+        let mut g = table(&d, 1);
+        g.players[0].hand = vec![n("Raven")];
+        g.players[0].graveyard = vec![RITE, CUB, 0, n("Bat'leth"), RITE];
+        let cost = g.cast_cost(0, Src::Hand(0), plain()).unwrap();
+        assert_eq!(cost.total(), 3, "{{5}}{{R}} less one for each noncreature, nonland card");
+        cast(&mut g, n("Raven"), plain());
+        let c = g.perms.last().unwrap();
+        assert!(c.has(FLYING) && c.has(HASTE));
+    });
+    cards.check("Picard", || {
+        let mut g = table(&d, 1);
+        let (p, cub) = (put(&mut g, 0, n("Picard")), put(&mut g, 0, CUB));
+        set(&mut g, p, |x| x.counters = 1);
+        act(&mut g, p, "another target creature");
+        assert_eq!((pt(&g, cub), pt(&g, p), perm(&g, p).tapped), ((5, 5), (3, 3), true));
+        g.active = 1;
+        g.recalc();
+        set(&mut g, p, |x| x.tapped = false);
+        assert!(!g.activate(0, p, ability(&d, n("Picard"), "another target creature")), "only as a sorcery");
+    });
+    cards.check("Rutherford", || {
+        let mut g = table(&d, 1);
+        library(&mut g, 0, &[RITE, CUB, 0, n("Combadge"), CUB, RITE, 0]);
+        let r = put(&mut g, 0, n("Ruther"));
+        assert_eq!((g.players[0].hand.clone(), g.players[0].library.len()), (vec![n("Combadge")], 6));
+        assert_eq!(g.players[0].library[5], RITE, "the seventh card is on top now");
+        cast(&mut g, RITE, plain());
+        assert_eq!(pt(&g, r), (2, 2));
+        cast(&mut g, n("Enterprise"), plain());
+        assert_eq!(g.perms.iter().map(|x| x.counters).sum::<i16>(), 1, "{:?}", g.log);
+    });
+    cards.check("Spock", || {
+        // A noncreature, nonland card among the top four.
+        let mut g = table(&d, 0);
+        library(&mut g, 0, &[RITE, CUB, 0, RITE, CUB]);
+        put(&mut g, 0, n("Spock"));
+        assert_eq!((g.players[0].hand.clone(), g.players[0].library.len()), (vec![RITE], 4));
+        let mut g = table(&d, 0);
+        library(&mut g, 0, &[RITE, CUB, 0, CUB, CUB]);
+        put(&mut g, 0, n("Spock"));
+        assert_eq!((g.players[0].hand.len(), g.players[0].library.len()), (0, 5), "none there");
+    });
+    cards.check("Hoshi Sato", || {
+        // Bear, Human and Scientist: three; a Borg doesn't count.
+        let mut g = table(&d, 0);
+        put(&mut g, 0, CUB);
+        put(&mut g, 0, n("Tenacious"));
+        library(&mut g, 0, &[n("Mugato"), RITE, 0, 0, 0]);
+        put(&mut g, 0, n("Hoshi"));
+        assert_eq!((g.players[0].hand.len(), g.players[0].library.len()), (1, 4));
+        assert_eq!(g.players[0].library[2..], [n("Mugato"), RITE], "three looked at: {:?}", g.log);
+    });
+    cards.check("Worf", || {
+        let mut g = table(&d, 0);
+        let (cub, big) = (put(&mut g, 1, CUB), put(&mut g, 1, n("Mugato")));
+        set(&mut g, cub, |x| x.tapped = true);
+        put(&mut g, 0, n("Worf"));
+        let c = perm(&g, cub);
+        assert_eq!((c.ctrl, c.tapped, c.has(HASTE), perm(&g, big).ctrl), (0, false, true, 1));
+        assert!(["bear", "warrior"].iter().all(|t| c.subtypes.iter().any(|s| s == t)), "{:?}", c.subtypes);
+        g.cleanup(0);
+        g.recalc();
+        assert_eq!(perm(&g, cub).ctrl, 1);
+        assert!(!perm(&g, cub).subtypes.iter().any(|s| s == "warrior"));
+    });
+    cards.done();
+}

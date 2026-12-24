@@ -161,7 +161,7 @@ impl<'a> Game<'a> {
     }
 
     /// "As ~ enters, you may pay 2 life. If you don't, it enters tapped": a bot pays when the
-    /// mana lets it cast a card it holds this turn and it has life to spare.
+    /// mana (with this land's, here already) lets it cast a card it holds this turn and it has life to spare.
     pub(crate) fn pays_to_enter_untapped(&mut self, p: usize, c: &SimCard) -> bool {
         if !c.abilities.iter().any(|a| a.text.contains("you may pay 2 life. if you don't, it enters tapped"))
             || self.players[p].life < 2
@@ -172,7 +172,7 @@ impl<'a> Game<'a> {
         let pl = &self.players[p];
         let casts = pl.hand.iter().any(|&h| {
             let c = &pl.cards[h as usize];
-            !c.is(T_LAND) && c.mv as u32 == mana + 1
+            !c.is(T_LAND) && c.mv as u32 == mana
         });
         let bot = self.active == p && casts && pl.life > 6;
         let name = &c.name;

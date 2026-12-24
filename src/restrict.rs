@@ -808,7 +808,7 @@ impl Restr {
         }
         if with("+1/+1 counter on") || with("+1/+1 counters on") {
             r.flags |= COUNTER;
-        } else if with("counters on them") {
+        } else if with("counters on them") || with("with a counter on it") {
             r.any_counter = true;
         }
         if with("entered this turn") || with("entered the battlefield this turn") {

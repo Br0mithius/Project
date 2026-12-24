@@ -1181,6 +1181,9 @@ pub const FACTS: &[&str] = &[
     "~ can attack as though it didn't have defender",
     "~ can block an additional",
     "~ can block any number of creatures",
+    "~ can't attack alone",
+    "whenever a creature you control becomes the target",
+    "a creature you control with a counter on it",
     "~ can't attack unless",
     "~ can't be blocked by ",
     "~ from your graveyard",
@@ -7920,6 +7923,7 @@ pub fn compile(card: &Card) -> SimCard {
         // Its unrestricted mana: "{T}: Add {C}." next to the restricted one.
         sc.free_mask = if own_text.contains("{t}: add {c}.")
             && !own_text.contains("{t}: add {c}. this mana")
+            && !own_text.contains("{t}: add {c}. spend this mana")
         {
             COLORLESS
         } else {

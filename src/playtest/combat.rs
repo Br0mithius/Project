@@ -381,6 +381,13 @@ impl<'a> Game<'a> {
             }
             declared = keep;
         }
+        // "This creature can't attack alone" (Pet Sehlat).
+        if let [(id, _)] = declared[..] {
+            let alone = self.idx(id).is_some_and(|i| self.statics_of(i).any(|(a, _)| has!(a.text, "~ can't attack alone")));
+            if alone {
+                declared.clear();
+            }
+        }
         if declared.is_empty() {
             // (No attackers: the declare attackers step still gives priority; the blockers
             // and damage steps are skipped, CR 508.8.)

@@ -6750,6 +6750,20 @@ impl<'a> Game<'a> {
                     {
                         continue;
                     }
+                    // "Whenever a creature you control becomes the target" (MACO Strike Team).
+                    if ev == Ev::Targeted
+                        && has!(a.text, "whenever a creature you control becomes the target")
+                        && !(s.ctrl == src.ctrl && s.is_creature())
+                    {
+                        continue;
+                    }
+                    // "Whenever a creature you control with a counter on it" (Phlox).
+                    if ev == Ev::CombatDamageAny
+                        && has!(a.text, "a creature you control with a counter on it")
+                        && !s.has_counters()
+                    {
+                        continue;
+                    }
                     // "Becomes the target of a spell or ability an opponent controls".
                     if ev == Ev::Targeted
                         && trig_has!(a.text, "an opponent controls")
