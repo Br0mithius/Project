@@ -67,3 +67,12 @@ sim	card	what
 71	Ajani Unrelenting	starts with 5 loyalty, not 6
 71	Ajani, Caller of the Pride	starts with 4 loyalty, not 3
 71	The Theorist, Jace Beleren	starts with 3 loyalty, not 4
+75	Heraldic Banner	counts tokens of the chosen colour
+75	Linden, the Steadfast Queen	counts white tokens attacking
+75	Knight of Grace	counts black tokens as black permanents
+75	Terminal Criticism	may destroy blue and red tokens (Jace, Goblins)
+75	Deathmark	may destroy green and white tokens
+75	Essence Burn	sees tokens of its colours
+75	Wilt-Leaf Liege	gives green and white tokens +1/+1
+75	Knight of Malice	counts white tokens as white permanents
+75	Mischievous Mystic	its token is a blue Faerie

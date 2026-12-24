@@ -12162,7 +12162,7 @@
     "mana_cost": "{1}{U}",
     "cmc": 2,
     "type_line": "Creature — Human Wizard",
-    "oracle_text": "Flying\nWhenever you draw your second card each turn, create a 1/1 blue Faerie token with flying.",
+    "oracle_text": "Flying\nWhenever you draw your second card each turn, create a 1/1 blue Faerie creature token with flying.",
     "power": "2",
     "toughness": "1",
     "rarity": "uncommon",
