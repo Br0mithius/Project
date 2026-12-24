@@ -205,3 +205,9 @@ cards 0.3 apart can be told apart; closer ones can't, and swapping them costs li
   So the export uses `--pool a043502,ec72db5,07f4923`.
 - **Stage 2's picks:** 2,151 in 13 decks.
 - **Stage 3** (run 51471667525, done 24 Dec 05:32 UTC): all 107 cards, no panic.
+- **Stage 2** (run 51505470927) and **lands** (run 51521760763), done 24 Dec by 07:10 UTC: all 2,151 picks and 20 lands, no panic. Rows added.
+- **Export of stages 1-3** (N30, N50): the league decks' factor came out at 1.00 (measured 0.88), so their table values
+  already spread as much as the other decks' blend; they were centred by -0.26 to +0.48. 07f4923 got an extra tau of 0.21.
+- **Stage 4's picks:** the drafts from main's values and from both exports (`builder_gate`, seed 1300, 1,000 games; the win
+  rates decide nothing) and the tested list differ in the nonland cards of `export/differing_cards.txt`; plus the 30 cards
+  nearest the cut line. Queued with 32,000 games, seed 103.
