@@ -142,3 +142,29 @@ fn cards_that_ask_for_a_colour_see_tokens() {
         assert_eq!(life(&g, 0) - before, gained);
     }
 }
+
+#[test]
+fn the_right_token_of_the_text_gives_the_colour() {
+    let d = deck(&["Way of the Wildspeaker", "Mischievous Mystic", "The Misty Mountains Cold"]);
+    // A blue Jace as it enters; its Beast is green.
+    let mut g = table(&d, 0);
+    let way = put(&mut g, 0, 7);
+    let k = ability_of(&g, way, |a| matches!(a.trig, super::compile::Trig::Loyalty(_)));
+    assert!(g.activate(0, way, k), "{:?}", g.log);
+    assert_eq!(colors(&g, 0), [GREEN], "{:?}", g.log);
+    // "Create a Treasure token. Then ... create a 6/6 red Dragon creature token": the Dragon's.
+    let mut g = table(&d, 0);
+    for _ in 0..3 {
+        g.make_item(0, "treasure").unwrap();
+    }
+    put(&mut g, 0, 9);
+    assert_eq!((colors(&g, 0), tokens(&g, 0).last().copied()), (vec![RED], Some((6, 6))), "{:?}", g.log);
+    // A Faerie, blue, for the second card drawn in a turn.
+    let mut g = table(&d, 0);
+    put(&mut g, 0, 8);
+    g.draw(0, 2);
+    g.run_pending();
+    assert_eq!(colors(&g, 0), [BLUE], "{:?}", g.log);
+    let faerie = g.perms.iter().find(|x| x.is_token()).unwrap();
+    assert_eq!((faerie.subtypes.clone(), faerie.has(FLYING)), (vec!["faerie".to_string()], true));
+}

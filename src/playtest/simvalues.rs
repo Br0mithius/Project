@@ -473,9 +473,10 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    abilities goes to the graveyard.
 //    vs SIM 72 (07cc412): 0 of 10k league and 23 of 10k peer logs change (7001 / 7002).
 // 75: Created creature tokens have the colours their text gives them, and so has Jace (CR 111.3;
-//    token_color_tests.rs): Heraldic Banner, Linden, Knight of Grace and protection count them.
-//    vs SIM 72 (a8f93386): 77 of 4k league and 168 of 4k peer logs change (7001 / 7002); no deck
-//    moves by more than 0.3.
+//    token_color_tests.rs): Heraldic Banner, Linden, Knight of Grace, Terminal Criticism and
+//    protection count them. Mischievous Mystic's text was missing "creature": its Faerie is one.
+//    vs SIM 73 (b231151d): 77 of 4k league and 168 of 4k peer logs change (7001 / 7002) by
+//    colours; the Mystic's text alone makes that 643 and 459. No deck moves by more than 0.3.
 pub const SIM_VERSION: u32 = 75;
 
 pub const FILE: &str = "sim_card_values.tsv";
