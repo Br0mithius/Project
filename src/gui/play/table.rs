@@ -623,6 +623,10 @@ impl GuiApp {
             {
                 self.request_hint();
             }
+            // In a main phase: what to play.
+            if ctx.input(|i| i.key_pressed(egui::Key::H)) {
+                self.ask_play_hint();
+            }
             // 1-9: the nth card in your hand, as if clicked.
             const NUMS: [egui::Key; 9] = [
                 egui::Key::Num1,
@@ -681,6 +685,7 @@ impl GuiApp {
         self.zone_window(&ctx, &v);
         self.recap_window(&ctx, &v);
         self.keys_window(&ctx);
+        self.play_hint_window(&ctx, self.play.table_rect.unwrap_or(ctx.content_rect()));
         if self.play.over.is_some() && !self.play.over_closed {
             self.game_over_window(&ctx, &v);
         }
@@ -905,7 +910,7 @@ impl GuiApp {
                     for (k, what) in [
                         ("Space", "Pass / end the phase, confirm attacks and blocks, keep a hand, accept the suggested choice, pay from your untapped lands"),
                         ("B", "Let the bot decide this one"),
-                        ("H", "Deep hint: play each option out and show how often it won"),
+                        ("H", "A hint: what to play in your main phase, or which choice wins most often"),
                         ("1 - 9", "Play the nth card in your hand"),
                         ("S", "Skip to your turn (pass every chance to respond)"),
                         ("Esc", "Close a menu, then leave an expanded board"),
@@ -1090,7 +1095,8 @@ impl GuiApp {
             {
                 self.play.report_open = true;
             }
-            if ui.button("New game").clicked() {
+            if self.new_game_button(ui) {
+                self.play.new_armed = false;
                 self.play.handle = None;
                 self.play.view = None;
                 self.play.ask = None;
@@ -2287,8 +2293,26 @@ impl GuiApp {
                             clicks.push(Click::Send(Answer::Pass));
                         }
                     }
+                    // On a phone a short button if the row has room for it and "More" after it,
+                    // else the first line of "More".
+                    let room = !phone || {
+                        let font = egui::TextStyle::Button.resolve(ui.style());
+                        let text = ui.painter().layout_no_wrap("HintMore".into(), font, Color32::WHITE).size().x;
+                        let sp = ui.spacing();
+                        ui.available_size_before_wrap().x
+                            > text + 4.0 * sp.button_padding.x + 2.0 * sp.item_spacing.x + 4.0
+                    };
+                    if room {
+                        self.play_hint_button(ui, if phone { "Hint" } else { "What should I play? (H)" });
+                    }
                     // Everything, as a list (for actions that aren't on a card).
                     ui.menu_button(if phone { "More" } else { "All actions" }, |ui| {
+                        if !room && !*window {
+                            if self.play_hint_button(ui, "What should I play?") {
+                                ui.close();
+                            }
+                            ui.separator();
+                        }
                         for (k, a) in actions.iter().enumerate() {
                             let label = recap::action_label(a, true);
                             if ui
