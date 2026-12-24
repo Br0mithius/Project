@@ -2592,6 +2592,11 @@ impl GuiApp {
         };
         win
             .show(ctx, |ui| {
+                if phone {
+                    // As wide as the screen: a window otherwise keeps the width it had before
+                    // the text size changed (the opening hand came up three cards wide).
+                    ui.set_min_width(screen.width() - 40.0);
+                }
                 // Paying itself is in the prompt bar; this is the list of sources.
                 if matches!(ask, Ask::Pay { .. }) {
                     ScrollArea::vertical()
