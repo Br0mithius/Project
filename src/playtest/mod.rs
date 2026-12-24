@@ -2734,6 +2734,7 @@ impl<'a> Game<'a> {
                 if let Some(t) = self.new_token(p, p, Some((list as u8, idx)), Tok::Other) {
                     self.perms[t].base_p = 1;
                     self.perms[t].base_t = 1;
+                    self.as_it_enters(t, p, (list as u8, idx));
                     self.after_enter(t);
                 }
             }

@@ -12923,6 +12923,8 @@ impl<'a> Game<'a> {
                 }
                 made.push(id);
                 own_enters.push((id, *r));
+                // (With its counters, tapped, its choices made: CR 707.5.)
+                self.as_it_enters(t, me, *r);
             }
         }
         self.after_enter_together(&made);

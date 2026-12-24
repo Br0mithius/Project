@@ -283,3 +283,34 @@ fn a_bot_regrets_what_would_lose_it_the_game() {
         }
     }
 }
+
+/// CR 707.5: a token created as a copy enters as the card would: with its counters, tapped,
+/// with its loyalty, and a Saga with its lore counter.
+#[test]
+fn created_copies_enter_as_the_card_would() {
+    let d = prep(&[
+        card("Forest", "", "Basic Land — Forest", "", None),
+        card("Hydra", "{G}", "Creature — Hydra", "This creature enters with three +1/+1 counters on it.", Some(("1", "1"))),
+        card("Sloth", "{G}", "Creature — Sloth", "This creature enters tapped.", Some(("4", "4"))),
+        crate::card::Card { loyalty: Some("4".into()), ..card("Hero", "{3}", "Legendary Planeswalker — Hero", "[+1]: You gain 1 life.", None) },
+        card("Tale", "{G}", "Enchantment — Saga", "I — You gain 4 life.\nII, III — You gain 1 life.", None),
+        card("Mirror", "{U}", "Sorcery", "Create a token that's a copy of target nonland permanent you control, except it isn't legendary.", None),
+    ]);
+    for c in 1..5u16 {
+        let mut g = table(&d, 0);
+        let first = put(&mut g, 0, c);
+        // (The first one's own chapter I and counters are not the copy's.)
+        set(&mut g, first, |x| (x.counters, x.tapped) = (0, false));
+        let before = life(&g, 0);
+        cast(&mut g, 5, CastOpts { free: true, ..plain() });
+        let copy = g.perms.iter().find(|x| x.is_token()).unwrap_or_else(|| panic!("{c}: {:?}", g.log));
+        let want = match c {
+            1 => (3, false, 0, 0),
+            2 => (0, true, 0, 0),
+            3 => (0, false, 4, 0),
+            _ => (0, false, 0, 1),
+        };
+        assert_eq!((copy.counters, copy.tapped, copy.loyalty, copy.other_counters), want, "{c}: {:?}", g.log);
+        assert_eq!(life(&g, 0) - before, if c == 4 { 4 } else { 0 });
+    }
+}

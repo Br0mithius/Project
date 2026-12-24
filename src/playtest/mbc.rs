@@ -1078,7 +1078,8 @@ impl<'a> Game<'a> {
         let i = self.new_token(me, me, Some(r), Tok::Other)?;
         but(&mut self.perms[i]);
         let id = self.perms[i].id;
-        self.after_enter(i);
+        self.as_it_enters(i, me, r);
+        self.after_enter(self.idx(id)?);
         for (k, a) in c.abilities.iter().enumerate() {
             if matches!(a.trig, Trig::Enters) {
                 let mut q = self.pending_of(me, r, k as u16);
