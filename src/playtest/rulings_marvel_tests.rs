@@ -533,7 +533,7 @@ fn no_creature_entered_with_ultrons_signet() {
 }
 
 /// A table where player 0's Vraska (card 7) has made one Sculpture Treasure: its id.
-fn vraska(d: &Prepared) -> (Game<'_>, u32) {
+pub(super) fn vraska(d: &Prepared) -> (Game<'_>, u32) {
     let mut g = table(d, 0);
     let v = put(&mut g, 0, 7);
     trigger(&mut g, v, "whenever you cast");

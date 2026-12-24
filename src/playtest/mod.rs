@@ -77,6 +77,8 @@ mod payment_tests;
 #[cfg(test)]
 mod pool_cards_tests;
 #[cfg(test)]
+mod rulings_gap_tests;
+#[cfg(test)]
 mod rulings_marvel_tests;
 #[cfg(test)]
 mod rulings_tests;
