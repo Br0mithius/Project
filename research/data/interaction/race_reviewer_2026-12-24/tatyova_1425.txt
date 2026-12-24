@@ -1,0 +1,159 @@
+refine stage: 343 s, changed the auto-build
+== Tatyova, Benthic Druid round 1 (713 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 6.23 with pairs (gamma 0, lambda 0.5237310887962718), 6.23 cards only, 14.91 predicting 0, noise floor 5.12
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.14, cards-only model 5.14, builder's scores 19.13 (rescaled 13.62), predicting 0 33.32. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -8.49 [95% -12.89, -4.92]
+Proposal (predicted +7.17 ± 1.26): out Hedron Archive, Koma, World-Eater, Mister Fantastic, Reed Richards, Old Fat Spider, Self-Reflection, Worn Powerstone | in Long-Bodied Grey Dog, Pym Particles, Geist of Saint Thalia, Mischievous Mystic, Run Away Together, Karn, Argent Defender
+Confirmed on fresh games: +3.47 ± 0.55 -> kept
+  best bench cards (model): Karn, Argent Defender +1.64; Long-Bodied Grey Dog +0.56; Mischievous Mystic +0.47; Pym Particles +0.42; Run Away Together +0.25; Geist of Saint Thalia +0.03
+  weakest deck cards (model): Self-Reflection -1.05; Mister Fantastic, Reed Richards -0.94; Hedron Archive -0.68; Koma, World-Eater -0.58; Worn Powerstone -0.33; Old Fat Spider -0.22
+== Tatyova, Benthic Druid round 2 (721 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.47 with pairs (gamma 0.1, lambda 0.5534950277446278), 5.50 cards only, 14.82 predicting 0, noise floor 5.28
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.80, cards-only model 4.79, builder's scores 34.72 (rescaled 15.88), predicting 0 56.01. Pairs - cards +0.01 [95% -0.21, +0.24]; cards - builder -11.09 [95% -15.77, -7.00]
+Proposal (predicted +2.84 ± 1.22): out Greenhouse Propagator, Long-Bodied Grey Dog, Thought Vessel, Wood Elves | in Koma, World-Eater, Old Fat Spider, Tam's Resistance, Scrawling Crawler
+Confirmed on fresh games: +1.22 ± 0.54 -> kept
+  best bench cards (model): Tam's Resistance +0.34; Scrawling Crawler +0.05; Koma, World-Eater +0.04; Mind Stone +0.01; Pet Avengers +0.01; Island -0.06
+  weakest deck cards (model): Greenhouse Propagator -1.04; Wood Elves -0.50; Long-Bodied Grey Dog -0.44; Thought Vessel -0.44; She-Hulk, Jade Defender -0.35; Ruric Thar, Magecrusher -0.33
+  pair +0.05: out Wood Elves + in Wilderland Scrounger
+  pair -0.05: out River's Rebuke + out Island
+  pair -0.05: out River's Rebuke + in Forest
+  pair -0.05: out Karn, Argent Defender + out Forest
+  pair -0.05: out Karn, Argent Defender + in Island
+  pair +0.05: out Circuitous Route + in Mind Stone
+  pair +0.05: in Protege's Awakening + out Forest
+  pair +0.05: in Protege's Awakening + in Island
+optimiser took 1776 s
+race full took 1319 s
+Deck optimiser - Tatyova, Benthic Druid (1319 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.3 ± 0.6 pts  out Koma, World-Eater, Castle Doom, Avengers Tower | in Traxos, Academy Guardian, Forest, Island
+  +4.2 ± 0.7 pts  out Extravagant Replication, Mister Fantastic, Reed Richards, Transformative Commons, Villainous Hideout, Elvenking's Halls | in Karn, Argent Defender, Koma, World-Eater, Island, Evolving Wilds, Forest
+  +0.4 ± 0.6 pts  out Captain America's Shield, Ghalta, Primal Hunger | in Negate, Llanowar Elves
+  +0.2 ± 0.5 pts  out Secluded Courtyard, Pym Technologies | in Forest, Island
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +5.3 ± 0.6 pts  (your table +7.1 ± 0.7 pts, peer field +4.5 ± 0.8 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Evolving Wilds
+  + 3 Forest
+  + 3 Island
+  + 1 Karn, Argent Defender
+  + 1 Llanowar Elves
+  + 1 Negate
+  + 1 Traxos, Academy Guardian
+  - 1 Avengers Tower
+  - 1 Captain America's Shield
+  - 1 Castle Doom
+  - 1 Elvenking's Halls
+  - 1 Extravagant Replication
+  - 1 Ghalta, Primal Hunger
+  - 1 Mister Fantastic, Reed Richards
+  - 1 Pym Technologies
+  - 1 Secluded Courtyard
+  - 1 Transformative Commons
+  - 1 Villainous Hideout
+
+Note: Stage 1: out Koma, World-Eater, Castle Doom, Avengers Tower | in Traxos, Academy Guardian, Forest, Island: expected +1.45, measured +1.30 ± 0.49, kept
+Note: Stage 2: out Extravagant Replication, Mister Fantastic, Reed Richards, Transformative Commons, Villainous Hideout, Elvenking's Halls | in Karn, Argent Defender, Koma, World-Eater, Island, Evolving Wilds, Forest: expected +3.21, measured +4.39 ± 0.58, kept
+Note: Stage 3: out Captain America's Shield, Ghalta, Primal Hunger | in Negate, Llanowar Elves: expected +1.09, measured +0.49 ± 0.46, kept
+Note: Stage 4: out Secluded Courtyard, Pym Technologies | in Forest, Island: expected +0.83, measured +0.42 ± 0.40, kept
+Note: Stage 5: out Negate, Self-Reflection, Surveillance Room, Path of Ancestry, Theorist's Sanctum | in Faebloom Trick, Pym Particles, Island, Forest, Pym Technologies: expected +1.33, measured +0.29 ± 0.52, not kept
+Note: Weakest cards left in: Negate -0.48; Self-Reflection -0.27; Worn Powerstone -0.16; Traxos, Academy Guardian -0.12; Old Fat Spider -0.03; Wood Elves -0.02
+Note: Best cards left out: Restore with Empathy -0.09; The Lord of the Eagles -0.10; Avatar of Burgeoning Echoes -0.11; Pym Particles -0.11; Heroic Feast -0.11; Titanbones, Towering Heart -0.12
+race small took 384 s
+Deck optimiser - Tatyova, Benthic Druid (384 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +2.1 ± 0.8 pts  out Ghalta, Primal Hunger, Castle Doom | in Tam's Resistance, Forest
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +1.4 ± 0.5 pts  (your table +1.8 ± 0.6 pts, peer field +1.2 ± 0.7 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Forest
+  + 1 Tam's Resistance
+  - 1 Castle Doom
+  - 1 Ghalta, Primal Hunger
+
+Note: Stage 1: out Ghalta, Primal Hunger, Castle Doom | in Tam's Resistance, Forest: expected +0.94, measured +2.43 ± 0.64, kept
+Note: Stage 2: out Worn Powerstone, Exotic Orchard, Island, Villainous Hideout | in Pongify, Forest, Elven Passage, Hexhaven Dueling Arena: expected +1.04, measured +0.01 ± 0.72, not kept
+Note: Stage 3: out Island | in Forest: expected +0.46, measured -0.05 ± 0.33, not kept
+Note: Weakest cards left in: Mister Fantastic, Reed Richards -0.41; Worn Powerstone -0.31; Ruric Thar, Magecrusher -0.01; Fellwar Stone -0.00; Leyline Axe +0.05; She-Hulk, Jade Defender +0.15
+Note: Best cards left out: Pongify -0.52; Run Away Together -0.74; Storm Fleet Spy -0.78; Pym Particles -0.78; Traxos, Academy Guardian -0.79; Ghalta, Primal Hunger -0.83
+judged [search opponents] optimised vs start: +4.23 ± 0.49 (table +3.81 ± 0.59, league +4.41 ± 0.65; 8000 games per set)
+judged [search opponents] race full vs start: +5.08 ± 0.51 (table +5.68 ± 0.63, league +4.83 ± 0.67; 8000 games per set)
+judged [search opponents] race small vs start: +1.24 ± 0.38 (table +0.93 ± 0.43, league +1.38 ± 0.50; 8000 games per set)
+judged [search opponents] auto-build vs start: -7.94 ± 0.40 (table -8.04 ± 0.48, league -7.90 ± 0.53; 8000 games per set)
+judged [held-out peer half] optimised vs start: +2.17 ± 0.63 (table -, league +2.17 ± 0.63; 8000 games per set)
+judged [held-out peer half] race full vs start: +3.39 ± 0.66 (table -, league +3.39 ± 0.66; 8000 games per set)
+judged [held-out peer half] race small vs start: +1.15 ± 0.49 (table -, league +1.15 ± 0.49; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -8.96 ± 0.52 (table -, league -8.96 ± 0.52; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +3.45 ± 0.64 (table -, league +3.45 ± 0.64; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +5.29 ± 0.67 (table -, league +5.29 ± 0.67; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +0.59 ± 0.45 (table -, league +0.59 ± 0.45; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -7.50 ± 0.50 (table -, league -7.50 ± 0.50; 8000 games per set)
+final deck (Tatyova, Benthic Druid):
+1 Arcane Signet
+1 Attercop
+1 Avengers Tower
+1 Baxter Building
+1 Captain America's Shield
+1 Castle Doom
+1 Circuitous Route
+1 Command Tower
+1 Confiscate
+1 Cultivate
+1 Darksteel Colossus
+1 Elvenking's Halls
+1 Emrakul, the Exigent Doom
+1 Exotic Orchard
+1 Extravagant Replication
+1 Fblthp, Impossibly Lost
+1 Fellwar Stone
+11 Forest
+1 Fynn, the Fangbearer
+1 Geist of Saint Thalia
+1 Ghalta, Primal Hunger
+1 Grow from the Ashes
+1 H.E.R.B.I.E. Scout Unit
+1 Hexhaven Invigorator
+5 Island
+1 Kang the Conqueror
+1 Karn, Argent Defender
+1 Koma, World-Eater
+1 Leyline Axe
+1 Mischievous Mystic
+1 Old Fat Spider
+1 Path of Ancestry
+1 Plunder the Trollshaws
+1 Propaganda
+1 Pym Particles
+1 Pym Technologies
+1 Restorative Technique
+1 Rite of Replication
+1 River's Rebuke
+1 Roiling Canopy
+1 Run Away Together
+1 Ruric Thar, Magecrusher
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 She-Hulk, Jade Defender
+1 Simic Guildgate
+1 Sol Ring
+1 Springbloom Druid
+1 Surveillance Phantasm
+1 Surveillance Room
+1 Tam's Resistance
+1 Theorist's Sanctum
+1 Thornweald Archer
+1 Thornwood Falls
+1 Through the Forest Gate
+1 Transformative Commons
+1 Treetop Snarespinner
+1 Verdant Kraken
+1 Villainous Hideout
+1 Way of the Paradox
+

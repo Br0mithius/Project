@@ -1,0 +1,145 @@
+refine stage: 511 s, changed the auto-build
+== Storm, Windrider round 1 (1222 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 6.08 with pairs (gamma 0, lambda 1.2690974492076221), 6.08 cards only, 10.02 predicting 0, noise floor 5.60
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 6.92, cards-only model 6.92, builder's scores 8.27 (rescaled 8.22), predicting 0 26.71. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -1.30 [95% -3.16, +0.44]
+Proposal (predicted +4.26 ± 1.14): out Fierce Empath, Ghalta the Immovable, Pelakka Wurm, Ruric Thar, Magecrusher, Simulacrum Shaper, White Widow, Free Agent | in Hero in Training, Mold Adder, Doc Samson, Super Psychiatrist, Worn Powerstone, Exemplar of Light, Stone by Sunlight
+Confirmed on fresh games: +1.87 ± 0.57 -> kept
+  best bench cards (model): Doc Samson, Super Psychiatrist +0.42; Worn Powerstone +0.21; Exemplar of Light +0.18; Stone by Sunlight +0.15; Hero in Training +0.07; Attercop +0.07
+  weakest deck cards (model): White Widow, Free Agent -0.71; Ruric Thar, Magecrusher -0.56; Pelakka Wurm -0.54; Fierce Empath -0.51; Simulacrum Shaper -0.49; Ghalta the Immovable -0.35
+== Storm, Windrider round 2 (1195 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 5.70 with pairs (gamma 0.3, lambda 0.28439389410805355), 5.84 cards only, 10.75 predicting 0, noise floor 5.23
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 6.21, cards-only model 5.77, builder's scores 7.25 (rescaled 7.29), predicting 0 19.11. Pairs - cards +0.44 [95% -0.20, +1.15]; cards - builder -1.52 [95% -3.42, +0.26]
+Proposal (predicted +5.45 ± 2.09): out Archive Arbiter, Regal Caracal, Restore with Empathy, Scavenging Ooze | in Liliana the Faultless, Surgical Precision, Attercop, Springbloom Druid
+Confirmed on fresh games: +0.29 ± 0.53 -> not kept
+  best bench cards (model): Attercop +0.99; Surgical Precision +0.63; Plains +0.37; Liliana the Faultless +0.34; Sun-Blessed Healer +0.29; Pelakka Wurm +0.16
+  weakest deck cards (model): Scavenging Ooze -1.12; Archive Arbiter -0.75; Regal Caracal -0.60; Inspiring Overseer -0.50; Restore with Empathy -0.47; Stone by Sunlight -0.43
+  pair -0.22: in Fierce Empath + out Plains
+  pair -0.22: in Fierce Empath + in Forest
+  pair -0.20: in Elvish Regrower + in Thought Vessel
+  pair -0.18: out The Sentry, Golden Guardian + in Liliana the Faultless
+  pair -0.18: out Roads Go Ever, Ever On + in Elvish Regrower
+  pair -0.18: out Basilisk Collar + in Beorn's Hospitality
+  pair -0.17: out Beorn the Fierce + in Mind Stone
+  pair -0.16: out Mold Adder + in Pelakka Wurm
+optimiser took 2929 s
+race full took 2144 s
+Deck optimiser - Storm, Windrider (2144 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +0.7 ± 0.5 pts  out Greenhouse Propagator, Castle Doom | in The Notary Hobbits, Plains
+  +1.0 ± 0.5 pts  out White Widow, Free Agent, Villainous Hideout | in Dazzling Angel, Plains
+  +1.3 ± 0.6 pts  out Fierce Empath, Secluded Courtyard | in Political Triumph, Plains
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +3.8 ± 0.6 pts  (your table +4.5 ± 0.7 pts, peer field +3.6 ± 0.8 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Dazzling Angel
+  + 3 Plains
+  + 1 Political Triumph
+  + 1 The Notary Hobbits
+  - 1 Castle Doom
+  - 1 Fierce Empath
+  - 1 Greenhouse Propagator
+  - 1 Secluded Courtyard
+  - 1 Villainous Hideout
+  - 1 White Widow, Free Agent
+
+Note: Stage 1: out Greenhouse Propagator, Castle Doom | in The Notary Hobbits, Plains: expected +1.40, measured +0.99 ± 0.42, kept
+Note: Stage 2: out White Widow, Free Agent, Villainous Hideout | in Dazzling Angel, Plains: expected +1.28, measured +1.16 ± 0.41, kept
+Note: Stage 3: out Fierce Empath, Secluded Courtyard | in Political Triumph, Plains: expected +0.97, measured +1.12 ± 0.48, kept
+Note: Stage 4: out Forest | in Plains: expected +0.26, measured -0.22 ± 0.26, not kept
+Note: Stage 5: out Selesnya Guildgate, Avengers Tower | in Plains, Forest: expected +0.69, measured +0.12 ± 0.36, not kept
+Note: Weakest cards left in: Pelakka Wurm -0.25; Roads Go Ever, Ever On -0.16; Dancing from Dark to Dawn -0.13; Simulacrum Shaper -0.12; Preposterous Proportions -0.12; The Notary Hobbits -0.08
+Note: Best cards left out: Fynn, the Fangbearer -0.14; Captain America's Shield -0.18; Meteor Golem -0.25; Greenhouse Propagator -0.28; Generous Revival -0.28; Fierce Empath -0.28
+race small took 622 s
+Deck optimiser - Storm, Windrider (622 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +0.2 ± 0.6 pts  out Castle Doom, Temple of Plenty | in Forest, Plains
+  +0.2 ± 0.7 pts  out Avengers Tower, Surveillance Room, Command Tower | in Forest, Plains, Temple of Plenty
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +0.5 ± 0.5 pts  (your table +0.1 ± 0.5 pts, peer field +0.7 ± 0.7 pts)
+Better on these games, but within noise: the gain may be small or none.
+
+Note: Stage 1: out Castle Doom | in Plains: expected +0.56, measured +0.23 ± 0.38, not kept
+Note: Stage 2: out Castle Doom, Temple of Plenty | in Forest, Plains: expected +0.56, measured +0.78 ± 0.51, kept
+Note: Stage 3: out Avengers Tower, Surveillance Room, Command Tower | in Forest, Plains, Temple of Plenty: expected +0.25, measured +0.60 ± 0.58, kept
+Note: Weakest cards left in: Fierce Empath -0.42; Greenhouse Propagator -0.04; Through the Forest Gate +0.03; Regal Caracal +0.08; Austere Command +0.10; Way of the Paradox +0.13
+Note: Best cards left out: Beorn's Hospitality -0.90; Political Triumph -0.97; Blossom-Blessed Angel -1.03; Liliana the Faultless -1.03; Attercop -1.04; Joust Through -1.04
+judged [search opponents] optimised vs start: +0.11 ± 0.50 (table +3.41 ± 0.56, league -1.31 ± 0.67; 8000 games per set)
+judged [search opponents] race full vs start: +3.09 ± 0.50 (table +4.41 ± 0.57, league +2.53 ± 0.67; 8000 games per set)
+judged [search opponents] race small vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [search opponents] auto-build vs start: -3.33 ± 0.42 (table -0.79 ± 0.45, league -4.43 ± 0.57; 8000 games per set)
+judged [held-out peer half] optimised vs start: -0.47 ± 0.65 (table -, league -0.47 ± 0.65; 8000 games per set)
+judged [held-out peer half] race full vs start: +1.84 ± 0.65 (table -, league +1.84 ± 0.65; 8000 games per set)
+judged [held-out peer half] race small vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -3.50 ± 0.55 (table -, league -3.50 ± 0.55; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.19 ± 0.61 (table -, league +0.19 ± 0.61; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +2.67 ± 0.61 (table -, league +2.67 ± 0.61; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -0.10 ± 0.49 (table -, league -0.10 ± 0.49; 8000 games per set)
+final deck (Storm, Windrider):
+1 Archive Arbiter
+1 Austere Command
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Beorn the Fierce
+1 Birnin Zana Plaza
+1 Blossoming Sands
+1 Captain America, Super-Soldier
+1 Castle Doom
+1 Command Tower
+1 Crystal Barricade
+1 Dancing from Dark to Dawn
+1 Doc Samson, Super Psychiatrist
+1 Dáin, Lord of the Iron Hills
+1 Exemplar of Light
+1 Exotic Orchard
+9 Forest
+1 Gathering Place
+1 Greenhouse Propagator
+1 Hero in Training
+1 Inspiring Overseer
+1 Kindred Judgment
+1 Lull
+1 Lyra Dawnbringer
+1 Mold Adder
+1 Old Fat Spider
+1 Origin of the Avengers
+1 Overgrown Farmland
+1 Path of Ancestry
+7 Plains
+1 Preposterous Proportions
+1 Regal Caracal
+1 Restore with Empathy
+1 Return to the Light Realms
+1 Roads Go Ever, Ever On
+1 Scavenging Ooze
+1 Secluded Courtyard
+1 Selesnya Guildgate
+1 Sol Ring
+1 Solarium Sentry
+1 Spinner of Souls
+1 Stone by Sunlight
+1 Surveillance Room
+1 Sylvan Scavenging
+1 Temple of Plenty
+1 Thalia, the Survivor
+1 The Mind Stone
+1 The Sentry, Golden Guardian
+1 The Ten Rings
+1 Thornweald Archer
+1 Through the Forest Gate
+1 Treetop Snarespinner
+1 Vigorbloom Annex
+1 Villainous Hideout
+1 Vivien Reid
+1 Way of the Mentor
+1 Way of the Paradox
+1 Worn Powerstone
+1 Zetalpa, Primal Dawn
+

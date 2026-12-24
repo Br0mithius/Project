@@ -1,0 +1,116 @@
+refine stage: 371 s, changed the auto-build
+== Captain Marvel, Earth's Protector round 1 (663 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 5.82 with pairs (gamma 0, lambda 1.2602843212239696), 5.82 cards only, 15.12 predicting 0, noise floor 4.47
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.96, cards-only model 5.91, builder's scores 13.80 (rescaled 6.71), predicting 0 34.70. Pairs - cards +0.04 [95% -0.01, +0.09]; cards - builder -0.80 [95% -2.72, +1.14]
+Proposal (predicted +1.11 ± 0.46): out Fíli the Pathfinder | in Day of Judgment
+Confirmed on fresh games: +0.66 ± 0.34 -> not kept
+  best bench cards (model): Day of Judgment +0.58; Worn Powerstone -0.13; Surgical Precision -0.20; Liliana the Faultless -0.28; Solemn Simulacrum -0.35; Exemplar of Light -0.36
+  weakest deck cards (model): Fíli the Pathfinder -0.53; Take Up the Shield -0.47; Ancestor Dragon -0.46; Basilisk Collar -0.32; Arcane Signet -0.25; Archive Arbiter -0.24
+optimiser took 1034 s
+race full took 994 s
+Deck optimiser - Captain Marvel, Earth's Protector (994 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +0.2 ± 0.4 pts  out Take Up the Shield | in Worn Powerstone
+  +0.7 ± 0.4 pts  out Worn Powerstone | in Thalia, the Survivor
+  +0.4 ± 0.5 pts  out Political Triumph, Fíli the Pathfinder | in Karn, Argent Defender, Mind Stone
+  +1.1 ± 0.4 pts  out Basilisk Collar | in Day of Judgment
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +2.5 ± 0.5 pts  (your table +4.4 ± 0.5 pts, peer field +1.6 ± 0.7 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Day of Judgment
+  + 1 Karn, Argent Defender
+  + 1 Mind Stone
+  + 1 Thalia, the Survivor
+  - 1 Basilisk Collar
+  - 1 Fíli the Pathfinder
+  - 1 Political Triumph
+  - 1 Take Up the Shield
+
+Note: Stage 1: out Take Up the Shield | in Worn Powerstone: expected +0.42, measured +0.47 ± 0.31, kept
+Note: Stage 2: out Worn Powerstone | in Thalia, the Survivor: expected +0.20, measured +0.65 ± 0.41, kept
+Note: Stage 3: out Command Tower | in Plains: expected +0.14, measured -0.12 ± 0.06, not kept
+Note: Stage 4: out Political Triumph, Fíli the Pathfinder | in Karn, Argent Defender, Mind Stone: expected +0.38, measured +0.82 ± 0.43, kept
+Note: Stage 5: out Basilisk Collar | in Day of Judgment: expected +0.60, measured +1.38 ± 0.35, kept
+Note: Weakest cards left in: Thalia, the Survivor -0.32; Ancestor Dragon -0.32; Karn, Argent Defender -0.18; Gilded Lotus -0.11; Archive Arbiter -0.07; Mind Stone -0.07
+Note: Best cards left out: Fíli the Pathfinder -0.38; Political Triumph -0.43; Thorin's Last Stand -0.53; Surgical Precision -0.54; Stone by Sunlight -0.57; Your Fate Ends Here -0.59
+race small took 269 s
+Deck optimiser - Captain Marvel, Earth's Protector (269 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+No change held up on fresh games: your deck is already the strongest found.
+
+Note: Stage 1: out Exotic Orchard, Secluded Courtyard, Avengers Tower | in Room of Refuge, Plains, Uncharted Haven: expected +0.26, measured -0.18 ± 0.42, not kept
+Note: Stage 2: out Avengers Tower | in Plains: expected +0.29, measured +0.03 ± 0.28, not kept
+Note: Stage 3: out Avengers Tower, Secluded Courtyard | in Room of Refuge, Plains: expected +0.21, measured +0.22 ± 0.39, not kept
+Note: Weakest cards left in: Take Up the Shield -0.37; Arcane Signet -0.36; Prayer of Binding -0.33; Gilded Lotus -0.17; Celebrate the Mountain-king -0.05; Generous Revival -0.04
+Note: Best cards left out: Lake-town Lookout -0.66; Web Up -0.67; Thalia, the Survivor -0.68; Swiftfoot Boots -0.68; Serra Angel -0.74; Solemn Simulacrum -0.74
+judged [search opponents] optimised vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [search opponents] race full vs start: +1.92 ± 0.43 (table +2.91 ± 0.48, league +1.50 ± 0.58; 8000 games per set)
+judged [search opponents] race small vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [search opponents] auto-build vs start: -2.82 ± 0.35 (table -0.68 ± 0.37, league -3.74 ± 0.47; 8000 games per set)
+judged [held-out peer half] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] race full vs start: +0.49 ± 0.57 (table -, league +0.49 ± 0.57; 8000 games per set)
+judged [held-out peer half] race small vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -2.61 ± 0.47 (table -, league -2.61 ± 0.47; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +2.19 ± 0.53 (table -, league +2.19 ± 0.53; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -1.02 ± 0.42 (table -, league -1.02 ± 0.42; 8000 games per set)
+final deck (Captain Marvel, Earth's Protector):
+1 Ancestor Dragon
+1 Arcane Signet
+1 Archive Arbiter
+1 Austere Command
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Captain America's Shield
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Crystal Barricade
+1 Dáin, Lord of the Iron Hills
+1 Emrakul, the Exigent Doom
+1 Exotic Orchard
+1 Felidar Retreat
+1 Fellwar Stone
+1 Fumigate
+1 Fíli the Pathfinder
+1 Generous Revival
+1 Ghalta the Immovable
+1 Gilded Lotus
+1 Gleaming Splendor
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Helpful Hunter
+1 Herald of Eternal Dawn
+1 Hero in Training
+1 Inspiring Overseer
+1 Kindred Judgment
+1 Leyline Axe
+1 Mazemind Tome
+1 Origin of the Avengers
+1 Path of Ancestry
+23 Plains
+1 Political Triumph
+1 Prayer of Binding
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sire of Seven Deaths
+1 Sol Ring
+1 Super-Adaptoid
+1 Surveillance Room
+1 Take Up the Shield
+1 The Mind Stone
+1 The Sentry, Golden Guardian
+1 The Ten Rings
+1 The Vision
+1 Valkyrie's Call
+1 Villainous Hideout
+1 Way of the Mentor
+1 Zetalpa, Primal Dawn
+

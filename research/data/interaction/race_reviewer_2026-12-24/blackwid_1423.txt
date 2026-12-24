@@ -1,0 +1,165 @@
+refine stage: 255 s, no change
+== Black Widow, Double Agent round 1 (1081 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 3.64 with pairs (gamma 0, lambda 0.5173391729644085), 3.64 cards only, 10.34 predicting 0, noise floor 3.53
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 3.66, cards-only model 3.54, builder's scores 6.95 (rescaled 6.91), predicting 0 15.11. Pairs - cards +0.12 [95% +0.05, +0.20]; cards - builder -3.37 [95% -5.33, -1.62]
+Proposal (predicted +7.11 ± 0.90): out Along the Crooked Way, Inside Information, Marauding Blight-Priest, Phyrexian Arena, Sanguine Indulgence, Visions of Villainy | in Dáin, Lord of the Iron Hills, Captain America's Shield, Cloak and Dagger, Entwined, Exsanguinate, Captain America, Super-Soldier, Swords to Plowshares
+Confirmed on fresh games: +6.99 ± 0.48 -> kept
+  best bench cards (model): Cloak and Dagger, Entwined +0.57; Exsanguinate +0.56; Swords to Plowshares +0.45; Captain America's Shield +0.38; Dáin, Lord of the Iron Hills +0.12; Roads Go Ever, Ever On -0.02
+  weakest deck cards (model): Along the Crooked Way -1.07; Inside Information -0.89; Phyrexian Arena -0.84; Visions of Villainy -0.78; Sanguine Indulgence -0.78; Marauding Blight-Priest -0.76
+== Black Widow, Double Agent round 2 (1060 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 3.52 with pairs (gamma 0, lambda 0.5366121373139906), 3.52 cards only, 10.86 predicting 0, noise floor 3.79
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 3.40, cards-only model 3.40, builder's scores 8.86 (rescaled 7.39), predicting 0 26.15. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -3.99 [95% -5.85, -2.16]
+Proposal (predicted +2.62 ± 0.91): out Ajani, Caller of the Pride, Captain America, Super-Soldier, Generous Revival, Gilded Lotus, Myojin of Night's Reach, Swamp | in Rewrite Regrets, Roads Go Ever, Ever On, Helpful Hunter, H.E.R.B.I.E. Scout Unit, Soul-Guide Lantern, Plains
+Confirmed on fresh games: +1.01 ± 0.50 -> kept
+  best bench cards (model): Roads Go Ever, Ever On +0.40; Soul-Guide Lantern +0.18; Helpful Hunter +0.10; Plains +0.07; H.E.R.B.I.E. Scout Unit +0.02; Swamp +0.01
+  weakest deck cards (model): Captain America, Super-Soldier -0.57; Dáin, Lord of the Iron Hills -0.56; Myojin of Night's Reach -0.40; Generous Revival -0.39; Gilded Lotus -0.24; Way of the Mentor -0.21
+optimiser took 2395 s
+race full took 1897 s
+Deck optimiser - Black Widow, Double Agent (1897 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +2.2 ± 0.5 pts  out Marauding Blight-Priest, Exemplar of Light, Castle Doom | in Liliana the Faultless, The Master of Lake-town, Swamp
+  +4.7 ± 0.6 pts  out Along the Crooked Way, The Master of Lake-town, Myojin of Night's Reach, Ghalta the Immovable | in Archive Arbiter, Dáin, Lord of the Iron Hills, Dazzling Angel, H.E.R.B.I.E. Scout Unit
+  +1.1 ± 0.6 pts  out Hedron Archive, Phyrexian Arena, Cast Away Doubt | in Fellwar Stone, Roads Go Ever, Ever On, Rewrite Regrets
+  +2.5 ± 0.6 pts  out Inside Information, Roads Go Ever, Ever On, Archive Arbiter, Generous Revival | in Blasphemous Edict, Surgical Precision, Crux of Fate, Cloak and Dagger, Entwined
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +8.8 ± 0.5 pts  (your table +12.7 ± 0.8 pts, peer field +7.2 ± 0.7 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Blasphemous Edict
+  + 1 Cloak and Dagger, Entwined
+  + 1 Crux of Fate
+  + 1 Dazzling Angel
+  + 1 Dáin, Lord of the Iron Hills
+  + 1 Fellwar Stone
+  + 1 H.E.R.B.I.E. Scout Unit
+  + 1 Liliana the Faultless
+  + 1 Rewrite Regrets
+  + 1 Surgical Precision
+  + 1 Swamp
+  - 1 Along the Crooked Way
+  - 1 Cast Away Doubt
+  - 1 Castle Doom
+  - 1 Exemplar of Light
+  - 1 Generous Revival
+  - 1 Ghalta the Immovable
+  - 1 Hedron Archive
+  - 1 Inside Information
+  - 1 Marauding Blight-Priest
+  - 1 Myojin of Night's Reach
+  - 1 Phyrexian Arena
+
+Note: Stage 1: out Marauding Blight-Priest, Exemplar of Light, Castle Doom | in Liliana the Faultless, The Master of Lake-town, Swamp: expected +3.12, measured +2.13 ± 0.44, kept
+Note: Stage 2: out Along the Crooked Way, The Master of Lake-town, Myojin of Night's Reach, Ghalta the Immovable | in Archive Arbiter, Dáin, Lord of the Iron Hills, Dazzling Angel, H.E.R.B.I.E. Scout Unit: expected +1.27, measured +3.96 ± 0.49, kept
+Note: Stage 3: out Hedron Archive, Phyrexian Arena, Cast Away Doubt | in Fellwar Stone, Roads Go Ever, Ever On, Rewrite Regrets: expected +1.16, measured +1.55 ± 0.46, kept
+Note: Stage 4: out Ajani, Caller of the Pride, Rewrite Regrets, Secluded Courtyard | in Surgical Precision, Cloak and Dagger, Entwined, Plains: expected +2.36, measured +0.20 ± 0.48, not kept
+Note: Stage 5: out Inside Information, Roads Go Ever, Ever On, Archive Arbiter, Generous Revival | in Blasphemous Edict, Surgical Precision, Crux of Fate, Cloak and Dagger, Entwined: expected +3.20, measured +2.37 ± 0.51, kept
+Note: Weakest cards left in: Visions of Villainy +0.19; Long-Bodied Grey Dog +0.21; Crux of Fate +0.22; Too Evil to Stay Dead +0.32; Hero in Training +0.34; Ajani, Caller of the Pride +0.34
+Note: Best cards left out: Helpful Hunter +0.31; Burglar Rat +0.26; Captain America, Super-Soldier +0.26; Stony-Voiced Goblins +0.26; Soul-Guide Lantern +0.24; Charming Prince +0.23
+race small took 510 s
+Deck optimiser - Black Widow, Double Agent (510 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.9 ± 0.7 pts  out Along the Crooked Way, Myojin of Night's Reach | in Liliana the Faultless, Swords to Plowshares
+  +4.4 ± 1.0 pts  out Marauding Blight-Priest, Hedron Archive, Ghalta the Immovable, Cast Away Doubt, Orzhov Guildgate, Castle Doom, Baxter Building | in Cloak and Dagger, Entwined, Old Thrush, Gollum, Riddle Master, Dazzling Angel, Swamp, Plains, Command Beacon
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +5.6 ± 0.6 pts  (your table +8.7 ± 0.9 pts, peer field +4.2 ± 0.8 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Cloak and Dagger, Entwined
+  + 1 Command Beacon
+  + 1 Dazzling Angel
+  + 1 Gollum, Riddle Master
+  + 1 Liliana the Faultless
+  + 1 Old Thrush
+  + 1 Plains
+  + 1 Swamp
+  + 1 Swords to Plowshares
+  - 1 Along the Crooked Way
+  - 1 Baxter Building
+  - 1 Cast Away Doubt
+  - 1 Castle Doom
+  - 1 Ghalta the Immovable
+  - 1 Hedron Archive
+  - 1 Marauding Blight-Priest
+  - 1 Myojin of Night's Reach
+  - 1 Orzhov Guildgate
+
+Note: Stage 1: out Along the Crooked Way, Myojin of Night's Reach | in Liliana the Faultless, Swords to Plowshares: expected +0.51, measured +2.15 ± 0.57, kept
+Note: Stage 2: out Exemplar of Light, Ghalta the Immovable, Hedron Archive, Mind Stone, Marauding Blight-Priest, Long-Bodied Grey Dog, Cast Away Doubt, Phyrexian Arena | in The Master of Lake-town, Rewrite Regrets, Arcane Signet, Worn Powerstone, Stony-Voiced Goblins, Loot, the Anomaly, H.E.R.B.I.E. Scout Unit, Captain America's Shield: expected +5.28, measured +0.48 ± 0.78, not kept
+Note: Stage 3: out Marauding Blight-Priest, Hedron Archive, Ghalta the Immovable, Cast Away Doubt, Orzhov Guildgate, Castle Doom, Baxter Building | in Cloak and Dagger, Entwined, Old Thrush, Gollum, Riddle Master, Dazzling Angel, Swamp, Plains, Command Beacon: expected +3.62, measured +4.42 ± 0.80, kept
+Note: Weakest cards left in: Mind Stone +0.04; Generous Revival +0.07; Exemplar of Light +0.16; Long-Bodied Grey Dog +0.17; Inside Information +0.31; Way of the Mentor +0.31
+Note: Best cards left out: Tinybones, Pocket Nuisance +0.28; Dáin, Lord of the Iron Hills +0.25; Divine Resilience +0.25; Arcane Signet +0.25; Captain America, Super-Soldier +0.24; Sun-Blessed Healer +0.23
+judged [search opponents] optimised vs start: +6.92 ± 0.46 (table +11.21 ± 0.63, league +5.07 ± 0.59; 8000 games per set)
+judged [search opponents] race full vs start: +8.90 ± 0.46 (table +12.73 ± 0.64, league +7.26 ± 0.59; 8000 games per set)
+judged [search opponents] race small vs start: +5.96 ± 0.45 (table +8.04 ± 0.63, league +5.07 ± 0.58; 8000 games per set)
+judged [held-out peer half] optimised vs start: +4.60 ± 0.59 (table -, league +4.60 ± 0.59; 8000 games per set)
+judged [held-out peer half] race full vs start: +4.05 ± 0.57 (table -, league +4.05 ± 0.57; 8000 games per set)
+judged [held-out peer half] race small vs start: +3.19 ± 0.56 (table -, league +3.19 ± 0.56; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +8.20 ± 0.65 (table -, league +8.20 ± 0.65; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +7.77 ± 0.64 (table -, league +7.77 ± 0.64; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +5.44 ± 0.63 (table -, league +5.44 ± 0.63; 8000 games per set)
+final deck (Black Widow, Double Agent):
+1 Arbiter of Woe
+1 Austere Command
+1 Avengers Tower
+1 Baxter Building
+1 Bojuka Bog
+1 Captain America's Shield
+1 Captain Marvel, Earth's Protector
+1 Cast Away Doubt
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Cloak and Dagger, Entwined
+1 Command Tower
+1 Cosmic Cube
+1 Doctor Doom
+1 Dáin, Lord of the Iron Hills
+1 Exemplar of Light
+1 Exotic Orchard
+1 Exsanguinate
+1 Fisk Tower
+1 Garruk, Veiled Butcher
+1 Ghalta the Immovable
+1 H.E.R.B.I.E. Scout Unit
+1 Head of the Hunt
+1 Hedron Archive
+1 Helpful Hunter
+1 Hero in Training
+1 High-Society Hunter
+1 Inspiring Overseer
+1 Kindred Judgment
+1 Long-Bodied Grey Dog
+1 Meticulous Commons
+1 Mind Stone
+1 Orzhov Guildgate
+1 Overwrite the Multiverse
+1 Painful Quandary
+1 Path of Ancestry
+9 Plains
+1 Political Triumph
+1 Rewrite Regrets
+1 Roads Go Ever, Ever On
+1 Sanctum Lurker
+1 Scoured Barrens
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sol Ring
+1 Soul-Guide Lantern
+1 Super-Adaptoid
+1 Surveillance Room
+9 Swamp
+1 Swords to Plowshares
+1 The Sentry, Golden Guardian
+1 The Vision
+1 Too Evil to Stay Dead
+1 Vampire Nighthawk
+1 Villainous Hideout
+1 Way of the Mentor
+1 Zetalpa, Primal Dawn
+1 Zombify
+

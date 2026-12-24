@@ -1,0 +1,146 @@
+refine stage: 314 s, changed the auto-build
+== The Sentry, Golden Guardian round 1 (614 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 4.51 with pairs (gamma 0.3, lambda 0.4939708916485633), 4.55 cards only, 13.55 predicting 0, noise floor 4.48
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 4.23, cards-only model 4.20, builder's scores 15.07 (rescaled 7.37), predicting 0 37.76. Pairs - cards +0.03 [95% -0.10, +0.15]; cards - builder -3.16 [95% -5.54, -1.12]
+Proposal (predicted +4.89 ± 1.81): out Captain America's Shield, Crystal Barricade, Fateshaper Aspirant, Fíli the Pathfinder, Way of the Mentor | in Day of Judgment, Worn Powerstone, Thought Vessel, Roads Go Ever, Ever On, Web Up
+Confirmed on fresh games: +2.96 ± 0.52 -> kept
+  best bench cards (model): Day of Judgment +0.53; Worn Powerstone +0.16; Roads Go Ever, Ever On +0.07; Archive Arbiter -0.02; Healer's Hawk -0.11; Thought Vessel -0.13
+  weakest deck cards (model): Fateshaper Aspirant -1.00; Captain America's Shield -0.87; Fíli the Pathfinder -0.80; Gilded Lotus -0.47; Helpful Hunter -0.42; Crystal Barricade -0.41
+  pair -0.16: out Fateshaper Aspirant + in Healer's Hawk
+  pair -0.15: out Fateshaper Aspirant + in Mind Stone
+  pair -0.14: out Ghalta the Immovable + in Divine Resilience
+  pair -0.14: in Dazzling Angel + in Felidar Savior
+  pair +0.14: out Basilisk Collar + out Fellwar Stone
+  pair -0.13: out Super-Adaptoid + in White Widow, Free Agent
+  pair -0.13: out Captain America, Super-Soldier + in Monologue Tax
+  pair -0.13: out Fumigate + in Felidar Savior
+== The Sentry, Golden Guardian round 2 (606 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 6.54 with pairs (gamma 0, lambda 1.135492068270215), 6.54 cards only, 16.24 predicting 0, noise floor 4.46
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.88, cards-only model 5.86, builder's scores 21.28 (rescaled 10.98), predicting 0 41.07. Pairs - cards +0.02 [95% -0.06, +0.09]; cards - builder -5.12 [95% -7.85, -2.45]
+Proposal (predicted +3.40 ± 1.01): out Ancestor Dragon, Fellwar Stone, Take Up the Shield, Worn Powerstone | in Way of the Mentor, Archive Arbiter, Murdock's Crusade, Thalia, the Survivor
+Confirmed on fresh games: +1.90 ± 0.48 -> kept
+  best bench cards (model): Way of the Mentor +0.51; Murdock's Crusade +0.30; Thalia, the Survivor -0.01; Archive Arbiter -0.10; Solemn Simulacrum -0.32; Surgical Precision -0.41
+  weakest deck cards (model): Take Up the Shield -1.01; Worn Powerstone -0.65; Ancestor Dragon -0.53; Fellwar Stone -0.50; Arcane Signet -0.42; Thought Vessel -0.42
+optimiser took 1534 s
+race full took 1013 s
+Deck optimiser - The Sentry, Golden Guardian (1013 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +2.4 ± 0.5 pts  out Captain America's Shield, Fateshaper Aspirant | in Banishing Light, Surgical Precision
+  +0.6 ± 0.4 pts  out Fellwar Stone | in Stone by Sunlight
+  +2.4 ± 0.5 pts  out Fíli the Pathfinder, Castle Doom | in Mind Stone, Plains
+  +0.5 ± 0.4 pts  out Stone by Sunlight | in Murdock's Crusade
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +4.9 ± 0.5 pts  (your table +1.8 ± 0.5 pts, peer field +6.2 ± 0.7 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Banishing Light
+  + 1 Mind Stone
+  + 1 Murdock's Crusade
+  + 1 Plains
+  + 1 Surgical Precision
+  - 1 Captain America's Shield
+  - 1 Castle Doom
+  - 1 Fateshaper Aspirant
+  - 1 Fellwar Stone
+  - 1 Fíli the Pathfinder
+
+Note: Stage 1: out Captain America's Shield, Fateshaper Aspirant | in Banishing Light, Surgical Precision: expected +1.23, measured +2.24 ± 0.42, kept
+Note: Stage 2: out Fellwar Stone | in Stone by Sunlight: expected +0.22, measured +0.45 ± 0.31, kept
+Note: Stage 3: out Fíli the Pathfinder, Avengers Tower | in Night Nurse, Healer of Heroes, Plains: expected +0.55, measured -0.08 ± 0.36, not kept
+Note: Stage 4: out Fíli the Pathfinder, Castle Doom | in Mind Stone, Plains: expected +1.24, measured +2.00 ± 0.38, kept
+Note: Stage 5: out Stone by Sunlight | in Murdock's Crusade: expected +0.41, measured +0.68 ± 0.29, kept
+Note: Weakest cards left in: Ancestor Dragon -0.30; Crystal Barricade -0.29; Take Up the Shield -0.23; Murdock's Crusade -0.06; Valkyrie's Call +0.09; Surgical Precision +0.10
+Note: Best cards left out: Moment of Glory -0.26; Solemn Simulacrum -0.33; Memory Trap -0.49; Guarded Heir -0.53; Stone by Sunlight -0.54; Day of Judgment -0.54
+race small took 301 s
+Deck optimiser - The Sentry, Golden Guardian (301 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +0.9 ± 0.7 pts  out Take Up the Shield, Castle Doom, Secluded Courtyard, Exotic Orchard | in Surgical Precision, Plains, Hexhaven Dueling Arena, Evolving Wilds
+  +1.8 ± 0.8 pts  out Captain America's Shield, Evolving Wilds, Plains | in Stasis Snare, Exotic Orchard, Castle Doom
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +2.5 ± 0.5 pts  (your table +0.3 ± 0.5 pts, peer field +3.5 ± 0.7 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Hexhaven Dueling Arena
+  + 1 Stasis Snare
+  + 1 Surgical Precision
+  - 1 Captain America's Shield
+  - 1 Secluded Courtyard
+  - 1 Take Up the Shield
+
+Note: Stage 1: out Path of Ancestry, Exotic Orchard, Secluded Courtyard | in Hobbit Hole, Plains, Command Beacon: expected +0.23, measured -0.05 ± 0.47, not kept
+Note: Stage 2: out Take Up the Shield, Castle Doom, Secluded Courtyard, Exotic Orchard | in Surgical Precision, Plains, Hexhaven Dueling Arena, Evolving Wilds: expected +0.41, measured +0.75 ± 0.53, kept
+Note: Stage 3: out Captain America's Shield, Evolving Wilds, Plains | in Stasis Snare, Exotic Orchard, Castle Doom: expected +0.45, measured +1.45 ± 0.67, kept
+Note: Weakest cards left in: Crystal Barricade -0.16; Fateshaper Aspirant -0.16; Surgical Precision -0.04; Arcane Signet -0.03; Mazemind Tome +0.02; Stasis Snare +0.09
+Note: Best cards left out: Day of Judgment -0.37; Take Up the Shield -0.39; Lake-town Lookout -0.40; Mind Stone -0.43; Healer's Hawk -0.45; Soul-Guide Lantern -0.47
+judged [search opponents] optimised vs start: +5.03 ± 0.48 (table +2.58 ± 0.48, league +6.07 ± 0.66; 8000 games per set)
+judged [search opponents] race full vs start: +4.95 ± 0.46 (table +2.14 ± 0.46, league +6.16 ± 0.63; 8000 games per set)
+judged [search opponents] race small vs start: +2.22 ± 0.40 (table +1.23 ± 0.38, league +2.65 ± 0.54; 8000 games per set)
+judged [search opponents] auto-build vs start: -1.26 ± 0.27 (table -0.81 ± 0.22, league -1.45 ± 0.37; 8000 games per set)
+judged [held-out peer half] optimised vs start: +5.00 ± 0.64 (table -, league +5.00 ± 0.64; 8000 games per set)
+judged [held-out peer half] race full vs start: +5.06 ± 0.60 (table -, league +5.06 ± 0.60; 8000 games per set)
+judged [held-out peer half] race small vs start: +2.34 ± 0.53 (table -, league +2.34 ± 0.53; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -2.15 ± 0.36 (table -, league -2.15 ± 0.36; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.30 ± 0.58 (table -, league +0.30 ± 0.58; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +1.94 ± 0.54 (table -, league +1.94 ± 0.54; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +0.20 ± 0.45 (table -, league +0.20 ± 0.45; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -1.19 ± 0.30 (table -, league -1.19 ± 0.30; 8000 games per set)
+final deck (The Sentry, Golden Guardian):
+1 Ajani, Caller of the Pride
+1 Arcane Signet
+1 Archive Arbiter
+1 Austere Command
+1 Avengers Tower
+1 Basilisk Collar
+1 Baxter Building
+1 Captain America, Super-Soldier
+1 Castle Doom
+1 Celebrate the Mountain-king
+1 Command Tower
+1 Day of Judgment
+1 Dáin, Lord of the Iron Hills
+1 Emrakul, the Exigent Doom
+1 Exotic Orchard
+1 Felidar Retreat
+1 Fumigate
+1 Generous Revival
+1 Ghalta the Immovable
+1 Gilded Lotus
+1 Gleaming Splendor
+1 H.E.R.B.I.E. Scout Unit
+1 Hedron Archive
+1 Helpful Hunter
+1 Herald of Eternal Dawn
+1 Hero in Training
+1 Inspiring Overseer
+1 Kindred Judgment
+1 Leyline Axe
+1 Mazemind Tome
+1 Murdock's Crusade
+1 Origin of the Avengers
+1 Path of Ancestry
+23 Plains
+1 Political Triumph
+1 Return to the Light Realms
+1 Roads Go Ever, Ever On
+1 Scrawling Crawler
+1 Secluded Courtyard
+1 Sire of Seven Deaths
+1 Sol Ring
+1 Super-Adaptoid
+1 Surveillance Room
+1 Thalia, the Survivor
+1 The Ten Rings
+1 The Vision
+1 Thought Vessel
+1 Valkyrie's Call
+1 Villainous Hideout
+1 Way of the Mentor
+1 Web Up
+1 Zetalpa, Primal Dawn
+
