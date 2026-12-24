@@ -102,6 +102,8 @@ pub struct Later {
     pub returned: u8,
     /// Players dealt no damage this turn, and with hexproof (The Needs of the Many).
     pub shielded: u8,
+    /// Creatures that "become" another creature type until end of turn, and their own types.
+    pub renamed: Vec<(u32, Vec<String>)>,
     /// Charge counters the next permanent enters with (Captain Jean-Luc Picard).
     pub entering_charge: u8,
     /// Lands that entered untapped this turn ("when ~ enters untapped").
@@ -388,6 +390,11 @@ impl<'a> Game<'a> {
         self.ext.later.extra_kinds = [0; 8];
         self.ext.later.cast_top = 0;
         self.ext.later.shielded = 0;
+        for (id, own) in std::mem::take(&mut self.ext.later.renamed).into_iter().rev() {
+            if let Some(i) = self.idx(id) {
+                self.perms[i].subtypes = own;
+            }
+        }
         self.ext.later.untapped.clear();
     }
 
@@ -431,6 +438,14 @@ impl<'a> Game<'a> {
         x.types |= T_ARTIFACT | T_CREATURE;
         x.subtypes.retain(|s| super::resolve::OTHER_SUBTYPES.contains(&s.as_str()));
         x.subtypes.push("borg".into());
+    }
+
+    /// Creature `i` becomes a `kind` until end of turn, and is no other creature type.
+    pub(crate) fn becomes_eot(&mut self, i: usize, kind: &str) {
+        let x = &mut self.perms[i];
+        self.ext.later.renamed.push((x.id, x.subtypes.clone()));
+        x.subtypes.retain(|s| super::resolve::OTHER_SUBTYPES.contains(&s.as_str()));
+        x.subtypes.push(kind.into());
     }
 
     /// Assimilates card `r`, already out of the zone it was in, for player `p` (CR 701.72):

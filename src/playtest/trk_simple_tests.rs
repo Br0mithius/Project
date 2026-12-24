@@ -1699,3 +1699,229 @@ fn equipment_and_the_graveyard() {
     });
     cards.done();
 }
+
+#[test]
+fn spells_and_sagas() {
+    let names = [
+        "Amok Time",
+        "Common Goal",
+        "Guidance Failure",
+        "He's Dead, Jim",
+        "I'm a Doctor, Not a . . .",
+        "In the Pale Moonlight",
+        "Plasma Cascade",
+        "Red Alert!",
+        "Reckless Impulse",
+        "Shields Up!",
+        "Test of Loyalty",
+        "Test of Priorities",
+        "The Needs of the Many",
+        "Year of Hell",
+        "Death Is Irrelevant",
+        "Enterprise NX-01",
+        "Mugato",
+        "Tenacious Drone",
+        "Assembly Specialist",
+    ];
+    let d = deck(&names);
+    let n = |s: &str| at(&names, s);
+    let (big, ship, borg) = (n("Mugato"), n("Enterprise"), n("Tenacious"));
+    let mut cards = Cards::default();
+    cards.check("Amok Time", || {
+        let mut g = table(&d, 0);
+        g.players[0].hand.clear();
+        let (mine, foe) = (put(&mut g, 0, big), put(&mut g, 1, CUB));
+        let s = put(&mut g, 0, n("Amok"));
+        assert_eq!((g.idx(foe), perm(&g, mine).damage), (None, 2), "chapter I: {:?}", g.log);
+        trigger(&mut g, s, "ii — ");
+        assert_eq!(life(&g, 0), 3);
+        g.players[0].graveyard = vec![RITE, CUB];
+        trigger(&mut g, s, "iii — ");
+        assert_eq!((g.players[0].hand.clone(), g.players[0].graveyard[0]), (vec![CUB], RITE));
+    });
+    cards.check("In the Pale Moonlight", || {
+        let mut g = table(&d, 0);
+        put(&mut g, 0, CUB);
+        put(&mut g, 1, CUB);
+        let t = g.make_token(1, 1, 1, 0, vec![]).unwrap();
+        let t = g.perms[t].id;
+        let s = put(&mut g, 0, n("In the Pale"));
+        assert_eq!((count(&g, 1, CUB), g.idx(t).is_some(), count(&g, 0, CUB)), (0, true, 1), "nontoken, and only theirs");
+        trigger(&mut g, s, "ii — ");
+        assert_eq!(toks(&g, 0, Tok::Clue), 1);
+        trigger(&mut g, s, "iii — ");
+        assert_eq!(toks(&g, 0, Tok::Clue) + count(&g, 0, CUB), 1, "one of them sacrificed");
+        let r: Vec<_> = g.perms.iter().filter(|x| x.is_token() && x.is_creature() && x.ctrl == 0).collect();
+        assert_eq!(r.len(), 2);
+        assert!(r.iter().all(|x| (x.p, x.t, x.colors) == (2, 2, 4) && x.subtypes == ["romulan"]));
+        // Nothing to sacrifice: no Romulans.
+        let mut g = table(&d, 0);
+        let s = put(&mut g, 0, n("In the Pale"));
+        trigger(&mut g, s, "iii — ");
+        assert_eq!(tokens(&g, 0), []);
+    });
+    cards.check("Year of Hell", || {
+        let mut g = table(&d, 0);
+        let s = put(&mut g, 0, n("Year"));
+        assert_eq!([0, 1].map(|p| (drawn(&g, p), life(&g, p))), [(1, -2); 2]);
+        trigger(&mut g, s, "i, ii, iii — ");
+        assert_eq!([0, 1].map(|p| (drawn(&g, p), life(&g, p))), [(2, -4); 2]);
+    });
+    cards.check("Common Goal", || {
+        for mine in [vec![CUB], vec![CUB, borg]] {
+            let mut g = table(&d, 1);
+            for &c in &mine {
+                put(&mut g, 0, c);
+            }
+            let foe = put(&mut g, 1, big);
+            cast(&mut g, n("Common"), plain());
+            assert_eq!(perm(&g, foe).damage as usize, 2 * mine.len(), "{:?}", g.log);
+        }
+    });
+    cards.check("Guidance Failure", || {
+        let mut g = table(&d, 1);
+        put(&mut g, 0, CUB);
+        let foe = put(&mut g, 1, big);
+        cast(&mut g, n("Guidance"), plain());
+        assert!(g.idx(foe).is_none());
+        assert_eq!(g.players[1].library.len(), 31);
+        assert!([0, 30].iter().any(|&k| g.players[1].library[k] == big), "top or bottom");
+        // A Spacecraft that isn't a creature.
+        let mut g = table(&d, 1);
+        let s = put(&mut g, 1, ship);
+        assert!(!perm(&g, s).is_creature());
+        cast(&mut g, n("Guidance"), plain());
+        assert!(g.idx(s).is_none());
+        assert_eq!(g.players[1].library.len(), 31);
+    });
+    cards.check("He's Dead, Jim", || {
+        let mut g = table(&d, 0);
+        let foe = put(&mut g, 1, big);
+        surveils(&mut g, 1, |g| cast(g, n("He's"), plain()));
+        assert_eq!((g.idx(foe), g.players[1].graveyard.clone()), (None, vec![big]));
+    });
+    cards.check("I'm a Doctor", || {
+        let mut g = table(&d, 1);
+        let cub = put(&mut g, 0, CUB);
+        set(&mut g, cub, |x| x.tapped = true);
+        cast(&mut g, n("I'm"), plain());
+        let c = perm(&g, cub);
+        assert_eq!((pt(&g, cub), c.counters, c.tapped), ((4, 4), 1, false));
+        assert_eq!(c.subtypes, ["doctor"], "becomes a Doctor (no longer a Bear)");
+        g.cleanup(0);
+        g.recalc();
+        assert_eq!((pt(&g, cub), perm(&g, cub).subtypes.clone()), ((3, 3), vec!["bear".to_string()]));
+    });
+    cards.check("Plasma Cascade", || {
+        let mut g = table(&d, 1);
+        let foe = put(&mut g, 1, borg);
+        g.players[0].hand = vec![0];
+        cast(&mut g, n("Plasma"), plain());
+        assert!(g.idx(foe).is_none() || life(&g, 1) == -3);
+        // A card discarded: one drawn; none: none.
+        assert_eq!(drawn(&g, 0), g.players[0].graveyard.iter().filter(|&&c| c == 0).count(), "{:?}", g.log);
+        let mut g = table(&d, 1);
+        cast(&mut g, n("Plasma"), plain());
+        assert_eq!((life(&g, 1), drawn(&g, 0)), (-3, 0));
+    });
+    cards.check("Red Alert!", || {
+        let mut g = table(&d, 1);
+        let (cub, foe) = (put(&mut g, 0, CUB), put(&mut g, 1, CUB));
+        g.players[0].hand = vec![n("Red")];
+        assert_eq!(g.cast_cost(0, Src::Hand(0), plain()).unwrap().total(), 3);
+        cast(&mut g, n("Red"), plain());
+        assert_eq!((pt(&g, cub), pt(&g, foe)), ((4, 2), (2, 2)));
+    });
+    cards.check("Reckless Impulse", || {
+        let mut g = table(&d, 1);
+        library(&mut g, 0, &[CUB, RITE, 0]);
+        cast(&mut g, n("Reckless"), plain());
+        let mut got: Vec<u16> = g.players[0].exile.clone();
+        got.sort();
+        assert_eq!((got, g.players[0].playable.len(), g.players[0].library.len()), (vec![0, RITE], 2, 1));
+        let left = g.players[0].playable.len();
+        g.cleanup(0);
+        assert_eq!(g.players[0].playable.len(), left, "until the end of your next turn");
+    });
+    cards.check("Shields Up!", || {
+        for (what, counter) in [(CUB, 1), (ship, 0)] {
+            let mut g = table(&d, 1);
+            let c = put(&mut g, 0, what);
+            cast(&mut g, n("Shields"), plain());
+            assert!(has(&g, c, HEXPROOF) && has(&g, c, INDESTRUCTIBLE), "{:?}", g.log);
+            assert_eq!(perm(&g, c).counters, counter);
+            g.cleanup(0);
+            g.recalc();
+            assert!(!has(&g, c, HEXPROOF) && !has(&g, c, INDESTRUCTIBLE));
+        }
+    });
+    cards.check("Test of Loyalty", || {
+        // (A bot exiles from an opponent's graveyard.)
+        let mut g = table(&d, 1);
+        g.players[1].graveyard = vec![CUB];
+        mode(0);
+        cast(&mut g, n("Test of Loy"), plain());
+        assert_eq!((g.players[1].exile.clone(), drawn(&g, 0)), (vec![CUB], 1));
+        let mut g = table(&d, 1);
+        g.players[0].graveyard = vec![RITE, CUB];
+        mode(1);
+        cast(&mut g, n("Test of Loy"), plain());
+        assert_eq!((g.players[0].hand.clone(), g.players[0].graveyard.clone()), (vec![CUB], vec![RITE, n("Test of Loy")]));
+    });
+    cards.check("Test of Priorities", || {
+        let mut g = table(&d, 0);
+        mode(0);
+        g.players[0].hand.clear();
+        for _ in 0..3 {
+            for l in 0..5 {
+                put(&mut g, 0, l);
+            }
+        }
+        library(&mut g, 0, &[RITE, CUB, 0, 0]);
+        cast(&mut g, n("Test of Pri"), plain());
+        assert_eq!((g.players[0].graveyard.clone(), g.players[0].hand.clone()), (vec![0, 0, n("Test of Pri")], vec![CUB]), "surveil, then draw");
+        let mut g = table(&d, 1);
+        let made = n("Assembly");
+        put(&mut g, 0, made);
+        assert_eq!(tokens(&g, 0).len(), 1);
+        mode(1);
+        cast(&mut g, n("Test of Pri"), plain());
+        assert_eq!((count(&g, 0, made), g.players[0].exile.clone()), (0, vec![made]), "until the next end step");
+        g.run_delayed(Phase::End);
+        g.run_pending();
+        assert_eq!((count(&g, 0, made), tokens(&g, 0).len()), (1, 2), "{:?}", g.log);
+    });
+    cards.check("The Needs of the Many", || {
+        let mut g = table(&d, 1);
+        g.players[0].hand = vec![n("The Needs")];
+        assert!(!g.cast(0, Src::Hand(0), plain()), "a creature to sacrifice");
+        g.players[0].hand.clear();
+        let (a, b) = (put(&mut g, 0, CUB), put(&mut g, 0, big));
+        cast(&mut g, n("The Needs"), plain());
+        assert!(g.idx(a).is_none());
+        assert!(has(&g, b, HEXPROOF) && has(&g, b, INDESTRUCTIBLE));
+        assert_eq!(g.players[0].exile, [n("The Needs")]);
+        assert!(g.player_hexproof(0));
+        let foe = put(&mut g, 1, big);
+        assert!(g.idx(foe).is_some());
+        g.active = 1;
+        untap(&mut g);
+        set(&mut g, b, |x| x.tapped = true);
+        g.combat(1);
+        assert_eq!(life(&g, 0), 0, "all damage prevented: {:?}", g.log);
+        g.cleanup(1);
+        g.recalc();
+        assert!(!g.player_hexproof(0) && !has(&g, b, HEXPROOF));
+    });
+    cards.check("Death Is Irrelevant", || {
+        let mut g = table(&d, 0);
+        put(&mut g, 0, n("Death"));
+        g.players[1].graveyard = vec![RITE, big];
+        phase(&mut g, 0, Phase::End);
+        let x = g.perms.last().unwrap();
+        assert_eq!((x.ctrl, x.counters, x.is(T_ARTIFACT), x.subtypes.clone()), (0, 1, true, vec!["borg".to_string()]), "{:?}", g.log);
+        assert!(x.has(INDESTRUCTIBLE));
+        assert_eq!(g.players[1].graveyard, [RITE]);
+    });
+    cards.done();
+}

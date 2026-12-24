@@ -2867,7 +2867,15 @@ fn parse_face(text: &str, card: &Card) -> Parsed {
         {
             let mut modes = Vec::new();
             while i < lines.len() && lines[i].starts_with('•') {
-                modes.push(lines[i].trim_start_matches('•').trim().to_string());
+                let m = lines[i].trim_start_matches('•').trim();
+                // ("Plain, Simple Garak — Exile target card ...": a name with a comma.)
+                let m = match m.split_once(" — ") {
+                    Some((name, rest)) if name.contains(", ") && !name.contains(['.', ':', '{']) => rest,
+                    _ => m,
+                };
+                // ("Surveil 2, then draw a card": in that order.)
+                let m = m.replace("surveil 2, then draw a card", "surveil 2. draw a card");
+                modes.push(m);
                 i += 1;
             }
             // Read the header for its trigger/cost, the modes for the effects.

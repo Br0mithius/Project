@@ -44,6 +44,18 @@ const fn sp(text: &'static str, label: &'static str, aim: Aim, value: f32) -> Sp
 }
 
 pub const SPECIALS: &[Special] = &[
+    sp(
+        "target artifact or creature you control gains hexproof and indestructible until end of turn. if it's a creature, put a +1/+1 counter on it",
+        "special: shields up",
+        Aim::Perm("artifact or creature you control", false),
+        1.8,
+    ),
+    sp(
+        "put a +1/+1 counter on target creature you control. untap it. until end of turn, it gets +1/+1 and becomes a doctor",
+        "special: a counter, untap, a doctor",
+        Aim::Perm("creature you control", false),
+        1.5,
+    ),
     sp("copy ~", "special: a copy of this permanent spell", Aim::None, 2.0),
     sp(
         "~ gains trample until end of turn. if you sacrificed a klingon this way, you draw a card and lose 1 life",
@@ -1762,6 +1774,40 @@ impl<'a> Game<'a> {
                         self.ext.later.exiled.push((id, r));
                     }
                 }
+            }
+            // Shields Up!
+            "special: shields up" => {
+                let Some(i) = self.special_perm(ctx, label, "Shield which artifact or creature?") else { return };
+                if self.ext.announcing {
+                    return;
+                }
+                let ts = self.stamp();
+                self.perms[i].grant_eot(HEXPROOF | INDESTRUCTIBLE, ts);
+                if self.perms[i].is_creature() {
+                    self.add_counters(i, 1);
+                }
+                self.recalc();
+            }
+            // I'm a Doctor, Not a . . .
+            "special: a counter, untap, a doctor" => {
+                let Some(i) = self.special_perm(ctx, label, "Help which creature?") else { return };
+                if self.ext.announcing {
+                    return;
+                }
+                let id = self.perms[i].id;
+                self.add_counters(i, 1);
+                if let Some(i) = self.idx(id) {
+                    if self.perms[i].tapped {
+                        self.perms[i].tapped = false;
+                        self.emit(Ev::Untapped, me, Some(id));
+                    }
+                }
+                if let Some(i) = self.idx(id) {
+                    self.perms[i].temp_p = stat_add(self.perms[i].temp_p, 1);
+                    self.perms[i].temp_t = stat_add(self.perms[i].temp_t, 1);
+                    self.becomes_eot(i, "doctor");
+                }
+                self.recalc();
             }
             // The Needs of the Many. (It exiles itself: "exile ~".)
             "special: you and yours are safe this turn" => {
