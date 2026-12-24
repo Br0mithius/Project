@@ -1,0 +1,91 @@
+refine stage: 264 s, changed the auto-build
+== Thor Odinson round 1 (572 s)
+480 variants, 82 features (42 deck spells, 36 bench, 4 basic-land). Held-out error: 4.53 with pairs (gamma 0.1, lambda 0.5404748076090814), 4.54 cards only, 11.19 predicting 0, noise floor 3.93
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 6.40, cards-only model 6.40, builder's scores 14.48 (rescaled 7.71), predicting 0 34.27. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -1.31 [95% -4.03, +1.13]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Artifist Acumen +0.20; Gilded Lotus +0.16; Blasphemous Act +0.13; Worn Powerstone +0.08; Exemplar of Light +0.02; Plains +0.01
+  weakest deck cards (model): Archive Arbiter -0.74; Glóin the Mighty -0.66; Way of the Mentor -0.55; Ancestor Dragon -0.47; Captain America's Shield -0.46; Surgical Precision -0.42
+  pair -0.06: out Zetalpa, Primal Dawn + out Plains
+  pair -0.06: out Zetalpa, Primal Dawn + in Mountain
+  pair -0.05: out Kindred Judgment + in Thalia, the Survivor
+  pair -0.05: in Prayer of Binding + in Divine Resilience
+  pair -0.05: in Monica Rambeau + in Healer's Hawk
+  pair +0.05: out Lyra Dawnbringer + out Mountain
+  pair +0.05: out Lyra Dawnbringer + in Plains
+  pair -0.04: out Lyra Dawnbringer + in Artifist Acumen
+optimiser took 836 s
+race full took 969 s
+Deck optimiser - Thor Odinson (969 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.6 ± 0.6 pts  out Monologue Tax, Villainous Hideout, Castle Doom, Wind-Scarred Crag | in Blasphemous Act, Mountain, Plains, Command Beacon
+  +1.0 ± 0.6 pts  out Archive Arbiter, Ancestor Dragon, Lyra Dawnbringer | in Thrill of Possibility, Goldvein Pick, Swords to Plowshares
+  +1.3 ± 0.6 pts  out Way of the Mentor, Goldvein Pick, The Lonely Mountain, Command Beacon, Boros Guildgate | in Soul-Guide Lantern, Lyra Dawnbringer, Plains, Mountain, Uncharted Haven
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +3.5 ± 0.5 pts  (your table +1.7 ± 0.7 pts, peer field +4.3 ± 0.7 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Blasphemous Act
+  + 2 Mountain
+  + 2 Plains
+  + 1 Soul-Guide Lantern
+  + 1 Swords to Plowshares
+  + 1 Thrill of Possibility
+  + 1 Uncharted Haven
+  - 1 Ancestor Dragon
+  - 1 Archive Arbiter
+  - 1 Boros Guildgate
+  - 1 Castle Doom
+  - 1 Monologue Tax
+  - 1 The Lonely Mountain
+  - 1 Villainous Hideout
+  - 1 Way of the Mentor
+  - 1 Wind-Scarred Crag
+
+Note: Stage 1: out Monologue Tax, Villainous Hideout, Castle Doom, Wind-Scarred Crag | in Blasphemous Act, Mountain, Plains, Command Beacon: expected +2.01, measured +1.64 ± 0.45, kept
+Note: Stage 2: out Generous Revival, The Lonely Mountain, Asgardian Citadel, Boros Guildgate | in Soul-Guide Lantern, Mountain, Plains, Castle Doom: expected +1.68, measured +0.29 ± 0.43, not kept
+Note: Stage 3: out Archive Arbiter, Ancestor Dragon, Lyra Dawnbringer | in Thrill of Possibility, Goldvein Pick, Swords to Plowshares: expected +0.47, measured +1.44 ± 0.45, kept
+Note: Stage 4: out Way of the Mentor, Goldvein Pick, The Lonely Mountain, Command Beacon, Boros Guildgate | in Soul-Guide Lantern, Lyra Dawnbringer, Plains, Mountain, Uncharted Haven: expected +1.16, measured +1.06 ± 0.47, kept
+Note: Stage 5: out H.E.R.B.I.E. Scout Unit, Avengers Tower | in Your Fate Ends Here, Mountain: expected +0.38, measured +0.06 ± 0.36, not kept
+Note: Weakest cards left in: White Widow, Free Agent -0.27; H.E.R.B.I.E. Scout Unit -0.24; Solemn Simulacrum -0.20; Glóin the Mighty -0.13; Soul-Guide Lantern -0.08; Swords to Plowshares -0.05
+Note: Best cards left out: Agent 13, Sharon Carter -0.14; Way of the Mentor -0.15; Moment of Glory -0.16; Liliana the Faultless -0.18; Mind Stone -0.19; Goldvein Pick -0.21
+race small took 281 s
+Deck optimiser - Thor Odinson (281 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +1.5 ± 0.5 pts  out The Lonely Mountain, Castle Doom | in Plains, Mountain
+  +0.7 ± 0.7 pts  out Monologue Tax, White Widow, Free Agent | in Blasphemous Act, Ragged Short Spear
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +2.2 ± 0.5 pts  (your table +2.7 ± 0.7 pts, peer field +1.9 ± 0.7 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Blasphemous Act
+  + 1 Mountain
+  + 1 Plains
+  + 1 Ragged Short Spear
+  - 1 Castle Doom
+  - 1 Monologue Tax
+  - 1 The Lonely Mountain
+  - 1 White Widow, Free Agent
+
+Note: Stage 1: out The Lonely Mountain, Castle Doom | in Plains, Mountain: expected +1.46, measured +1.30 ± 0.40, kept
+Note: Stage 2: out White Widow, Free Agent, Valkyrie's Call, Helpful Hunter, Avengers Tower, Surveillance Room, Boros Guildgate | in Blasphemous Act, Healer's Hawk, Artifist Acumen, Plains, Mountain, Command Beacon: expected +2.80, measured +0.60 ± 0.70, not kept
+Note: Stage 3: out Monologue Tax, White Widow, Free Agent | in Blasphemous Act, Ragged Short Spear: expected +0.58, measured +0.82 ± 0.55, kept
+Note: Weakest cards left in: Ragged Short Spear -0.25; Generous Revival -0.24; Helpful Hunter -0.23; Valkyrie's Call -0.17; Blasphemous Act -0.11; Captain America's Shield -0.10
+Note: Best cards left out: Artifist Acumen -0.12; Web Up -0.23; Memory Trap -0.27; Liliana the Faultless -0.28; Gilded Lotus -0.28; Lyra, Archangel of Dawn -0.28
+judged [search opponents] optimised vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [search opponents] race full vs start: +2.88 ± 0.44 (table +2.33 ± 0.56, league +3.12 ± 0.58; 8000 games per set)
+judged [search opponents] race small vs start: +1.63 ± 0.37 (table +1.55 ± 0.47, league +1.66 ± 0.50; 8000 games per set)
+judged [search opponents] auto-build vs start: -2.57 ± 0.32 (table -2.83 ± 0.39, league -2.46 ± 0.43; 8000 games per set)
+judged [held-out peer half] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] race full vs start: +3.49 ± 0.55 (table -, league +3.49 ± 0.55; 8000 games per set)
+judged [held-out peer half] race small vs start: +1.27 ± 0.46 (table -, league +1.27 ± 0.46; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -2.34 ± 0.39 (table -, league -2.34 ± 0.39; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +1.64 ± 0.60 (table -, league +1.64 ± 0.60; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +0.65 ± 0.51 (table -, league +0.65 ± 0.51; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -3.42 ± 0.43 (table -, league -3.42 ± 0.43; 8000 games per set)

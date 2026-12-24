@@ -113,6 +113,12 @@ Before the merge, both searches run again with it. Size and rule agreed with the
 At 16:50 UTC a second run (`race_sim87_b_2026-12-24`, the same commit) started on seed 1437 from
 the back, because three runners were free. No result of this check had been read.
 
+**Result: it passes** (14 of 14 cells, read 24 Dec 19:42 UTC, `race_sim87_2026-12-24`). Race full
+minus today's search on the held-out opponents: +1.37 (+1.96 and +0.79 per seed), ahead in 12 of 14
+cells; over the start +4.14 against +2.77. Per commander: Tatyova +3.0, Thor +1.6, King T'Challa
++1.5, Captain Marvel +1.4, Storm +0.9, The Sentry +0.9, Black Widow +0.3. Time 27.4 minutes a cell
+against 34.1. No sign that the learned bot turns the result around; the reserve seeds stay unused.
+
 ## The phone plans head to head (written 24 Dec about 15:05 UTC, before the run)
 
 The PR also replaces the small plan that phones play, and no run so far compares the two small

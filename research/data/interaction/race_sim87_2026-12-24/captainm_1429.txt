@@ -1,0 +1,88 @@
+refine stage: 276 s, changed the auto-build
+== Captain Marvel, Earth's Protector round 1 (511 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 6.74 with pairs (gamma 0.3, lambda 0.40324235025878463), 6.78 cards only, 14.91 predicting 0, noise floor 4.28
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 6.15, cards-only model 6.07, builder's scores 12.20 (rescaled 7.83), predicting 0 32.63. Pairs - cards +0.07 [95% -0.17, +0.34]; cards - builder -1.76 [95% -3.85, +0.16]
+Proposal (predicted +6.54 ± 2.08): out Charming Prince, Crystal Barricade, Fíli the Pathfinder, Generous Revival | in Solemn Simulacrum, Day of Judgment, Exemplar of Light, Memory Trap
+Confirmed on fresh games: +4.31 ± 0.51 -> kept
+  best bench cards (model): Exemplar of Light +1.11; Solemn Simulacrum +0.68; Day of Judgment +0.46; Worn Powerstone -0.06; Memory Trap -0.07; Roads Go Ever, Ever On -0.16
+  weakest deck cards (model): Fíli the Pathfinder -1.51; Crystal Barricade -1.22; Charming Prince -0.76; Fateshaper Aspirant -0.59; Generous Revival -0.54; Origin of the Avengers -0.49
+  pair +0.27: in Murdock's Crusade + in Thought Vessel
+  pair -0.20: out Basilisk Collar + in Liliana the Faultless
+  pair -0.18: out Kindred Judgment + in Panther Pounce
+  pair +0.17: out Herald of Eternal Dawn + in Memory Trap
+  pair +0.17: out Way of the Mentor + in Web Up
+  pair +0.17: in Mind Stone + in Darksteel Colossus
+  pair -0.16: in Take Up the Shield + in Stone by Sunlight
+  pair -0.16: out Fumigate + in Web Up
+== Captain Marvel, Earth's Protector round 2 (449 s)
+480 variants, 78 features (42 deck spells, 36 bench, 0 basic-land). Held-out error: 4.99 with pairs (gamma 0.3, lambda 1.1582388500049832), 5.01 cards only, 15.61 predicting 0, noise floor 4.35
+Held-out test (96 variants set aside before fitting; mean squared error of the paired gain): pairs model 5.86, cards-only model 5.86, builder's scores 22.70 (rescaled 8.85), predicting 0 49.30. Pairs - cards +0.00 [95% +0.00, +0.00]; cards - builder -2.99 [95% -5.41, -0.53]
+Proposal (predicted +0.00 ± 0.00): out  | in 
+  best bench cards (model): Enlightened Confidant +0.23; Generous Revival -0.07; Liliana the Faultless -0.11; White Widow, Free Agent -0.26; Soul-Guide Lantern -0.29; Surgical Precision -0.43
+  weakest deck cards (model): Memory Trap -0.51; Ancestor Dragon -0.45; Basilisk Collar -0.42; Prayer of Binding -0.31; Way of the Mentor -0.26; Gilded Lotus -0.24
+  pair -0.09: out Sol Ring + in Darksteel Colossus
+  pair -0.09: out Exemplar of Light + in Enlightened Confidant
+  pair -0.08: out Return to the Light Realms + in Healer's Hawk
+  pair +0.08: out Scrawling Crawler + in Fíli the Pathfinder
+  pair -0.08: out Solemn Simulacrum + in Banishing Light
+  pair -0.08: out Exemplar of Light + in Banishing Light
+  pair -0.08: out Arcane Signet + in Long-Bodied Grey Dog
+  pair -0.08: out The Sentry, Golden Guardian + out Zetalpa, Primal Dawn
+optimiser took 1237 s
+race full took 923 s
+Deck optimiser - Captain Marvel, Earth's Protector (923 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+Steps (each measured on games that didn't pick it):
+  +3.1 ± 0.5 pts  out Fateshaper Aspirant, Basilisk Collar | in Solemn Simulacrum, Exemplar of Light
+  +2.1 ± 0.5 pts  out Ancestor Dragon, Plains, Exotic Orchard | in The Echoverse Fulcrum, Soulstone Sanctuary, Cryptic Caves
+  +2.4 ± 0.6 pts  out Crystal Barricade, Fíli the Pathfinder | in Day of Judgment, Thought Vessel
+
+OPTIMISED DECK vs YOUR DECK on fresh games: +6.1 ± 0.6 pts  (your table +3.4 ± 0.6 pts, peer field +7.2 ± 0.8 pts)
+That's clearly better (2+ standard errors): consider playing it.
+
+Changes:
+  + 1 Cryptic Caves
+  + 1 Day of Judgment
+  + 1 Exemplar of Light
+  + 1 Solemn Simulacrum
+  + 1 Soulstone Sanctuary
+  + 1 The Echoverse Fulcrum
+  + 1 Thought Vessel
+  - 1 Ancestor Dragon
+  - 1 Basilisk Collar
+  - 1 Crystal Barricade
+  - 1 Exotic Orchard
+  - 1 Fateshaper Aspirant
+  - 1 Fíli the Pathfinder
+  - 1 Plains
+
+Note: Stage 1: out Fateshaper Aspirant, Avengers Tower | in Surgical Precision, Plains: expected +0.52, measured +0.32 ± 0.35, not kept
+Note: Stage 2: out Fateshaper Aspirant, Basilisk Collar | in Solemn Simulacrum, Exemplar of Light: expected +0.50, measured +3.22 ± 0.42, kept
+Note: Stage 3: out Ancestor Dragon | in Divine Resilience: expected +1.23, measured +0.11 ± 0.30, not kept
+Note: Stage 4: out Ancestor Dragon, Plains, Exotic Orchard | in The Echoverse Fulcrum, Soulstone Sanctuary, Cryptic Caves: expected +1.27, measured +1.54 ± 0.45, kept
+Note: Stage 5: out Crystal Barricade, Fíli the Pathfinder | in Day of Judgment, Thought Vessel: expected +1.45, measured +2.64 ± 0.45, kept
+Note: Weakest cards left in: Charming Prince -0.26; H.E.R.B.I.E. Scout Unit -0.08; Leyline Axe -0.04; Exemplar of Light -0.03; Prayer of Binding +0.09; Captain America's Shield +0.10
+Note: Best cards left out: Crusader of Odric -0.16; Surgical Precision -0.28; Worn Powerstone -0.34; Heraldic Banner -0.35; Basilisk Collar -0.37; Stone by Sunlight -0.37
+race small took 182 s
+Deck optimiser - Captain Marvel, Earth's Protector (182 s)
+Games against your next table (3 decks, trade picks in; 30% of the score) and a peer field (decks about as strong as yours).
+
+No change held up on fresh games: your deck is already the strongest found.
+
+Note: Stage 1: out Fateshaper Aspirant | in Dazzling Angel: expected +0.28, measured +0.19 ± 0.44, not kept
+Note: Stage 2: out Fateshaper Aspirant | in Adamant Will: expected +0.34, measured -0.37 ± 0.53, not kept
+Note: Weakest cards left in: Charming Prince -0.58; Fateshaper Aspirant -0.49; Crystal Barricade -0.23; Basilisk Collar -0.16; Archive Arbiter -0.10; Generous Revival -0.03
+Note: Best cards left out: Solemn Simulacrum -0.69; Dazzling Angel -0.97; Adamant Will -0.97; Memory Trap -1.15; Troop of Ponies -1.16; Thought Vessel -1.27
+judged [search opponents] optimised vs start: +4.92 ± 0.43 (table +2.33 ± 0.48, league +6.04 ± 0.58; 8000 games per set)
+judged [search opponents] race full vs start: +6.86 ± 0.49 (table +3.86 ± 0.54, league +8.15 ± 0.66; 8000 games per set)
+judged [search opponents] race small vs start: +0.00 ± 0.00 (table +0.00 ± 0.00, league +0.00 ± 0.00; 8000 games per set)
+judged [search opponents] auto-build vs start: -1.46 ± 0.33 (table -0.88 ± 0.32, league -1.71 ± 0.45; 8000 games per set)
+judged [held-out peer half] optimised vs start: +2.62 ± 0.58 (table -, league +2.62 ± 0.58; 8000 games per set)
+judged [held-out peer half] race full vs start: +5.79 ± 0.64 (table -, league +5.79 ± 0.64; 8000 games per set)
+judged [held-out peer half] race small vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [held-out peer half] auto-build vs start: -2.30 ± 0.43 (table -, league -2.30 ± 0.43; 8000 games per set)
+judged [built-in test gauntlet] optimised vs start: +1.30 ± 0.53 (table -, league +1.30 ± 0.53; 8000 games per set)
+judged [built-in test gauntlet] race full vs start: +3.73 ± 0.61 (table -, league +3.73 ± 0.61; 8000 games per set)
+judged [built-in test gauntlet] race small vs start: +0.00 ± 0.00 (table -, league +0.00 ± 0.00; 8000 games per set)
+judged [built-in test gauntlet] auto-build vs start: -1.74 ± 0.38 (table -, league -1.74 ± 0.38; 8000 games per set)
