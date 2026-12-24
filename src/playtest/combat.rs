@@ -1307,7 +1307,8 @@ impl<'a> Game<'a> {
             };
             // A player who left the game is dealt no damage (CR 800.4a): no commander damage,
             // lifelink or "deals combat damage to a player" either.
-            if kw & (NO_COMBAT_DAMAGE_BY | NO_DAMAGE_BY) != 0 || !self.players[p].alive {
+            let prevented = self.ext.later.shielded & 1 << (p % 8) != 0;
+            if kw & (NO_COMBAT_DAMAGE_BY | NO_DAMAGE_BY) != 0 || !self.players[p].alive || prevented {
                 continue;
             }
             let n = n * self.damage_times(ctrl as usize, Some(src), p);

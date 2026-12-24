@@ -2928,7 +2928,10 @@ impl<'a> Game<'a> {
         }
         let t = ab.text.to_lowercase();
         let all = ab.mode_texts.len();
-        let (min, max) = if t.contains("one or more") || t.contains("any number") {
+        let one_only = ai::has_empty_hand_modes(ab) && !self.players[ctx.ctrl].hand.is_empty();
+        let (min, max) = if one_only {
+            (1, 1)
+        } else if t.contains("one or more") || t.contains("any number") {
             (1, all)
         } else if t.contains("one or both") {
             (1, 2.min(all))

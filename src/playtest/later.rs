@@ -60,6 +60,18 @@ pub fn later_index(what: &str) -> u16 {
     LATERS.iter().position(|l| *l == what).expect("in LATERS") as u16
 }
 
+/// Conditions asked for by their words (`Cond::Later`, `Game::later_cond`).
+pub const CONDS: &[&str] = &[
+    "a permanent was returned to your hand from the battlefield this turn",
+    "an equipment or spacecraft entered the battlefield under your control this turn",
+    "a creature is attacking you",
+    "~ is the first spell you've cast this game",
+    "you control another creature with a communicator attached to it",
+    "~ entered untapped",
+    "you control a permanent with a counter on it",
+    "you control a whale and haven't begun an extra turn this game",
+];
+
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Later {
     /// A card of the kind `special` plays is in some player's list: the hooks look further.
@@ -86,6 +98,16 @@ pub struct Later {
     pub extra_kinds: [u8; 8],
     /// Lwaxana Troi and the creature she chose, for as long as she remains tapped.
     pub twice: Vec<(u32, u32)>,
+    /// Whose permanents were returned to their hand this turn (a bit for each player).
+    pub returned: u8,
+    /// Players dealt no damage this turn, and with hexproof (The Needs of the Many).
+    pub shielded: u8,
+    /// Charge counters the next permanent enters with (Captain Jean-Luc Picard).
+    pub entering_charge: u8,
+    /// Lands that entered untapped this turn ("when ~ enters untapped").
+    pub untapped: Vec<u32>,
+    /// The next card entering is being assimilated.
+    pub assimilating: bool,
     /// Who cast an artifact spell from the top of their library this turn (Zefram Cochrane).
     pub cast_top: u8,
 }
@@ -106,6 +128,66 @@ impl<'a> Game<'a> {
             does: later_index(what),
             this_turn,
         });
+    }
+
+    /// Is this so for player `p` (`CONDS`)? `src`: the permanent that asks.
+    pub(crate) fn later_cond(&self, what: &str, p: usize, src: Option<usize>) -> bool {
+        let mine = |x: &&Perm| x.ctrl as usize == p;
+        let sub = |x: &Perm, s: &str| x.subtypes.iter().any(|t| t == s);
+        match what {
+            "a permanent was returned to your hand from the battlefield this turn" => {
+                self.ext.later.returned & 1 << (p % 8) != 0
+            }
+            "an equipment or spacecraft entered the battlefield under your control this turn" => {
+                let is = |x: &Perm| x.is(T_EQUIPMENT) || sub(x, "spacecraft");
+                self.perms.iter().filter(mine).any(|x| x.entered_turn && is(x))
+            }
+            "a creature is attacking you" => self.active != p && self.perms.iter().any(|x| x.attacking),
+            "~ is the first spell you've cast this game" => self.ext.later.spells[p % 8] == 1,
+            "you control another creature with a communicator attached to it" => {
+                let host = src.and_then(|s| self.perms[s].attached);
+                self.perms.iter().filter(|x| sub(x, "communicator")).any(|x| {
+                    let on = x.attached.filter(|&h| Some(h) != host).and_then(|h| self.idx(h));
+                    on.is_some_and(|h| self.perms[h].ctrl as usize == p && self.perms[h].is_creature())
+                })
+            }
+            "you control a permanent with a counter on it" => self.perms.iter().filter(mine).any(|x| x.has_counters()),
+            "~ entered untapped" => src.is_some_and(|s| self.ext.later.untapped.contains(&self.perms[s].id)),
+            "you control a whale and haven't begun an extra turn this game" => {
+                self.ext.later.extra_turn & 1 << (p % 8) == 0 && self.perms.iter().filter(mine).any(|x| sub(x, "whale"))
+            }
+            _ => false,
+        }
+    }
+
+    /// "As ~ enters, you may pay 2 life. If you don't, it enters tapped": a bot pays when the
+    /// mana lets it cast a card it holds this turn and it has life to spare.
+    pub(crate) fn pays_to_enter_untapped(&mut self, p: usize, c: &SimCard) -> bool {
+        if !c.abilities.iter().any(|a| a.text.contains("you may pay 2 life. if you don't, it enters tapped"))
+            || self.players[p].life < 2
+        {
+            return false;
+        }
+        let mana = self.mana_available(p);
+        let pl = &self.players[p];
+        let casts = pl.hand.iter().any(|&h| {
+            let c = &pl.cards[h as usize];
+            !c.is(T_LAND) && c.mv as u32 == mana + 1
+        });
+        let bot = self.active == p && casts && pl.life > 6;
+        let name = &c.name;
+        if !self.h_yes(p, &format!("Pay 2 life for {name} to enter untapped?"), bot) {
+            return false;
+        }
+        self.lose_life(p, 2);
+        true
+    }
+
+    /// "If one or more tokens would be created under your control, that many 3/3 colorless
+    /// Illusion artifact creature tokens are created instead" (Holo-Engineer).
+    pub(crate) fn tokens_are_illusions(&self, p: usize) -> bool {
+        self.ext.later.on
+            && self.statics(p, None, "that many 3/3 colorless illusion artifact creature tokens are created instead") > 0
     }
 
     /// Puts what `w` does on the stack, about `subject`.
@@ -170,9 +252,13 @@ impl<'a> Game<'a> {
         let me = self.perms[i].ctrl as usize;
         let mut plus = i32::from(std::mem::take(&mut self.ext.later.extra_counter));
         let creature = self.perms[i].is_creature();
+        if self.perms[i].is(T_LAND) && !self.perms[i].tapped {
+            self.ext.later.untapped.push(id);
+        }
         // "Spacecraft you control enter with two additional charge counters on them" (Zefram
         // Cochrane).
-        let charge = 2 * self.statics(me, None, "spacecraft you control enter with two additional charge counters");
+        let given = std::mem::take(&mut self.ext.later.entering_charge) as i32;
+        let charge = given + 2 * self.statics(me, None, "spacecraft you control enter with two additional charge counters");
         if charge > 0 && self.perms[i].subtypes.iter().any(|s| s == "spacecraft") {
             let k = self.counters_put_by(me, me, creature, CounterKind::Charge, charge);
             self.perms[i].other_counters = stat_add(self.perms[i].other_counters, k);
@@ -301,6 +387,61 @@ impl<'a> Game<'a> {
         self.ext.later.watches.retain(|w| !w.this_turn);
         self.ext.later.extra_kinds = [0; 8];
         self.ext.later.cast_top = 0;
+        self.ext.later.shielded = 0;
+        self.ext.later.untapped.clear();
+    }
+
+    /// All the counters on creatures player `p` controls.
+    pub(crate) fn counters_among_creatures(&self, p: usize) -> i32 {
+        self.perms
+            .iter()
+            .filter(|x| x.ctrl as usize == p && x.is_creature())
+            .map(|x| x.stun as i32 + x.other_counters.max(0) as i32 + x.shield as i32 + x.counters.max(0) as i32)
+            .sum()
+    }
+
+    /// Removes `n` of them as a cost: stun counters first, then those of other kinds, then
+    /// +1/+1 counters from the creature that has the most.
+    pub(crate) fn remove_among_creatures(&mut self, p: usize, n: i32) {
+        for _ in 0..n {
+            let mine: Vec<usize> = (0..self.perms.len())
+                .filter(|&i| self.perms[i].ctrl as usize == p && self.perms[i].is_creature())
+                .collect();
+            let find = |f: &dyn Fn(&Perm) -> i32| {
+                mine.iter().copied().filter(|&i| f(&self.perms[i]) > 0).max_by_key(|&i| f(&self.perms[i]))
+            };
+            if let Some(i) = find(&|x| x.stun as i32) {
+                self.perms[i].stun -= 1;
+            } else if let Some(i) = find(&|x| x.other_counters as i32) {
+                self.perms[i].other_counters -= 1;
+            } else if let Some(i) = find(&|x| x.counters as i32) {
+                self.perms[i].counters -= 1;
+            } else if let Some(i) = find(&|x| x.shield as i32) {
+                self.perms[i].shield -= 1;
+            }
+        }
+        if n > 0 {
+            self.recalc();
+        }
+    }
+
+    /// Permanent `i` is a Borg artifact creature and has no other creature type.
+    pub(crate) fn becomes_borg(&mut self, i: usize) {
+        let x = &mut self.perms[i];
+        x.types |= T_ARTIFACT | T_CREATURE;
+        x.subtypes.retain(|s| super::resolve::OTHER_SUBTYPES.contains(&s.as_str()));
+        x.subtypes.push("borg".into());
+    }
+
+    /// Assimilates card `r`, already out of the zone it was in, for player `p` (CR 701.72):
+    /// onto the battlefield with a +1/+1 counter, a Borg artifact creature of no other
+    /// creature type.
+    pub(crate) fn assimilate(&mut self, p: usize, r: CardRef) {
+        self.ext.later.assimilating = true;
+        self.ext.later.extra_counter = true;
+        self.return_from_exile(r.0 as usize, r.1, p);
+        self.ext.later.assimilating = false;
+        self.ext.later.extra_counter = false;
     }
 
     /// "If another creature you control with a +1/+1 counter on it would be destroyed,

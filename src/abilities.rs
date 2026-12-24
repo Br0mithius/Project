@@ -192,6 +192,9 @@ pub(crate) fn read_target(phrase: &str, mass: bool) -> Target {
         || p.starts_with("artifact and/or enchantment")
     {
         Kind::ArtifactOrEnchantment
+    } else if p.starts_with("spacecraft") {
+        // (An artifact, a creature only once it is stationed.)
+        Kind::Permanent
     } else if p.starts_with("equipment") {
         // "Exile up to one target Equipment attached to that creature".
         Kind::Artifact
@@ -3411,7 +3414,7 @@ fn read_trigger(trigger: &str) -> Vec<When> {
         Event::Discard
     } else if t.contains("dealt damage") {
         Event::Damaged
-    } else if t.contains("counter") {
+    } else if t.contains("counter") && !t.contains("with a counter on it deals combat damage") {
         Event::Counters
     } else if t.contains("sacrifice") {
         Event::Sacrifice

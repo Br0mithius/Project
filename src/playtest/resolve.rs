@@ -383,7 +383,7 @@ const COUNT_FACTS: &[&str] = &[
 ];
 
 /// Subtypes a creature can have that aren't creature types (CR 205.3).
-const OTHER_SUBTYPES: &[&str] = &[
+pub(crate) const OTHER_SUBTYPES: &[&str] = &[
     "aura", "saga", "equipment", "vehicle", "spacecraft", "communicator", "treasure", "food", "clue",
     "map", "blood", "heartwood", "infinity", "stone", "plains", "island", "swamp", "mountain", "forest",
     "gate", "cave", "town", "desert", "planet",
@@ -963,6 +963,7 @@ impl<'a> Game<'a> {
         }
         let pl = &self.players[me];
         let alive = |o: usize| self.players[o].alive;
+        let both = p.contains("artifact creature");
         // Card types named as whole words ("an Island" isn't a land word).
         let type_words = |w: &str| -> u16 {
             let mut bits = 0;
@@ -1223,6 +1224,11 @@ impl<'a> Game<'a> {
             .next()
             .unwrap_or(p);
         let mut words: Vec<&str> = noun_part.split_whitespace().collect();
+        // "Each Officer token you control": tokens only.
+        let token = words.last().is_some_and(|w| matches!(*w, "token" | "tokens"));
+        if token {
+            words.pop();
+        }
         words.retain(|w| {
             ![
                 "other",
@@ -1297,11 +1303,13 @@ impl<'a> Game<'a> {
                         && x.card.map(|r| &self.card(r).name)
                             == src_card.map(|r| &self.card(r).name)
             })
+            .filter(|x| !token || x.is_token())
             .filter(|x| !legendary || x.is(T_LEGENDARY))
             .filter(|x| !basic || x.is(T_BASIC))
             .filter(|x| !attacking || x.attacking)
             .filter(|x| !with_counter || x.counters > 0)
             .filter(|x| match &sub {
+                None if both => x.is(T_ARTIFACT) && x.is_creature(),
                 None => x.fits_types(types),
                 Some(s) => {
                     x.subtypes.iter().any(|t| t == s)
@@ -1881,6 +1889,10 @@ impl<'a> Game<'a> {
 
     /// The modes chosen for a modal ability now, in the order printed (CR 700.2).
     fn pick_modes(&mut self, ctx: &Ctx, ab: &SimAbility) -> Vec<usize> {
+        #[cfg(test)]
+        if let Some(modes) = super::trk_simple_tests::asked_modes() {
+            return modes;
+        }
         // "Choose one that hasn't been chosen" (Demonic Pact): each mode once.
         // "... that hasn't been chosen this turn" (The Vision): each turn anew.
         let source = ctx.src.and_then(|id| self.idx(id));
@@ -5085,6 +5097,12 @@ impl<'a> Game<'a> {
         subtypes: Vec<String>,
     ) -> Option<usize> {
         let i = self.new_token(ctrl, ctrl, None, Tok::Creature)?;
+        let illusion = self.tokens_are_illusions(ctrl);
+        let (p, t, kw) = if illusion { (3, 3, 0) } else { (p, t, kw) };
+        let subtypes = if illusion { vec!["illusion".into()] } else { subtypes };
+        if illusion {
+            self.perms[i].types |= T_ARTIFACT;
+        }
         let x = &mut self.perms[i];
         x.base_p = stat(p);
         x.base_t = stat(t);
@@ -5104,7 +5122,8 @@ impl<'a> Game<'a> {
 
     /// `make_item`, entering tapped or not; returns the token's id.
     pub fn make_item_tapped(&mut self, ctrl: usize, kind: &str, tapped: bool) -> Option<u32> {
-        if let Some((p, t, kw, subs)) = self.artifact_tokens_become(ctrl) {
+        let become_illusions = self.tokens_are_illusions(ctrl).then(|| (3, 3, 0, Vec::new()));
+        if let Some((p, t, kw, subs)) = become_illusions.or_else(|| self.artifact_tokens_become(ctrl)) {
             let i = self.make_token(ctrl, p, t, kw, subs)?;
             self.perms[i].tapped = tapped;
             let id = self.perms[i].id;
@@ -5823,6 +5842,9 @@ impl<'a> Game<'a> {
             .src_idx(ctx)
             .is_some_and(|s| self.perms[s].has(NO_DAMAGE_BY))
         {
+            return;
+        }
+        if self.ext.later.shielded & 1 << (o % 8) != 0 {
             return;
         }
         let n = self.modified_damage(ctx.ctrl, ctx.src, o, n);

@@ -175,12 +175,6 @@ pub const SPECIALS: &[Special] = &[
         1.5,
     ),
     sp(
-        "if you control a whale and haven't begun an extra turn this game, take an extra turn after this one",
-        "special: one extra turn with a whale",
-        Aim::None,
-        2.0,
-    ),
-    sp(
         "exile target instant or sorcery card from your graveyard. copy that card x times, where x is the number of creature types among non-borg creatures you control. you may cast the copies without paying their mana costs. exile ~",
         "special: cast copies of an instant or sorcery",
         Aim::Card,
@@ -356,6 +350,117 @@ pub const SPECIALS: &[Special] = &[
         Aim::None,
         0.5,
     ),
+    sp(
+        "all other creatures get -1/-1 until end of turn",
+        "special: the others get -1/-1",
+        Aim::None,
+        1.0,
+    ),
+    sp(
+        "he deals 1 damage to each opponent and each creature your opponents control",
+        "special: 1 damage to opponents and their creatures",
+        Aim::None,
+        2.5,
+    ),
+    sp(
+        "put target creature card from your graveyard on top of your library",
+        "special: a creature card on top",
+        Aim::Card,
+        0.5,
+    ),
+    sp(
+        "exile target card from a graveyard. you gain 2 life",
+        "special: exile a graveyard card, 2 life",
+        Aim::Card,
+        0.6,
+    ),
+    sp(
+        "one or two target creatures you control each deal damage equal to their power to target creature an opponent controls",
+        "special: one or two hit a creature",
+        Aim::Perm("creature an opponent controls", true),
+        3.0,
+    ),
+    sp(
+        "target creature or spacecraft's owner puts it on their choice of the top or bottom of their library",
+        "special: into its owner's library",
+        Aim::Perm("permanent, a creature or spacecraft", true),
+        3.0,
+    ),
+    sp(
+        "destroy each nonland permanent with mana value equal to the number of charge counters on ~",
+        "special: destroy each of that mana value",
+        Aim::None,
+        2.5,
+    ),
+    sp(
+        "for each opponent, gain control of up to one target creature that player controls with mana value 3 or less until end of turn. untap those creatures. until end of turn, they become warriors in addition to their other types and gain haste",
+        "special: borrow a small creature of each opponent",
+        Aim::None,
+        2.0,
+    ),
+    sp(
+        "search your library for a spacecraft card, put it onto the battlefield with seven charge counters on it, then shuffle",
+        "special: a spacecraft with seven counters",
+        Aim::None,
+        6.0,
+    ),
+    sp(
+        "create a tapped token that's a copy of target token you control",
+        "special: another of a token",
+        Aim::Perm("token you control", false),
+        1.5,
+    ),
+    sp("discard a card. if you do, draw two cards", "special: discard one, draw two", Aim::None, 1.2),
+    sp(
+        "target opponent draws a card. you draw two cards",
+        "special: they draw one, you draw two",
+        Aim::Player,
+        1.5,
+    ),
+    sp(
+        "assimilate target creature card from a graveyard",
+        "special: assimilate from a graveyard",
+        Aim::Card,
+        3.5,
+    ),
+    sp(
+        "assimilate a creature card exiled with it. if you can't, exile up to one target creature",
+        "special: assimilate what it exiled, or exile a creature",
+        Aim::Perm("creature", true),
+        3.5,
+    ),
+    sp(
+        "destroy target creature. its controller creates two 1/1 red officer creature tokens",
+        "special: destroy it for two officers",
+        Aim::Perm("creature", true),
+        2.5,
+    ),
+    sp(
+        "draw a card if you control a permanent with a counter on it",
+        "special: a card for a counter",
+        Aim::None,
+        0.8,
+    ),
+    sp("exile enchanted creature", "special: exile what it enchants", Aim::None, 1.0),
+    sp("take one extra turn after this one", "special: one extra turn", Aim::None, 6.0),
+    sp(
+        "creatures you control gain hexproof and indestructible until end of turn. you gain hexproof until end of turn. prevent all damage that would be dealt to you this turn. exile ~",
+        "special: you and yours are safe this turn",
+        Aim::None,
+        2.0,
+    ),
+    sp(
+        "look at the top x cards of your library, where x is the number of creature types among non-borg creatures you control. put one of them into your hand and the rest on the bottom of your library in a random order",
+        "special: the best of a card for each creature type",
+        Aim::None,
+        1.4,
+    ),
+    sp(
+        "exile the top card of your library. you may play that card this turn",
+        "special: the top card for this turn",
+        Aim::None,
+        0.8,
+    ),
     sp("you win the game", "special: you win the game", Aim::None, 100.0),
     sp("double ~'s power until end of turn", "special: double its power", Aim::None, 1.0),
     sp(
@@ -379,6 +484,8 @@ const STATICS: &[&str] = &[
     "you may choose not to untap ~ during your untap step",
     "once during each of your turns, you may cast an artifact spell from the top of your library",
     "spacecraft you control enter with two additional charge counters on them",
+    "you can't sacrifice treasure tokens",
+    "if one or more tokens would be created under your control, that many 3/3 colorless illusion artifact creature tokens are created instead",
 ];
 const STATIC: Special = Special {
     text: "",
@@ -513,7 +620,9 @@ impl<'a> Game<'a> {
         let ok = |o: usize, c: &SimCard| match label {
             "special: a hasty copy from the graveyard" => o == me && c.is(T_CREATURE) && c.mv <= 3,
             "special: cast copies of an instant or sorcery" => o == me && c.is(T_INSTANT | T_SORCERY),
-            "special: shuffle two graveyard cards away" => true,
+            "special: shuffle two graveyard cards away" | "special: exile a graveyard card, 2 life" => true,
+            "special: a creature card on top" => o == me && c.is(T_CREATURE),
+            "special: assimilate from a graveyard" => c.is(T_CREATURE),
             _ => false,
         };
         (0..self.players.len())
@@ -976,15 +1085,9 @@ impl<'a> Game<'a> {
                 self.enter_all(me, &found, true);
             }
             // H.M.S. Bounty, Unlikely Timeship.
-            "special: one extra turn with a whale" => {
-                let whale = self
-                    .perms
-                    .iter()
-                    .any(|x| x.ctrl as usize == me && x.subtypes.iter().any(|s| s == "whale"));
-                if whale && self.ext.later.extra_turn & 1 << (me % 8) == 0 {
-                    self.players[me].extra_turns += 1;
-                    self.note(|| format!("  P{me} takes an extra turn after this one"));
-                }
+            "special: one extra turn" => {
+                self.players[me].extra_turns += 1;
+                self.note(|| format!("  P{me} takes an extra turn after this one"));
             }
             // Infinite Diversity. (It goes to exile as it finishes resolving: "exile ~".)
             "special: cast copies of an instant or sorcery" => {
@@ -1405,6 +1508,281 @@ impl<'a> Game<'a> {
                         self.recalc();
                     }
                 }
+            }
+            // Common Goal. (A bot uses the smallest force that kills, one creature or two.)
+            "special: one or two hit a creature" => {
+                let Some(i) = self.special_perm(ctx, label, "Which creature is dealt the damage?") else { return };
+                if self.ext.announcing {
+                    return;
+                }
+                let (id, left) = (self.perms[i].id, (self.perms[i].t - self.perms[i].damage) as i32);
+                let mine: Vec<usize> = (0..self.perms.len())
+                    .filter(|&k| self.perms[k].ctrl as usize == me && self.perms[k].is_creature())
+                    .collect();
+                let power = |k: usize| self.perms[k].p.max(0) as i32;
+                let mut picks: Vec<Vec<usize>> = mine.iter().map(|&a| vec![a]).collect();
+                for (n, &a) in mine.iter().enumerate() {
+                    picks.extend(mine[n + 1..].iter().map(|&b| vec![a, b]));
+                }
+                let total = |v: &Vec<usize>| v.iter().map(|&k| power(k)).sum::<i32>();
+                let kills = picks.iter().filter(|v| total(v) >= left).min_by_key(|v| (v.len(), total(v)));
+                let bot = kills.or(picks.iter().max_by_key(|v| total(v))).cloned().unwrap_or_default();
+                let most = mine.len().min(2);
+                let who = self.h_pick_n(me, &mine, "Which one or two creatures deal the damage?", &bot, most.min(1), most);
+                let hits: Vec<(u32, i32)> = who.iter().map(|&k| (self.perms[k].id, power(k))).collect();
+                for (from, n) in hits {
+                    let by = Ctx { src: Some(from), ..ctx.clone() };
+                    self.hurt(&by, id, n);
+                }
+            }
+            // Worf, Intelligence Contractor.
+            "special: borrow a small creature of each opponent" => {
+                let mut taken = Vec::new();
+                let small = crate::abilities::read_target("creature an opponent controls with mana value 3 or less", false);
+                let all = self.candidates(ctx, &small, true);
+                for o in self.opponents(me) {
+                    let cands: Vec<usize> =
+                        all.iter().copied().filter(|&i| self.perms[i].ctrl as usize == o).collect();
+                    let best = cands
+                        .iter()
+                        .copied()
+                        .max_by(|&a, &b| ai::perm_value(self, a).total_cmp(&ai::perm_value(self, b)));
+                    let prompt = format!("Take which of P{o}'s creatures for the turn?");
+                    if let Some(i) = self.h_pick(me, &cands, &prompt, best, true) {
+                        taken.push(self.perms[i].id);
+                    }
+                }
+                let ends = ControlEnds::Cleanup { player: None, skip: false };
+                for id in &taken {
+                    if let Some(i) = self.idx(*id) {
+                        self.gain_control(i, me as u8, ends);
+                    }
+                }
+                let ts = self.stamp();
+                for id in taken {
+                    if let Some(i) = self.idx(id) {
+                        let x = &mut self.perms[i];
+                        x.tapped = false;
+                        x.grant_eot(HASTE, ts);
+                    }
+                }
+                self.recalc();
+            }
+            // Replicator.
+            "special: another of a token" => {
+                let Some(i) = self.special_perm(ctx, label, "Copy which token?") else { return };
+                if self.ext.announcing {
+                    return;
+                }
+                let m = self.perms[i].clone();
+                let kind = match m.tok {
+                    Tok::Treasure => Some("treasure"),
+                    Tok::Food => Some("food"),
+                    Tok::Clue => Some("clue"),
+                    Tok::Map => Some("map"),
+                    Tok::Blood => Some("blood"),
+                    Tok::Heartwood => Some("heartwood"),
+                    Tok::Lotus => Some("lotus"),
+                    Tok::NewPlanet => Some("planet"),
+                    _ => None,
+                };
+                for _ in 0..self.tokens_made(me, 1, m.is(T_CREATURE)) {
+                    if let Some(kind) = kind {
+                        self.make_item_tapped(me, kind, true);
+                    } else if let Some(r) = m.card {
+                        if let Some(k) = self.enter_token_copy(me, r) {
+                            self.perms[k].tapped = true;
+                        }
+                    } else if let Some(k) = self.make_token(me, m.base_p as i32, m.base_t as i32, m.kw, m.subtypes.clone()) {
+                        let x = &mut self.perms[k];
+                        (x.tok_src, x.colors, x.types, x.tapped) = (m.tok_src, m.colors, m.types, true);
+                        self.after_enter(k);
+                    }
+                }
+            }
+            // Impossible Choice.
+            "special: destroy it for two officers" => {
+                if let Some(i) = self.special_perm(ctx, label, "Destroy which creature?") {
+                    let o = self.perms[i].ctrl as usize;
+                    self.destroy(i);
+                    for _ in 0..self.tokens_made(o, 2, true) {
+                        if let Some(t) = self.make_token(o, 1, 1, 0, vec!["officer".into()]) {
+                            self.perms[t].colors = 1 << 3;
+                            self.after_enter(t);
+                        }
+                    }
+                }
+            }
+            // Federation Field Medic.
+            "special: a card for a counter" => {
+                if self.perms.iter().any(|x| x.ctrl as usize == me && x.has_counters()) {
+                    self.draw(me, 1);
+                }
+            }
+            // De-evolve.
+            "special: exile what it enchants" => {
+                let host = src.and_then(|i| self.perms[i].attached).and_then(|h| self.idx(h));
+                if let Some(i) = host {
+                    self.leave(i, Zone::Exile, false);
+                }
+            }
+            // D'Ghor Bloodletter.
+            "special: the others get -1/-1" => {
+                for i in (0..self.perms.len()).filter(|&i| Some(i) != src) {
+                    if self.perms[i].is_creature() {
+                        let x = &mut self.perms[i];
+                        x.temp_p = stat_add(x.temp_p, -1);
+                        x.temp_t = stat_add(x.temp_t, -1);
+                    }
+                }
+                self.recalc();
+            }
+            // Khan, Despot by Design.
+            "special: 1 damage to opponents and their creatures" => {
+                let foes = self.opponents(me);
+                let theirs: Vec<u32> = self
+                    .perms
+                    .iter()
+                    .filter(|x| foes.contains(&(x.ctrl as usize)) && x.is_creature())
+                    .map(|x| x.id)
+                    .collect();
+                for o in foes {
+                    self.hurt_player(ctx, o, 1);
+                }
+                for id in theirs {
+                    self.hurt(ctx, id, 1);
+                }
+            }
+            // The Unicomplex.
+            "special: a creature card on top" => {
+                if let Some((o, k)) = self.special_card(ctx, label, "Put which creature card on top of your library?") {
+                    let c = self.players[o].graveyard.remove(k);
+                    self.players[o].library.push(c);
+                    self.emit(Ev::LeavesGraveyard, o, None);
+                }
+            }
+            // Test of Courage.
+            "special: exile a graveyard card, 2 life" => {
+                if let Some((o, k)) = self.special_card(ctx, label, "Exile which card?") {
+                    let c = self.players[o].graveyard.remove(k);
+                    self.players[o].exile.push(c);
+                    self.emit(Ev::LeavesGraveyard, o, None);
+                    self.gain_life(me, 2);
+                }
+            }
+            // Guidance Failure. (A bot whose permanent it is wants it back on top.)
+            "special: into its owner's library" => {
+                if let Some(i) = self.special_perm(ctx, label, "Which creature or Spacecraft?") {
+                    let o = self.perms[i].owner as usize;
+                    let name = self.perm_name(&self.perms[i]);
+                    let top = self.h_yes(o, &format!("Put {name} on top of your library? (Otherwise on the bottom.)"), true);
+                    self.leave(i, Zone::Library(top), false);
+                }
+            }
+            // Engineered Explosives: the counters it had as it was sacrificed.
+            "special: destroy each of that mana value" => {
+                let n = src.map(|i| self.perms[i].other_counters).or_else(|| ctx.snap.as_ref().map(|s| s.other_counters));
+                let ids: Vec<u32> = self
+                    .perms
+                    .iter()
+                    .filter(|x| !x.is(T_LAND) && Some(ai::perm_mv(self, x) as i16) == n)
+                    .map(|x| x.id)
+                    .collect();
+                self.destroy_all(&ids);
+            }
+            // Test of Identity.
+            "special: discard one, draw two" => {
+                if !self.players[me].hand.is_empty() {
+                    self.discard(me);
+                    self.draw(me, 2);
+                }
+            }
+            // Test of Conviction.
+            "special: they draw one, you draw two" => {
+                if let Some(o) = self.player_target(ctx, |g| g.h_choose_opponent(me, 0, true)) {
+                    self.draw(o, 1);
+                    self.draw(me, 2);
+                }
+            }
+            // Death Is Irrelevant.
+            "special: assimilate from a graveyard" => {
+                if let Some((o, k)) = self.special_card(ctx, label, "Assimilate which creature card?") {
+                    let c = self.players[o].graveyard.remove(k);
+                    self.players[o].exile.push(c);
+                    self.emit(Ev::LeavesGraveyard, o, None);
+                    self.assimilate(me, (o as u8, c));
+                }
+            }
+            // Borg Cube.
+            "special: assimilate what it exiled, or exile a creature" => {
+                let all: Vec<CardRef> = self
+                    .ext
+                    .later
+                    .exiled
+                    .iter()
+                    .filter(|e| Some(e.0) == ctx.src && self.players[e.1 .0 as usize].exile.contains(&e.1 .1))
+                    .map(|e| e.1)
+                    .collect();
+                let best = (0..all.len()).max_by(|&a, &b| self.card(all[a]).value.total_cmp(&self.card(all[b]).value));
+                let names = || all.iter().map(|&r| self.card(r).name.clone()).collect();
+                if let Some(k) = self.h_choose(me, "Assimilate which card?", names, best, false) {
+                    let r = all[k];
+                    self.ext.later.exiled.retain(|e| !(Some(e.0) == ctx.src && e.1 == r));
+                    self.assimilate(me, r);
+                } else if let Some(i) = self.special_perm(ctx, label, "Exile which creature?") {
+                    let x = &self.perms[i];
+                    let card = x.copy_back.as_ref().map_or(x.card, |b| b.card).filter(|_| !x.is_token());
+                    self.leave(i, Zone::Exile, false);
+                    if let (Some(id), Some(r)) = (ctx.src, card) {
+                        self.ext.later.exiled.push((id, r));
+                    }
+                }
+            }
+            // The Needs of the Many. (It exiles itself: "exile ~".)
+            "special: you and yours are safe this turn" => {
+                let ts = self.stamp();
+                for i in 0..self.perms.len() {
+                    if self.perms[i].ctrl as usize == me && self.perms[i].is_creature() {
+                        self.perms[i].grant_eot(HEXPROOF | INDESTRUCTIBLE, ts);
+                    }
+                }
+                self.ext.later.shielded |= 1 << (me % 8);
+                self.recalc();
+            }
+            // Hoshi Sato, Exolinguist.
+            "special: the best of a card for each creature type" => {
+                let n = self.count_of(me, ctx.src, "creature types among non-borg creatures you control").unwrap_or(0);
+                let mut top = self.take_top(me, n.max(0) as usize);
+                let worth = |k: usize| self.players[me].cards[top[k] as usize].value;
+                let best = (0..top.len()).max_by(|&a, &b| worth(a).total_cmp(&worth(b)));
+                let names = || top.iter().map(|&c| self.players[me].cards[c as usize].name.clone()).collect();
+                if let Some(k) = self.h_choose(me, "Put which card into your hand?", names, best, false) {
+                    let c = top.remove(k);
+                    self.players[me].hand.push(c);
+                }
+                self.to_bottom_shuffled(me, top);
+            }
+            // U.S.S. Enterprise-D, Galaxy-Class.
+            "special: the top card for this turn" => {
+                if let Some(c) = self.players[me].library.pop() {
+                    self.may_play_exiled(me, (me as u8, c), self.play_until(me, false, false));
+                }
+            }
+            // Captain Jean-Luc Picard.
+            "special: a spacecraft with seven counters" => {
+                let pl = &self.players[me];
+                let ships: Vec<usize> = (0..pl.library.len())
+                    .filter(|&k| pl.cards[pl.library[k] as usize].has_subtype("spacecraft"))
+                    .collect();
+                let worth = |k: usize| pl.cards[pl.library[k] as usize].value;
+                let best = ships.iter().copied().max_by(|&a, &b| worth(a).total_cmp(&worth(b)));
+                if let Some(k) = self.h_card(me, me, human::Pile::Library, &ships, "Put which Spacecraft onto the battlefield?", best, true) {
+                    let c = self.players[me].library.remove(k);
+                    self.ext.later.entering_charge = 7;
+                    self.enter_all(me, &[c], false);
+                    self.ext.later.entering_charge = 0;
+                }
+                self.shuffle_library(me);
             }
             "special: static" => {}
             _ => debug_assert!(false, "no code for {label}"),

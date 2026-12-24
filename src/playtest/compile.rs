@@ -638,6 +638,8 @@ pub struct ActCost {
     pub remove_plus: bool,
     /// "Remove any number of +1/+1 counters": all of them (X = how many).
     pub remove_all: bool,
+    /// "Remove three counters from among creatures you control": of any kinds.
+    pub remove_among: u8,
     /// "Put a stun counter on ~" (1) / "put a page counter on ~" (2).
     pub add_counter: u8,
     /// 'Equipped creature has "{1}, {T}, tap ~: ..."' (Fishing Pole): compiled onto the
@@ -648,6 +650,10 @@ pub struct ActCost {
     pub tap_others: u8,
     pub tap_types: u16,
     pub tap_subtype: Option<String>,
+    /// "Tap three untapped artifact creatures you control": both types at once.
+    pub tap_artifact_creatures: bool,
+    /// "Tap three untapped ..." (not "another"), no {T} beside it: the source may be one.
+    pub tap_source_too: bool,
     /// Station (CR 702.184a): the tapped creature's power is what the ability counts.
     pub station: bool,
     /// "Exile ~" (from the battlefield).
@@ -656,6 +662,8 @@ pub struct ActCost {
     pub return_self: bool,
     /// "Exile ~ from your graveyard": only works from the graveyard.
     pub from_graveyard: bool,
+    /// "Put ~ from your graveyard on the bottom of your library": the same, not exiled.
+    pub to_library: bool,
     /// "Exile ~ from your hand": only works from the hand.
     pub from_hand: bool,
     /// "Exile N other (creature) cards from your graveyard".
@@ -866,6 +874,8 @@ pub enum Cond {
     AttackedThisTurn,
     /// "If ~ attacked this turn": the source itself did.
     SourceAttacked,
+    /// A condition `Game::later_cond` answers: its place in `later::CONDS`.
+    Later(u8),
     CreatureDiedThisTurn,
     /// N or more cards in your graveyard (creature cards only if `creatures`).
     Graveyard(u8, bool),
@@ -3960,6 +3970,7 @@ pub fn cond_of_state(c: &Cond) -> bool {
         | Cond::AttackedOrEntered(_)
         | Cond::AttackedThisTurn
         | Cond::SourceAttacked
+        | Cond::Later(_)
         | Cond::AttackerSubtype(_)
         | Cond::AttackersAtLeast(_)
         | Cond::AttackingPower(_)
@@ -5204,6 +5215,12 @@ fn cond_from(t: &str) -> Cond {
     if let Some(w) = word_after(t, "attacked with a ").filter(|_| t.contains(" entered")) {
         return Cond::AttackedOrEntered(w.to_string());
     }
+    if t.contains("you've cast a noncreature spell this turn") {
+        return Cond::CastNoncreatureThisTurn;
+    }
+    if let Some(k) = super::later::CONDS.iter().position(|c| t.contains(c)) {
+        return Cond::Later(k as u8);
+    }
     // "If an artifact entered the battlefield under your control this turn" (Iron Man,
     // Master of Machines).
     if let Some(w) = t
@@ -5778,7 +5795,9 @@ fn act_cost(text: &str) -> ActCost {
                 })
                 .unwrap_or(1)
         };
-        if let Some(rest) = p.strip_prefix("remove ") {
+        if let Some(rest) = p.strip_prefix("remove ").filter(|r| r.ends_with("counters from among creatures you control")) {
+            a.remove_among = count(rest);
+        } else if let Some(rest) = p.strip_prefix("remove ") {
             // "Remove three incubation counters from ~", "remove a +1/+1 counter from ~".
             a.remove = count(rest);
             a.remove_plus = rest.contains("+1/+1");
@@ -5790,7 +5809,12 @@ fn act_cost(text: &str) -> ActCost {
             a.tap_others = count(rest);
             let what = rest.split("untapped ").nth(1).unwrap_or("");
             let w = singular(what.split_whitespace().next().unwrap_or(""));
+            a.tap_source_too = !rest.starts_with("another") && !cost.contains("{t}");
             match w.as_str() {
+                "artifact" if what.starts_with("artifact creature") => {
+                    a.tap_types = T_CREATURE;
+                    a.tap_artifact_creatures = true;
+                }
                 "artifact" => a.tap_types = T_ARTIFACT,
                 "creature" => a.tap_types = T_CREATURE,
                 "land" => a.tap_types = T_LAND,
@@ -5804,6 +5828,9 @@ fn act_cost(text: &str) -> ActCost {
             a.discard_nonland = p.contains("discard a nonland");
         } else if p.starts_with("exile ~ from your graveyard") {
             a.from_graveyard = true;
+        } else if p == "put ~ from your graveyard on the bottom of your library" {
+            a.from_graveyard = true;
+            a.to_library = true;
         } else if p.starts_with("exile ~ from your hand")
             || p == "discard ~"
             || p == "discard this card"
@@ -7713,6 +7740,7 @@ pub fn compile(card: &Card) -> SimCard {
         shuffles_from_graveyard: own_text.contains("would be put into a graveyard from anywhere")
             && own_text.contains("shuffle it into its owner's library instead"),
         special: abilities.iter().any(|a| {
+            matches!(a.cond, Cond::Later(_)) ||
             a.effects.iter().any(|e| matches!(e, Effect::Rule(l) if super::special::is(l)))
         }),
         chooses_color: own_text.contains("enters, choose a color"),
@@ -8060,6 +8088,7 @@ impl Cond {
             | Cond::Harnessed => 0,
             Cond::AttackedThisTurn
             | Cond::SourceAttacked
+            | Cond::Later(_)
             | Cond::CreatureDiedThisTurn
             | Cond::Graveyard(..)
             | Cond::OpponentLostLife

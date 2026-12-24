@@ -3944,6 +3944,7 @@ impl<'a> Game<'a> {
             Cond::Storied => pl.enduring_story,
             Cond::AttackedThisTurn => pl.attacked_this_turn,
             Cond::SourceAttacked => src.is_some_and(|s| self.perms[s].attacked_turn),
+            Cond::Later(k) => self.later_cond(super::later::CONDS[*k as usize], p, src),
             Cond::CreatureDiedThisTurn => self.died_this_turn > 0,
             Cond::Graveyard(n, creatures) => {
                 let k = if *creatures {
@@ -4219,6 +4220,10 @@ impl<'a> Game<'a> {
                 (n > 0).then_some((y.attached?, n))
             })
             .collect();
+        // Rok-Tahk's 'Creatures you control have "{T}: Add {G}{G}"'; Quark: "you can't
+        // sacrifice Treasure tokens".
+        let gives_green = self.statics(p, None, "creatures you control have \"{t}: add {g}{g}.\"") > 0;
+        let keeps_treasures = self.statics(p, None, "you can't sacrifice treasure tokens") > 0;
         for (i, x) in self.perms.iter().enumerate() {
             if x.ctrl as usize != p {
                 continue;
@@ -4238,7 +4243,13 @@ impl<'a> Game<'a> {
             if x.is_creature() && x.sick && !x.has(HASTE) {
                 continue;
             }
+            if gives_green && x.is_creature() && !x.no_abilities {
+                // (Its own mana ability is worth keeping only if it makes more.)
+                out.push((i, 0b10000, 2, false));
+                continue;
+            }
             match x.tok {
+                Tok::Treasure if keeps_treasures => continue,
                 Tok::Treasure => {
                     out.push((i, 0b11111, 1, true));
                     continue;
@@ -5242,6 +5253,7 @@ impl<'a> Game<'a> {
                         Zone::Exile => pl.exile.push(r.1),
                         Zone::Hand => {
                             pl.hand.push(r.1);
+                            self.ext.later.returned |= 1 << (owner % 8);
                             // A commander returned to its owner's hand is still the
                             // commander (cast from the hand without tax; it goes to the
                             // command zone when it next dies). Without this a bounced
@@ -5403,6 +5415,7 @@ impl<'a> Game<'a> {
                     || *discard
                     || *life > 0
                     || extra.remove > 0
+                    || extra.remove_among > 0
                     || extra.tap_others > 0
                     || extra.sac_or_discard
                     || *tap && x.tapped
@@ -5906,6 +5919,9 @@ impl<'a> Game<'a> {
             self.perms[i].commander = px.commander_away.remove(k).1;
         }
         let id = self.perms[i].id;
+        if std::mem::take(&mut self.ext.later.assimilating) {
+            self.becomes_borg(i);
+        }
         if std::mem::take(&mut self.ext.enter_as_food) {
             let x = &mut self.perms[i];
             x.types = (x.types & T_LEGENDARY) | T_ARTIFACT;
@@ -5916,7 +5932,7 @@ impl<'a> Game<'a> {
         // "As this land enters, you may behold a Jace. If you don't, it enters tapped."
         let beheld = c.behold_untapped && self.cond_holds(&Cond::CanBeholdJace, ctrl, None);
         // ("Whiplash enters tapped": any permanent, not only lands.)
-        if c.enters_tapped && !beheld {
+        if c.enters_tapped && !beheld && !self.pays_to_enter_untapped(ctrl, c) {
             self.perms[i].tapped = true;
         }
         if let Some(cond) = &c.enters_tapped_unless {
@@ -6644,6 +6660,9 @@ impl<'a> Game<'a> {
                 if ev == Ev::Counters {
                     // "+1/+1 counters are put on ..." (Wildwood Scourge): not other kinds.
                     if trig_has!(a.text, "+1/+1 counter") && !self.ext.counters_plus {
+                        continue;
+                    }
+                    if self.ext.later.on && self.ext.counters_plus && a.text.contains("charge counters are put on") {
                         continue;
                     }
                     // A permanent entering with counters isn't yet there for its own
@@ -7993,7 +8012,7 @@ impl<'a> Game<'a> {
     /// hexproof" (Captain America, Super-Soldier, while he has a shield counter): opponents
     /// can't target this player.
     pub fn player_hexproof(&self, p: usize) -> bool {
-        self.controls_static(p, None, |t| {
+        self.ext.later.shielded & 1 << (p % 8) != 0 || self.controls_static(p, None, |t| {
             has!(t, "you have hexproof") || has!(t, "you and ") && has!(t, "have hexproof")
         })
     }
@@ -8066,6 +8085,7 @@ impl<'a> Game<'a> {
         self.ext.discard_seen.clear();
         self.ext.unresolved.clear();
         self.ext.later.life_lost = [0; 8];
+        self.ext.later.returned = 0;
         self.ext.later.any_hand &= !(1 << (self.active % 8));
         // Echo copies an ability on the stack: at most one that resolved this turn, never
         // one from an earlier turn.

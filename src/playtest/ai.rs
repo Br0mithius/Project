@@ -4784,7 +4784,9 @@ pub fn choose_modes(g: &Game, ctx: &Ctx, ab: &SimAbility, used: u32) -> Vec<usiz
     v.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap());
     // "Choose one or both" / "one or more" (Decoy Ploy, Pinecone Strike): the best mode and
     // every other one that does something.
-    let any_number = any_number_of_modes(ab);
+    // (Captain James T. Kirk: "choose one. If you have no cards in hand, choose one or more".)
+    let empty_hand = has_empty_hand_modes(ab) && !g.players[ctx.ctrl].hand.is_empty();
+    let any_number = any_number_of_modes(ab) && !empty_hand;
     // "Choose up to X —" (The Ruinous Wrecking Crew): up to X different modes, each only
     // if it does something.
     if has!(ab.text, "choose up to x") {
@@ -4806,6 +4808,10 @@ pub fn choose_modes(g: &Game, ctx: &Ctx, ab: &SimAbility, used: u32) -> Vec<usiz
 }
 
 /// "Choose one or both" / "choose one or more": any number of the modes, at least one.
+pub(crate) fn has_empty_hand_modes(a: &SimAbility) -> bool {
+    a.text.contains("choose one. if you have no cards in hand, choose one or more instead")
+}
+
 fn any_number_of_modes(a: &SimAbility) -> bool {
     [
         "choose one or both",

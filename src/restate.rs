@@ -59,6 +59,10 @@ const STEPS: &[(&str, &str)] = &[
         "put a +1/+1 counter on ~, then add an amount of {g} equal to the number of counters on her.",
         "put a +1/+1 counter on ~.⟫add an amount of {g} equal to the number of counters on ~.",
     ),
+    (
+        "draw a card. if you control a whale and haven't begun an extra turn this game, take an extra turn after this one.",
+        "draw a card.⟫if you control a whale and haven't begun an extra turn this game, take one extra turn after this one.",
+    ),
     // ("It" is the creature itself: Tactical Officer.)
     (
         "put a +1/+1 counter on ~. untap it.",
@@ -70,14 +74,39 @@ const STEPS: &[(&str, &str)] = &[
         "mill three cards. then return a land card from your graveyard to your hand. if you can't, create a treasure token.",
     ),
     (
+        "assimilate a creature card exiled with it. if you can't, exile up to one target creature.",
+        "assimilate a creature card exiled with it. if you can't, exile up to one target creature.",
+    ),
+    (
         "~ deals twice x damage to target creature. if that creature would die this turn, exile it instead.",
         "~ deals twice x damage to target creature. if that creature would die this turn, exile it instead.",
     ),
 ];
 
+/// A triggered ability a card gives to others, as one of its own that watches them: the same
+/// trigger, the same controller. (Hive Mind Coprocessor, Antagonist Incorporator, Combadge.)
+fn granted(line: String) -> String {
+    if let Some(rest) = line.strip_prefix("when ~ enters untapped, ") {
+        return format!("when ~ enters, if ~ entered untapped, {rest}");
+    }
+    let Some(inner) = line.strip_suffix('"') else { return line };
+    if let Some(rest) = inner.strip_prefix(
+        "artifact creatures you control have \"whenever ~ deals combat damage to a player, ",
+    ) {
+        return format!("whenever an artifact creature you control deals combat damage to a player, {rest}");
+    }
+    if inner
+        == "equipped creature has \"whenever ~ attacks while you control another creature with a communicator attached to it, ~ can't be blocked this turn."
+    {
+        return "whenever equipped creature attacks, if you control another creature with a communicator attached to it, equipped creature can't be blocked this turn.".into();
+    }
+    line
+}
+
 /// One line that is two abilities, as two lines: "when ~ enters and at the beginning of your
 /// upkeep, ...".
 pub fn split(line: String) -> Vec<String> {
+    let line = granted(line);
     match line.strip_prefix("when ~ enters and at the beginning of your upkeep, ") {
         Some(rest) => vec![
             format!("when ~ enters, {rest}"),

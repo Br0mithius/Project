@@ -56,6 +56,8 @@ mod trk_tests;
 #[cfg(test)]
 mod trk_card_tests;
 #[cfg(test)]
+mod trk_simple_tests;
+#[cfg(test)]
 mod trk_mech_tests;
 #[cfg(test)]
 mod payment_tests;
@@ -2856,15 +2858,7 @@ impl<'a> Game<'a> {
         let mut c: Vec<&Perm> = self
             .perms
             .iter()
-            .filter(|x| {
-                x.ctrl as usize == p
-                    && x.id != src_id
-                    && !x.tapped
-                    && (x.is(e.tap_types) || e.tap_types & T_CREATURE != 0 && x.is_creature())
-                    && e.tap_subtype
-                        .as_ref()
-                        .is_none_or(|s| x.subtypes.iter().any(|t| t == s))
-            })
+            .filter(|x| x.ctrl as usize == p && Self::taps_for(x, src_id, e))
             .collect();
         if e.station {
             // (0 power adds nothing, but may be tapped for it.)
@@ -2877,6 +2871,17 @@ impl<'a> Game<'a> {
         c.iter().take(e.tap_others as usize).map(|x| x.id).collect()
     }
 
+    /// May `x` be tapped for the cost `e` of an ability of `src_id`?
+    fn taps_for(x: &Perm, src_id: u32, e: &ActCost) -> bool {
+        (x.id != src_id || e.tap_source_too)
+            && !x.tapped
+            && (x.is(e.tap_types) || e.tap_types & T_CREATURE != 0 && x.is_creature())
+            && (!e.tap_artifact_creatures || x.is(T_ARTIFACT))
+            && e.tap_subtype
+                .as_ref()
+                .is_none_or(|s| x.subtypes.iter().any(|t| t == s))
+    }
+
     /// `tap_helpers`, or the permanents the player at the table taps for the cost.
     fn h_tap_helpers(&self, p: usize, src_id: u32, e: &ActCost) -> Vec<u32> {
         let bot = self.tap_helpers(p, src_id, e);
@@ -2884,16 +2889,7 @@ impl<'a> Game<'a> {
             return bot;
         }
         let cands: Vec<usize> = (0..self.perms.len())
-            .filter(|&i| {
-                let x = &self.perms[i];
-                x.ctrl as usize == p
-                    && x.id != src_id
-                    && !x.tapped
-                    && (x.is(e.tap_types) || e.tap_types & T_CREATURE != 0 && x.is_creature())
-                    && e.tap_subtype
-                        .as_ref()
-                        .is_none_or(|s| x.subtypes.iter().any(|t| t == s))
-            })
+            .filter(|&i| self.perms[i].ctrl as usize == p && Self::taps_for(&self.perms[i], src_id, e))
             .collect();
         if cands.len() <= bot.len() {
             return bot;
@@ -3139,6 +3135,9 @@ impl<'a> Game<'a> {
                     if have < extra.remove as i16 {
                         return None;
                     }
+                }
+                if extra.remove_among > 0 && self.counters_among_creatures(p) < extra.remove_among as i32 {
+                    return None;
                 }
                 if extra.tap_others > 0
                     && self.tap_helpers(p, x.id, extra).len() < extra.tap_others as usize
@@ -3436,6 +3435,7 @@ impl<'a> Game<'a> {
                         y.other_counters = stat_add(y.other_counters, -(n as i32));
                     }
                 }
+                self.remove_among_creatures(p, extra.remove_among as i32);
                 match extra.add_counter {
                     1 => self.perms[i].stun += 1,
                     2 => self.add_other_counters(i, 1),
@@ -3701,6 +3701,12 @@ impl<'a> Game<'a> {
             slots.push(gk);
         }
         self.exile_from_graveyard(p, slots);
+        if extra.to_library {
+            if let Some(k) = self.players[p].exile.iter().rposition(|&c| c == idx) {
+                self.players[p].exile.remove(k);
+                self.players[p].library.insert(0, idx);
+            }
+        }
         self.note(|| format!("P{} activates {} from the graveyard", p, c.name));
         self.pending.push(Pending {
             ctrl: p as u8,
