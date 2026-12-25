@@ -46,7 +46,7 @@ fn main() {
     let secs = t.elapsed().as_secs_f32();
     if let Ok(prefix) = std::env::var("OPT_OUT") {
         deck.save(std::path::Path::new(&format!("{prefix}_start.txt"))).expect("save");
-        let best = rep.as_ref().map_or(deck.clone(), |r| r.recommended().clone());
+        let best = rep.as_ref().map_or(deck.clone(), |r| r.best.clone());
         best.save(std::path::Path::new(&format!("{prefix}_best.txt"))).expect("save");
     }
     if let Some(r) = &rep {
