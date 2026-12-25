@@ -3,8 +3,9 @@
   train.py fit <out.bin> <file or glob>[=weight]...   the network the app ships
   train.py cv <file or glob>...                       its gain on decks left out of the training
 
-Gain: the look-ahead's score (win chance two rounds on, in points) of the network's play over the
-ordinary bot's, a decision. Needs numpy and jax (CPU). SIZES="(32,16)" (learned.rs: H1, H2) and EPOCHS=6 are the app's."""
+Gain: the lead teach_games wrote (half games won, half the win chance two rounds on, in points) of
+the network's play over the ordinary bot's, a decision. Judge a network on files written with
+MSH_TEACH_WON=1, by games won alone. Needs numpy and jax (CPU). SIZES="(32,16)" (learned.rs: H1, H2) and EPOCHS=8 are the app's."""
 import glob, os, sys
 import numpy as np, jax, jax.numpy as jnp
 
@@ -13,7 +14,7 @@ CAND = PLAIN + KINDS * GROUPS
 WIDTH = 8
 LIMIT = 4.0  # learned.rs: LIMIT
 SIZES = eval(os.environ.get("SIZES", "(32, 16)"))
-EPOCHS = int(os.environ.get("EPOCHS", "6"))
+EPOCHS = int(os.environ.get("EPOCHS", "8"))
 
 
 def load(files):
@@ -71,7 +72,6 @@ def fit(S, C, L, M, weight, mean, sd, seed=0, batch=512, rate=2e-3, decay=1e-2, 
         (jax.random.normal(k, (a, b)) * (2 / a) ** 0.5 * (1 if b > 1 else 0.1), jnp.zeros(b))
         for k, a, b in zip(keys, sizes[:-1], sizes[1:])
     ]
-    L = L.clip(-0.5, 0.5)
     steps = EPOCHS * (len(L) // batch)
 
     def loss(net, s, c, l, m, w, key):

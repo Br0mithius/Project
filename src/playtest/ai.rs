@@ -7834,10 +7834,13 @@ fn learned_choice(
     moves[best]
 }
 
-/// (`exp::TEACH`) Scores a third of the choices with the look-ahead, `MSH_TEACH_DEALS` deals
-/// and `MSH_TEACH_ROUNDS` rounds on, and writes them down: how many plays, the seat, the round,
+/// (`exp::TEACH`) Tries every play of a third of the choices on `MSH_TEACH_DEALS` deals, each
+/// played to the end of the game, and writes them down: how many plays, the seat, the round,
 /// the board, and for each play its lead over the bot's own and that lead's standard error, and
-/// its numbers. Returns the search's choice with `TEACH_FOLLOW`.
+/// its numbers. The lead is `MSH_TEACH_WON` parts games won (1 or 0) and the rest the win chance
+/// `MSH_TEACH_ROUNDS` rounds on: the chance alone misjudges some plays, games won alone are
+/// noisy. With `TEACH_FOLLOW` it returns the play with the best chance. Scores worked out
+/// before are taken from there (`teach::scores`).
 fn teach_choice(
     g: &mut Game,
     ch: &mut super::learned::Choice,
@@ -7854,31 +7857,42 @@ fn teach_choice(
         return None;
     }
     ch.plan = plan_worth(ch.opts, ch.budget, None);
-    let deals = tuned!("MSH_TEACH_DEALS", 2.0) as u32;
+    let deals = tuned!("MSH_TEACH_DEALS", 3.0) as u32;
     let rounds = tuned!("MSH_TEACH_ROUNDS", 2.0) as u32;
-    let t = super::search::table(g, p, moves.len(), deals, rounds, |c, m| match moves[m] {
-        Some(k) => {
-            if m > 0 {
-                c.ext.reserve.set(0);
-                c.ext.follow.set(Mana::default());
+    let share = tuned!("MSH_TEACH_WON", 0.5) as f64;
+    let mut t = teach::scores(moves.len(), || {
+        let make = |c: &mut Game, m: usize| match moves[m] {
+            Some(k) => {
+                if m > 0 {
+                    c.ext.reserve.set(0);
+                    c.ext.follow.set(Mana::default());
+                }
+                take_act(c, p, ch.opts[k].2);
             }
-            take_act(c, p, ch.opts[k].2);
-        }
-        None => c.end_main_phase(),
+            None => c.end_main_phase(),
+        };
+        super::search::table(g, p, moves.len(), deals, rounds, make)
     });
+    let won = t.split_off(t.len() / 2);
     teach::put(&[moves.len() as f32, p as f32, g.round as f32]);
     teach::put(&learned::state(g, ch));
     let d = t.len() as f64;
     let mut best = (0, 0.0);
+    // Mean and its standard error.
+    let stat = |leads: &[f64]| {
+        let mean = leads.iter().sum::<f64>() / d;
+        let sq = leads.iter().map(|x| x * x).sum::<f64>() / d;
+        (mean, ((sq - mean * mean).max(0.0) / (d - 1.0)).sqrt())
+    };
     for (m, &k) in moves.iter().enumerate() {
-        let leads = t.iter().map(|r| r[m] - r[0]);
-        let mean = leads.clone().sum::<f64>() / d;
-        let sq = leads.map(|x| x * x).sum::<f64>() / d;
-        let se = ((sq - mean * mean).max(0.0) / (d - 1.0)).sqrt();
+        let chance: Vec<f64> = t.iter().map(|r| r[m] - r[0]).collect();
+        let (mean, se) = stat(&chance);
         if mean > se && mean > best.1 {
             best = (m, mean);
         }
-        teach::put(&[mean as f32, se as f32]);
+        let both = won.iter().zip(chance).map(|(r, c)| share * (r[m] - r[0]) + (1.0 - share) * c);
+        let (lead, se) = stat(&both.collect::<Vec<_>>());
+        teach::put(&[lead as f32, se as f32]);
         teach::put(&learned::cand(g, ch, k, m == 0));
     }
     if best.0 == 0 || !exp_on(g, p, exp::TEACH_FOLLOW) {

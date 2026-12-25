@@ -110,8 +110,18 @@ pub fn best(g: &Game, p: usize, n: usize, cfg: Config, make: impl Fn(&mut Game, 
     best.0
 }
 
-/// Every candidate's score on every deal, `[deal][candidate]`, for training (`learned::teach`).
-/// The deals aren't the ones `best` tries.
+thread_local! {
+    static ON_THE_WAY: std::cell::Cell<Option<f32>> = const { std::cell::Cell::new(None) };
+}
+
+/// `Until::Past`: notes `p`'s chance to win as the board shows it now.
+pub(super) fn seen_on_the_way(g: &Game, p: usize) {
+    ON_THE_WAY.set(Some(chance(g, p)));
+}
+
+/// Every candidate on every deal, `[deal][candidate]`, for training (`learned::teach`): first
+/// `p`'s chance after `rounds` rounds, in 1024ths, then, from the same games played to their
+/// end, who won (1 or 0). The deals aren't the ones `best` tries.
 pub fn table(
     g: &Game,
     p: usize,
@@ -120,16 +130,23 @@ pub fn table(
     rounds: u32,
     make: impl Fn(&mut Game, usize),
 ) -> Vec<Vec<f64>> {
-    let until = Until::Turns(rounds * g.alive_count() as u32 - 1);
+    let until = Until::Past(rounds * g.alive_count() as u32 - 1, p);
     let mut c = g.copy();
-    (0..deals)
-        .map(|k| {
-            let seed = deal_seed(g, p, k + 1000);
-            (0..n)
-                .map(|m| score(g, &mut c, p, m, seed, until, &make))
-                .collect()
-        })
-        .collect()
+    let (mut way, mut end) = (Vec::new(), Vec::new());
+    for k in 0..deals {
+        let seed = deal_seed(g, p, k + 1000);
+        let (mut a, mut b) = (Vec::new(), Vec::new());
+        for m in 0..n {
+            ON_THE_WAY.set(None);
+            let won = score(g, &mut c, p, m, seed, until, &make);
+            a.push(ON_THE_WAY.get().map_or(won, |x| (x as f64 * 1024.0).round() / 1024.0));
+            b.push(won);
+        }
+        way.push(a);
+        end.push(b);
+    }
+    way.append(&mut end);
+    way
 }
 
 /// How candidate `m` turns out for `p` on one deal, 0 to 1 (`c`: a copy to play it on).
@@ -205,6 +222,38 @@ mod tests {
             seen += u32::from(real(m) != real(&other));
         }
         assert!(told_apart > 0 && seen > 0, "{told_apart} {seen}");
+    }
+
+    /// The table's first half is what stopping after those rounds shows, the second who won.
+    #[test]
+    fn the_table_plays_on_to_the_end() {
+        let d = deck();
+        let mut g = start(&d);
+        g.mains = Some(Vec::new());
+        play(&mut g);
+        let make = |c: &mut Game, m: usize| {
+            if m == 1 {
+                c.end_main_phase()
+            }
+        };
+        let (mut won, mut over) = (0.0, 0);
+        for m in g.mains.take().unwrap().iter().step_by(5) {
+            let p = m.active;
+            let t = table(m, p, 2, 2, 1, make);
+            let mut c = m.copy();
+            for (k, seed) in [0, 1].map(|k| (k, deal_seed(m, p, k as u32 + 1000))) {
+                for a in 0..2 {
+                    let until = Until::Turns(m.alive_count() as u32 - 1);
+                    let stopped = score(m, &mut c, p, a, seed, until, &make);
+                    let end = score(m, &mut c, p, a, seed, Until::GameOver, &make);
+                    assert_eq!(t[k][a], (stopped as f32 as f64 * 1024.0).round() / 1024.0);
+                    assert_eq!(t[2 + k][a], end);
+                    won += end;
+                    over += 1;
+                }
+            }
+        }
+        assert!(won > 0.0 && won < over as f64, "{won} of {over}");
     }
 
     /// With its switch on a bot looks ahead and sometimes changes its mind; with it off

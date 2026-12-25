@@ -551,12 +551,15 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 // 91: The land for the turn (`exp::TAPPED_LAND_TIMING`): one that enters tapped whenever one more
 //    mana gets nothing more done this turn, whatever colours the untapped ones bring; "enters
 //    tapped unless" lands judged as the table stands. One seat: Thanos 75 +1.6 at the realistic
-//    and +0.8 at the stress table. With the bit off the games are SIM 89's. (90 is kept for the
-//    next network.)
+//    and +0.8 at the stress table. With the bit off the games are SIM 89's.
 // 92: Two mistakes in 91's land choice (found by its review): a creature with a power-up was counted
 //    alone and with it, both at once, among what more mana does; "enters tapped unless you control
 //    two or more other lands" read as tapped with exactly two lands out.
-pub const SIM_VERSION: u32 = 92;
+// 93: A new network for the learned pilot (`data/pilot_net.bin`; the code and its inputs are
+//    unchanged), taught by who won the games it was tried in, not by the win chance two rounds on
+//    alone. One seat (reviewer): Thanos 75 +1.0 at the realistic and +0.9 at the stress table,
+//    league decks +0.5, unseen commanders +4.1. (90 is unused.)
+pub const SIM_VERSION: u32 = 93;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

@@ -486,6 +486,42 @@ pub mod teach {
     thread_local! {
         /// The numbers written so far, while this thread collects.
         pub static OUT: RefCell<Option<Vec<f32>>> = const { RefCell::new(None) };
+        /// This game's scores, `scores`: written down, or read if there from the start.
+        pub static SCORES: RefCell<Scores> = const { RefCell::new(Scores { all: Vec::new(), read: None }) };
+    }
+
+    /// Every choice of a game as the look-ahead scored it: the number of plays and of deals,
+    /// then every play's score, deal by deal.
+    #[derive(Default)]
+    pub struct Scores {
+        pub all: Vec<f32>,
+        /// How far they are read, when they were known before the game.
+        pub read: Option<usize>,
+    }
+
+    /// The scores of the next choice, `n` plays: the known ones, or `make`'s, written down. So
+    /// the slow part is done once, and other numbers about the same choices can be tried.
+    pub fn scores(n: usize, make: impl FnOnce() -> Vec<Vec<f64>>) -> Vec<Vec<f64>> {
+        let known = SCORES.with(|s| {
+            let s = &mut *s.borrow_mut();
+            let at = s.read.as_mut()?;
+            assert_eq!(s.all.get(*at), Some(&(n as f32)), "another game than was scored");
+            let deals = s.all[*at + 1] as usize;
+            let from = *at + 2;
+            *at = from + n * deals;
+            Some(s.all[from..*at].to_vec())
+        });
+        let flat = known.unwrap_or_else(|| {
+            let t = make();
+            let flat: Vec<f32> = t.iter().flatten().map(|&x| x as f32).collect();
+            SCORES.with(|s| {
+                let all = &mut s.borrow_mut().all;
+                all.extend([n as f32, t.len() as f32]);
+                all.extend(&flat);
+            });
+            flat
+        });
+        flat.chunks(n).map(|d| d.iter().map(|&x| x as f64).collect()).collect()
     }
 
     pub fn put(v: &[f32]) {

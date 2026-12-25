@@ -1,0 +1,14 @@
+purpose	first	last	used_by	date	note
+policy_ab	150401	150408	second network against the first, one seat (confirmation)	2026-12-25	also 150401-150404 every seat
+policy_ab	150411	150414	networks shown the end of the turn	2026-12-24	exploration, SIM 88
+policy_ab	150421	150421	second network, first look	2026-12-25	exploration
+teach_games	9001	9002	exam scored two rounds on	2026-12-24	SIM 88
+teach_games	9201	9240	training games scored two rounds on	2026-12-24	SIM 88, design only
+teach_games	9301	9320	the same, practice decks	2026-12-24	with 93400
+teach_games	9501	9501	Thanos's choices at several horizons	2026-12-24	SIM 88
+teach_games	9401	9403	exam C, games played to the end	2026-12-24	SIM 89, with 940100-940900 and 941100-941300
+teach_games	9601	9612	training games, played to the end	2026-12-24	SIM 89, with 9701-9712
+teach_games	961100	965999	the same, more	2026-12-24	with 966100-966999 and 971100-976999, not all used
+teach_games	980100	982300	exam D, looked at once	2026-12-25	
+policy_ab	120105	120112	second network, reviewer's confirmation	2026-12-25	headline
+identity	8062	8063	second network, reviewer's same-games check	2026-12-25	
