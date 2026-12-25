@@ -94,6 +94,23 @@ given +9.0 / +5.3 / +11.0 / +4.6 without.
 
 These are gains against bots at the table. Real players may punish or reward patience differently.
 
+## A rule a person can use
+
+From the play guide's retest on SIM 94, one seat (Thanos, five-swap list), author's numbers. When the
+opponents' creatures together have power of at least three quarters of your life, attack only with the
+commander (if no single blocker could kill him), unless the attack kills a player. Otherwise attack as the
+careful habit does, plus the commander. Win-rate points against the careful habit (24,000 games a table,
+seeds 70621-70624 and 70631-70634, the rule fixed before they ran):
+
+| | Realistic | Stress |
+|---|---|---|
+| The rule | +6.1 ± 0.3 | +1.0 ± 0.3 |
+| The attack network | +5.2 | +2.0 |
+| The rule, opponents without the network | +6.5 ± 0.4 | +1.1 ± 0.3 |
+
+The network's gain is mostly from sending fewer small creatures: it holds back those of power 1 to 3, and
+copying only its choice of target gained nothing. Raw games: `play_guide/raw/sim94/rule/` in the project files.
+
 ## Speed: games are longer
 
 CI's speed check, 9 league decks, one thread: **8,763 games a minute before, 5,788 after (-34%)**; the
