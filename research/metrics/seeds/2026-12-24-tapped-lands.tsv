@@ -7,3 +7,6 @@ policy_ab	120081	120088	reviewer: TAPPED_LAND_TIMING, eight league decks, 2,000 
 identity	8058	8059	reviewer: bit off vs main f13380e7, 4,000 league and 4,000 peer games	2026-12-24	same logs
 policy_ab	160031	160038	SIM 92 (author): against SIM 91's land choice, Thanos 75, realistic and stress table, 10,000 each	2026-12-24	0.00 +- 0.02, -0.02 +- 0.02
 policy_ab	160041	160048	SIM 92 (author): the same, eight league decks, 2,000 a deck	2026-12-24	+0.01 +- 0.00
+policy_ab	120089	120092	reviewer: SIM 92 against SIM 91's land choice, Thanos 75, realistic and stress table, 10,000 each	2026-12-25	-0.03 +- 0.01, +0.03 +- 0.02
+policy_ab	120101	120104	reviewer: the same, eight league decks, 2,000 a deck	2026-12-25	-0.01 +- 0.01
+identity	8060	8061	reviewer: SIM 92 with SIM 91's land choice vs SIM 91, 4,000 league and 4,000 peer games	2026-12-25	same logs
