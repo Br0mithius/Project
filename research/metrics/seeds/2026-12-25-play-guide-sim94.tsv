@@ -1,0 +1,13 @@
+purpose	first	last	used_by	date	note
+play_guide	70561	70568	play guide on SIM 94, exploring the new attackers and candidate rules	2026-12-25	used to choose rules, not quoted
+play_guide	70571	70574	play guide on SIM 94, habits, realistic table	2026-12-25	6,000 games a seed; plan written first (PREREG_sim94.md in /mnt/project-files/play_guide), results in raw/sim94 there
+play_guide	70581	70582	play guide on SIM 94, habits, stress table	2026-12-25	6,000 games a seed
+play_guide	70591	70592	play guide on SIM 94, life totals and losses	2026-12-25	70591 realistic table, 70592 stress table
+play_guide	70601	70604	play guide on SIM 94, decision tests, realistic table	2026-12-25	1,000 games each
+play_guide	70605	70608	play guide on SIM 94, decision tests, stress table	2026-12-25	700 games each
+play_guide	70611	70611	play guide on SIM 94, big turns	2026-12-25	
+play_guide	70612	70613	play guide on SIM 94, draw-order test	2026-12-25	70612 ranks, 70613 tests
+play_guide	70614	70615	play guide on SIM 94, free-exile test	2026-12-25	
+play_guide	70621	70624	play guide on SIM 94, confirming the attack rule, realistic table	2026-12-25	6,000 games each; rule named in the plan's addendum before these ran; raw/sim94/rule
+play_guide	70631	70634	play guide on SIM 94, confirming the attack rule, stress table	2026-12-25	6,000 games each
+play_guide	70641	70642	play guide on SIM 94, the attack rule against opponents without the attack network	2026-12-25	12,000 games each; 70641 realistic table, 70642 stress table
