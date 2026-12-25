@@ -2,4 +2,4 @@
 # (research/tools/speed_gate.sh). The first word of the first line without a # is the full commit id.
 # Move it forward only when a speed-up lands (to that merge), or when a slowdown is accepted
 # on purpose; say which here, with the numbers.
-1a5a6f85f11509adaf9eb3b65fe67ec204c0a06a SIM 94 (the learned attack), 25 Dec 2026: a slowdown accepted on purpose by the coordinator, because games last longer (13 to 15 rounds, bigger boards); numbers in research/ai/learned-attacks.md. Before: 5d3f08c6 (SIM 73 with PR 253).
+1e07e24bcd6d288514461527e397e4abf9160fbd SIM 94 (the learned attack), 25 Dec 2026: a slowdown accepted on purpose by the coordinator, because games last longer (13 to 15 rounds, bigger boards); 8,763 to 5,788 games a minute (research/ai/learned-attacks.md). Before: 5d3f08c6 (SIM 73 with PR 253).

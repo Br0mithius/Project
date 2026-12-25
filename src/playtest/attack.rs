@@ -8,7 +8,6 @@
 use super::super::combat::Def;
 use super::super::learned::{Net, teach};
 use super::super::search;
-use super::super::state::*;
 use super::*;
 
 /// An attack, told by how it is made: what is ready to attack can still change between the
@@ -744,4 +743,12 @@ impl<'a, 'g> Board<'a, 'g> {
         }
         f
     }
+}
+
+/// (Tests) What the network is told of an attack, and how it rates it against `own`.
+#[cfg(test)]
+pub fn told(g: &Game, p: usize, own: &[(u32, Def)], way: Way) -> ([f32; CAND], f32) {
+    let b = Board::new(g, p, own).expect("something can attack");
+    let (mine, f) = (b.cand(&(Way::Own, b.to(Way::Own))), b.cand(&(way, b.to(way))));
+    (f, net().score(&net().start(&b.state(), &mine), &f))
 }
