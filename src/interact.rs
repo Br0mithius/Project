@@ -959,15 +959,10 @@ pub fn optimize(
     } else {
         None
     };
-    // The deck changes only when the whole result holds on games no round chose it on.
-    let best = if final_gain.is_some_and(|g| g.score.z() >= 2.0) {
-        cur
-    } else {
-        deck.clone()
-    };
+    // (The deck `final_gain` measured, clearly better or not: `recommended` picks which to play.)
     Some(crate::optimize::OptReport {
         start: deck.clone(),
-        best,
+        best: cur,
         steps,
         final_gain,
         table_decks: opp.table.len(),

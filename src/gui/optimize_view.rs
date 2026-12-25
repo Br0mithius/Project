@@ -391,7 +391,9 @@ impl GuiApp {
             .auto_shrink([false, false])
             .show(ui, |ui| {
                 if let Some(r) = &self.opt.report {
-                    if r.final_gain.is_some() && r.start == self.deck {
+                    // (Not offered when it came out worse: the report then says to keep your deck.)
+                    let ahead = r.final_gain.is_some_and(|g| g.score.gain > 0.0);
+                    if ahead && r.start == self.deck {
                         let clear = r.final_gain.is_some_and(|g| g.score.z() >= 2.0);
                         let label = if clear {
                             "Use the optimised deck"
