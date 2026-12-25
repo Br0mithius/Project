@@ -560,8 +560,10 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    alone. One seat (reviewer): Thanos 75 +1.0 at the realistic and +0.9 at the stress table,
 //    league decks +0.5, unseen commanders +4.1. (90 is unused.)
 // 94: A small network picks the attack (`exp::ATTACK_NET`, `data/attack_net.bin`), among the bot's own
-//    and others like it. Numbers: research/ai/learned-attacks.md. Games last
-//    longer (13 to 15 rounds): fewer creatures die in bad attacks.
+//    and others like it. One seat (reviewer): Thanos 75 +8.5 at the realistic
+//    and +4.6 at the stress table, league decks +11.3, unseen commanders +4.7
+//    (research/ai/learned-attacks.md). Games last longer (13 to 15 rounds): fewer creatures die in bad
+//    attacks.
 pub const SIM_VERSION: u32 = 94;
 
 pub const FILE: &str = "sim_card_values.tsv";

@@ -62,20 +62,22 @@ time of a game; the quick guess in `Board::clashes` gains as much for a tenth of
 
 ## Results
 
-Real games, win rate against SIM 93's attack, author. One seat: seeds 150521-150528; every seat (against
-the same table where the measured seat goes back to its old attack): 150521-150524. A seed is 4,000
-games at each Thanos table, 1,000 a league deck, 320 a deck for the 20 unseen commanders.
+Real games, win rate against SIM 93's attack. One seat: reviewer's seeds 125016-125023 (the headline), author's
+150521-150528. Every seat (the measured seat goes back to its old attack at the same table): 125024-125025
+and 150521-150524. A seed is 4,000 games at each Thanos table, 1,000 a league deck, 320 a deck for the 20
+unseen commanders.
 
-| | One seat | Every seat |
-|---|---|---|
-| Thanos 75, realistic table | **+8.9 ± 0.3** | +5.3 ± 0.4 |
-| Thanos 75, stress table | **+5.4 ± 0.3** | +2.6 ± 0.4 |
-| Mean of the eight league decks | **+11.0 ± 0.2** | +6.2 ± 0.3 |
-| Mean of 20 unseen commanders | **+4.8 ± 0.2** | +3.2 ± 0.3 |
+| | One seat, reviewer | One seat, author | Every seat, reviewer | Every seat, author |
+|---|---|---|---|---|
+| Thanos 75, realistic table | **+8.5 ± 0.2** | +8.9 ± 0.3 | +5.7 ± 0.1 | +5.3 ± 0.4 |
+| Thanos 75, stress table | **+4.6 ± 0.2** | +5.4 ± 0.3 | +2.5 ± 0.3 | +2.6 ± 0.4 |
+| Mean of the eight league decks | **+11.3 ± 0.2** | +11.0 ± 0.2 | +6.8 ± 0.1 | +6.2 ± 0.3 |
+| Mean of 20 unseen commanders | **+4.7 ± 0.3** | +4.8 ± 0.2 | +3.1 ± 0.4 | +3.2 ± 0.3 |
 
-Every league deck gains: one seat from +7.5 (Javi) to +13.5 (Thomas), every seat from +2.3 (Drake) to
+Every league deck gains (author): one seat from +7.5 (Javi) to +13.5 (Thomas), every seat from +2.3 (Drake) to
 +9.7 (Andrew). The rule set beforehand (mean above 0 by 2 standard errors, no group below 0 by more than
-one) is met. One thing isn't blind: the exception for a last opponent without creatures came after the first
+one) is met. One thing in the author's runs isn't blind (the
+reviewer's seeds are): the exception for a last opponent without creatures came after the first
 five seeds, because two rules tests failed on it. All eight were then played again with it; those five had
 given +9.0 / +5.3 / +11.0 / +4.6 without.
 
@@ -94,13 +96,14 @@ These are gains against bots at the table. Real players may punish or reward pat
 
 ## Speed: games are longer
 
-CI's speed check, 9 league decks, one thread: **10,346 games a minute before, 6,861 after (-34%)**; the
-floor is 2,000.
+CI's speed check, 9 league decks, one thread: **8,763 games a minute before, 5,788 after (-34%)**; the
+floor is 2,000. (A quicker runner read 10,346 and 6,861.)
 
 Working out the attack and throwing it away, on the same games, costs about 7%: 5.9% more instructions
 (callgrind, 60 games, start-up taken off), 7.0% by a clock inside the bot, the same in three runs, and
 with and without it in turn (144 pairs of 250 games, a noisy machine) median +7.1% (95% range 4.6 to
-9.1), mean +7.2 ± 1.4. The rest of the slowdown is longer games. Trial network,
+9.1), mean +7.2 ± 1.4. The reviewer's 77 pairs: median
++6.8% (5.9 to 7.4), mean +7.2 ± 1.1. The rest of the slowdown is longer games. Trial network,
 every seat, 8,000 league games each way (seeds 781 and 782, `examples/attack_stats.rs`, which prints
 time, creatures and players by round):
 
