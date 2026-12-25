@@ -557,8 +557,8 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    two or more other lands" read as tapped with exactly two lands out.
 // 93: A new network for the learned pilot (`data/pilot_net.bin`; the code and its inputs are
 //    unchanged), taught by who won the games it was tried in, not by the win chance two rounds on
-//    alone. One seat: Thanos 75 +0.9 at the realistic and +1.0 at the stress table, league decks
-//    +1.0, unseen commanders +3.6. (90 is unused.)
+//    alone. One seat (reviewer): Thanos 75 +1.0 at the realistic and +0.9 at the stress table,
+//    league decks +0.5, unseen commanders +4.1. (90 is unused.)
 pub const SIM_VERSION: u32 = 93;
 
 pub const FILE: &str = "sim_card_values.tsv";

@@ -45,19 +45,32 @@ the chance two rounds on (steady but biased).
 
 Exam D, looked at once, for the adopted network: +0.07 ± 0.06, +0.35 ± 0.08, +0.23 ± 0.06.
 
-**Real games**, new network against the first, SIM 92, rules written before the runs
-(150401-150408; 4,000 games a seed at Thanos's tables, 1,000 a league deck, 320 an unseen deck; author's
-figures, ± from the spread of the seeds):
+**Real games**, new network against the first, SIM 92, rules written before the runs, ± from the
+spread of the seeds. The headline is the reviewer's (120105-120112; 10,000 games a seed at Thanos's
+tables, 2,000 a league deck, 400 an unseen deck):
 
-| One seat has it | Gain | Seeds above 0 |
+| One seat has it (reviewer) | Gain | Seeds above 0 |
+|---|---|---|
+| Thanos 75 (Dec 24 list), realistic table | **+0.99 ± 0.12** | 8 of 8 |
+| Thanos 75, stress table | **+0.92 ± 0.14** | 8 of 8 |
+| Mean of the eight league decks | **+0.53 ± 0.10** | 8 of 8 |
+| Mean of 20 decks with commanders never trained on | **+4.13 ± 0.21** | 8 of 8 |
+
+By league deck (reviewer): Andrew +1.4, Javi +1.3, Drake +0.9, Thomas +0.4, Spencer +0.35, JD +0.2,
+Will 0.0 ± 0.2, John -0.4 ± 0.2. The reviewer's league tables also seat Thanos and never the deck itself.
+
+The author's runs (150401-150408; 4,000 games a seed at Thanos's tables, 1,000 a league deck, 320 an
+unseen deck). The league gain is twice the reviewer's; quote the reviewer's:
+
+| One seat has it (author) | Gain | Seeds above 0 |
 |---|---|---|
 | Thanos 75 (Dec 24 list), realistic table | **+0.86 ± 0.17** | 7 of 8 |
 | Thanos 75, stress table | +0.97 ± 0.34 | 7 of 8 |
 | Mean of the eight league decks | **+1.04 ± 0.15** | 8 of 8 |
 | Mean of 20 decks with commanders never trained on | +3.64 ± 0.12 | 8 of 8 |
 
-By league deck: Andrew +2.0, Drake +1.7, Spencer +1.2, Javi +1.1, JD +0.8, John +0.7, Thomas +0.6,
-Will +0.4 (± 0.5 to 0.65 each).
+By league deck (author): Andrew +2.0, Drake +1.7, Spencer +1.2, Javi +1.1, JD +0.8, John +0.7, Thomas +0.6,
+Will +0.4 (± 0.4 to 0.7 each).
 
 Every seat has it, and one seat goes back to the first network (150401-150404):
 
@@ -170,7 +183,7 @@ code, data and scripts: `pilot_ab/trimmed_look/` in the project files.
 ## Training it again
 
 After a change that moves how bots play or what `options()` offers, about 30 core-hours of games for a million
-choices, which take two bytes a number to keep (`<out>.scores`, `MSH_TEACH_SCORES`):
+choices. Keep the scores (`<out>.scores`), and `MSH_TEACH_SCORES` writes the choices again in seconds:
 
 ```
 cargo build --profile ci --example teach_games --example teach_decks
