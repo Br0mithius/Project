@@ -5770,14 +5770,24 @@ pub(crate) enum Act {
 /// Value of the best set of spells (value, mana, colours needed) castable with `budget` mana
 /// of colours `have`.
 fn spells_worth(spells: &[(f32, u32, u8)], budget: u32, have: u8) -> f32 {
+    let each: Vec<[(f32, u32, u8); 1]> = spells.iter().map(|&s| [s]).collect();
+    ways_worth(&each, budget, have)
+}
+
+/// The same with several ways to do each thing, at most one of which is done.
+fn ways_worth<W: AsRef<[(f32, u32, u8)]>>(things: &[W], budget: u32, have: u8) -> f32 {
     let b = budget.min(20) as usize;
     let mut dp = vec![0.0f32; b + 1];
-    for &(v, cost, need) in spells {
-        if need & !have != 0 || cost as usize > b {
-            continue;
-        }
-        for m in (cost as usize..=b).rev() {
-            dp[m] = dp[m].max(dp[m - cost as usize] + v);
+    for ways in things {
+        // (From the most mana down: what is read below `m` is still without this thing.)
+        for m in (0..=b).rev() {
+            let done = ways
+                .as_ref()
+                .iter()
+                .filter(|w| w.2 & !have == 0 && w.1 as usize <= m)
+                .map(|w| dp[m - w.1 as usize] + w.0)
+                .fold(dp[m], f32::max);
+            dp[m] = done;
         }
     }
     dp[b]
@@ -5789,8 +5799,14 @@ fn land_comes_tapped(g: &Game, p: usize, c: &SimCard) -> bool {
     if g.controls_static(p, None, |t| has!(t, "lands you control enter untapped")) {
         return c.produces == 0;
     }
-    if let Some(cond) = &c.enters_tapped_unless {
-        return !g.cond_holds(cond, p, None);
+    match &c.enters_tapped_unless {
+        // ("Two or more other lands" is stored as three, this one among them: it isn't here yet.)
+        Some(Cond::ControlLands(n)) => {
+            let out = g.perms.iter().filter(|x| x.ctrl as usize == p && x.is(T_LAND)).count();
+            return out + 1 < *n as usize;
+        }
+        Some(cond) => return !g.cond_holds(cond, p, None),
+        None => {}
     }
     if c.behold_untapped && g.cond_holds(&Cond::CanBeholdJace, p, None) {
         return false;
@@ -5800,10 +5816,11 @@ fn land_comes_tapped(g: &Game, p: usize, c: &SimCard) -> bool {
 
 /// `exp::TAPPED_LAND_TIMING`: what `p` could spend mana on this turn (value, mana, colours):
 /// spells, a creature with its power-up at once, power-ups and other paid abilities on the
-/// battlefield, and counterspells to hold.
-fn mana_uses(g: &Game, p: usize) -> Vec<(f32, u32, u8)> {
+/// battlefield, and counterspells to hold. Only one of each inner list can be done (a creature
+/// alone, or with its power-up).
+fn mana_uses(g: &Game, p: usize) -> Vec<smallvec::SmallVec<[(f32, u32, u8); 2]>> {
     let pl = &g.players[p];
-    let mut uses: Vec<(f32, u32, u8)> = Vec::new();
+    let mut uses = Vec::new();
     let mut spell = |src: Src, idx: u16, commander: bool| {
         let c = &pl.cards[idx as usize];
         let Some(cost) = g.cast_cost(p, src, CastOpts::default()) else { return };
@@ -5814,14 +5831,15 @@ fn mana_uses(g: &Game, p: usize) -> Vec<(f32, u32, u8)> {
             let waits = c.kw & FLASH != 0 || c.is(T_INSTANT);
             spell_value(g, p, idx, false, commander) * if waits { 0.6 } else { 1.0 }
         };
-        uses.push((v, cost.total(), pip_mask(&cost)));
+        let mut ways = smallvec::smallvec![(v, cost.total(), pip_mask(&cost))];
         for a in &c.abilities {
             if let Trig::PowerUp(full) = &a.trig {
                 let pu = powerup_cost_on_entry(g, p, c, full);
                 let worth = ability_now(g, p, a, None).max(0.0);
-                uses.push((v + worth, cost.total() + pu.total(), pip_mask(&cost) | pip_mask(&pu)));
+                ways.push((v + worth, cost.total() + pu.total(), pip_mask(&cost) | pip_mask(&pu)));
             }
         }
+        uses.push(ways);
     };
     for (h, &idx) in pl.hand.iter().enumerate() {
         if !pl.cards[idx as usize].is(T_LAND) {
@@ -5840,7 +5858,8 @@ fn mana_uses(g: &Game, p: usize) -> Vec<(f32, u32, u8)> {
                     if cost.total() > 0 && !x.is(T_LAND) && !mana_only(a) => cost,
                 _ => continue,
             };
-            uses.push((ability_now(g, p, a, Some(x.id)), cost.total(), pip_mask(cost)));
+            let worth = ability_now(g, p, a, Some(x.id));
+            uses.push(smallvec::smallvec![(worth, cost.total(), pip_mask(cost))]);
         }
     }
     uses
@@ -5900,7 +5919,7 @@ fn choose_land(g: &Game, p: usize) -> Option<usize> {
                     mana += gives;
                 }
             }
-            spells_worth(&uses, mana, have)
+            ways_worth(&uses, mana, have)
         };
         let now = worth(mana, have);
         for (k, &(h, tapped)) in lands.iter().enumerate() {
