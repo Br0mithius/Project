@@ -359,7 +359,7 @@ fn main() {
         )
         .expect("not cancelled");
         println!("race {name} took {:.0} s\n{}", r.seconds, r.text());
-        raced.push((format!("race {name}"), r.best));
+        raced.push((format!("race {name}"), r.recommended().clone()));
     }
     // The decks are written before judging, so a crash while judging leaves them to
     // judge again.

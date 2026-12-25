@@ -20,8 +20,8 @@
 //!    several sizes: the first cloud run showed the sum of eight one-card gains to be about 4
 //!    points too high, that of two to four about right. The next stage plays around the new deck, and what was learned around the old one counts
 //!    a little less (`CARRY`), since a card's worth depends on the deck.
-//! 4. **Confirm**: the result against the starting deck on games no stage has seen, kept only at
-//!    two standard errors.
+//! 4. **Confirm**: the result against the starting deck on games no stage has seen, recommended
+//!    only at two standard errors.
 use crate::analysis::Rng;
 use crate::card::ColorSet;
 use crate::db::{CardDb, Collection, Rules};
@@ -621,14 +621,10 @@ pub fn optimize(
     show("Weakest cards left in", can.out[0].clone(), 1.0);
     show("Best cards left out", can.add[0].clone(), -1.0);
     progress.total.store(progress.done.load(Relaxed), Relaxed);
-    let best = if final_gain.is_some_and(|g| g.score.z() >= 2.0) {
-        cur
-    } else {
-        deck.clone()
-    };
+    // (The deck `final_gain` measured, clearly better or not: `recommended` picks which to play.)
     Some(OptReport {
         start: deck.clone(),
-        best,
+        best: cur,
         steps,
         final_gain,
         table_decks: opp.table.len(),
@@ -712,6 +708,8 @@ mod tests {
         let go = || {
             let mut r = optimize(&deck, &db, &all, &rules, &opp, &plan, &Progress::new());
             if let Some(r) = r.as_mut() {
+                // The report shows the deck it measured, also when that isn't clearly better.
+                assert_eq!(r.final_gain.is_some(), r.best.cards != deck.cards);
                 assert_eq!(r.best.main_count(), deck.main_count());
                 assert_eq!(lands(&r.best), lands(&deck));
                 assert_eq!(r.best.count_of(kept), 1);
