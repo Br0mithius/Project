@@ -257,7 +257,12 @@ fn set_three(g: &mut Game) -> u32 {
     g.until_next_turn(i, 1, 1, 0);
     src
 }
-fn mimics() -> Prepared { prep(&[real("Taskmaster, Mercenary Mimic"), beast("Boss", "9"), Card::basic_land("Island", 'U')]) }
+/// (Without the learned attack, which sends the Boss into the copy and one of them dies.)
+fn mimics() -> Prepared {
+    let mut d = prep(&[real("Taskmaster, Mercenary Mimic"), beast("Boss", "9"), Card::basic_land("Island", 'U')]);
+    d.ai_flags = super::ai::exp::ATTACK_NET;
+    d
+}
 #[test]
 fn effects_of_a_player_who_left_in_their_own_turn_end_when_it_comes_round() {
     let d = mimics();

@@ -741,6 +741,7 @@ impl RecalcInputs {
             redirecting: _,
             // (Answers remembered from the board, not a value of the game.)
             sources_memo: _,
+            attack_try: _,
         } = ext;
         piece!(
             self.ext.countered_mv != *countered_mv,
@@ -2427,6 +2428,8 @@ pub struct GameExtra {
     /// This game is a copy being played out to compare choices (`Game::copy`): a bot in it
     /// doesn't try moves out itself.
     pub playout: bool,
+    /// How a seat attacks next, in place of the bot's own attack (`ai::attack`).
+    pub attack_try: Option<(usize, super::ai::attack::Way)>,
     /// `sources` answers remembered while the game is only being looked at (`SourcesMemo`).
     pub sources_memo: SourcesMemo,
 }

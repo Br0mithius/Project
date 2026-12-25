@@ -1,0 +1,13 @@
+purpose	first	last	used_by	date	note
+policy_ab	150431	150434	a quicker look-ahead for Tougher, not adopted	2026-12-25	also 150441-150444
+policy_ab	150511	150511	look-ahead chooses the attack	2026-12-25	exploration
+policy_ab	150512	150520	trial attack networks	2026-12-25	exploration, 1505140 too
+policy_ab	150521	150528	attack network, one seat (confirmation)	2026-12-25	also 150521-150524 every seat
+teach_games	561100	566999	third pilot network, training games	2026-12-25	with 571100-576999, not all used
+teach_games	950100	952300	exam E	2026-12-25	exam F (990100-992300) never looked at
+teach_games	970001	970043	attack choices, exploration	2026-12-25	
+teach_games	581100	586999	attack network, training games	2026-12-25	with 591100-596999, not all used
+teach_games	960100	962300	exam G	2026-12-25	
+teach_games	980100	982300	exam H, looked at once	2026-12-25	the numbers of round 2's exam D, but other choices (attacks)
+baseline	881	882	attack network, games at the round limit	2026-12-25	
+attack_stats	883	884	attack network, wins before the round limit	2026-12-25	781 and 782 too (time by round)

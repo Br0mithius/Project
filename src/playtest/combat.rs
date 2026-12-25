@@ -161,6 +161,31 @@ impl<'a> Game<'a> {
         !(self.perms[i].has(FLYING) && self.flyers_barred(d)) && !self.truce(self.perms[i].ctrl as usize, d)
     }
 
+    /// Which of the untapped, unlocked creatures `blockers` can block attacker `a` (`can_block`,
+    /// looking at the attacker once).
+    pub fn who_can_block(&self, blockers: &[usize], a: usize) -> smallvec::SmallVec<[bool; 32]> {
+        let at = &self.perms[a];
+        let special = at.has(FEAR | INTIMIDATE | SKULK)
+            || at.protection != 0
+            || self.ext.later.on
+            || !self.ext.blocked_only_by_haste.is_empty()
+            || self.statics_of(a).any(|(ab, _)| has!(ab.text, "~ can't be blocked by "));
+        let barred = self.flyers_barred(at.ctrl as usize);
+        let can = |&b: &usize| {
+            let bl = &self.perms[b];
+            let can = if special {
+                self.can_block(b, a)
+            } else {
+                !at.has(UNBLOCKABLE) && !(at.has(FLYING) && !bl.has(FLYING | REACH)) && !(barred && bl.has(FLYING))
+            };
+            debug_assert_eq!(can, self.can_block(b, a));
+            #[cfg(test)]
+            assert_eq!(can, self.can_block(b, a));
+            can
+        };
+        blockers.iter().map(can).collect()
+    }
+
     pub fn can_block(&self, b: usize, a: usize) -> bool {
         let (bl, at) = (&self.perms[b], &self.perms[a]);
         if !bl.is_creature() || bl.tapped || bl.locked || bl.has(CANT_BLOCK) {
@@ -345,17 +370,24 @@ impl<'a> Game<'a> {
             self.saddle_up(a);
         }
         self.enter_step(Step::DeclareAttackers);
+        ai::attack::note(self, a);
         let mut declared = if self.is_human(a) {
             self.human_attacks(a)
+        } else if let Some((_, way)) = self.ext.attack_try.take().filter(|w| w.0 == a) {
+            ai::attack::attackers(self, a, &ai::declare_attacks(self, a), way)
         } else if self.log.is_some() {
             let mut why = Vec::new();
             let d = ai::declare_attacks_why(self, a, Some(&mut why));
             for w in why {
                 self.note(|| format!("AI P{} attack: {}", a, w));
             }
-            d
+            let n = ai::attack::choose(self, a, d.clone());
+            if n != d {
+                self.note(|| format!("AI P{} attack: has learned a better one", a));
+            }
+            n
         } else {
-            ai::declare_attacks(self, a)
+            ai::attack::choose(self, a, ai::declare_attacks(self, a))
         };
         // Storm, Windrider: flyers can't attack its controller.
         declared.retain(|(id, def)| match (*def, self.idx(*id)) {
