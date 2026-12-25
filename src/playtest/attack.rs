@@ -136,6 +136,9 @@ pub fn choose(g: &Game, p: usize, own: Attackers) -> Attackers {
             best = (k, v);
         }
     }
+    if best.0 == 0 {
+        return own;
+    }
     attackers(g, p, &own, plans[best.0].0)
 }
 

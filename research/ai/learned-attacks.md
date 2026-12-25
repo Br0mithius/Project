@@ -19,7 +19,9 @@ It reads 26 numbers about the board and 58 about an attack, next to the same 58 
 damage, who is hit and how likely they are to win, the blocks to expect and what dies on each side, who
 stays home, and the damage that could come back. Two hidden layers, 32 and 16 units, as in
 `learned-pilot.md`. It knows no card by name. Against the last opponent,
-with no creature of theirs in play, the bot's own attack stands. The Play tab's suggested attack is the network's too.
+with no creature of theirs in play, the bot's own attack stands: there the network gained nothing
+(+0.3 ± 0.4 points where it changed something), and in odd positions (200 life) it held back. The Play
+tab's suggested attack is the network's too.
 
 ## Why attacks
 
@@ -60,13 +62,31 @@ time of a game; the quick guess in `Board::clashes` gains as much for a tenth of
 
 ## Results
 
-The confirming runs (seeds 150521-150528, rules written before) are still going; the numbers go here.
+Real games, win rate against SIM 93's attack, author. One seat: seeds 150521-150528; every seat (against
+the same table where the measured seat goes back to its old attack): 150521-150524. A seed is 4,000
+games at each Thanos table, 1,000 a league deck, 320 a deck for the 20 unseen commanders.
+
+| | One seat | Every seat |
+|---|---|---|
+| Thanos 75, realistic table | **+8.9 ± 0.3** | +5.3 ± 0.4 |
+| Thanos 75, stress table | **+5.4 ± 0.3** | +2.6 ± 0.4 |
+| Mean of the eight league decks | **+11.0 ± 0.2** | +6.2 ± 0.3 |
+| Mean of 20 unseen commanders | **+4.8 ± 0.2** | +3.2 ± 0.3 |
+
+Every league deck gains: one seat from +7.5 (Javi) to +13.5 (Thomas), every seat from +2.3 (Drake) to
++9.7 (Andrew). The rule set beforehand (mean above 0 by 2 standard errors, no group below 0 by more than
+one) is met. One thing isn't blind: the exception for a last opponent without creatures came after the first
+five seeds, because two rules tests failed on it. All eight were then played again with it; those five had
+given +9.0 / +5.3 / +11.0 / +4.6 without.
 
 ## Why it isn't an artefact
 
 - With every seat on it, a seat that goes back loses about as much (above), so it isn't only that the
   old bots go easy on whoever attacks less.
-- Games that hit the 25-round limit: 1.9% before, 1.4 to 1.7% after (trial networks).
+- Not from games cut off at the 25-round limit. One seat, league decks and Thanos, 20,000 games each way
+  (seeds 883 and 884): wins before the limit go from 24.5% to 32.4%, all of the gain; 1.2% of games
+  hit it before, 1.0% after. With every seat on the network more do: 2.1% instead of 1.4% (32,000 games
+  each way, seeds 881 and 882).
 - Attacking less by rule doesn't do it: "only attack to kill" lost 4 points and "never attack" 12
   (league decks, 4,000 games, seed 1505140).
 
@@ -74,8 +94,13 @@ These are gains against bots at the table. Real players may punish or reward pat
 
 ## Speed: games are longer
 
-Working out the attack and throwing it away, on the same games: about 6% more instructions
-(callgrind, 40 league games, every seat). The rest of the slowdown is longer games. Trial network,
+CI's speed check, 9 league decks, one thread: **10,346 games a minute before, 6,861 after (-34%)**; the
+floor is 2,000.
+
+Working out the attack and throwing it away, on the same games, costs about 7%: 5.9% more instructions
+(callgrind, 60 games, start-up taken off), 7.0% by a clock inside the bot, the same in three runs, and
+with and without it in turn (144 pairs of 250 games, a noisy machine) median +7.1% (95% range 4.6 to
+9.1), mean +7.2 ± 1.4. The rest of the slowdown is longer games. Trial network,
 every seat, 8,000 league games each way (seeds 781 and 782, `examples/attack_stats.rs`, which prints
 time, creatures and players by round):
 
