@@ -2878,6 +2878,9 @@ pub(super) fn token_abilities(tok: Tok) -> &'static [SimAbility] {
         .unwrap_or(&[])
 }
 
+/// Checks of state-based actions in a row, each with something to do, that make an endless loop.
+const ENDLESS: u32 = 500;
+
 impl<'a> Game<'a> {
     pub fn card(&self, r: CardRef) -> &'a SimCard {
         let cards: &'a [SimCard] = self.players[r.0 as usize].cards;
@@ -8374,7 +8377,17 @@ impl<'a> Game<'a> {
     fn sba_check(&mut self, mut recalced: bool) -> bool {
         self.commanders_left_hand();
         let mut any = false;
+        let mut checks = 0;
         loop {
+            checks += 1;
+            // A loop nobody can stop is a draw (CR 104.4b, 732.4): two players' Heads of the Hunt
+            // keep making each other Wolves that two M.O.D.O.K.s shrink to 0/0.
+            if checks == ENDLESS && self.alive_count() > 0 {
+                self.note(|| "Nobody can stop this loop: the game is a draw".into());
+                for p in self.players.iter_mut() {
+                    p.alive = false;
+                }
+            }
             if !recalced {
                 self.recalc();
             }
