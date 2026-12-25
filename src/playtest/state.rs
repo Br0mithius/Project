@@ -5413,8 +5413,10 @@ impl<'a> Game<'a> {
             self.end_control(|f| f.ends == ControlEnds::WhileOn(id));
         }
         // A finality counter, or Garruk ("if a creature an opponent controls would die,
-        // exile it instead"): dying exiles it instead (no dies triggers).
-        let garruk = perm.is_creature()
+        // exile it instead"): dying exiles it instead (no dies triggers). What an effect exiles
+        // outright wouldn't have died.
+        let garruk = matches!(to, Zone::Graveyard)
+            && perm.is_creature()
             && self.rule_anywhere(R_OPP_DIE_EXILE)
             && (0..self.players.len())
                 .any(|o| o != perm.ctrl as usize && self.rules[o % 8] & R_OPP_DIE_EXILE != 0);
@@ -5422,9 +5424,9 @@ impl<'a> Game<'a> {
         // library instead" (Darksteel Colossus): it doesn't die. Its controller chooses which
         // replacement applies first (CR 616.1): their own card goes to the library, somebody
         // else's is exiled if it can be.
-        let exiled = perm.finality
-            || garruk
-            || self.graveyard_exiled(perm.owner as usize, own_tok != Tok::None);
+        let exiled_plainly =
+            perm.finality || self.graveyard_exiled(perm.owner as usize, own_tok != Tok::None);
+        let exiled = exiled_plainly || garruk;
         let shuffled_away = matches!(to, Zone::Graveyard)
             // (A token copy too: it goes to no graveyard, so it doesn't die.)
             && matches!(perm.tok, Tok::None | Tok::Other)
@@ -5452,13 +5454,15 @@ impl<'a> Game<'a> {
             to
         };
         // Head of the Hunt: "... exile it instead. When you do, create a 2/2 green Wolf
-        // creature token" - for each opponent whose permanent replaced the death this way.
-        let wolves: Vec<(usize, i32, i32, String, u8)> =
-            if garruk && !perm.finality && to == Zone::Exile {
+        // creature token". Only one effect replaces the death: exiled, the creature wouldn't die
+        // any more (CR 616.1f). Its controller chooses which: one that makes no token (Garruk,
+        // Leyline of the Void) if there is one, else the first Head.
+        let wolf: Option<(usize, i32, i32, String, u8)> =
+            if garruk && !exiled_plainly && to == Zone::Exile {
                 self.perms
                     .iter()
                     .filter(|y| y.ctrl != perm.ctrl && self.perm_rules(y) & R_OPP_DIE_EXILE != 0)
-                    .filter_map(|y| {
+                    .map(|y| {
                         let made = self.abilities_of(y).iter().find_map(|a| {
                             let rest = a
                                 .text
@@ -5473,9 +5477,10 @@ impl<'a> Game<'a> {
                         })?;
                         Some((y.ctrl as usize, made.0, made.1, made.2, made.3))
                     })
-                    .collect()
+                    .min_by_key(|w| w.is_some())
+                    .flatten()
             } else {
-                Vec::new()
+                None
             };
         if self.auditing() {
             self.audit_leave(&perm, to, why);
@@ -5641,19 +5646,18 @@ impl<'a> Game<'a> {
             self.players[owner].library = lib;
             self.note(|| format!("  (shuffled into P{}'s library instead)", owner));
         }
-        for (ctrl, p, t, kind, colors) in wolves {
+        if let Some((ctrl, p, t, kind, colors)) = wolf {
             if self.players[ctrl].alive {
-                let Some(w) = self.make_token(ctrl, p, t, 0, vec![kind]) else {
-                    continue;
-                };
-                self.perms[w].colors = colors;
-                self.note(|| {
-                    format!(
-                        "  P{} creates a {}/{} token (death exiled instead)",
-                        ctrl, p, t
-                    )
-                });
-                self.after_enter(w);
+                if let Some(w) = self.make_token(ctrl, p, t, 0, vec![kind]) {
+                    self.perms[w].colors = colors;
+                    self.note(|| {
+                        format!(
+                            "  P{} creates a {}/{} token (death exiled instead)",
+                            ctrl, p, t
+                        )
+                    });
+                    self.after_enter(w);
+                }
             }
         }
         for fid in fall {
@@ -8380,8 +8384,10 @@ impl<'a> Game<'a> {
         let mut checks = 0;
         loop {
             checks += 1;
-            // A loop nobody can stop is a draw (CR 104.4b, 732.4): two players' Heads of the Hunt
-            // keep making each other Wolves that two M.O.D.O.K.s shrink to 0/0.
+            // A loop nobody can stop is a draw (CR 104.4b, 733.4): two players' Heads of the Hunt
+            // keep making each other Wolves that two M.O.D.O.K.s shrink to 0/0. (Known gap: a Wolf
+            // is made at once here, not by a trigger, so a trigger on it entering, as of Impact
+            // Tremors, waits for the end of the loop instead of winning the game.)
             if checks == ENDLESS && self.alive_count() > 0 {
                 self.note(|| "Nobody can stop this loop: the game is a draw".into());
                 for p in self.players.iter_mut() {
