@@ -1,0 +1,5 @@
+purpose	first	last	used_by	date	note
+fuzz	7901	7906	Christmas audit: checked human_fuzz, random play	2026-12-25	0 failures
+fuzz	7911	7912	Christmas audit: checked human_fuzz, new sets on	2026-12-25	0 failures
+policy_ab	81501	81510	Christmas audit: policy_ab with verify-recalc, league decks at tables	2026-12-25	0 failures; not a strength result
+fuzz	9304	9304	Christmas audit: whole phone game in the web app	2026-12-25	played to the end
