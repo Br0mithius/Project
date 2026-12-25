@@ -1,0 +1,6 @@
+purpose	first	last	used_by	date	note
+pod_compare	41161	41168	Thanos tuning (author)	2026-12-25	SIM 94: Dec 17 list, the five swaps undone, the four trades, from the Dec 24 list; 6 cases x 2,000 games
+pod_compare	41181	41183	Thanos tuning (author)	2026-12-25	SIM 94 screen: spares and cuts, 104 lists; 2 cases x 3,000 games, 41183 without the stress table
+pod_compare	41201	41208	Thanos tuning (author)	2026-12-25	SIM 94: eight lists from the screen; 6 cases x 2,000 games
+pod_compare	41998	41998	Thanos tuning (author)	2026-12-25	timing run only
+pod_compare	33161	33168	PR 341 review	2026-12-25	SIM 94, from the Dec 24 list: Dec 17 list, the four trades together, alone and without Fellwar Stone, Smaug and Reaver in each other's slot, three swap lists; 6 cases x 2,000 games
