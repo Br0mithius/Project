@@ -1,0 +1,9 @@
+purpose	first	last	used_by	date	note
+play_guide	70510	70510	play guide on SIM 93, smoke test	2026-12-25	not used in results
+play_guide	70511	70514	play guide on SIM 93, habits, realistic table	2026-12-25	6,000 games a seed; plan written first (PREREG_sim93.md in /mnt/project-files/play_guide), results in raw/sim93 there
+play_guide	70521	70522	play guide on SIM 93, habits, stress table	2026-12-25	6,000 games a seed
+play_guide	70531	70532	play guide on SIM 93, life totals and losses	2026-12-25	20,000 games each; 70531 realistic table, 70532 stress table
+play_guide	70541	70544	play guide on SIM 93, decision tests	2026-12-25	70541 and 70543 realistic table, 1,500 games each; 70542 and 70544 stress table, 1,000 games each
+play_guide	70551	70551	play guide on SIM 93, big turns	2026-12-25	
+play_guide	70552	70553	play guide on SIM 93, draw-order test	2026-12-25	70552 ranks, 70553 tests
+play_guide	70554	70555	play guide on SIM 93, free-exile test	2026-12-25	
