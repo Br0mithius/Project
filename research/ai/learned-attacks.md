@@ -96,17 +96,22 @@ These are gains against bots at the table. Real players may punish or reward pat
 
 ## A rule a person can use
 
-From the play guide's retest on SIM 94, one seat (Thanos, five-swap list), author's numbers. When the
+From the play guide's retest on SIM 94, one seat (Thanos, five-swap list). When the
 opponents' creatures together have power of at least three quarters of your life, attack only with the
 commander (if no single blocker could kill him), unless the attack kills a player. Otherwise attack as the
-careful habit does, plus the commander. Win-rate points against the careful habit (24,000 games a table,
-seeds 70621-70624 and 70631-70634, the rule fixed before they ran):
+careful habit does, plus the commander. Win-rate points against the careful habit, the reviewer's fresh
+seeds first (24,000 games a table, 70701-70704 and 70711-70714), the author's in brackets (24,000 a table,
+70621-70624 and 70631-70634, the rule fixed before they ran):
 
 | | Realistic | Stress |
 |---|---|---|
-| The rule | +6.1 ± 0.3 | +1.0 ± 0.3 |
-| The attack network | +5.2 | +2.0 |
-| The rule, opponents without the network | +6.5 ± 0.4 | +1.1 ± 0.3 |
+| The rule | +6.4 ± 0.3 (+6.1) | +1.4 ± 0.3 (+1.0) |
+| The attack network | +5.8 ± 0.3 (+5.2) | +2.9 ± 0.3 (+2.0) |
+| Opponents without the network: the rule | +7.9 ± 0.5 (+6.5) | +2.1 ± 0.5 (+1.1) |
+| Opponents without the network: the network | +9.3 ± 0.5 (+7.9) | +4.6 ± 0.6 (+4.2) |
+
+So the rule matches the network only at the realistic table against the new bots. The commander has to
+attack: keeping the whole team home, him too, once that power reaches your life gives +0.2 / -1.7.
 
 The network's gain is mostly from sending fewer small creatures: it holds back those of power 1 to 3, and
 copying only its choice of target gained nothing. Raw games: `play_guide/raw/sim94/rule/` in the project files.

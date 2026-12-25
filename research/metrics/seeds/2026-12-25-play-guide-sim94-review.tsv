@@ -1,0 +1,5 @@
+purpose	first	last	used_by	date	note
+play_guide	70701	70704	reviewer's check of the attack rule, realistic table	2026-12-25	PR 339 review, 6,000 games each
+play_guide	70711	70714	reviewer's check of the attack rule, stress table	2026-12-25	PR 339 review, 6,000 games each
+play_guide	70721	70722	reviewer's check against opponents without the attack network	2026-12-25	6,000 games each; 70721 realistic, 70722 stress
+play_guide	70731	70732	reviewer's check of the life table	2026-12-25	20,000 games
