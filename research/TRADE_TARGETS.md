@@ -41,54 +41,65 @@ Stasis Snare alone (reviewer +2.8 ± 0.3 / +1.0 ± 0.3). Each final number above
 ### Re-check on SIM 94 (25 Dec, a network picks the bots' attacks)
 
 Paired against the Dec 24 list, three focus settings per table, 8 seeds, 2,000 games per case; ± is one standard error.
-**Author's numbers, reviewer's games still to come.** Plan, tables, decks and raw output: project files,
-`trades/2026-12-25-sim94/`. The Dec 24 list wins 78.1% / 35.9% here (realistic / stress).
+The reviewer's fresh seeds (33161-33168) come first, the author's (41161-41168; swap lists 41201-41208) in brackets. Plan,
+tables, decks and raw output: project files, `trades/2026-12-25-sim94/` and `review/pr341/`. The Dec 24 list wins
+77.9% / 36.5% here (realistic / stress; author 78.1% / 35.9%).
 
-**The list stays. The trade plan drops to three trades:** Drogskol Reaver, Smaug, then Exotic Orchard. Fellwar Stone no longer
-earns its price.
+**The list stays, and so do the four trades.** Buy Drogskol Reaver and Smaug first, then Exotic Orchard, Fellwar Stone last.
 
-| Change to the Dec 24 list (seeds 41161-41168) | Realistic | Stress | Average |
+| Change to the Dec 24 list | Realistic | Stress | Average |
 |---|---|---|---|
-| Back to the Dec 17 list | -1.8 ± 0.1 | +1.7 ± 0.4 | 0.0 ± 0.2 |
-| Undo Ravening Warg (Stasis Snare back) | -0.5 ± 0.1 | +0.5 ± 0.2 | 0.0 ± 0.1 |
-| Undo Patient Instructor (Beorn's Hospitality) | -0.3 ± 0.1 | +0.5 ± 0.2 | +0.1 ± 0.1 |
-| Undo Thor Odinson (Red Hulk) | -0.4 ± 0.2 | +0.7 ± 0.2 | +0.1 ± 0.2 |
-| Undo Kree Commandos (Iron Man) | -0.1 ± 0.1 | +0.2 ± 0.2 | 0.0 ± 0.1 |
-| Undo Vigorbloom Vanguard (Political Triumph) | +0.3 ± 0.1 | +0.7 ± 0.1 | +0.5 ± 0.1 |
-| **All four trades** | +4.0 ± 0.1 | +5.2 ± 0.3 | +4.6 ± 0.2 |
-| **All but Fellwar Stone** | +3.2 ± 0.2 | +5.4 ± 0.3 | +4.3 ± 0.2 |
-| Drogskol Reaver alone | +1.1 ± 0.1 | +2.4 ± 0.1 | +1.7 ± 0.1 |
-| Smaug alone | +0.9 ± 0.1 | +2.0 ± 0.2 | +1.4 ± 0.1 |
-| Exotic Orchard alone | +1.0 ± 0.1 | +0.9 ± 0.2 | +0.9 ± 0.1 |
-| Fellwar Stone alone | +0.7 ± 0.2 | +0.1 ± 0.2 | +0.4 ± 0.1 |
+| Back to the Dec 17 list | -1.6 ± 0.2 (-1.8 ± 0.1) | +2.1 ± 0.3 (+1.7 ± 0.4) | +0.3 ± 0.1 (0.0 ± 0.2) |
+| **All four trades** | +4.0 ± 0.1 (+4.0 ± 0.1) | +5.4 ± 0.2 (+5.2 ± 0.3) | +4.7 ± 0.1 (+4.6 ± 0.2) |
+| All but Fellwar Stone | +3.0 ± 0.2 (+3.2 ± 0.2) | +4.9 ± 0.2 (+5.4 ± 0.3) | +3.9 ± 0.1 (+4.3 ± 0.2) |
+| Drogskol Reaver alone, for Vigorbloom Vanguard | +1.0 ± 0.2 (+1.1 ± 0.1) | +1.9 ± 0.2 (+2.4 ± 0.1) | +1.5 ± 0.1 (+1.7 ± 0.1) |
+| Drogskol Reaver alone, for Kree Commandos | +1.4 ± 0.2 | +2.6 ± 0.2 | +2.0 ± 0.1 |
+| Smaug alone, for Kree Commandos | +1.1 ± 0.2 (+0.9 ± 0.1) | +1.9 ± 0.2 (+2.0 ± 0.2) | +1.5 ± 0.1 (+1.4 ± 0.1) |
+| Smaug alone, for Vigorbloom Vanguard | +0.8 ± 0.1 | +1.2 ± 0.2 | +1.0 ± 0.1 |
+| Exotic Orchard alone, for a Plains | +1.0 ± 0.1 (+1.0 ± 0.1) | +0.9 ± 0.2 (+0.9 ± 0.2) | +0.9 ± 0.1 (+0.9 ± 0.1) |
+| Fellwar Stone alone, for Futurist Forge | +0.8 ± 0.2 (+0.7 ± 0.2) | +0.7 ± 0.2 (+0.1 ± 0.2) | +0.7 ± 0.1 (+0.4 ± 0.1) |
 
-- **Against the Dec 17 list** the lead at the realistic table fell from about 4 points (SIM 89) to 1.8, and the list is 1.7 behind
-  at the stress table: level on the average of the two. It still fails the stress rule.
-- **Trades:** Reaver, Smaug and Orchard each add to the other three (+1.8, +1.2, +0.6 on average). Fellwar Stone adds
-  +0.3 ± 0.2, not clearly above zero, and alone it misses the stress rule. Reaver leads Smaug by 0.3 ± 0.1 (2 SE), so it
-  is now first; part of that is its slot, because it replaces Vigorbloom Vanguard, the weakest of the five swaps.
+- **Against the Dec 17 list** the lead at the realistic table fell from about 4 points (SIM 89) to 1.7 over all 16 seeds, and the
+  list is 1.9 behind at the stress table: level on the average of the two. It still fails the stress rule.
+- **Trades:** Reaver, Smaug and Orchard each add to the other three (+1.8, +1.2, +0.6 on average, author). Fellwar Stone
+  adds about half a point (+0.55 ± 0.12 over 16 seeds; the two sets, +0.8 and +0.3, differ by about 2 SE). It comes last,
+  0.4 ± 0.1 behind Orchard, so skipping it to save its 9 to 11 VP costs about half a point.
+- **Reaver or Smaug first:** in the slots above they tie (0.1 ± 0.1). In the same slot Reaver leads by 0.5 ± 0.1, for either
+  card (reviewer; the Kree Commandos list was added after seeing results, on the same seeds). So if only one is bought,
+  take **Reaver, for Kree Commandos**.
 - **Spares** (screen, seeds 41181-41183, 3,000 games, focus on the owner): every spare for Kree Commandos and every nonland card
   out for Undercover Skrull, with the same exceptions as on SIM 89. A job limit stopped it before the last stress run, so stress
   numbers there rest on two seeds. Attack-minded creatures did not move up; the best spares are answers to
   attackers (Infinite Coursework, Stasis Snare, Political Triumph).
-- **Eight lists from the screen**, fresh seeds 41201-41208. None gains at the realistic table, so none passes:
+- **Eight lists from the screen.** None clearly gains at the realistic table, so none passes:
 
 | Out | In | Realistic | Stress | Average |
 |---|---|---|---|---|
-| Kree Commandos, Vigorbloom Vanguard, Thor Odinson | Infinite Coursework, Political Triumph, Stasis Snare | -0.3 ± 0.3 | +2.6 ± 0.3 | +1.2 ± 0.2 |
-| Kree Commandos, Vigorbloom Vanguard | a Swamp, Political Triumph | +0.1 ± 0.3 | +2.0 ± 0.2 | +1.1 ± 0.2 |
-| Kree Commandos, Vigorbloom Vanguard, Ninja of the Hand | Infinite Coursework, Political Triumph, Stasis Snare | -0.1 ± 0.3 | +2.0 ± 0.1 | +1.0 ± 0.1 |
-| Kree Commandos, Vigorbloom Vanguard | Infinite Coursework, Political Triumph | +0.1 ± 0.2 | +1.8 ± 0.2 | +0.9 ± 0.2 |
-| Kree Commandos | Infinite Coursework | +0.2 ± 0.2 | +0.8 ± 0.1 | +0.5 ± 0.1 |
-| Kree Commandos, Vigorbloom Vanguard | Stasis Snare, Political Triumph | -0.3 ± 0.3 | +1.3 ± 0.3 | +0.5 ± 0.2 |
-| Kree Commandos | Stasis Snare | +0.1 ± 0.3 | +0.7 ± 0.1 | +0.4 ± 0.2 |
-| Vigorbloom Vanguard | Political Triumph | -0.1 ± 0.2 | +0.8 ± 0.3 | +0.3 ± 0.2 |
+| Kree Commandos, Vigorbloom Vanguard | Infinite Coursework, Political Triumph | +0.5 ± 0.3 (+0.1 ± 0.2) | +1.6 ± 0.1 (+1.8 ± 0.2) | +1.1 ± 0.2 (+0.9 ± 0.2) |
+| Kree Commandos, Vigorbloom Vanguard | a Swamp, Political Triumph | +0.3 ± 0.2 (+0.1 ± 0.3) | +1.6 ± 0.2 (+2.0 ± 0.2) | +0.9 ± 0.2 (+1.1 ± 0.2) |
+| Vigorbloom Vanguard | Political Triumph | +0.2 ± 0.1 (-0.1 ± 0.2) | +0.7 ± 0.2 (+0.8 ± 0.3) | +0.4 ± 0.1 (+0.3 ± 0.2) |
+| Kree Commandos, Vigorbloom Vanguard, Thor Odinson | Infinite Coursework, Political Triumph, Stasis Snare | (-0.3 ± 0.3) | (+2.6 ± 0.3) | (+1.2 ± 0.2) |
+| Kree Commandos, Vigorbloom Vanguard, Ninja of the Hand | Infinite Coursework, Political Triumph, Stasis Snare | (-0.1 ± 0.3) | (+2.0 ± 0.1) | (+1.0 ± 0.1) |
+| Kree Commandos | Infinite Coursework | (+0.2 ± 0.2) | (+0.8 ± 0.1) | (+0.5 ± 0.1) |
+| Kree Commandos, Vigorbloom Vanguard | Stasis Snare, Political Triumph | (-0.3 ± 0.3) | (+1.3 ± 0.3) | (+0.5 ± 0.2) |
+| Kree Commandos | Stasis Snare | (+0.1 ± 0.3) | (+0.7 ± 0.1) | (+0.4 ± 0.2) |
 
   Swapping Kree Commandos and Vigorbloom Vanguard for Political Triumph and a Swamp or Infinite Coursework costs nothing at the
-  realistic table and gains about 2 at the stress table. It is an option if the real table turns out tougher. Those are also the
+  realistic table and gains about 1.8 at the stress table. It is an option if the real table turns out tougher. Those are also the
   two slots Smaug and Reaver take, so with the trades it falls away.
-- Vigorbloom Vanguard for Political Triumph now looks slightly wrong: undoing it gains +0.1 ± 0.1 / +0.7 ± 0.2 over both sets of
-  seeds (16), too little to act on.
+
+Each swap undone, author's seeds only (41161-41168):
+
+| Undo | Realistic | Stress | Average |
+|---|---|---|---|
+| Ravening Warg (Stasis Snare back) | -0.5 ± 0.1 | +0.5 ± 0.2 | 0.0 ± 0.1 |
+| Patient Instructor (Beorn's Hospitality) | -0.3 ± 0.1 | +0.5 ± 0.2 | +0.1 ± 0.1 |
+| Thor Odinson (Red Hulk) | -0.4 ± 0.2 | +0.7 ± 0.2 | +0.1 ± 0.2 |
+| Kree Commandos (Iron Man) | -0.1 ± 0.1 | +0.2 ± 0.2 | 0.0 ± 0.1 |
+| Vigorbloom Vanguard (Political Triumph) | +0.3 ± 0.1 | +0.7 ± 0.1 | +0.5 ± 0.1 |
+
+Vigorbloom Vanguard is the only swap that looks slightly wrong. The fresh seeds of both agree (+0.4 and +0.3, the table
+above), but it is too little to act on.
 
 ### Re-check under the league's own opening draw (24 Dec, SIM 89)
 
