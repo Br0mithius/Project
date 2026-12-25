@@ -48,6 +48,9 @@ pub enum Until {
     TurnOf(usize),
     /// This many turns after this one, extra turns included.
     Turns(u32),
+    /// The end of the game, with a seat's chance to win after so many turns noted on the way
+    /// (`search::table`).
+    Past(u32, usize),
 }
 
 /// Where in the turn the game is, for a copy to play on from.
@@ -352,6 +355,16 @@ impl<'a> Game<'a> {
         let stop = match &mut self.ext.at.until {
             Until::GameOver => return false,
             Until::TurnEnd | Until::Turns(0) => true,
+            Until::Past(0, p) => {
+                let p = *p;
+                self.ext.at.until = Until::GameOver;
+                super::search::seen_on_the_way(self, p);
+                return false;
+            }
+            Until::Past(n, _) => {
+                *n -= 1;
+                false
+            }
             Until::Turns(n) => {
                 *n -= 1;
                 false

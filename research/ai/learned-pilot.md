@@ -1,4 +1,4 @@
-# The learned pilot (24 Dec 2026, SIM 87)
+# The learned pilot (SIM 87, new network in SIM 93)
 
 A small network picks the bot's play before combat. On by default for every bot
 (`exp::LEARNED`, bit 80; the bit turns it off). Code: `src/playtest/learned.rs`, `learned_choice`
@@ -16,7 +16,68 @@ and 16 units. It knows no card by name.
   games, one checksum, `wasm_games.sh`'s decks).
 - After combat, and with fewer than three plays to weigh, the bot decides as before.
 
-## What it learned from
+## The second network (25 Dec 2026, SIM 93)
+
+Same code, inputs, size and speed; only the numbers in `data/pilot_net.bin` are new.
+
+**What was wrong.** The first network learned from the win predictor's chance two rounds after each
+play. A trial network judged by that same score looked 0.42 ± 0.10 points a decision better for
+Thanos, yet won him no more games (0.0 ± 0.3 at the realistic table). The same 2,700 of his choices,
+scored again by playing further:
+
+| Played on for | 1 round | 2 | 3 | 4 | 6 | 9 | to the end |
+|---|---|---|---|---|---|---|---|
+| Trial network's lead over the shipped one | +0.54 | +0.42 | +0.41 | +0.20 | +0.11 | -0.04 | -0.11 ± 0.08 |
+
+A network finds the plays the predictor overrates. So every trial is now played to the end of the
+game (3 times the work), and a network is judged only by games won.
+
+**Training.** 1,082,834 choices, 3 deals each, played to the end on SIM 89: league-style and practice
+decks, about half each, equal weight. What it learns from is half games won (true but noisy) and half
+the chance two rounds on (steady but biased).
+
+| Exam C: points a decision over the shipped network, by games won | League decks | Unseen commanders | Thanos 75 |
+|---|---|---|---|
+| Chance two rounds on only (with a learned vector for each card) | +0.05 ± 0.04 | +0.30 ± 0.10 | +0.07 ± 0.04 |
+| Games won only (same) | +0.20 ± 0.06 | +0.32 ± 0.12 | +0.19 ± 0.06 |
+| Half and half (same) | +0.21 ± 0.05 | +0.44 ± 0.11 | +0.18 ± 0.05 |
+| **Half and half, no card vector (adopted)** | +0.16 ± 0.05 | +0.33 ± 0.10 | +0.21 ± 0.05 |
+
+Exam D, looked at once, for the adopted network: +0.07 ± 0.06, +0.35 ± 0.08, +0.23 ± 0.06.
+
+**Real games**, new network against the first, SIM 92, rules written before the runs
+(150401-150408; 4,000 games a seed at Thanos's tables, 1,000 a league deck, 320 an unseen deck; author's
+figures, ± from the spread of the seeds):
+
+| One seat has it | Gain | Seeds above 0 |
+|---|---|---|
+| Thanos 75 (Dec 24 list), realistic table | **+0.86 ± 0.17** | 7 of 8 |
+| Thanos 75, stress table | +0.97 ± 0.34 | 7 of 8 |
+| Mean of the eight league decks | **+1.04 ± 0.15** | 8 of 8 |
+| Mean of 20 decks with commanders never trained on | +3.64 ± 0.12 | 8 of 8 |
+
+By league deck: Andrew +2.0, Drake +1.7, Spencer +1.2, Javi +1.1, JD +0.8, John +0.7, Thomas +0.6,
+Will +0.4 (± 0.5 to 0.65 each).
+
+Every seat has it, and one seat goes back to the first network (150401-150404):
+
+| Every seat has it | What a seat gains by having it | Seeds above 0 |
+|---|---|---|
+| Thanos 75, realistic table | +1.39 ± 0.60 | 3 of 4 |
+| Thanos 75, stress table | +1.69 ± 0.54 | 4 of 4 |
+| Mean of the eight league decks | +1.18 ± 0.35 | 4 of 4 |
+| Mean of the 20 unseen decks | +4.06 ± 0.22 | 4 of 4 |
+
+Tried on the way and left out: 48 cheap numbers about the board after the play (mana left over, next
+turn's hand, danger at the table, the coming attack): nothing. A learned vector for each card: +0.05,
++0.11 and -0.03 on exam C, not significant. Learning from a larger network's cross-checked answers: no
+better. Showing the network the board at the end of its own turn is still worth far more (exam C:
++0.43, +1.11, +0.39) but makes a game about 5 times longer: its own step.
+
+Plan, scripts, scores and every trial network: `pilot_ab/net_round2/` in the project files
+(`prereg.txt` first).
+
+## What the first network learned from
 
 The look-ahead (`lookahead-bot.md`) scored every play of 444,000 decisions: 2 deals, two rounds
 played on, by the win predictor. The network maximises the score of the play it picks.
@@ -38,7 +99,7 @@ What mattered, in order:
 4. **Size didn't matter.** 64 and 32 units learned no more, and cost a tenth of the speed; 16 and 16
    learned a little less.
 
-## Results
+## Results of the first network
 
 Rules written before the runs. Paired games, focus 1.3 at Thanos's tables. The training games came
 from another generator and other seeds.
@@ -108,7 +169,8 @@ code, data and scripts: `pilot_ab/trimmed_look/` in the project files.
 
 ## Training it again
 
-After a change that moves how bots play or what `options()` offers, about an hour on four cores:
+After a change that moves how bots play or what `options()` offers, about 30 core-hours of games for a million
+choices, which take two bytes a number to keep (`<out>.scores`, `MSH_TEACH_SCORES`):
 
 ```
 cargo build --profile ci --example teach_games --example teach_decks
@@ -116,9 +178,10 @@ target/ci/examples/teach_decks data practice 340 <seed>
 python3 research/tools/pilot_net/league_style_decks.py data "practice/*.txt" league_style 10
 target/ci/examples/teach_games data l1.bin 400 <seed> league_style/*.txt     (and more seeds)
 target/ci/examples/teach_games data p1.bin 200 <seed> practice/*.txt
-python3 research/tools/pilot_net/train.py cv "l*.bin=2" "p*.bin"      points a decision on decks left out
-python3 research/tools/pilot_net/train.py fit data/pilot_net.bin "l*.bin=2" "p*.bin"
+MSH_TEACH_WON=1 target/ci/examples/teach_games data exam.bin 1000 <seed> <decks>   (judge by games won)
+python3 research/tools/pilot_net/train.py cv "l*.bin" "p*.bin"      points a decision on decks left out
+python3 research/tools/pilot_net/train.py fit data/pilot_net.bin "l*.bin" "p*.bin"
 ```
 
 `MSH_PILOT_NET=<file>` plays another network without a rebuild. The training data and every trial
-network: `pilot_ab/fast_bot/` in the project files.
+network: `pilot_ab/fast_bot/` and `pilot_ab/net_round2/` in the project files.
