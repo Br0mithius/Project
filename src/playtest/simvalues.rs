@@ -559,7 +559,10 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    unchanged), taught by who won the games it was tried in, not by the win chance two rounds on
 //    alone. One seat (reviewer): Thanos 75 +1.0 at the realistic and +0.9 at the stress table,
 //    league decks +0.5, unseen commanders +4.1. (90 is unused.)
-pub const SIM_VERSION: u32 = 93;
+// 94: A small network picks the attack (`exp::ATTACK_NET`, `data/attack_net.bin`), among the bot's own
+//    and others like it. Numbers: research/ai/learned-attacks.md. Games last
+//    longer (13 to 15 rounds): fewer creatures die in bad attacks.
+pub const SIM_VERSION: u32 = 94;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the

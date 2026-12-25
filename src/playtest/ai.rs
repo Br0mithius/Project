@@ -26,6 +26,9 @@ macro_rules! tuned {
     }};
 }
 
+#[path = "attack.rs"]
+pub mod attack;
+
 fn kw_value(kw: u32, p: f32) -> f32 {
     let mut v = 0.0;
     let has = |b: u32| kw & b != 0;
@@ -2504,6 +2507,7 @@ pub mod exp {
     pub const WINDOW_RULES: Bits = STACK_PROTECT | STACK_REMOVAL_RESPONSE;
 
     pub const ADOPTED: Bits = HERALD_SAFE
+        | ATTACK_NET
         | CMDR_ADVENTURE
         | COPY_VALUE
         | SAC_OTHER_COST
@@ -3104,6 +3108,11 @@ pub mod exp {
     /// (`learned::teach`); the seat plays on as it would have, with `TEACH_FOLLOW` the search's
     /// choice.
     pub const TEACH: Bits = 1 << 81;
+    /// (Experiment) The look-ahead chooses the attack (`attack::look`).
+    pub const ATTACK_LOOK: Bits = 1 << 84;
+    /// (Adopted: on by default, the bit turns it off.) A small network picks the attack, among the
+    /// bot's own and others like it (`attack::choose`).
+    pub const ATTACK_NET: Bits = 1 << 85;
     pub const TEACH_FOLLOW: Bits = 1 << 82;
     /// (Adopted: on by default, the bit turns it off.) One-for-one removal spells are cast after
     /// everything else the turn can pay for (`REMOVAL_LAST_SHARE` of their worth), and removal
@@ -8089,6 +8098,7 @@ fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
         // (The learned pilot reads the values without that bonus.)
         let learned = !post && exp_on(g, p, exp::LEARNED);
         let teaching = !post && !g.ext.playout && exp_on(g, p, exp::TEACH);
+        let attacks_only = teaching && tuned!("MSH_TEACH_ATTACK", 0.0) > 0.0;
         let raw = if learned || teaching { opts.clone() } else { Vec::new() };
         if exp_on(g, p, exp::CREATURES_FIRST) {
             let pl = &g.players[p];
@@ -8173,7 +8183,7 @@ fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
             // (`plan` is worked out once there is something to choose.)
             let mut ch = super::learned::Choice { p, opts: &raw, avail, budget, plan: 0.0 };
             // (Training scores every play against the ordinary bot's, the network playing on.)
-            let taught = if teaching { teach_choice(g, &mut ch, pick) } else { None };
+            let taught = if teaching && !attacks_only { teach_choice(g, &mut ch, pick) } else { None };
             pick = match taught {
                 Some(t) => t,
                 None if learned => learned_choice(g, &mut ch, pick),
@@ -8192,6 +8202,12 @@ fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
             }
         }
         let Some(i) = pick else {
+            if !post && !g.ext.playout && exp_on(g, p, exp::ATTACK_LOOK) {
+                attack::look(g, p);
+            }
+            if teaching && attacks_only {
+                attack::teach_attack(g, p);
+            }
             return;
         };
         take_act(g, p, opts[i].2);

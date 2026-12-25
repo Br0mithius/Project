@@ -2466,7 +2466,8 @@ impl<'a> Game<'a> {
                 Def::Player(_) => None,
             })
             .collect();
-        let ai_pick = ai::declare_attacks(self, a);
+        let own = ai::declare_attacks(self, a);
+        let ai_pick = ai::attack::choose(self, a, own);
         let suggested: Vec<(u32, usize)> = ai_pick
             .iter()
             .filter_map(|(id, d)| defs.iter().position(|x| x == d).map(|k| (*id, k)))

@@ -16,6 +16,8 @@ pub mod audit;
 #[cfg(test)]
 mod audit_combat_tests;
 #[cfg(test)]
+mod attack_tests;
+#[cfg(test)]
 mod audit_costs_tests;
 #[cfg(test)]
 mod audit_keyword_tests;

@@ -358,7 +358,7 @@ const H2: usize = 16;
 /// The network: board, candidate and the bot's own pick in, one number out; the highest wins.
 /// Little-endian `f32`s: layer count, sizes, then each layer's weights (by input) and biases.
 /// Small on purpose: at twice the width it learned no more and cost the simulator speed.
-pub struct Net {
+pub struct Net<const S: usize = STATE, const C: usize = CAND> {
     /// A row for each input.
     first: Vec<[f32; H1]>,
     first_bias: [f32; H1],
@@ -368,12 +368,12 @@ pub struct Net {
     last_bias: f32,
 }
 
-impl Net {
-    pub fn read(b: &[u8]) -> Net {
+impl<const S: usize, const C: usize> Net<S, C> {
+    pub fn read(b: &[u8]) -> Self {
         let mut v = b
             .chunks_exact(4)
             .map(|x| f32::from_le_bytes([x[0], x[1], x[2], x[3]]));
-        let sizes = [4, STATE + 2 * CAND, H1, H2, 1];
+        let sizes = [4, S + 2 * C, H1, H2, 1];
         for n in sizes {
             assert_eq!(v.next(), Some(n as f32), "the network's sizes");
         }
@@ -393,7 +393,7 @@ impl Net {
     /// Adds inputs `x`, the first of them number `at`, to the first layer's sums.
     fn feed(&self, sums: &mut [f32; H1], x: &[f32], at: usize) {
         // The inputs that aren't zero (most are: eight at a time are passed over) ...
-        let mut used = [0u8; CAND];
+        let mut used = [0u8; C];
         let mut n = 0;
         let mut note = |i: usize| {
             used[n] = i as u8;
@@ -423,16 +423,16 @@ impl Net {
     }
 
     /// What every candidate of this choice shares.
-    pub fn start(&self, state: &[f32; STATE], own: &[f32; CAND]) -> [f32; H1] {
+    pub fn start(&self, state: &[f32; S], own: &[f32; C]) -> [f32; H1] {
         let mut sums = self.first_bias;
         self.feed(&mut sums, state, 0);
-        self.feed(&mut sums, own, STATE + CAND);
+        self.feed(&mut sums, own, S + C);
         sums
     }
 
-    pub fn score(&self, start: &[f32; H1], cand: &[f32; CAND]) -> f32 {
+    pub fn score(&self, start: &[f32; H1], cand: &[f32; C]) -> f32 {
         let mut x = *start;
-        self.feed(&mut x, cand, STATE);
+        self.feed(&mut x, cand, S);
         let mut y = self.second_bias;
         for (v, row) in x.iter().zip(&self.second) {
             if *v > 0.0 {
