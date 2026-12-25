@@ -564,7 +564,9 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    and +4.6 at the stress table, league decks +11.3, unseen commanders +4.7
 //    (research/ai/learned-attacks.md). Games last longer (13 to 15 rounds): fewer creatures die in bad
 //    attacks.
-pub const SIM_VERSION: u32 = 94;
+// 95: Head of the Hunt makes one Wolf for a death, not one for every opposing Head (CR 616.1), and none
+//    for a creature that an effect exiles outright.
+pub const SIM_VERSION: u32 = 95;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
