@@ -1,0 +1,9 @@
+purpose	first	last	used_by	date	note
+policy_ab	150531	150532	round 4: what look-ahead still gains for plays, attacks and blocks on SIM 94	2026-12-25	exploration
+policy_ab	150551	150558	second attack network, one seat (confirmation)	2026-12-25	150551-150554 every seat
+teach_games	601100	606999	plays network on SIM 94, training games	2026-12-25	with 611100-616999, not all used
+teach_games	1010100	1012300	exam I (plays)	2026-12-25	exam J (1020100-1022300) never looked at
+teach_games	621100	626999	second attack network, training games	2026-12-25	with 631100-636999, not all used
+teach_games	1030100	1032300	exam K (attacks)	2026-12-25	
+teach_games	1040100	1042300	exam L (attacks), looked at once	2026-12-25	
+identity	7865	7866	PR 343 (reviewer 1): Head of the Hunt, one Wolf a death, none for an exile	2026-12-25	2,715 of 12,000 peer games differ, 0 of 6,000 league games

@@ -1,4 +1,4 @@
-# The learned attack (SIM 94)
+# The learned attack (SIM 94, second network SIM 96)
 
 A small network picks how the bot attacks. On by default for every bot (`exp::ATTACK_NET`, bit 85;
 the bit turns it off). Code: `src/playtest/attack.rs`, called from `Game::combat`; the network is
@@ -63,8 +63,8 @@ time of a game; the quick guess in `Board::clashes` gains as much for a tenth of
 ## Results
 
 Real games, win rate against SIM 93's attack. One seat: reviewer's seeds 125016-125023 (the headline), author's
-150521-150528. Every seat (the measured seat goes back to its old attack at the same table): 125024-125025
-and 150521-150524. A seed is 4,000 games at each Thanos table, 1,000 a league deck, 320 a deck for the 20
+150521-150528. Every seat (the measured seat goes back to its old attack at the same table): 125024-125025,
+two seeds, and 150521-150524. A seed is 4,000 games at each Thanos table, 1,000 a league deck, 320 a deck for the 20
 unseen commanders.
 
 | | One seat, reviewer | One seat, author | Every seat, reviewer | Every seat, author |
@@ -93,6 +93,37 @@ given +9.0 / +5.3 / +11.0 / +4.6 without.
   (league decks, 4,000 games, seed 1505140).
 
 These are gains against bots at the table. Real players may punish or reward patience differently.
+
+## The second network (SIM 96)
+
+Same code, inputs and size, taught on SIM 95 games, in which everybody attacks with the first network:
+946,668 choices from 271,000 games. Points a choice over the first network, three networks each:
+
+| | League decks | Unseen commanders | Thanos 75 | Mean |
+|---|---|---|---|---|
+| Exam K, the new games alone | +0.42 ± 0.09 | +0.10 ± 0.12 | +0.33 ± 0.09 | +0.28 ± 0.06 |
+| Exam K, with the first network's games (2.39M choices) | +0.32 ± 0.07 | +0.18 ± 0.09 | +0.31 ± 0.08 | +0.27 ± 0.05 |
+| Exam L, looked at once, the adopted network | +0.20 ± 0.09 | +0.17 ± 0.13 | +0.31 ± 0.10 | +0.23 ± 0.06 |
+
+By the plan written before the data, the better set's best network on exam K went on. It leaves the bot's own
+attack alone more often: on exam L it changes 26 to 38% of the attacks, the first one 40 to 47%.
+
+Real games, one seat with it and the others with the first, author's seeds 150551-150558 (4,000 games a seed
+at each Thanos table, 1,000 a league deck, 320 a deck for the unseen commanders):
+
+| One seat, author | Gain |
+|---|---|
+| Thanos 75, realistic / stress table | +1.8 ± 0.2 / +1.6 ± 0.2 |
+| Mean of the eight league decks (each one gains, JD +0.5 to Drake +3.8) | +2.1 ± 0.3 |
+| Mean of 20 unseen commanders | +0.3 ± 0.2 |
+| Mean of the four | **+1.4 ± 0.15** |
+
+The same treatment gave the main-phase network nothing. Taught on SIM 94 games, alone or with older ones
+(1.3 to 4.7M choices, nine networks), it was no better than the one in use: +0.018 ± 0.024 points a choice
+for the best set. Neither did 32 more numbers about the board and the play (+0.015 ± 0.017).
+
+Two other things looked at on SIM 94, one seat, one seed: look-ahead for attacks still gained +2.8 on the mean
+of the four groups, for blocks +1.6 ± 0.5, below the 2 points set beforehand, so there is no blocks network.
 
 ## A rule a person can use
 
@@ -155,4 +186,5 @@ python3 research/tools/pilot_net/train_attacks.py judge data/attack_net.bin "exa
 ```
 
 `MSH_ATTACK_NET=<file>` plays another network without a rebuild. Plan written before the data, scores,
-trial networks and raw results: `pilot_ab/net_round3/` in the project files (`prereg.txt` first).
+trial networks and raw results: `pilot_ab/net_round3/` and, for the second network, `pilot_ab/net_round4/` in
+the project files (`prereg.txt` first).
