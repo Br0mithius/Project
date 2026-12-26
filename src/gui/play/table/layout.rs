@@ -1,0 +1,275 @@
+//! Where everything on the table goes. Opponents along the top (a plate and a board each),
+//! the turn track across the middle, your board under it, and along the bottom your plate,
+//! your hand and the buttons.
+
+use super::*;
+use crate::gui::theme::{CYAN, Cel, PANEL, cel_button, cel_button_sized, cel_panel};
+
+/// The one button most people press next.
+pub(super) fn main_button(ui: &mut Ui, text: impl Into<String>, tone: Tone) -> egui::Response {
+    let tall = ui.spacing().interact_size.y.max(if GuiApp::narrow(ui) { 32.0 } else { 36.0 });
+    cel_button_sized(ui, &text.into(), tone, 19.0, vec2(0.0, tall))
+}
+
+/// The other answers to a question.
+pub(super) fn side_button(ui: &mut Ui, text: impl Into<String>) -> egui::Response {
+    cel_button(ui, &text.into(), Tone::Quiet)
+}
+
+/// One of several to choose from, lit when it is chosen.
+pub(super) fn pick_button(ui: &mut Ui, text: impl Into<String>, on: bool, tone: Tone) -> egui::Response {
+    cel_button(ui, &text.into(), if on { tone } else { Tone::Quiet })
+}
+
+impl PlayState {
+    /// Where a permanent is drawn on its way to `goal`: it slides there instead of jumping.
+    /// The first sight of one is in place.
+    pub(super) fn glide(&mut self, ctx: &egui::Context, id: u32, goal: Rect, angle: f32) -> (Rect, f32) {
+        let dt = ctx.input(|i| i.stable_dt).min(0.05);
+        let at = self.glide.entry(id).or_insert((goal, angle));
+        let k = 1.0 - (-14.0 * dt).exp();
+        let far = (at.0.min - goal.min).length() + (at.0.max - goal.max).length();
+        if far < 0.8 && (at.1 - angle).abs() < 0.01 {
+            *at = (goal, angle);
+        } else {
+            at.0 = Rect::from_min_max(at.0.min + (goal.min - at.0.min) * k, at.0.max + (goal.max - at.0.max) * k);
+            at.1 += (angle - at.1) * k;
+            ctx.request_repaint();
+        }
+        *at
+    }
+}
+
+/// The big areas of the table for one window size.
+struct Places {
+    /// Each opponent's plate, and the strip under them for the boards.
+    plates: Vec<Rect>,
+    boards: Rect,
+    track: Rect,
+    mine: Rect,
+    plate: Rect,
+    hand: Rect,
+    /// The buttons: right and bottom edges are fixed, the top follows the text.
+    dock: Rect,
+}
+
+fn places(full: Rect, opps: usize, phone: bool, dock_h: f32) -> Places {
+    let n = opps.max(1) as f32;
+    let gap = if phone { 4.0 } else { 10.0 };
+    let edge = if phone { 4.0 } else { 10.0 };
+    let r = full.shrink2(vec2(edge, 0.0));
+    let cell = (r.width() - gap * (n - 1.0)) / n;
+    let plate_h = if phone { 58.0 } else { 50.0 };
+    let top = r.min.y + if phone { 4.0 } else { 9.0 };
+    let plates: Vec<Rect> = (0..opps)
+        .map(|k| Rect::from_min_size(pos2(r.min.x + k as f32 * (cell + gap), top), vec2(cell, plate_h)))
+        .collect();
+    let line = |y: f32, h: f32| Rect::from_min_size(pos2(r.min.x, y), vec2(r.width(), h));
+    if phone {
+        let hand_h = (full.height() * 0.155).clamp(82.0, 128.0);
+        let hand = line(r.max.y - hand_h - 2.0, hand_h);
+        let dock = line(hand.min.y - dock_h - 4.0, dock_h);
+        let plate = line(dock.min.y - 42.0, 38.0);
+        // What is left: a little more than half of it is yours.
+        let y0 = top + plate_h + 3.0;
+        let room = (plate.min.y - y0 - 26.0 - 8.0).max(80.0);
+        let boards = line(y0, room * 0.45);
+        let track = line(boards.max.y + 2.0, 24.0);
+        let mine = Rect::from_min_max(pos2(r.min.x, track.max.y + 2.0), pos2(r.max.x, plate.min.y - 4.0));
+        return Places { plates, boards, track, mine, plate, hand, dock };
+    }
+    let low = (full.height() * 0.21).clamp(128.0, 186.0);
+    let side = (full.width() * 0.17).clamp(205.0, 250.0);
+    let dock_w = (full.width() * 0.27).clamp(300.0, 390.0);
+    let plate = Rect::from_min_size(pos2(r.min.x, full.max.y - 146.0), vec2(side, 138.0));
+    let dock = Rect::from_min_max(pos2(r.max.x - dock_w, full.max.y - 8.0 - dock_h), pos2(r.max.x, full.max.y - 8.0));
+    let hand = Rect::from_min_max(
+        pos2(plate.max.x + 14.0, full.max.y - low),
+        pos2(dock.min.x - 14.0, full.max.y),
+    );
+    let y0 = top + plate_h + 6.0;
+    let floor = hand.min.y - 6.0;
+    let room = floor - y0 - 30.0 - 12.0;
+    let boards = line(y0, room * 0.46);
+    let track = line(boards.max.y + 6.0, 30.0);
+    let mine = Rect::from_min_max(pos2(r.min.x, track.max.y + 6.0), pos2(r.max.x, floor));
+    Places { plates, boards, track, mine, plate, hand, dock }
+}
+
+impl GuiApp {
+    /// Draws the whole table into `full`.
+    pub(super) fn lay_table(&mut self, ui: &mut Ui, v: &GameView, ask: Option<&Ask>, full: Rect, clicks: &mut Vec<Click>) {
+        let phone = Self::narrow(ui);
+        let ctx = ui.ctx().clone();
+        let time = ctx.input(|i| i.time) as f32;
+        gfx::backdrop(ui.painter(), full, gfx::Scene::TABLE, time);
+        if !phone {
+            // The backdrop and glows drift; a phone's battery is worth more.
+            ctx.request_repaint_after(std::time::Duration::from_millis(50));
+        }
+        self.play.anchors.begin(v.players.len(), full);
+        let here = |id: u32| v.perms.iter().any(|x| x.id == id);
+        self.play.anchors.trim(here);
+        self.play.glide.retain(|id, _| here(*id));
+        self.play.hover_rect = None;
+
+        let opps: Vec<usize> = (0..v.players.len()).filter(|&p| p != v.seat).collect();
+        // (On a phone at least what a question takes, so the boards stay put between them.)
+        let dock_h = self.play.dock_h.clamp(if phone { 104.0 } else { 40.0 }, full.height() * 0.5);
+        let at = places(full, opps.len(), phone, dock_h);
+        // Panels over the table open above your hand.
+        self.play.table_rect = Some(Rect::from_min_max(full.min, pos2(full.max.x, at.mine.max.y)));
+
+        // The boards. One opponent's can have the whole strip.
+        let focus = self.play.focus_opp.filter(|f| opps.contains(f));
+        let mut boards = at.boards;
+        let mut mine = at.mine;
+        if focus.is_some() {
+            // More of it, too: yours makes room.
+            let more = mine.height() * 0.3;
+            boards.max.y += more;
+            mine.min.y += more;
+        }
+        let track = at.track.translate(vec2(0.0, boards.max.y - at.boards.max.y));
+        // What waits on the stack stands at the right of your board; the board moves over.
+        let mut stack = None;
+        if !v.stack.is_empty() {
+            let w = if phone { mine.width() * 0.3 } else { (mine.width() * 0.2).clamp(170.0, 260.0) };
+            stack = Some(Rect::from_min_max(pos2(mine.max.x - w, mine.min.y), mine.max));
+            mine.max.x -= w + 6.0;
+        }
+        for (k, &p) in opps.iter().enumerate() {
+            let r = match focus {
+                Some(f) if f == p => boards,
+                Some(_) => continue,
+                None => Rect::from_min_max(pos2(at.plates[k].min.x, boards.min.y), pos2(at.plates[k].max.x, boards.max.y)),
+            };
+            let c = seat_color(p, v.seat);
+            self.mat(ui, r, c, v.active == p);
+            self.board(ui, v, ask, p, r, true, phone && focus.is_none(), clicks);
+        }
+        self.mat(ui, at.mine.with_min_y(mine.min.y), CYAN, v.active == v.seat);
+        self.board(ui, v, ask, v.seat, mine, false, false, clicks);
+        self.turn_track(ui, v, track);
+        for (k, &p) in opps.iter().enumerate() {
+            self.plate(ui, v, ask, p, at.plates[k], if phone { Plate::Small } else { Plate::Row }, clicks);
+        }
+        self.plate(ui, v, ask, v.seat, at.plate, if phone { Plate::Slim } else { Plate::Corner }, clicks);
+        self.combat_arrows(ui, v, ask);
+        if let Some(r) = stack {
+            self.stack_view(ui, v, r);
+        }
+        // Your opening hand is laid out big across the table.
+        let opening = !phone && match ask {
+            Some(Ask::Mulligan { .. }) => true,
+            Some(Ask::Pick { prompt, .. }) => prompt.starts_with("Opening hand"),
+            _ => false,
+        };
+        let hand = if opening { at.mine.shrink2(vec2(30.0, 16.0)) } else { at.hand };
+        self.hand_fan(ui, v, ask, hand, opening, clicks);
+        self.dock(ui, v, ask, at.dock, clicks);
+        if !phone {
+            let w = 96.0;
+            let r = Rect::from_min_size(pos2(track.max.x - w, track.min.y), vec2(w, track.height()));
+            let mut bar = ui.new_child(egui::UiBuilder::new().max_rect(r).layout(egui::Layout::right_to_left(egui::Align::Center)));
+            let words = if self.play.side_open { "Close" } else { "Game & log" };
+            if cel_button_sized(&mut bar, words, Tone::Quiet, 13.0, vec2(0.0, 20.0)).clicked() {
+                self.play.side_open = !self.play.side_open;
+            }
+        }
+    }
+
+    /// The ground under a board, brighter for whoever's turn it is.
+    fn mat(&self, ui: &Ui, r: Rect, c: Color32, active: bool) {
+        let p = ui.painter();
+        p.rect_filled(r, CornerRadius::from(12.0), Color32::from_black_alpha(70));
+        let line = c.gamma_multiply(if active { 0.55 } else { 0.18 });
+        p.rect_stroke(r, CornerRadius::from(12.0), Stroke::new(1.5, line), StrokeKind::Inside);
+    }
+
+    /// The question and its buttons, on a panel that is as tall as they need.
+    fn dock(&mut self, ui: &mut Ui, v: &GameView, ask: Option<&Ask>, r: Rect, clicks: &mut Vec<Click>) {
+        let phone = Self::narrow(ui);
+        let edge = if ask.is_some() { theme::GOLD.gamma_multiply(0.7) } else { theme::LINE };
+        cel_panel(ui.painter(), r, Cel::new(PANEL).edge(edge).radius(12.0));
+        let pad = if phone { vec2(6.0, 4.0) } else { vec2(14.0, 10.0) };
+        let mut inner = ui.new_child(
+            egui::UiBuilder::new()
+                .max_rect(r.shrink2(pad))
+                .layout(egui::Layout::top_down(egui::Align::Min)),
+        );
+        inner.spacing_mut().item_spacing = vec2(6.0, 5.0);
+        self.news(&mut inner, v);
+        if v.pool.iter().any(|&n| n > 0) {
+            pool_label(&mut inner, &v.pool);
+        }
+        self.prompt_bar(&mut inner, v, ask, clicks);
+        let need = (inner.min_rect().height() + 2.0 * pad.y).ceil();
+        if (need - self.play.dock_h).abs() > 0.5 {
+            self.play.dock_h = need;
+            ui.ctx().request_repaint();
+        }
+    }
+
+    /// The game's buttons and the log: a drawer over the right side, or a phone's sheet.
+    pub(super) fn side_sheet(&mut self, ctx: &egui::Context, v: &GameView) {
+        if !self.play.side_open {
+            return;
+        }
+        let table = self.play.anchors.table;
+        let phone = ctx.content_rect().width() < super::super::super::NARROW_WIDTH;
+        let (pos, size) = if phone {
+            let h = (table.height() - 60.0).clamp(160.0, ctx.content_rect().height() * 0.62);
+            (table.min + vec2(4.0, 4.0), vec2(table.width() - 32.0, h))
+        } else {
+            let w = 340.0f32.min(table.width() * 0.4);
+            // Down to the buttons: the game goes on beside it.
+            let h = (table.height() - self.play.dock_h - 90.0).max(200.0);
+            (pos2(table.max.x - w - 24.0, table.min.y + 6.0), vec2(w, h))
+        };
+        let mut open = true;
+        egui::Window::new("Game & log")
+            .id(egui::Id::unique("table_side_sheet"))
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(false)
+            .fixed_pos(pos)
+            .fixed_size(size)
+            .show(ctx, |ui| {
+                ScrollArea::vertical()
+                    .id_salt("table_side_sheet_scroll")
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| self.table_side(ui, v));
+            });
+        if !open {
+            self.play.side_open = false;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn nothing_on_the_table_overlaps() {
+        for (w, h, phone) in [(1400.0, 860.0, false), (1000.0, 600.0, false), (1920.0, 1040.0, false), (390.0, 800.0, true), (360.0, 736.0, true)] {
+            let full = Rect::from_min_size(pos2(0.0, 40.0), vec2(w, h));
+            let p = places(full, 3, phone, if phone { 90.0 } else { 130.0 });
+            let mut all = p.plates.clone();
+            all.extend([p.boards, p.track, p.mine, p.plate, p.hand]);
+            if phone {
+                all.push(p.dock);
+            }
+            for (k, a) in all.iter().enumerate() {
+                assert!(a.width() > 20.0 && a.height() > 20.0, "{w}x{h}: area {k} is {a:?}");
+                assert!(full.expand(0.5).contains_rect(*a), "{w}x{h}: area {k} leaves the table: {a:?}");
+                for (j, b) in all.iter().enumerate().skip(k + 1) {
+                    // (Your plate may reach into the hand's row, never the hand.)
+                    let both = a.intersect(*b);
+                    assert!(both.width() <= 0.5 || both.height() <= 0.5 || !phone && j == all.len() - 2, "{w}x{h}: {k} and {j} overlap: {both:?}");
+                }
+            }
+        }
+    }
+}

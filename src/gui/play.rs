@@ -13,6 +13,8 @@ use std::sync::mpsc::Receiver;
 pub(crate) mod anchors;
 mod hint;
 mod recap;
+mod result;
+mod setup;
 mod table;
 pub(super) use table::hand_order;
 
@@ -138,9 +140,15 @@ pub(super) struct PlayState {
     show_keys: bool,
     /// The game-over window was closed (to look at the final board).
     over_closed: bool,
-    /// Where this frame drew each permanent and each player's mat (for combat arrows).
-    perm_rects: std::collections::HashMap<u32, egui::Rect>,
-    mat_rects: Vec<Option<egui::Rect>>,
+    /// The card under the pointer on the table, and since when: the big preview's.
+    hover_rect: Option<egui::Rect>,
+    hover_since: Option<(String, f64)>,
+    /// The hand's card (slot) being dragged.
+    hand_drag: Option<usize>,
+    /// Where each permanent is drawn on its way to its place.
+    glide: std::collections::HashMap<u32, (egui::Rect, f32)>,
+    /// How tall the question and its buttons were last frame.
+    dock_h: f32,
     /// Each token's Scryfall printing (`token_art`), picked once when it arrived.
     token_pick: std::collections::HashMap<u32, Option<usize>>,
     /// The token under the pointer, for the preview (tokens aren't in the card database).
@@ -1252,197 +1260,6 @@ impl GuiApp {
                 });
             if !open {
                 self.play.report_open = false;
-            }
-        }
-    }
-
-    fn play_setup(&mut self, ui: &mut Ui) {
-        // Wrap long lines (a phone's tab body otherwise extends past the screen).
-        ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
-        super::page_title(ui, "Play a game by hand");
-        super::home::help(
-            ui,
-            "Play your deck by hand against your real table, peer-level decks or the simulated league.",
-            "You play the deck from the Deck Builder (seat P0) against three simulated league opponents, with the same rules engine as the Playtest Lab. You tap your own mana; every other decision of yours is asked in the side panel, and the bot's suggestion is always shown. If something looks wrong, press \"Report bug\".",
-        );
-        ui.add_space(8.0);
-        ui.label(format!(
-            "Your deck: {} ({} cards{})",
-            self.deck.name,
-            self.deck.total_count(&self.rules),
-            self.deck
-                .commander
-                .as_ref()
-                .map(|c| format!(", commander {}", c))
-                .unwrap_or_else(|| ", no commander".into())
-        ));
-        if self.play.seed == 0 {
-            self.play.seed = now_secs() % 1_000_000;
-        }
-        if self.play.opps.is_none() && self.play.opps_job.is_none() {
-            let (db, rules) = (self.db.clone(), self.rules.clone());
-            let table = self.table.clone();
-            let (tx, rx) = std::sync::mpsc::channel();
-            let list = move || {
-                // Your real table first (the players you meet), then the peer-level decks,
-                // then the simulated league.
-                let mut d: Vec<Deck> = table
-                    .next_decks(&db)
-                    .into_iter()
-                    .map(|(who, mut deck)| {
-                        deck.name = format!("{} - your table", who);
-                        deck
-                    })
-                    .collect();
-                d.extend(crate::table::peer_decks(&db).into_iter().map(|mut deck| {
-                    deck.name = "peer-level deck".into();
-                    deck
-                }));
-                d.extend(crate::opponents::decks(
-                    &db,
-                    &rules,
-                    crate::ranking::GAUNTLET_SEEDS[0],
-                ));
-                let _ = tx.send(d);
-            };
-            // In the browser the season is simulated on a worker first (the list then
-            // finds it cached); elsewhere it is all one background job.
-            #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
-            let list = if crate::webjobs::workers() > 0 {
-                let seed = crate::ranking::GAUNTLET_SEEDS[0];
-                crate::webjobs::season(&self.db, &self.coll, &self.rules, seed, move |_| list());
-                None
-            } else {
-                Some(list)
-            };
-            #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
-            let list = Some(list);
-            if let Some(list) = list {
-                crate::par::spawn(list);
-            }
-            self.play.opps_job = Some(rx);
-        }
-        let ctx = ui.ctx().clone();
-        self.play_poll(&ctx);
-        match &self.play.opps {
-            None => {
-                let now = ui.ctx().input(|i| i.time);
-                let since = *self.play.opps_since.get_or_insert(now);
-                ui.horizontal_wrapped(|ui| {
-                    ui.spinner();
-                    ui.label(format!(
-                        "Simulating the league's opponent decks: {:.0} s so far{}. Only the first \
-                         time; the result is kept.",
-                        now - since,
-                        if cfg!(target_arch = "wasm32") { ", usually 1 to 2 minutes" } else { "" }
-                    ));
-                });
-                ui.ctx().request_repaint_after(std::time::Duration::from_millis(500));
-            }
-            Some(opps) if opps.is_empty() => {
-                ui.label(RichText::new("No opponent decks for these league rules.").color(BAD));
-            }
-            Some(opps) => {
-                let names: Vec<String> = opps
-                    .iter()
-                    .map(|d| {
-                        format!(
-                            "{} ({})",
-                            d.commander.clone().unwrap_or_else(|| d.name.clone()),
-                            d.name
-                        )
-                    })
-                    .collect();
-                let narrow = Self::narrow(ui);
-                for k in 0..3 {
-                    // A phone: a short label, so "Start game" stays on the first screen.
-                    ui.horizontal(|ui| {
-                        ui.label(if narrow { format!("P{}", k + 1) } else { format!("Opponent P{}:", k + 1) });
-                        let cur = self.play.pick[k] % names.len();
-                        let w = ui.available_width().min(380.0);
-                        egui::ComboBox::from_id_salt(("play_opp", k))
-                            .selected_text(&names[cur])
-                            .truncate()
-                            .width(w)
-                            .show_ui(ui, |ui| {
-                                for (i, n) in names.iter().enumerate() {
-                                    ui.selectable_value(&mut self.play.pick[k], i, n);
-                                }
-                            });
-                    });
-                }
-            }
-        }
-        ui.horizontal_wrapped(|ui| {
-            let tougher = &mut self.play.opts.tougher_bots;
-            ui.label("Opponents play:");
-            ui.selectable_value(tougher, false, "Normal");
-            ui.selectable_value(tougher, true, "Tougher");
-            if *tougher {
-                ui.label(
-                    RichText::new("They try moves out before choosing, so their turns take longer.")
-                        .small()
-                        .weak(),
-                );
-            }
-        });
-        // Start comes before the options, so on a phone it is on the first screen.
-        ui.add_space(8.0);
-        let ready =
-            self.play.opps.as_ref().is_some_and(|o| !o.is_empty()) && self.deck.commander.is_some();
-        if ui
-            .add_enabled(
-                ready,
-                egui::Button::new(RichText::new("Start game").strong()),
-            )
-            .clicked()
-        {
-            self.start_game();
-        }
-        ui.add_space(8.0);
-        ui.horizontal(|ui| {
-            ui.label("Seed:");
-            ui.add(egui::DragValue::new(&mut self.play.seed));
-            if ui.button("New seed").clicked() {
-                self.play.seed = now_secs() % 1_000_000;
-            }
-        });
-        ui.checkbox(
-            &mut self.play.opts.auto_mana,
-            "Pay costs automatically (no manual tapping)",
-        );
-        ui.checkbox(
-            &mut self.play.opts.stop_on_bot_spells,
-            "Stop when a bot casts a spell",
-        );
-        ui.checkbox(
-            &mut self.play.opts.step_bot_turns,
-            "Stop when a bot attacks and at the end of each bot turn",
-        );
-        ui.checkbox(
-            &mut self.play.opts.stop_every_window,
-            "Ask at every instant-speed window (even with nothing to cast)",
-        );
-        if ui
-            .checkbox(
-                &mut self.settings.play_every_step,
-                "Stop at every step I could act in (otherwise only where it tends to matter)",
-            )
-            .changed()
-        {
-            self.save_settings();
-        }
-        ui.checkbox(
-            &mut self.play.opts.show_bot_hands,
-            "Show the bots' hands (for checking the AI)",
-        );
-        if self.deck.commander.is_none() {
-            ui.label(RichText::new("Pick a commander in the Deck Builder first.").color(WARN));
-        }
-        if ready {
-            if let Some(seed) = self.play.autoplay_seed.take() {
-                self.play.seed = seed;
-                self.start_game();
             }
         }
     }
