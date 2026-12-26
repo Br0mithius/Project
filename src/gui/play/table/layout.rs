@@ -158,7 +158,8 @@ impl GuiApp {
         }
         self.mat(ui, at.mine.with_min_y(mine.min.y), CYAN, v.active == v.seat);
         self.board(ui, v, ask, v.seat, mine, false, false, clicks);
-        let bar = Rect::from_min_max(pos2(track.max.x - if phone { 124.0 } else { 136.0 }, track.min.y), track.max);
+        // As wide as the buttons were in the frame before (large text makes them wider).
+        let bar = Rect::from_min_max(pos2(track.max.x - self.play.bar_w.unwrap_or(150.0), track.min.y), track.max);
         self.turn_track(ui, v, Rect::from_min_max(track.min, pos2(bar.min.x - 4.0, track.max.y)));
         for (k, &p) in opps.iter().enumerate() {
             self.plate(ui, v, ask, p, at.plates[k], if phone { Plate::Small } else { Plate::Row }, clicks);
@@ -193,6 +194,11 @@ impl GuiApp {
         }
         self.sound_button(&mut bar, vec2(34.0, r.height() - 8.0));
         self.nav_menu(&mut bar);
+        let wide = Some(bar.min_rect().width());
+        if self.play.bar_w != wide {
+            self.play.bar_w = wide;
+            ui.ctx().request_repaint();
+        }
     }
 
     /// Over one opponent's board shown large: whose it is, their graveyard, and the way

@@ -394,6 +394,11 @@ fn short_choice(o: &str) -> String {
     std::iter::once(name).chain(kept).collect::<Vec<_>>().join(" ")
 }
 
+/// Key `k` went down, and isn't one held down that repeats.
+fn fresh_press(e: &egui::Event, k: egui::Key) -> bool {
+    matches!(e, egui::Event::Key { key, pressed: true, repeat: false, .. } if *key == k)
+}
+
 impl GuiApp {
     /// The table view of a running (or finished) game.
     pub(super) fn play_table(&mut self, ui: &mut Ui) {
@@ -425,9 +430,16 @@ impl GuiApp {
             self.play.hurry = true;
         }
         // Keyboard: Space does the main thing, Esc closes a menu.
-        let typing = ctx.memory(|m| m.focused().is_some()) || self.settings_ui.open || self.play.guarded;
+        // (A key held down repeats itself: only its first press answers. Space held for half a
+        // second went through the whole turn.)
+        let fresh = |k: egui::Key| ctx.input(|i| i.events.iter().any(|e| fresh_press(e, k)));
+        // (Nor does one answer behind an open menu, such as the volume.)
+        let typing = ctx.memory(|m| m.focused().is_some())
+            || egui::Popup::is_any_open(&ctx)
+            || self.settings_ui.open
+            || self.play.guarded;
         if !typing && self.play.menu.is_none() {
-            if ctx.input(|i| i.key_pressed(egui::Key::Space)) {
+            if fresh(egui::Key::Space) {
                 let main = match ask.as_ref() {
                     Some(Ask::Act { .. }) => Some(Answer::Pass),
                     Some(Ask::Continue { .. }) => Some(Answer::Continue),
@@ -461,18 +473,18 @@ impl GuiApp {
                 }
             }
             // B: let the bot decide this one (plays your phase, attacks, blocks, picks).
-            if ctx.input(|i| i.key_pressed(egui::Key::B)) && ask.is_some() {
+            if fresh(egui::Key::B) && ask.is_some() {
                 clicks.push(Click::Send(Answer::Auto));
             }
             // H: a deep hint for a one-of-several choice or a yes/no question.
-            if ctx.input(|i| i.key_pressed(egui::Key::H))
+            if fresh(egui::Key::H)
                 && matches!(ask.as_ref(), Some(Ask::Pick { max: 1, .. } | Ask::YesNo { .. }))
                 && self.play.hint.is_none()
             {
                 self.request_hint();
             }
             // In a main phase: what to play.
-            if ctx.input(|i| i.key_pressed(egui::Key::H)) {
+            if fresh(egui::Key::H) {
                 self.ask_play_hint();
             }
             // 1-9: the nth card in your hand, as if clicked.
@@ -497,7 +509,7 @@ impl GuiApp {
             if keys {
                 let slots = hand_order(&self.db, &hand);
                 for (k, key) in NUMS.iter().enumerate() {
-                    if ctx.input(|i| i.key_pressed(*key)) {
+                    if fresh(*key) {
                         if let Some(&slot) = slots.get(k) {
                             clicks.push(Click::Hand(slot, hand[slot].clone()));
                         }
@@ -505,7 +517,7 @@ impl GuiApp {
                 }
             }
             // S: pass everything until your turn.
-            if ctx.input(|i| i.key_pressed(egui::Key::S))
+            if fresh(egui::Key::S)
                 && v.active != v.seat
                 && matches!(
                     ask.as_ref(),

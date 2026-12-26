@@ -213,10 +213,23 @@ impl GuiApp {
             painter.line_segment([x.right_top(), x.left_bottom()], s);
         }
 
-        if kind == Plate::Small && !pl.alive && r.width() < 90.0 {
-            // Out of the game, on a phone: just who it was.
-            theme::inked_text(&painter, face.left_top() + vec2(3.0, 0.0), Align2::LEFT_TOP, &format!("P{p}"), theme::display(13.0), Color32::WHITE);
-            painter.text(pos2(r.center().x, r.max.y - 9.0), Align2::CENTER_CENTER, "OUT", theme::display(12.5), MUTED);
+        let short = pl.name.split(" + ").next().unwrap_or("").split(", ").next().unwrap_or("");
+        let narrow = match kind {
+            Plate::Small => r.width() < 90.0,
+            Plate::Row => r.width() < 330.0,
+            _ => false,
+        };
+        if narrow && !pl.alive {
+            // Out of the game, and the others have the room: just who it was.
+            if kind == Plate::Small {
+                theme::inked_text(&painter, face.left_top() + vec2(3.0, 0.0), Align2::LEFT_TOP, &format!("P{p}"), theme::display(13.0), Color32::WHITE);
+                painter.text(pos2(r.center().x, r.max.y - 9.0), Align2::CENTER_CENTER, "OUT", theme::display(12.5), MUTED);
+            } else {
+                let x = face.max.x + 9.0;
+                let g = elide(&painter, &format!("P{p} · {short}"), theme::display(17.0), MUTED, r.max.x - x - 8.0);
+                painter.galley(pos2(x, r.min.y + 4.0), g, MUTED);
+                painter.text(pos2(x, r.max.y - 13.0), Align2::LEFT_CENTER, "OUT", theme::display(15.0), MUTED);
+            }
             let body = ui.interact(r, ui.scope_id().with(("plate", p)), Sense::click());
             if body.clicked() {
                 self.play.focus_opp = if self.play.focus_opp == Some(p) { None } else { Some(p) };
@@ -248,7 +261,6 @@ impl GuiApp {
         }
 
         // The name.
-        let short = pl.name.split(" + ").next().unwrap_or("").split(", ").next().unwrap_or("");
         let text_x = life.max.x + 8.0;
         let name_c = if v.active == p { theme::lighter(own, 0.3) } else { TEXT };
         match kind {
@@ -282,16 +294,22 @@ impl GuiApp {
             zones[1] = (Icon::Lands, format!("{}/{}", ready, lands.count()), Color32::from_rgb(170, 200, 120), "Lands: untapped/all");
         }
         let (mut at, size, font) = match kind {
+            Plate::Row if r.width() < 330.0 => (pos2(text_x, r.max.y - 13.0), 14.0, 13.5),
             Plate::Row => (pos2(text_x, r.max.y - 13.0), 17.0, 15.0),
             Plate::Corner => (pos2(r.min.x + 12.0, r.max.y - 18.0), 24.0, 19.0),
             Plate::Small => (pos2(r.min.x + 5.0, r.max.y - 9.0), 13.0, 12.5),
             Plate::Slim => (pos2(text_x + 2.0, r.center().y), 20.0, 16.0),
         };
-        let gap = if kind == Plate::Small { 4.0 } else { size * 0.5 };
+        let gap = if kind == Plate::Small || size == 14.0 { 4.0 } else { size * 0.5 };
+        // In a narrow window the last zone gives way to a commander waiting beside it.
+        let end = if kind == Plate::Row { r.max.x - 8.0 - 40.0 * pl.command.len() as f32 } else { f32::INFINITY };
         let mut on_zone = false;
         for (i, words, col, hint) in zones {
             let g = painter.layout_no_wrap(words, theme::display(font), TEXT);
             let wide = size + 3.0 + g.size().x;
+            if at.x + wide > end {
+                break;
+            }
             let hit = Rect::from_center_size(pos2(at.x + wide / 2.0, at.y), vec2(wide + 4.0, size + 8.0));
             let look = matches!(i, Icon::Graveyard | Icon::Exile) && kind != Plate::Small;
             let sense = if look { Sense::click() } else { Sense::hover() };
@@ -629,10 +647,12 @@ impl GuiApp {
             return;
         }
         ctx.request_repaint();
-        // It sweeps in from the left, waits, and leaves to the right.
+        // It sweeps in from the left, waits, and leaves to the right. (With the effects off it
+        // is only there.)
         let ease = |t: f32| 1.0 - (1.0 - t.clamp(0.0, 1.0)).powi(3);
-        let come = ease(age / 0.28);
-        let go = ((age - (SHOW - 0.25)) / 0.25).clamp(0.0, 1.0).powi(2);
+        let still = self.play.fx.level == crate::gui::fx::Level::Off;
+        let come = if still { 1.0 } else { ease(age / 0.28) };
+        let go = if still { 0.0 } else { ((age - (SHOW - 0.25)) / 0.25).clamp(0.0, 1.0).powi(2) };
         let table = self.play.anchors.table;
         let small = table.width() < 700.0;
         let size = if small { vec2(table.width() * 0.86, 56.0) } else { vec2(560.0, 88.0) };

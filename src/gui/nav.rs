@@ -69,6 +69,8 @@ const HISTORY: usize = 30;
 pub(super) struct NavState {
     /// The page last open in each section.
     last: [Option<Tab>; SECTIONS.len()],
+    /// The page whose tab was last scrolled into view, on a phone.
+    strip: Option<Tab>,
     /// The message shown now, and when it appeared.
     toast: (String, f64),
     /// Recent messages, newest first.
@@ -280,9 +282,13 @@ impl GuiApp {
             for (t, label) in pages {
                 let sel = this.tab == *t;
                 let r = page_tab(ui, label, sel);
+                if sel && this.nav.strip != Some(*t) {
+                    // However you got here (a button on Home, too): show which page is open.
+                    this.nav.strip = Some(*t);
+                    r.scroll_to_me(Some(Align::Center));
+                }
                 if r.clicked() {
                     this.tab = *t;
-                    r.scroll_to_me(Some(Align::Center));
                 }
             }
         };
