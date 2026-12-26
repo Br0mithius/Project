@@ -1,7 +1,8 @@
 purpose	first	last	used_by	date	note
 policy_ab	150583	150584	round 6: what look-ahead gains for blocks on SIM 96	2026-12-26	exploration
 policy_ab	150598	150599	blocks network, timing and script checks	2026-12-26	no number claimed
-policy_ab	150601	150608	blocks network against SIM 96 bots, everybody with it, bots without the attack network	2026-12-26	planned before collecting (net_round6/prereg.txt)
+policy_ab	150601	150608	first blocks network (wrong commander damage), not adopted	2026-12-26	planned before collecting (net_round6/prereg.txt)
+policy_ab	150611	150618	corrected blocks network against SIM 96 bots, everybody with it, bots without the attack network	2026-12-26	same marks (net_round6/prereg.txt)
 teach_games	671100	677999	blocks network, training games, league-style decks	2026-12-26	with 661100-667999 (practice decks); not all used
 teach_games	107011	107014	exam, league decks (blocks)	2026-12-26	never trained on
 teach_games	108011	108014	exam, unseen commanders (blocks)	2026-12-26	never trained on

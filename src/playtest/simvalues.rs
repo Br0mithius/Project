@@ -572,8 +572,8 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    +1.7 at the stress table, league decks +2.4, unseen commanders +0.8; level with the first one
 //    against bots without a network.
 // 97: A small network picks the blocks (`exp::BLOCK_NET`, `data/block_net.bin`), among the bot's own and
-//    others like them (research/ai/learned-blocks.md). One seat (author): Thanos 75 +2.7 at the
-//    realistic and +1.3 at the stress table, league decks +1.4, unseen commanders +1.0; the same
+//    others like them (research/ai/learned-blocks.md). One seat (author): Thanos 75 +3.0 at the
+//    realistic and +1.6 at the stress table, league decks +1.5, unseen commanders +0.8; the same
 //    with every seat on it.
 pub const SIM_VERSION: u32 = 97;
 

@@ -11,24 +11,29 @@ use super::{Prepared, play};
 use crate::analysis::Rng;
 use crate::db::CardDb;
 
-/// A copy made while blocks are chosen, given the same blocks, ends as the game does.
+/// A copy made while blocks are chosen, given the same blocks, ends as the game does, also when it is
+/// the second defender's turn to block (five seats, league decks: that comes up).
 #[test]
 fn a_copy_plays_on_from_the_blocks() {
-    let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data");
-    let db = CardDb::load(&dir.join("cards.json")).unwrap();
-    let ds: Vec<Prepared> = crate::table::peer_decks(&db)[..4].iter().map(|d| Prepared::new(d, &db)).collect();
-    let refs: Vec<&Prepared> = ds.iter().collect();
-    let mut all = 0;
-    for seed in 0..6 {
-        let mut g = Game::new(&refs, &crate::db::Rules::default(), Rng::new(seed));
+    let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let db = CardDb::load(&dir.join("data/cards.json")).unwrap();
+    let mut files: Vec<_> = std::fs::read_dir(dir.join("league_data/decks")).unwrap().map(|x| x.unwrap().path()).collect();
+    files.retain(|f| f.extension().is_some_and(|e| e == "txt"));
+    files.sort();
+    let ds: Vec<Prepared> = files.iter().map(|f| Prepared::new(&crate::deck::Deck::load(f, &db).unwrap(), &db)).collect();
+    let (mut all, mut second) = (0, 0);
+    for seed in 0..8 {
+        let refs: Vec<&Prepared> = (0..5).map(|k| &ds[(seed * 3 + k * 2) % ds.len()]).collect();
+        let mut g = Game::new(&refs, &crate::db::Rules::default(), Rng::new(seed as u64));
         SEEN.set(Some(Vec::new()));
         let won = play(&mut g);
-        for (n, x) in SEEN.take().unwrap().into_iter().enumerate() {
+        for (n, (at, x)) in SEEN.take().unwrap().into_iter().enumerate() {
             assert_eq!(x, (Some(won), g.round, g.next_id, g.tick), "game {seed}, choice {n}");
             all += 1;
+            second += usize::from(at > 0);
         }
     }
-    assert!(all > 50, "{all}");
+    assert!(all > 50 && second > 3, "{all}, {second} of them the second defender's");
 }
 
 /// Every set of blocks on offer can be made, no two are alike, and the first is the bot's own.
@@ -143,7 +148,7 @@ fn ratings_of_one_position_stay_the_same() {
     let d = facing_deck();
     let (g, atts) = facing(&d);
     let got = block::rated(&g, 1, &atts, &Vec::new());
-    let want = [25.48409f32, 26.046974, 6.929376, -4.2047067, 9.154467, 35.25968, 16.059437];
+    let want = [22.22277, 21.602037, 7.8337836, -3.9678354, 6.6259875, 30.45162, 2.6561427];
     assert!(got.len() == want.len() && got.iter().zip(want).all(|(a, b)| (a - b).abs() < 1e-4), "{got:?}");
 }
 
@@ -166,4 +171,120 @@ fn the_play_tab_suggests_the_learned_blocks() {
         assert_eq!(g.human_blocks(1, &atts), best, "at {life} life");
     }
     assert!(other > 0, "never another than the bot's own");
+}
+
+/// At low life, against everything the player to play has, blocks that let us die are never picked
+/// where the bot's own keep us alive. (The network alone does in game 2, at 9 life.)
+#[test]
+fn the_network_never_gives_up_a_life_the_bot_would_save() {
+    let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data");
+    let db = CardDb::load(&dir.join("cards.json")).unwrap();
+    let ds: Vec<Prepared> = crate::table::peer_decks(&db)[..4].iter().map(|d| Prepared::new(d, &db)).collect();
+    let refs: Vec<&Prepared> = ds.iter().collect();
+    let sorted = |b: &[(u32, u32)]| {
+        let mut b = b.to_vec();
+        b.sort_unstable();
+        b
+    };
+    let mut changed = 0;
+    for seed in 1..5 {
+        let mut g = Game::new(&refs, &crate::db::Rules::default(), Rng::new(seed));
+        g.mains = Some(Vec::new());
+        play(&mut g);
+        for mut g in g.mains.take().unwrap() {
+            let a = g.active;
+            let all: Vec<u32> = (0..g.perms.len()).filter(|&i| g.perms[i].ctrl as usize == a && g.can_attack(i)).map(|i| g.perms[i].id).collect();
+            for (d, life) in g.opponents(a).into_iter().flat_map(|d| [(d, 2), (d, 5), (d, 9)]) {
+                g.players[d].life = life;
+                let attacks = attack_on(&all, d);
+                let own = declare_blocks(&g, d, &attacks);
+                let picked = block::choose(&g, d, &attacks, own.clone());
+                if picked == own {
+                    continue;
+                }
+                changed += 1;
+                let ways = told(&g, d, &attacks, &own);
+                // (Out of life, or 21 damage from a commander.)
+                let dies = |b: &[(u32, u32)]| {
+                    let f = ways.iter().find(|x| sorted(&x.0) == sorted(b)).unwrap().1;
+                    f[block::LETHAL] + f[block::OTHER_LETHAL] > 0.0
+                };
+                assert!(!dies(&picked) || dies(&own), "game {seed}, round {}, seat {d} at {life} life", g.round);
+            }
+        }
+    }
+    assert!(changed > 200, "{changed}");
+}
+
+/// Damage a commander has already done counts, and so do poison counters: a hit that would be the end
+/// is blocked, by the bot as by the network.
+#[test]
+fn earlier_commander_damage_and_poison_count() {
+    let c = |n: &str, text: &str, s: &str| card(n, "{3}{G}", "Creature — Beast", text, Some((s, s)));
+    let d = prep(&[c("Giant", "", "7"), c("Bear", "", "2"), c("Infector", "Infect", "4")]);
+    for (attacker, poison) in [(0, 0), (2, 7)] {
+        let mut g = super::tests::game(&[&d, &d, &d]);
+        g.active = 0;
+        let x = put(&mut g, 0, attacker);
+        put(&mut g, 1, 1);
+        let i = g.idx(x).unwrap();
+        if attacker == 0 {
+            g.perms[i].commander = 1;
+            g.players[1].cmd_damage[0][1] = 15;
+        }
+        g.players[1].poison = poison;
+        let attacks = attack_on(&[x], 1);
+        let own = declare_blocks(&g, 1, &attacks);
+        let ways = told(&g, 1, &attacks, &own);
+        let dies = |b: usize| ways.iter().find(|w| w.0.len() == b).unwrap().1[block::OTHER_LETHAL];
+        assert_eq!((dies(0), dies(1)), (1.0, 0.0), "attacker {attacker}");
+        assert_eq!(block::choose(&g, 1, &attacks, own).len(), 1, "attacker {attacker}");
+        // Infect takes no life.
+        assert_eq!(ways.iter().find(|w| w.0.is_empty()).unwrap().1[7], if attacker == 0 { 0.35 } else { 0.0 });
+    }
+}
+
+/// An attacker that only one creature may block never gets a second one.
+#[test]
+fn one_blocker_where_only_one_may_block() {
+    let c = |n: &str, text: &str, p: &str, t: &str| card(n, "{3}{G}", "Creature — Beast", text, Some((p, t)));
+    let d = prep(&[c("Tiger", "Tiger can't be blocked by more than one creature.", "5", "5"), c("Giant", "", "7", "7"), c("Ox", "", "4", "6")]);
+    for life in [3, 10, 20, 40] {
+        let mut g = super::tests::game(&[&d, &d, &d]);
+        g.active = 0;
+        g.players[1].life = life;
+        let tiger = put(&mut g, 0, 0);
+        put(&mut g, 1, 1);
+        put(&mut g, 1, 2);
+        let attacks = attack_on(&[tiger], 1);
+        let own = declare_blocks(&g, 1, &attacks);
+        assert!(block::choose(&g, 1, &attacks, own).len() < 2, "at {life} life");
+    }
+}
+
+/// The highest rated is what is declared, and letting an attacker through takes away its blockers alone.
+#[test]
+fn the_highest_rated_blocks_are_declared() {
+    let d = facing_deck();
+    let mut less = 0;
+    for life in [4, 8, 12, 20, 30, 40] {
+        let (mut g, attacks) = facing(&d);
+        g.players[1].life = life;
+        // (Two blocks to start from, whatever the bot would do.)
+        let of = |g: &Game, p: u8| -> Vec<u32> { g.perms.iter().filter(|x| x.ctrl == p).map(|x| x.id).collect() };
+        let (them, us) = (of(&g, 0), of(&g, 1));
+        let own = vec![(us[0], them[0]), (us[1], them[1])];
+        let ways = told(&g, 1, &attacks, &own);
+        for x in [&own[..1], &own[1..]] {
+            less += usize::from(ways.iter().any(|w| w.0 == x && w.1[2] == 1.0));
+        }
+        let rates = block::rated(&g, 1, &attacks, &own);
+        let safe = |w: &[f32; CAND]| w[block::LETHAL] + w[block::OTHER_LETHAL] == 0.0;
+        let best = (0..ways.len())
+            .filter(|&k| safe(&ways[k].1) || !safe(&ways[0].1))
+            .max_by(|&x, &y| rates[x].total_cmp(&rates[y]))
+            .unwrap();
+        assert_eq!(block::choose(&g, 1, &attacks, own.clone()), ways[best].0, "at {life} life");
+    }
+    assert_eq!(less, 12);
 }

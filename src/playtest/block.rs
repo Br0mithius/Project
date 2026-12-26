@@ -52,6 +52,9 @@ struct Att {
     value: f32,
     /// Its commander damage is counted here (`Player::cmd_damage`).
     cmd: Option<(usize, usize)>,
+    /// Its damage is poison counters, not life lost; and the counters it adds to any damage.
+    infect: bool,
+    toxic: i32,
     /// Something happens when it deals combat damage.
     trig: bool,
 }
@@ -129,13 +132,16 @@ impl<'a, 'g> Board<'a, 'g> {
             })
             .collect();
         let hurts = |x: &Perm| g.abilities_of(x).iter().any(|a| matches!(a.trig, Trig::CombatDamage | Trig::Event(Ev::CombatDamageAny, _)));
+        // What wears an Aura or Equipment that does.
+        let armed: smallvec::SmallVec<[u32; 8]> = g.perms.iter().filter(|y| y.attached.is_some() && hurts(y)).filter_map(|y| y.attached).collect();
         let atts: Vec<Att> = at
             .iter()
             .map(|&i| {
                 let x = &g.perms[i];
-                let cmd = (x.commander > 0).then(|| (x.owner as usize & 7, (x.commander as usize - 1).min(2)));
-                let trig = hurts(x) || g.perms.iter().any(|y| y.attached == Some(x.id) && hurts(y));
-                Att { i, id: x.id, dmg: dmg_of(g, x), hp: hp(x), value: perm_value(g, i), cmd, trig }
+                let cmd = (x.commander > 0).then(|| (x.owner as usize % 8, x.commander as usize % 3));
+                let trig = hurts(x) || armed.contains(&x.id);
+                let toxic = x.card.map_or(0, |r| g.card(r).toxic as i32);
+                Att { i, id: x.id, dmg: dmg_of(g, x), hp: hp(x), value: perm_value(g, i), cmd, infect: x.has(INFECT), toxic, trig }
             })
             .collect();
         let mut pairs = Pairs::new();
@@ -201,6 +207,14 @@ impl<'a, 'g> Board<'a, 'g> {
             }
         }
         out
+    }
+
+    /// Whether a second creature is sent at an attacker that only one may block. (Offered in
+    /// training, where it is as good as one of the two alone; never declared.)
+    fn one_too_many(&self, (way, pairs): &(Way, Pairs)) -> bool {
+        let (Way::More(a, _) | Way::Two(a, ..)) = *way else { return false };
+        pairs.iter().filter(|x| x.1 as usize == a).count() > 1
+            && self.g.static_holds(self.atts[a].i, |t| has!(t, "can't be blocked by more than one creature"))
     }
 
     fn blocks(&self, v: &Pairs) -> Blocks {
@@ -276,13 +290,13 @@ impl<'a, 'g> Board<'a, 'g> {
             Way::Two(..) => 4,
         }] = 1.0;
         let (mut dead, mut through, mut stopped, mut left) = (0u64, 0, 0, 0);
-        let mut cmd = g.players[d].cmd_damage;
+        let (mut cmd, mut poison) = (g.players[d].cmd_damage, g.players[d].poison as i32);
         for (k, a) in self.atts.iter().enumerate() {
             let by = pairs.iter().filter(|x| x.1 as usize == k).fold(0u64, |m, x| m | 1 << x.0);
             let c = self.fight(k, by);
             let x = &g.perms[a.i];
             dead |= c.dead;
-            through += c.through;
+            through += if a.infect { 0 } else { c.through };
             stopped += a.dmg - c.through.min(a.dmg);
             f[5] += by.count_ones() as f32 * 0.1;
             if by != 0 {
@@ -301,6 +315,7 @@ impl<'a, 'g> Board<'a, 'g> {
                 left += a.dmg;
             }
             if c.through > 0 {
+                poison += a.toxic + if a.infect { c.through } else { 0 };
                 f[24] += if a.trig { 0.3 } else { 0.0 };
                 if let Some((o, n)) = a.cmd {
                     cmd[o][n] += c.through;
@@ -329,11 +344,12 @@ impl<'a, 'g> Board<'a, 'g> {
         }
         f[7] = through as f32 * 0.05;
         f[8] = (through as f32 / life.max(1.0)).min(2.0);
-        f[9] = f32::from(after <= 0.0);
+        f[LETHAL] = f32::from(after <= 0.0);
         f[10] = after / 40.0;
         f[15] = f[13] - f[11];
         f[22] = worst / 21.0;
-        f[23] = f32::from(worst >= 21.0);
+        f[OTHER_LETHAL] = f32::from(worst >= 21.0 || poison >= 10);
+        f[50] = poison as f32 * 0.1;
         f[27] = left as f32 * 0.05;
         f[28] = (self.danger as f32 / after.max(1.0)).min(2.0);
         f[29] = f32::from(after <= self.danger as f32);
@@ -373,7 +389,10 @@ impl<'a, 'g> Board<'a, 'g> {
 
 /// Numbers about the board, and about a set of blocks.
 pub const STATE: usize = 30;
-pub const CAND: usize = 50;
+pub const CAND: usize = 51;
+/// Those that say we die: out of life, or by 21 damage from a commander or 10 poison counters.
+pub const LETHAL: usize = 9;
+pub const OTHER_LETHAL: usize = 23;
 
 /// The network in use: the app's, or a file's (`MSH_BLOCK_NET`, for experiments).
 pub fn net() -> &'static Net<STATE, CAND> {
@@ -399,9 +418,17 @@ pub fn choose(g: &Game, d: usize, attacks: &[Attack], own: Blocks) -> Blocks {
     let mine = b.cand(&plans[0]);
     let start = net.start(&b.state(), &mine);
     let mut best = (0, net.score(&start, &mine));
+    // Dying on the spot: never when the bot's own blocks prevent it. (The
+    // network did so once in 59 games' boards at every life from 1 to 15.)
+    let dies = |f: &[f32; CAND]| f[LETHAL] + f[OTHER_LETHAL] > 0.0;
+    let safe = !dies(&mine);
     for (k, w) in plans.iter().enumerate().skip(1) {
-        let v = net.score(&start, &b.cand(w));
-        if v > best.1 {
+        let f = b.cand(w);
+        if safe && dies(&f) {
+            continue;
+        }
+        let v = net.score(&start, &f);
+        if v > best.1 && !b.one_too_many(w) {
             best = (k, v);
         }
     }
@@ -437,7 +464,7 @@ pub fn declare(g: &mut Game, a: usize, at: usize, attacks: &[Attack], defenders:
         let b = From { attacks: attacks.to_vec(), defenders: defenders.to_vec(), at, blocks: choose(g, d, mine, own.clone()) };
         c.ext.block_from = Some(Box::new(b));
         let won = c.play_on(super::super::copy::Until::GameOver);
-        seen.push((won, c.round, c.next_id, c.tick));
+        seen.push((at, (won, c.round, c.next_id, c.tick)));
     });
     let look = exp_on(g, d, exp::BLOCK_LOOK);
     let teaching = !look && teach::on() && exp_on(g, d, exp::TEACH) && tuned!("MSH_TEACH_BLOCKS", 0.0) > 0.0;
@@ -520,10 +547,14 @@ fn teach_blocks(g: &Game, d: usize, mine: &[Attack], own: &Blocks, set: &dyn Fn(
     exp_on(g, d, exp::TEACH_FOLLOW).then(|| ways[best.0].clone())
 }
 
+/// Which of the defenders chose, then the winner, the round and the counters at the end.
+#[cfg(test)]
+type Seen = (usize, (Option<usize>, u32, u32, u64));
+
 #[cfg(test)]
 thread_local! {
     /// While it is there: how a copy played on from each choice of blocks ends.
-    pub static SEEN: std::cell::RefCell<Option<Vec<(Option<usize>, u32, u32, u64)>>> = const { std::cell::RefCell::new(None) };
+    pub static SEEN: std::cell::RefCell<Option<Vec<Seen>>> = const { std::cell::RefCell::new(None) };
 }
 
 /// (Tests) The blocks on offer, and what the network is told of each.

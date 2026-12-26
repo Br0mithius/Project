@@ -15,9 +15,13 @@ from them, and the highest rated are declared:
   strongest creature that is free;
 - two of these together, also against menace.
 
-It reads 30 numbers about the board and 50 about a set of blocks, next to the same 50 of the bot's own: the
+Two limits don't come from the network. Blocks that lose on the spot (life, 21 commander damage, 10 poison)
+are never taken when the bot's own don't, and no second blocker goes in front of a creature that can't be
+blocked by more than one.
+
+It reads 30 numbers about the board and 51 about a set of blocks, next to the same 50 of the bot's own: the
 damage that gets through and the life left, who dies on each side (`clash` works the fights out, so here
-nothing is guessed), commander damage, what is left to block and to attack with, the damage that may come from
+nothing is guessed), commander damage and poison, what is left to block and to attack with, the damage that may come from
 the others before our turn, and whether the attacker could have a trick. Two hidden layers, 32 and 16
 units, as in `learned-attacks.md`. It knows no card by name. The Play tab's suggested blocks are the
 network's too.
@@ -47,26 +51,37 @@ the network learns from half games won and half the chance two rounds on, and is
 | Choices in the exam | 37,295 | 30,297 | 15,615 |
 | What two of the three deals know of the third | +0.44 ± 0.08 | +0.50 ± 0.09 | +0.97 ± 0.16 |
 | 32,000 choices, two networks | +0.04, -0.01 (± 0.02) | +0.03, +0.02 (± 0.01) | +0.15, +0.04 (± 0.03) |
-| 3.1 million, three networks | +0.27, **+0.29**, +0.29 (± 0.07) | +0.41, **+0.43**, +0.40 (± 0.07) | +0.67, **+0.70**, +0.73 (± 0.11) |
+| 3.1 million, three networks | +0.26, +0.28, **+0.30** (± 0.07) | +0.38, +0.41, **+0.42** (± 0.07) | +0.77, +0.72, **+0.81** (± 0.11) |
 
 The one with the best mean of the first two columns was taken (bold), as planned. It changes about a third of
 the blocks where there is a choice.
 
+A first set of three (+0.34 to +0.36 on the first two columns, the same) was taught with commander damage
+already taken read from the wrong slot and with infect counted as life: the review found it. The best of them won
++1.62 ± 0.06 (one seat, seeds 150601-150608) but was not adopted; the same choices were written out again with the
+right numbers and taught again. No exam number showed the mistake, only a test that puts 15 commander damage on
+a player and asks what they do.
+
 ## Results
 
-Real games, win rate against SIM 96's blocks, author's seeds 150601-150608, all planned before the games were
-collected. A seed is 6,000 games at each Thanos table, 1,500 a league deck, 480 a deck for the 20 unseen commanders.
+Real games, win rate against SIM 96's blocks, author's seeds 150611-150618 (new ones for the corrected network),
+pass marks written before the first choice was collected. A seed is 6,000 games at each Thanos table, 1,500 a
+league deck, 480 a deck for the 20 unseen commanders.
 
-| | One seat | Every seat (the measured seat goes back to its old blocks; first four seeds) |
-|---|---|---|
-| Thanos 75, realistic table | **+2.7 ± 0.1** | +2.8 ± 0.2 |
-| Thanos 75, stress table | **+1.3 ± 0.1** | +1.1 ± 0.2 |
-| Mean of the eight league decks | **+1.4 ± 0.1** | +1.5 ± 0.1 |
-| Mean of 20 unseen commanders | **+1.0 ± 0.1** | +1.0 ± 0.1 |
-| Mean of the four | **+1.62 ± 0.06** | +1.59 ± 0.10 |
+| | One seat |
+|---|---|
+| Thanos 75, realistic table | **+3.0 ± 0.1** |
+| Thanos 75, stress table | **+1.6 ± 0.1** |
+| Mean of the eight league decks | **+1.5 ± 0.15** |
+| Mean of 20 unseen commanders | **+0.8 ± 0.1** |
+| Mean of the four | **+1.72 ± 0.05** |
 
-Every league deck gains, from +0.5 ± 0.2 (John) to +3.2 ± 0.2 (Andrew). With every seat on it the gain is as large,
-so it isn't a counter to today's bots alone (`learned-attacks.md` tells of one that was).
+## Speed
+
+The network's own thinking is about 1% of a game. Games also change: they last a little longer (15.2 rounds instead
+of 15.0) with more creatures about, and the first version came out 7.7% slower on CI. The limit is 5%, so the
+combat planning and `recalc` were made cheaper without changing any play: 4.8% fewer instructions with the network off, 3,000
+logged games the same as on main. On the author's machine it is now about 3.5% slower than main.
 
 ## Training it again
 

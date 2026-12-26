@@ -12,7 +12,7 @@ import glob, sys
 import numpy as np, jax, jax.numpy as jnp
 
 BLOCKS = "--blocks" in sys.argv
-STATE, CAND, WAYS = (30, 50, 14) if BLOCKS else (26, 58, 14)  # block.rs, attack.rs
+STATE, CAND, WAYS = (30, 51, 14) if BLOCKS else (26, 58, 14)  # block.rs, attack.rs
 SIZES = (32, 16)  # learned.rs: H1, H2
 LIMIT = 4.0  # learned.rs: LIMIT
 
