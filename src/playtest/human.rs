@@ -2616,7 +2616,8 @@ impl<'a> Game<'a> {
             return Vec::new();
         }
         self.fork_check(true);
-        let ai_pick = ai::declare_blocks(self, d, attacks);
+        let own = ai::declare_blocks(self, d, attacks);
+        let ai_pick = ai::block::choose(self, d, attacks, own);
         loop {
             match self.ask(
                 Ask::Block {

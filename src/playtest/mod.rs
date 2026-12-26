@@ -18,6 +18,8 @@ mod audit_combat_tests;
 #[cfg(test)]
 mod attack_tests;
 #[cfg(test)]
+mod block_tests;
+#[cfg(test)]
 mod endless_loop_tests;
 #[cfg(test)]
 mod audit_costs_tests;
@@ -4836,22 +4838,28 @@ impl<'a> Game<'a> {
         // An additional main phase granted with an additional combat follows one of
         // the combats (CR 505.1a, 500.8): between combats while more are to come, else
         // after the second main phase (an extra combat granted during it).
-        if ended == Place::First {
+        // (A copy made while blocks were chosen goes on inside that combat.)
+        let mut resume = self.ext.block_from.take();
+        if ended == Place::First && resume.is_none() {
             self.players[a].extra_combats = self.players[a].extra_combats.saturating_add(1);
         }
         let going = |g: &Self| g.alive_count() > 1 && g.players[a].alive && !g.end_turn;
         'phases: loop {
             if ended != Place::Last {
-                while self.players[a].extra_combats > 0 && self.ext.at.combats < 5 {
-                    self.players[a].extra_combats -= 1;
-                    self.ext.at.combats += 1;
-                    if !going(self) {
-                        break 'phases;
+                while resume.is_some() || self.players[a].extra_combats > 0 && self.ext.at.combats < 5 {
+                    if let Some(r) = resume.take() {
+                        self.fight(a, r.attacks, r.defenders, Some((r.at, r.blocks)));
+                    } else {
+                        self.players[a].extra_combats -= 1;
+                        self.ext.at.combats += 1;
+                        if !going(self) {
+                            break 'phases;
+                        }
+                        self.enter_step(Step::BeginCombat);
+                        self.phase_triggers(a, Phase::Combat);
+                        self.priority_window();
+                        self.combat(a);
                     }
-                    self.enter_step(Step::BeginCombat);
-                    self.phase_triggers(a, Phase::Combat);
-                    self.priority_window();
-                    self.combat(a);
                     // (Every way out of `combat` ends in the end of combat step, CR 508.8.)
                     self.enter_step(Step::EndCombat);
                     self.priority_window();

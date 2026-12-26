@@ -28,6 +28,8 @@ macro_rules! tuned {
 
 #[path = "attack.rs"]
 pub mod attack;
+#[path = "block.rs"]
+pub mod block;
 
 fn kw_value(kw: u32, p: f32) -> f32 {
     let mut v = 0.0;
@@ -3114,6 +3116,10 @@ pub mod exp {
     /// bot's own and others like it (`attack::choose`).
     pub const ATTACK_NET: Bits = 1 << 85;
     pub const TEACH_FOLLOW: Bits = 1 << 82;
+    /// (Experiment) The look-ahead chooses the blocks (`block::declare`).
+    pub const BLOCK_LOOK: Bits = 1 << 86;
+    /// A small network trained on that look-ahead picks the blocks (`block::choose`).
+    pub const BLOCK_NET: Bits = 1 << 88;
     /// (Adopted: on by default, the bit turns it off.) One-for-one removal spells are cast after
     /// everything else the turn can pay for (`REMOVAL_LAST_SHARE` of their worth), and removal
     /// aimed at anyone but the opponent likeliest to win counts `REMOVAL_NOT_LEADER` of its
@@ -8097,7 +8103,7 @@ fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
         }
         // (The learned pilot reads the values without that bonus.)
         let learned = !post && exp_on(g, p, exp::LEARNED);
-        let teaching = !post && !g.ext.playout && exp_on(g, p, exp::TEACH);
+        let teaching = !post && !g.ext.playout && exp_on(g, p, exp::TEACH) && tuned!("MSH_TEACH_BLOCKS", 0.0) == 0.0;
         let attacks_only = teaching && tuned!("MSH_TEACH_ATTACK", 0.0) > 0.0;
         let raw = if learned || teaching { opts.clone() } else { Vec::new() };
         if exp_on(g, p, exp::CREATURES_FIRST) {

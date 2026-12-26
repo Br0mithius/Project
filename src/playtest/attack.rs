@@ -316,6 +316,22 @@ struct Clashes {
     trig: f32,
 }
 
+/// Every player's `win_features`, and its chance to win.
+pub(super) fn odds(g: &Game) -> ([[f32; WIN_FEATURES]; 8], [f32; 8]) {
+    let n = g.players.len().min(8);
+    let who: [usize; 8] = std::array::from_fn(|q| q);
+    let mut wins = [[0.0; WIN_FEATURES]; 8];
+    win_features_of(g, &who[..n], &mut wins, perm_value);
+    let odds: [f32; 8] = std::array::from_fn(|o| {
+        if o < n && g.players[o].alive { win_v2_of(g, &wins[o]) } else { -99.0 }
+    });
+    let top = odds.iter().copied().fold(f32::MIN, f32::max);
+    // (In f64, rounded: the same on desktop and in the browser, see `weight_from`.)
+    let e: [f32; 8] = odds.map(|x| ((x - top) as f64).exp() as f32);
+    let all: f32 = e.iter().sum();
+    (wins, e.map(|x| x / all))
+}
+
 impl<'a, 'g> Board<'a, 'g> {
     /// None when nothing can attack anybody.
     fn new(g: &'a Game<'g>, p: usize, own: &[(u32, Def)]) -> Option<Self> {
@@ -324,17 +340,7 @@ impl<'a, 'g> Board<'a, 'g> {
         if ready.is_empty() || opps.is_empty() {
             return None;
         }
-        let n = g.players.len().min(8);
-        let who: [usize; 8] = std::array::from_fn(|q| q);
-        let mut wins = [[0.0; WIN_FEATURES]; 8];
-        win_features_of(g, &who[..n], &mut wins, perm_value);
-        let odds: [f32; 8] = std::array::from_fn(|o| {
-            if o < n && g.players[o].alive { win_v2_of(g, &wins[o]) } else { -99.0 }
-        });
-        let top = odds.iter().copied().fold(f32::MIN, f32::max);
-        // (In f64, rounded: the same on desktop and in the browser, see `weight_from`.)
-        let e: [f32; 8] = odds.map(|x| ((x - top) as f64).exp() as f32);
-        let all: f32 = e.iter().sum();
+        let (wins, chance) = odds(g);
         let hits = |x: &Perm| g.combat_power(x).max(0) as i32;
         let immune = |x: &Perm| x.has(INDESTRUCTIBLE | NO_DAMAGE);
         let hp = |x: &Perm| if immune(x) { 999 } else { (x.t - x.damage).max(1) as i32 };
@@ -435,7 +441,7 @@ impl<'a, 'g> Board<'a, 'g> {
             .collect();
         let mut w = [0.0; 8];
         opps.iter().for_each(|&o| w[o & 7] = weight(g, p, o));
-        Some(Board { g, p, own, mine, foes, wins, chance: e.map(|x| x / all), weight: w, swings, home, home_size, opps })
+        Some(Board { g, p, own, mine, foes, wins, chance, weight: w, swings, home, home_size, opps })
     }
 
     /// Whom the bot attacks (with the most creatures), or would rather.
