@@ -331,6 +331,7 @@ mod tests {
                 }
             }
         });
+        // (Nothing draws it.)
         out.textures_delta.clear();
     }
 }

@@ -4927,15 +4927,11 @@ impl eframe::App for GuiApp {
         }
         self.shell(ui, &mut acts);
         self.settings_window(&ctx, &mut acts);
-        // The pages stand on one drawn ground (Play draws its own). It drifts slowly on a
-        // computer; on a phone it stands still, to spare the battery.
+        // The pages stand on one drawn ground (Play draws its own). It drifts while
+        // the pointer moves; see `NavState::drift`.
         if self.tab != Tab::Play {
-            let still = narrow || !ctx.input(|i| i.focused);
-            let time = if narrow { 0.0 } else { ctx.input(|i| i.time) as f32 * 0.6 };
+            let time = self.nav.drift(&ctx, narrow);
             gfx::backdrop(ui.painter(), ui.available_rect_before_wrap(), gfx::Scene::MENU, time);
-            if !still {
-                ctx.request_repaint_after(std::time::Duration::from_millis(66));
-            }
             ui.visuals_mut().panel_fill = Color32::TRANSPARENT;
         }
         // Activity bar: every background job in one place, with progress, Stop, and a click

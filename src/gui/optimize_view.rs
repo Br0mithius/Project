@@ -68,7 +68,7 @@ impl GuiApp {
             self.opt.auto_apply = true;
             self.status = format!(
                 "{} Refining it by playtests in the background (up to about 10 minutes)...",
-                self.status
+                self.message()
             );
         }
     }

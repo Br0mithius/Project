@@ -551,8 +551,8 @@ impl GuiApp {
                 }
             });
         // A failed save matters more than the last change.
-        let line = if self.status.starts_with("Not saved") {
-            RichText::new(&self.status).color(WARN)
+        let line = if self.message().starts_with("Not saved") {
+            RichText::new(self.message()).color(WARN)
         } else {
             let last = self.night.game.undo.last().map(|s| s.what.clone());
             RichText::new(last.unwrap_or_else(|| "Every change is saved on this device.".into())).weak()
