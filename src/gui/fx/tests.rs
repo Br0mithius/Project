@@ -1,6 +1,9 @@
 use super::super::play::anchors::{Look, SeatAnchors};
+use super::schedule::Telling;
 use super::*;
 use egui::pos2;
+
+const FULL: Telling = Telling { level: Level::Full, at_once: false, me: 0 };
 
 fn hit(from: u32, to: Hit, amount: i32) -> Event {
     Event::Damage { source: Some(from), to, amount, combat: true }
@@ -100,7 +103,7 @@ fn a_creature_dies_after_its_own_strike() {
     let cues = schedule::plan(
         &[hit(1, Hit::Perm(2), 3), hit(2, Hit::Perm(1), 3), Event::Leave { id: 2, seat: 1, name: String::new(), to: Zone::Graveyard }],
         0.0,
-        Level::Full,
+        FULL,
         0,
         &HashMap::new(),
     );
@@ -130,14 +133,14 @@ fn hurrying_moves_the_times_but_not_the_ids() {
 #[test]
 fn a_long_batch_is_squeezed() {
     let many: Vec<Event> = (0..40).map(|k| hit(k, Hit::Seat(1), 2)).collect();
-    let cues = schedule::plan(&many, 10.0, Level::Full, 0, &HashMap::new());
+    let cues = schedule::plan(&many, 10.0, FULL, 0, &HashMap::new());
     assert!(cues.iter().all(|c| c.at >= 10.0 && c.hit <= 11.7 && c.end - c.hit > 0.3));
 }
 
 #[test]
 fn without_animation_sounds_come_at_once() {
     for level in [Level::Reduced, Level::Off] {
-        assert!(schedule::plan(&every_event(), 0.0, level, 0, &HashMap::new()).iter().all(|c| c.hit == c.at));
+        assert!(schedule::plan(&every_event(), 0.0, Telling { level, ..FULL }, 0, &HashMap::new()).iter().all(|c| c.hit == c.at));
     }
 }
 
@@ -146,10 +149,38 @@ fn a_fight_shows_both_blows_even_when_one_creature_died() {
     let blocks = HashMap::from([(2, 1)]);
     let dead = Event::Leave { id: 2, seat: 1, name: String::new(), to: Zone::Graveyard };
     let hurt = Event::Damage { source: None, to: Hit::Perm(1), amount: 3, combat: true };
-    let cues = schedule::plan(&[hurt, dead.clone()], 0.0, Level::Full, 0, &blocks);
+    let cues = schedule::plan(&[hurt, dead.clone()], 0.0, FULL, 0, &blocks);
     let blow = |from, to, amount| Event::Damage { source: Some(from), to: Hit::Perm(to), amount, combat: true };
     let shown: Vec<Event> = cues.iter().map(|c| c.event.clone()).collect();
     assert_eq!(shown, [blow(2, 1, 3), blow(1, 2, 0), dead.clone()]);
     // Destroyed by a spell: nobody struck it.
-    assert_eq!(schedule::plan(&[dead], 0.0, Level::Full, 0, &blocks).len(), 1);
+    assert_eq!(schedule::plan(&[dead], 0.0, FULL, 0, &blocks).len(), 1);
+}
+
+#[test]
+fn a_whole_round_at_once_is_told_briefly() {
+    let turn = |seat| Event::TurnStart { seat, round: 4 };
+    let life = |seat, by, now| Event::Life { seat, by, now };
+    let come = Event::Enter { id: 1, seat: 1, name: String::new(), from: Zone::Command, token: false, commander: true };
+    let mut round = vec![turn(1), come.clone(), hit(1, Hit::Seat(0), 9), life(0, -9, 31), turn(0)];
+    for k in 0..4 {
+        round.insert(4, life(1, -(k + 1), 30 + k));
+        round.insert(4, hit(2, Hit::Seat(1), k + 1));
+    }
+    let shown: Vec<Event> = schedule::plan(&round, 0.0, FULL, 0, &HashMap::new()).into_iter().map(|c| c.event).collect();
+    assert_eq!(shown.iter().filter(|e| matches!(e, Event::Damage { .. })).count(), 3);
+    assert_eq!(shown.iter().filter(|e| matches!(e, Event::TurnStart { .. })).count(), 1);
+    assert!(!shown.contains(&come) && shown.contains(&turn(0)));
+    // The totals still add up: what isn't shown as a hit is shown as a change.
+    let cues = schedule::plan(&round, 0.0, FULL, 0, &HashMap::new());
+    let of = |seat| -> i32 {
+        let mine = |c: &&Cue| {
+            matches!(c.event, Event::Life { seat: s, .. } | Event::Damage { to: Hit::Seat(s), .. } if s == seat)
+        };
+        cues.iter().filter(mine).map(|c| c.life).sum()
+    };
+    assert_eq!((of(0), of(1)), (-9, -10));
+    // One move of your own at that setting: shown, without the grand entrance.
+    let one = schedule::plan(&[come], 0.0, Telling { at_once: true, ..FULL }, 0, &HashMap::new());
+    assert!(matches!(one[0].event, Event::Enter { commander: false, .. }));
 }

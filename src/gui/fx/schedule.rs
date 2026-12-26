@@ -109,16 +109,71 @@ fn with_blows(events: &[Event], blocks: &HashMap<u32, u32>) -> Vec<Event> {
     out
 }
 
+/// Many turns at once (the bots' moves are shown "at once", or skipped): where it all ended up.
+/// The person's own turn, the last few hits, each life total's change, and who is out.
+fn calm(events: &[Event], me: usize) -> Vec<Event> {
+    const HITS: usize = 3;
+    let hits = events.iter().filter(|e| matches!(e, Event::Damage { amount: 1.., .. })).count();
+    let mut skip = hits.saturating_sub(HITS);
+    let mut out = Vec::new();
+    let mut life: Vec<(usize, i32, i32)> = Vec::new();
+    for e in events {
+        match e {
+            Event::Damage { amount: 1.., .. } if skip > 0 => skip -= 1,
+            Event::Damage { amount: 1.., .. } | Event::Out { .. } => out.push(e.clone()),
+            Event::Life { seat, by, now } => match life.iter_mut().find(|l| l.0 == *seat) {
+                Some(l) => (l.1, l.2) = (l.1 + by, *now),
+                None => life.push((*seat, *by, *now)),
+            },
+            _ => {}
+        }
+    }
+    // After the hits, which are part of the change. (Also a change of 0: the hits shown were
+    // made good since.)
+    out.extend(life.into_iter().map(|(seat, by, now)| Event::Life { seat, by, now }));
+    out.extend(events.iter().filter(|e| matches!(e, Event::GameOver { .. })).cloned());
+    out.extend(events.iter().rev().find(|e| matches!(e, Event::TurnStart { seat, .. } if *seat == me)).cloned());
+    out
+}
+
+/// How a batch is told.
+#[derive(Clone, Copy)]
+pub(super) struct Telling {
+    pub level: Level,
+    /// The table shows the bots' moves without a pause between them.
+    pub at_once: bool,
+    pub me: usize,
+}
+
+/// The events to show of a batch.
+fn told(events: &[Event], how: Telling, blocks: &HashMap<u32, u32>) -> Vec<Event> {
+    let mut all = with_blows(events, blocks);
+    let turns = events.iter().filter(|e| matches!(e, Event::TurnStart { .. })).count();
+    if turns > 1 || how.at_once && events.len() > 12 {
+        return calm(&all, how.me);
+    }
+    if how.at_once {
+        for e in &mut all {
+            // It just comes in, like any card.
+            if let Event::Enter { commander, .. } = e {
+                *commander = false;
+            }
+        }
+        all.retain(|e| !matches!(e, Event::TurnStart { seat, .. } if *seat != how.me));
+    }
+    all
+}
+
 /// Lays a batch out from `start` on: events of one kind one close after another, and the next
 /// kind once the last of them has landed.
-pub(super) fn plan(events: &[Event], start: f64, level: Level, first: u64, blocks: &HashMap<u32, u32>) -> Vec<Cue> {
+pub(super) fn plan(events: &[Event], start: f64, how: Telling, first: u64, blocks: &HashMap<u32, u32>) -> Vec<Cue> {
     let mut out: Vec<Cue> = Vec::with_capacity(events.len());
     // Damage to each player not yet matched by a life change that reports the same loss.
     let mut dealt: Vec<(usize, i32)> = Vec::new();
     let mut struck: Vec<u32> = Vec::new();
     let (mut at, mut landed) = (0.0f64, 0.0f64);
     let mut kind = None;
-    let events = &with_blows(events, blocks);
+    let events = &told(events, how, blocks);
     for (k, e) in events.iter().enumerate() {
         let mut life = 0;
         let mut strikes = false;
@@ -158,7 +213,7 @@ pub(super) fn plan(events: &[Event], start: f64, level: Level, first: u64, block
             let home = |c: &&Cue| c.strikes && matches!(c.event, Event::Damage { source: Some(f), .. } if f == *id);
             at = at.max(out.iter().filter(home).map(|c| c.hit + GO_HOME).fold(0.0, f64::max));
         }
-        let (len, hit, step) = timing(e, level);
+        let (len, hit, step) = timing(e, how.level);
         landed = landed.max(at + hit);
         let event = match e {
             Event::Life { seat, now, .. } => Event::Life { seat: *seat, by: life, now: *now },
