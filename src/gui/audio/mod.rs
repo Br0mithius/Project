@@ -43,14 +43,15 @@ pub struct SoundSettings {
     pub on: bool,
     /// Buttons click.
     pub buttons: bool,
-    /// Volumes, 0 to 1.
+    /// Volumes, 0 to 1: everything, and its two parts.
+    pub volume: f32,
     pub effects: f32,
     pub music: f32,
 }
 
 impl Default for SoundSettings {
     fn default() -> Self {
-        SoundSettings { on: true, buttons: true, effects: 0.7, music: 0.5 }
+        SoundSettings { on: true, buttons: true, volume: 1.0, effects: 0.7, music: 0.5 }
     }
 }
 
@@ -163,18 +164,18 @@ impl Audio {
         let away = cfg!(not(target_arch = "wasm32")) && !ctx.input(|i| i.focused);
         let music = match scene {
             Scene::Game { heat } if set.on && !away => {
-                let m = loudness(set.music);
+                let m = loudness(set.volume * set.music);
                 [m, m * heat.clamp(0.0, 1.0)]
             }
             _ => [0.0; 2],
         };
-        out.levels(if set.on { loudness(set.effects) } else { 0.0 }, music);
+        out.levels(if set.on { loudness(set.volume * set.effects) } else { 0.0 }, music);
         if let Some(t) = out.tick() {
             ctx.request_repaint_after(Duration::from_secs_f32(t));
         }
         // A new volume is heard as it is set.
         let now = self.clock.elapsed().as_secs_f64();
-        if set.on && set.effects != was.effects && self.gate.last.get(&Sfx::Enter).is_none_or(|t| now - t > 0.3) {
+        if set.on && (set.volume, set.effects) != (was.volume, was.effects) && self.gate.last.get(&Sfx::Enter).is_none_or(|t| now - t > 0.3) {
             self.play(Sfx::Enter);
         }
         // (Switching sound back on is itself a click to hear.)
@@ -200,29 +201,66 @@ fn button_sound(e: &OutputEvent) -> Option<Sfx> {
     }
 }
 
-/// A speaker that switches all sound on and off. True when it was pressed.
-pub fn mute_button(ui: &mut Ui, set: &mut SoundSettings) -> bool {
-    let (icon, tip) = if set.on { ("🔊", "Sound is on: click to mute") } else { ("🔇", "Sound is off: click to turn it on") };
-    let pressed = ui.button(icon).on_hover_text(tip).clicked();
-    set.on ^= pressed;
-    pressed
+impl SoundSettings {
+    /// Nothing is heard: switched off or turned all the way down.
+    pub fn muted(&self) -> bool {
+        !self.on || self.volume <= 0.0
+    }
+}
+
+fn percent(v: f64) -> String {
+    format!("{:.0}%", v * 100.0)
+}
+
+fn slider(ui: &mut Ui, v: &mut f32) -> bool {
+    ui.add(egui::Slider::new(v, 0.0..=1.0).step_by(0.05).custom_formatter(|v, _| percent(v))).changed()
+}
+
+/// The volumes, opened by the speaker button `r`. True when something changed.
+pub fn volume_popup(r: &egui::Response, set: &mut SoundSettings) -> bool {
+    let popup = egui::Popup::menu(r).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside);
+    let shown = popup.show(|ui| {
+        ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
+            // A finger needs more to hold than a pointer does.
+            if super::GuiApp::narrow(ui) {
+                ui.spacing_mut().interact_size.y = 32.0;
+            }
+            ui.spacing_mut().slider_width = 170.0;
+            let mut changed = false;
+            for (name, v) in [("Volume", &mut set.volume), ("Sound effects", &mut set.effects), ("Music during a game", &mut set.music)] {
+                ui.label(name);
+                // Turning it up is asking to hear it.
+                if slider(ui, v) {
+                    set.on = true;
+                    changed = true;
+                }
+            }
+            let mut mute = !set.on;
+            if ui.checkbox(&mut mute, "Mute everything").changed() {
+                set.on = !mute;
+                changed = true;
+            }
+            changed
+        })
+        .inner
+    });
+    shown.is_some_and(|s| s.inner)
 }
 
 /// The sound controls, for a settings page. True when something changed.
 pub fn settings_ui(ui: &mut Ui, set: &mut SoundSettings) -> bool {
-    let percent = |v: f64| format!("{:.0}%", v * 100.0);
     let volume = |ui: &mut Ui, name: &str, v: &mut f32| {
         ui.label(name);
         // A phone gets - and +: a swipe that began on a slider changed it.
         if super::GuiApp::narrow(ui) {
             super::stepper(ui, v, 0.0..=1.0, 0.1, |v| percent(v as f64))
         } else {
-            let bar = egui::Slider::new(v, 0.0..=1.0).step_by(0.05).custom_formatter(|v, _| percent(v));
-            ui.add(bar).changed()
+            slider(ui, v)
         }
     };
     let mut changed = ui.checkbox(&mut set.on, "Sound and music").changed();
     ui.add_enabled_ui(set.on, |ui| {
+        changed |= volume(ui, "Volume", &mut set.volume);
         changed |= volume(ui, "Sound effects", &mut set.effects);
         changed |= volume(ui, "Music during a game", &mut set.music);
         changed |= ui.checkbox(&mut set.buttons, "Buttons click").changed();
@@ -271,6 +309,6 @@ mod tests {
     #[test]
     fn old_settings_files_get_sound_with_the_defaults() {
         let s: SoundSettings = serde_json::from_str(r#"{"music":0.1}"#).unwrap();
-        assert!(s.on && s.music == 0.1 && s.effects == SoundSettings::default().effects);
+        assert!(s.on && s.volume == 1.0 && s.music == 0.1 && s.effects == SoundSettings::default().effects);
     }
 }

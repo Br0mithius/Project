@@ -21,6 +21,9 @@ pub(super) enum Icon {
     Trade,
     Chart,
     Close,
+    Speaker,
+    /// The speaker, silent.
+    Muted,
 }
 
 /// The shaded side of a flat colour.
@@ -29,7 +32,7 @@ fn dark(c: Color32) -> Color32 {
     Color32::from_rgba_premultiplied(f(c.r()), f(c.g()), f(c.b()), c.a())
 }
 
-pub(super) fn icon(p: &egui::Painter, rect: Rect, icon: Icon, c: Color32) {
+pub(super) fn icon(p: &egui::Painter, rect: Rect, ic: Icon, c: Color32) {
     let k = rect.width() / 24.0;
     let at = |(x, y): (f32, f32)| -> Pos2 { rect.min + vec2(x, y) * k };
     let poly = |pts: &[(f32, f32)], c: Color32| {
@@ -45,7 +48,7 @@ pub(super) fn icon(p: &egui::Painter, rect: Rect, icon: Icon, c: Color32) {
         p.circle_filled(at((x, y)), r * k, c);
     };
     let d = dark(c);
-    match icon {
+    match ic {
         Icon::Home => {
             bar(5.0, 11.0, 14.0, 10.0, 1.0, d);
             bar(5.0, 11.0, 7.0, 10.0, 1.0, c);
@@ -145,6 +148,19 @@ pub(super) fn icon(p: &egui::Painter, rect: Rect, icon: Icon, c: Color32) {
             poly(&[(15.0, 3.0), (22.0, 8.0), (15.0, 13.0)], c);
             line(&[(8.0, 16.5), (21.0, 16.5)], 2.8, d);
             poly(&[(9.0, 11.5), (9.0, 21.5), (2.0, 16.5)], d);
+        }
+        Icon::Speaker | Icon::Muted => {
+            bar(2.0, 8.0, 5.0, 8.0, 0.8, d);
+            poly(&[(6.0, 8.5), (12.5, 3.0), (12.5, 21.0), (6.0, 15.5)], c);
+            if ic == Icon::Muted {
+                line(&[(15.5, 8.5), (22.5, 15.5)], 2.2, c);
+                line(&[(15.5, 15.5), (22.5, 8.5)], 2.2, c);
+            } else {
+                for r in [4.0, 8.0] {
+                    let wave: Vec<_> = (-4..=4).map(|i| i as f32 * 0.2).map(|a| (13.0 + r * a.cos(), 12.0 + r * a.sin())).collect();
+                    line(&wave, 2.0, c);
+                }
+            }
         }
         Icon::Chart => {
             bar(3.0, 12.0, 4.6, 9.0, 0.6, d);

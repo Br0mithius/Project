@@ -201,6 +201,7 @@ impl GuiApp {
                 if icon_button(ui, Icon::Gear, "Settings").clicked() {
                     self.settings_ui.open = true;
                 }
+                self.sound_button(ui);
                 self.messages_button(ui);
                 self.deck_menu(ui, acts, if roomy { 260.0 } else { 150.0 }, !tight);
                 self.session_menu(ui, acts, !roomy);
@@ -211,12 +212,17 @@ impl GuiApp {
     fn phone_header(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 6.0;
+            // (A smaller phone keeps the deck's name instead: the volume is in Settings too.)
+            let speaker = ui.available_width() > 365.0;
             if ui.available_width() > 320.0 {
                 logo(ui, 32.0);
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if icon_button(ui, Icon::Gear, "Settings").clicked() {
                     self.settings_ui.open = true;
+                }
+                if speaker {
+                    self.sound_button(ui);
                 }
                 self.messages_button(ui);
                 self.session_menu(ui, acts, true);
@@ -369,6 +375,15 @@ impl GuiApp {
             if icon_button(ui, Icon::Save, "Save the deck").clicked() {
                 acts.push(Action::Save);
             }
+        }
+    }
+
+    /// The speaker: opens the volume sliders.
+    pub(super) fn sound_button(&mut self, ui: &mut Ui) {
+        let ic = if self.settings.sound.muted() { Icon::Muted } else { Icon::Speaker };
+        let r = icon_button(ui, ic, "Sound and music volume");
+        if super::audio::volume_popup(&r, &mut self.settings.sound) {
+            self.save_settings();
         }
     }
 
