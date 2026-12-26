@@ -99,7 +99,10 @@ fn lead(e: &Event) -> f64 {
 /// How far ahead sounds are handed over while the page keeps drawing: enough for an exact
 /// start, and the player can still speed up the rest.
 const AHEAD: f64 = 0.12;
-/// A sound this late is left out.
+/// The same with effects off, when the page is drawn only now and then. No longer, or a new
+/// game would begin with the last one's sounds.
+const AHEAD_OFF: f64 = 1.0;
+/// A sound this late is left out, while there is an animation it would lag behind.
 const LATE: f64 = -0.25;
 /// The commander's approach swells for this long before the landing.
 const RISE: f64 = 0.6;
@@ -116,18 +119,19 @@ pub struct Done {
 }
 
 impl Audio {
-    /// The sounds of what the battle effects are showing. `now`: the screen's clock.
-    pub fn game(&mut self, fx: &Fx, v: &GameView, now: f64) {
+    /// The sounds of what the battle effects are showing. `now`: the screen's clock. Returns
+    /// in how many seconds it must be called again for the next sound.
+    pub fn game(&mut self, fx: &Fx, v: &GameView, now: f64) -> Option<f64> {
         let mut cues: Vec<_> = fx.cues().collect();
         let live: HashSet<u64> = cues.iter().map(|c| c.id).collect();
         self.done.sounds.retain(|id, _| live.contains(id));
         self.done.start.retain(|id| live.contains(id));
         self.done.hit.retain(|id| live.contains(id));
         if cues.is_empty() {
-            return;
+            return None;
         }
-        // Without effects the page may not draw again until something else happens.
-        let ahead = if fx.level == Level::Off { f64::MAX } else { AHEAD };
+        let (ahead, late) = if fx.level == Level::Off { (AHEAD_OFF, f64::MIN) } else { (AHEAD, LATE) };
+        let mut next: Option<f64> = None;
         // What the ear must not miss goes first: a crowded moment drops the rest.
         cues.sort_by_key(|c| matches!(c.event, Event::Tap { .. } | Event::Untap { .. } | Event::Counters { .. }));
         let all: Vec<&Event> = cues.iter().map(|c| c.event).collect();
@@ -136,17 +140,22 @@ impl Audio {
             let hit = c.hit.max(c.at + lead(c.event)) - now;
             let start = if s.start == Some(Sfx::CommanderRise) { (c.at - now).max(hit - RISE) } else { c.at - now };
             let pan = c.pan * 2.0 - 1.0;
-            if start < ahead && self.done.start.insert(c.id) && start > LATE {
+            if start < ahead && self.done.start.insert(c.id) && start > late {
                 if let Some(s) = s.start {
                     self.play_at(s, start as f32, pan);
                 }
             }
-            if hit < ahead && self.done.hit.insert(c.id) && hit > LATE {
+            if hit < ahead && self.done.hit.insert(c.id) && hit > late {
                 for s in [s.hit, s.also].into_iter().flatten() {
                     self.play_at(s, hit as f32, pan);
                 }
             }
+            for t in [start, hit].into_iter().filter(|t| *t >= ahead) {
+                next = Some(next.map_or(t, |n| n.min(t)));
+            }
         }
+        // (Half way into the time ahead: early enough, whatever the page is doing.)
+        next.map(|t| t - ahead / 2.0)
     }
 }
 
@@ -239,6 +248,12 @@ mod tests {
 
     /// Runs events through the effects, frame by frame, and returns when each sound is due.
     fn heard(events: &[Event], level: Level, hurry_at: Option<usize>) -> Vec<(Sfx, f64)> {
+        let frames: Vec<f64> = (0..150).map(|k| k as f64 / 60.0).collect();
+        heard_at(&frames, events, level, hurry_at)
+    }
+
+    /// The same with the page drawn at `frames`; the events come just before the second.
+    fn heard_at(frames: &[f64], events: &[Event], level: Level, hurry_at: Option<usize>) -> Vec<(Sfx, f64)> {
         let mut audio = Audio { set: super::super::SoundSettings::default(), ..Default::default() };
         audio.log = Some(Vec::new());
         let ctx = eframe::egui::Context::default();
@@ -246,17 +261,15 @@ mod tests {
         let mut fx = Fx::default();
         fx.level = level;
         let mut out = Vec::new();
-        for k in 0..150 {
-            let now = k as f64 / 60.0;
+        for (k, &now) in frames.iter().enumerate() {
             let input = eframe::egui::RawInput { time: Some(now), ..Default::default() };
-            let _ = ctx.run_ui(input, |_| {});
             if k == 1 {
                 fx.feed(events);
             }
             if hurry_at == Some(k) {
                 fx.hurry();
             }
-            fx.paint(&ctx, &a);
+            ctx.run_ui(input, |ui| fx.paint(ui.ctx(), &a)).textures_delta.clear();
             audio.game(&fx, &v, now);
             out.extend(audio.log.as_mut().unwrap().drain(..).map(|(s, d)| (s, now + d as f64)));
         }
@@ -289,6 +302,21 @@ mod tests {
             let h = heard(&land, level, None);
             assert!(matches!(h[..], [(Sfx::Land, _)]), "{level:?} {h:?}");
         }
+    }
+
+    #[test]
+    fn nothing_is_lost_after_a_quiet_moment() {
+        let land = [Event::Land { seat: 0, id: 7, name: "X".into() }, enter(7, Zone::Hand, false)];
+        for level in [Level::Full, Level::Reduced, Level::Off] {
+            for quiet in [0.016, 0.5, 3.0, 60.0] {
+                let mut frames = vec![0.0];
+                frames.extend((0..90).map(|k| quiet + k as f64 / 60.0));
+                let h = heard_at(&frames, &land, level, None);
+                assert!(matches!(h[..], [(Sfx::Land, _)]), "{level:?} after {quiet} s: {h:?}");
+            }
+        }
+        // With effects off one drawing is enough.
+        assert_eq!(heard_at(&[0.0, 3.0], &land, Level::Off, None).len(), 1);
     }
 
     #[test]
