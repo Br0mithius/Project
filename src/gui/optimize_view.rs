@@ -222,14 +222,14 @@ impl GuiApp {
                             self.rev += 1;
                             self.autosave();
                             self.status = format!(
-                                "Refined by playtests: {} change{} worth {:+.1} win-rate points on fresh games. Undo goes back to the draft; details under Playtest > Optimise.",
+                                "Refined by playtests: {} change{} worth {:+.1} win-rate points on fresh games. Undo goes back to the draft; details under Lab > Optimise.",
                                 n,
                                 if n == 1 { "" } else { "s" },
                                 g
                             );
                         } else if auto {
                             self.status = if rep.start != self.deck {
-                                "Playtest refinement finished, but the deck was edited meanwhile: see Playtest > Optimise to apply it.".into()
+                                "Playtest refinement finished, but the deck was edited meanwhile: see Lab > Optimise to apply it.".into()
                             } else {
                                 "Playtests found nothing clearly better than this build.".into()
                             };
@@ -422,7 +422,7 @@ impl GuiApp {
     }
 }
 
-const GOOD: egui::Color32 = egui::Color32::from_rgb(130, 220, 140);
+const GOOD: egui::Color32 = super::theme::GOOD;
 const BAD: egui::Color32 = egui::Color32::from_rgb(255, 130, 110);
 
 /// "+2.2 ± 0.4", green when clearly better (2+ standard errors), red when clearly worse.
@@ -438,7 +438,7 @@ fn gain_text(m: &crate::playtest::lab::Measure) -> RichText {
 }
 
 fn show_opt_report(ui: &mut Ui, r: &OptReport) {
-    super::home::card(ui, "Optimiser result", |ui| {
+    super::kit::panel(ui, "Optimiser result", |ui| {
         ui.label(
             RichText::new(if r.table_decks > 0 {
                 format!(
@@ -523,7 +523,7 @@ fn show_opt_report(ui: &mut Ui, r: &OptReport) {
 }
 
 fn show_claims(ui: &mut Ui, c: &ClaimReport) {
-    super::home::card(ui, "Claims tested in your deck", |ui| {
+    super::kit::panel(ui, "Claims tested in your deck", |ui| {
         ui.label(
             RichText::new(format!(
                 "{} cards played in your deck in place of the card shown ({} skipped: off-colour, unclaimable or already in). Gain = win-rate points over your deck; the top rows were measured again on fresh games.",

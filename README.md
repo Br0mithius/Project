@@ -13,7 +13,7 @@ Public Pool starter kit - the booster set plus its Starter Collection / Beginner
 
 The app ships with the owner's league pool (his Mana Mixer pool plus his Reality Fracture cards); a pool you have
 changed is never overwritten by an update. To use your own, import it from Mana Mixer: drag the export file onto the app window, or paste it into the
-My Pool tab's import box with Ctrl+V, then press "Replace my pool" or "Add to my pool", or with `import <file> [replace]` in the command-line app. Lines like
+Pool page's import box with Ctrl+V, then press "Replace my pool" or "Add to my pool", or with `import <file> [replace]` in the command-line app. Lines like
 `1 Red Hulk (MSH) 149`, `2x Web Up`, two-faced names like `Bilbo Baggins, Burglar // Take a Glance`, and CSV files
 with Name and Quantity columns are understood (exports use the same Mana Mixer format, "Front // Back" names included); "replace" keeps a
 copy of the old pool in `data/collection.backup.txt`.
@@ -57,20 +57,25 @@ To update later: `git pull` and the same `cargo run --release`. To build the Win
 
 ## The app
 
-| Tab | What it does |
+The sections are Home, Play, Deck, Lab, League and Pool: along the top on a computer, along the bottom on a
+phone. The deck menu (name, save, open, export), the session you build for, recent messages and Settings are in the
+top bar on every page.
+
+| Page | What it does |
 | --- | --- |
-| Deck Builder | Pool browser (filters by colour, type, role, mana value), deck as card stacks or a list, card inspector, auto-build, basic-land controls, suggestions |
-| Playtest Lab | Starts by itself when you choose a commander or auto-build: playtests what each card in the deck is worth, the best additions from your pool, one land more or fewer and the other colour sets, then shows - separately from your deck - the best combination of swaps the games support, with an "Apply" button (undoable) |
+| Home | Your deck with its forecast against your next table, the way into a game, the next session, what needs doing, and your real record |
+| Deck > Builder | Pool browser (filters by colour, type, role, mana value), deck as card stacks or a list, card inspector, auto-build, basic-land controls, suggestions |
+| Lab > Playtest & optimise | Starts by itself when you choose a commander or auto-build: playtests what each card in the deck is worth, the best additions from your pool, one land more or fewer and the other colour sets, then shows - separately from your deck - the best combination of swaps the games support, with an "Apply" button (undoable) |
 | Play | Play your deck by hand against three simulated league opponents, with the same rules engine: you tap your own mana (or press Auto-tap), choose targets, attacks and blocks, and the bot's suggestion is always shown. Right-click a card to fix the game state by hand. "Report bug" saves the log, the full game state and every answer to `data/bug_reports/`, so the game can be replayed to that moment (`cargo run --release --example replay_bug -- data <report>`) |
-| Packs & synergy | How your deck's cards work together, read from their text: which ones reward what and which supply it, board wipes that would hit your own creatures, and themes you're a few cards short of. Packs are groups of cards that won more games in tests, with the measured gain, what you own and what to take out; a pack without a confirmed gain is never suggested. |
-| Opening hands | Your league's opening draw: ten cards, any number to the bottom, back up to seven, once. Practise on hands dealt from your deck, or tap in the ten cards you really drew: the simulator plays the most promising choices, and yours, out against your next table and shows which wins most, with the win chance of each. Also land odds over 20,000 hands. With the standard mulligan chosen on the Season & Rules page, this page asks keep or mulligan instead (London, the first one free) |
-| Commanders | Every legendary creature you own, ranked 0-100 by the deck your pool gives it (eight weighted parts you can adjust, including simulated 4-player games and EDHREC), with a preview of the ranking once singleton starts; one-click build, Prismatic Piper option |
-| Draft Helper | Type a pack's cards and get them ranked for your deck - or, with no commander yet, for your top-ranked commanders' decks (fit, upgrade over the weakest card, VP value, raw strength); "I took it" adds to your pool |
-| Picks & trades | The best cards to get this round (trade pool, Shop, Skill Tree) and the spares to trade in for them: how many win-rate points each gains, the deck card it replaces, and the best way to spend a number of VP within the league's rules (10 VP minimum, rarity floor, one Shop item). A button plays the leading cards in your deck. Also VP prices and the odds of helpful cards in packs still to come |
-| Stats & Playtest | Mana curve vs. targets, colour sources, roles, weakest cards |
-| Game night | For a real league game at the table, made for a phone: life for 3 to 5 players, commander damage from each commander, poison, turns, quick notes and an undo; every change is saved, so a locked phone or a reload picks the game up again. Saving the result adds it to the real-games log with the seats, the winner, the turn and the list you played |
-| Season & Rules | The Season 2 schedule; picking a session sets deck size (60 through Session 5, 75 from Session 6) and singleton; the simulated opponents' decks and season logs, with pinning of their real commanders |
-| My Pool | Import from Mana Mixer, add/remove cards you own, copy your pool for Mana Mixer |
+| Deck > Packs & synergy | How your deck's cards work together, read from their text: which ones reward what and which supply it, board wipes that would hit your own creatures, and themes you're a few cards short of. Packs are groups of cards that won more games in tests, with the measured gain, what you own and what to take out; a pack without a confirmed gain is never suggested. |
+| Lab > Opening hands | Your league's opening draw: ten cards, any number to the bottom, back up to seven, once. Practise on hands dealt from your deck, or tap in the ten cards you really drew: the simulator plays the most promising choices, and yours, out against your next table and shows which wins most, with the win chance of each. Also land odds over 20,000 hands. With the standard mulligan chosen on League > Season & table, this page asks keep or mulligan instead (London, the first one free) |
+| Deck > Commanders | Every legendary creature you own, ranked 0-100 by the deck your pool gives it (eight weighted parts you can adjust, including simulated 4-player games and EDHREC), with a preview of the ranking once singleton starts; one-click build, Prismatic Piper option |
+| League > Draft helper | Type a pack's cards and get them ranked for your deck - or, with no commander yet, for your top-ranked commanders' decks (fit, upgrade over the weakest card, VP value, raw strength); "I took it" adds to your pool |
+| League > Picks & trades | The best cards to get this round (trade pool, Shop, Skill Tree) and the spares to trade in for them: how many win-rate points each gains, the deck card it replaces, and the best way to spend a number of VP within the league's rules (10 VP minimum, rarity floor, one Shop item). A button plays the leading cards in your deck. Also VP prices and the odds of helpful cards in packs still to come |
+| Deck > Stats & mana | Mana curve vs. targets, colour sources, roles, weakest cards |
+| League > Game night | For a real league game at the table, made for a phone: life for 3 to 5 players, commander damage from each commander, poison, turns, quick notes and an undo; every change is saved, so a locked phone or a reload picks the game up again. Saving the result adds it to the real-games log with the seats, the winner, the turn and the list you played |
+| League > Season & table | The Season 2 schedule; picking a session sets deck size (60 through Session 5, 75 from Session 6) and singleton; the simulated opponents' decks and season logs, with pinning of their real commanders |
+| Pool | Import from Mana Mixer, add/remove cards you own, copy your pool for Mana Mixer |
 
 Card images (full art, high resolution) come from [Scryfall](https://scryfall.com). Each one is downloaded the first
 time it's needed and saved in the `images` folder next to the program (`Card Name (MSH 123).jpg`); after that it is
@@ -202,7 +207,7 @@ A `?` after a card name in the app means its text hasn't been verified (for exam
 * **Deck plans**: each commander's cost, body and rules text decide what kind of deck it wants - aggro (cheap
   attackers, combat triggers: lower curve, 18-24 creatures), midrange, big mana (expensive payoffs: higher curve, fewer
   small creatures) or spells (instant/sorcery payoffs: 9-14 creatures, more removal and draw). Auto-build, the
-  Stats tab's curve targets and the ranking all use that plan.
+  Stats page's curve targets and the ranking all use that plan.
 * **Commander ranking** auto-builds a full deck for each commander (and each mono-colour commander with The Prismatic
   Piper in its two best extra colours) and grades it on eight parts - Cards, Curve, Creatures, Interaction, Mana,
   Commander (Playgroup.gg win rate, abilities, cost), Playtest and EDHREC (how much of the deck is what EDHREC
@@ -279,7 +284,7 @@ A `?` after a card name in the app means its text hasn't been verified (for exam
   research that must not mix simulator versions). Auto-build trusts a measured value as far as it
   is precise. The research behind the current numbers, and what is left, is in `research/` (start with
   `research/STATE.md`).
-* **Playtest lab** (`src/lab.rs`, Playtest Lab tab, `lab` in the command line). Auto-build picks cards by their
+* **Playtest lab** (`src/lab.rs`, Lab page, `lab` in the command line). Auto-build picks cards by their
   score, and a score can be wrong: a card can look strong and still lose games (and fitting it in costs the cards it
   pushes out). The lab checks the deck by playing it instead. It never changes your deck by itself; its suggestion is
   shown separately and applied only when you press "Apply best combination" (`lab apply`; Undo takes it back).
@@ -320,13 +325,13 @@ A `?` after a card name in the app means its text hasn't been verified (for exam
     +3.7 instead of +4.6 over the start deck, 39 minutes unlimited); thorough's 20 minutes recovers it. The budget
     counts games, not seconds, so busy or slower cores take longer, and the same seed gives the same deck only on
     the same number of cores.
-    The app runs a thorough lab in the background when you choose a commander (the Playtest Lab tab can switch this
+    The app runs a thorough lab in the background when you choose a commander (the Lab page can switch this
     to quick or off) and stops it if you change commander.
 * **Pack odds** use Play Booster contents: 7 commons, 3 uncommons, a rare or mythic (mythic about 1 in 7),
   plus a wildcard and a foil of any rarity at typical published rates. "Your table" means the card is opened at your
   4-player draft table (so it's in your face-up draft) - you plus 3 of the other 7 players, any seating equally likely;
   "league" means any of the 8 players opens it. Who opens Marvel or Hobbit packs comes from **League starter packs**
-  (Season & Rules tab, or `roster` in the command line), set by default to the Season 2 mix: you and one other player
+  (League > Season & table, or `roster` in the command line), set by default to the Season 2 mix: you and one other player
   all Marvel, one player 3 Marvel / 6 Hobbit at kickoff, five all Hobbit. That's why Hobbit cards can show up as
   upgrades for a Marvel player: they can be drafted from a table-mate's pack. The same mix shapes the simulated
   opponents in playtests (one deck per other player, from their own packs).
@@ -347,7 +352,7 @@ A `?` after a card name in the app means its text hasn't been verified (for exam
     planner), always at least 10 VP; unspent VP is banked, and the next Skill Tree staple (5, 7, 9... VP) is bought
     when it beats the deck's weakest card. Traded-in cards join the pool after the round.
   - **This session's claims use your real Public Pool** when you've imported it (Picks & trades page or `publicpool`).
-  - The `opponents` command (or **Season & Rules > Simulated opponents**) lists each opponent's deck and a
+  - The `opponents` command (or **League > Season & table > Simulated opponents**) lists each opponent's deck and a
     session-by-session log: packs and notable openings, draft picks, cards in and cut, trade-ins, claims, staples, VP.
   - **Pin what you know**: `opponent <player> commander <card>` (player by name or number from `roster`) makes the
     simulation build that player around their real commander from the kickoff on; `opponent <player> deck <file>`
