@@ -6,6 +6,8 @@ mod arch_tab;
 mod cards;
 mod hands;
 mod hands_dig;
+#[allow(dead_code)] // Played by the Play table once its event stream lands.
+mod fx;
 mod home;
 mod images;
 mod lab_extra;
