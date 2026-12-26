@@ -96,27 +96,42 @@ These are gains against bots at the table. Real players may punish or reward pat
 
 ## The second network (SIM 96)
 
-Same code, inputs and size, taught on SIM 95 games, in which everybody attacks with the first network:
-946,668 choices from 271,000 games. Points a choice over the first network, three networks each:
+Same code, inputs and size, taught on 2,386,286 choices: the first network's 1.44M, and 946,668 from 271,000
+SIM 95 games in which everybody attacks with the first network. Real games, one seat with it against the same
+seat with the first network, author's seeds 150571-150578 (4,000 games a seed at each Thanos table, 1,000 a
+league deck, 320 a deck for the unseen commanders), at tables with three kinds of opponent:
 
-| | League decks | Unseen commanders | Thanos 75 | Mean |
+| One seat, author | Opponents have the first network | Opponents have the second | Opponents have none |
+|---|---|---|---|
+| Thanos 75, realistic table | +2.3 ± 0.2 | +1.6 ± 0.3 | -0.1 ± 0.2 |
+| Thanos 75, stress table | +1.5 ± 0.2 | +1.2 ± 0.2 | +0.1 ± 0.1 |
+| Mean of the eight league decks | +2.7 ± 0.1 | +1.3 ± 0.2 | -0.1 ± 0.1 |
+| Mean of 20 unseen commanders | +0.8 ± 0.1 | +0.4 ± 0.1 | -0.2 ± 0.2 |
+| Mean of the four | **+1.8 ± 0.1** | **+1.1 ± 0.1** | -0.1 ± 0.1 |
+
+The rule set beforehand: above 0 by 2 standard errors in the first column, not below 0 by more than one in the
+others. Four seeds before these (150563-150566) said the same: +1.9, +1.1, +0.1. Every league deck gains in the
+first column, John least (+2.0), Drake most (+4.4). CI's speed check: +1.1%.
+
+### A network that only beat today's bots
+
+First came one taught on the new games alone. It passed everything planned: two exams and eight seeds of real
+games against today's bots. The extra tables showed that it was a counter to them, not a better player:
+
+| Mean of the four groups | Opponents have the first network | Everybody has the tested one | Opponents have none |
+|---|---|---|---|
+| New games alone (not adopted) | +1.44 ± 0.15 | +0.01 ± 0.23 | -1.80 ± 0.03 |
+| Both rounds' games (adopted, confirming seeds) | +1.83 ± 0.11 | +1.13 ± 0.06 | -0.07 ± 0.09 |
+
+It was also 5.9% slower in CI. So: **keep the older games in the training data, and judge a network against
+more than one kind of opponent.** The exams, whose games are all by today's bots, don't show the difference:
+
+| Points a choice over the first network | League decks | Unseen commanders | Thanos 75 | Mean |
 |---|---|---|---|---|
-| Exam K, the new games alone | +0.42 ± 0.09 | +0.10 ± 0.12 | +0.33 ± 0.09 | +0.28 ± 0.06 |
-| Exam K, with the first network's games (2.39M choices) | +0.32 ± 0.07 | +0.18 ± 0.09 | +0.31 ± 0.08 | +0.27 ± 0.05 |
-| Exam L, looked at once, the adopted network | +0.20 ± 0.09 | +0.17 ± 0.13 | +0.31 ± 0.10 | +0.23 ± 0.06 |
+| Exam K, new games alone (mean of 3 networks) | +0.42 ± 0.09 | +0.10 ± 0.12 | +0.33 ± 0.09 | +0.28 ± 0.06 |
+| Exam K, both rounds (mean of 3 networks) | +0.32 ± 0.07 | +0.18 ± 0.09 | +0.31 ± 0.08 | +0.27 ± 0.05 |
 
-By the plan written before the data, the better set's best network on exam K went on. It leaves the bot's own
-attack alone more often: on exam L it changes 26 to 38% of the attacks, the first one 40 to 47%.
-
-Real games, one seat with it and the others with the first, author's seeds 150551-150558 (4,000 games a seed
-at each Thanos table, 1,000 a league deck, 320 a deck for the unseen commanders):
-
-| One seat, author | Gain |
-|---|---|
-| Thanos 75, realistic / stress table | +1.8 ± 0.2 / +1.6 ± 0.2 |
-| Mean of the eight league decks (each one gains, JD +0.5 to Drake +3.8) | +2.1 ± 0.3 |
-| Mean of 20 unseen commanders | +0.3 ± 0.2 |
-| Mean of the four | **+1.4 ± 0.15** |
+### What gave nothing
 
 The same treatment gave the main-phase network nothing. Taught on SIM 94 games, alone or with older ones
 (1.3 to 4.7M choices, nine networks), it was no better than the one in use: +0.018 ± 0.024 points a choice
