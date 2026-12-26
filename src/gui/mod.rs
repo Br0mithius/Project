@@ -3718,27 +3718,34 @@ impl GuiApp {
             .show(ui, |ui| {
                 ui.with_layout(Layout::left_to_right(Align::Min).with_main_wrap(true), |ui| {
                     ui.spacing_mut().item_spacing = vec2(14.0, 14.0);
+                    let width = kit::tile_width(ui, 8, 236.0).min(400.0);
                     for (rank, group) in groups.iter().enumerate() {
                         let e = &group[0];
                         let Some(card) = self.card(&e.commander).cloned() else {
                             continue;
                         };
-                        ui.allocate_ui(vec2(230.0, 640.0), |ui| {
-                            ui.vertical(|ui| {
-                                ui.set_width(220.0);
+                        ui.allocate_ui_with_layout(vec2(width, 0.0), Layout::top_down(Align::Min), |ui| {
+                            ui.set_width(width);
+                            kit::panel(ui, "", |ui| {
+                                ui.spacing_mut().item_spacing = vec2(8.0, 5.0);
                                 let current =
                                     self.deck.commander.as_deref() == Some(e.commander.as_str());
-                                let resp = self.show_card(
-                                    ui,
-                                    CardLook {
-                                        card: &card,
-                                        width: 200.0,
-                                        image: None,
-                                        badge: Some(format!("#{}", rank + 1)),
-                                        dimmed: false,
-                                        selected: current,
-                                    },
-                                );
+                                let art = ui.available_width().min(210.0);
+                                let resp = ui
+                                    .vertical_centered(|ui| {
+                                        self.show_card(
+                                            ui,
+                                            CardLook {
+                                                card: &card,
+                                                width: art,
+                                                image: None,
+                                                badge: Some(format!("#{}", rank + 1)),
+                                                dimmed: false,
+                                                selected: current,
+                                            },
+                                        )
+                                    })
+                                    .inner;
                                 if resp.clicked() {
                                     acts.push(Action::Select(e.commander.clone()));
                                 }
@@ -3757,9 +3764,10 @@ impl GuiApp {
                                             );
                                         }
                                         ui.horizontal(|ui| {
-                                            ui.label(RichText::new("plays").small());
                                             identity_dots(ui, e.plays, 12.0);
-                                            ui.label(RichText::new(e.archetype.label()).small().weak());
+                                            let style = RichText::new(e.archetype.label()).small().weak();
+                                            ui.add(egui::Label::new(style).truncate())
+                                                .on_hover_text("The colours and the style this deck plays");
                                         });
                                         if let Some((place, score)) = ranks.singleton_place(&e.commander) {
                                             let moved = place as i64 - (rank as i64 + 1);
@@ -3784,23 +3792,28 @@ impl GuiApp {
                                     crate::ranking::Parts::LABELS.iter().zip(e.scaled)
                                 {
                                     ui.horizontal(|ui| {
-                                        ui.label(
-                                            RichText::new(format!("{:<11}", label))
-                                                .monospace()
-                                                .size(11.0),
+                                        let bar = (ui.available_width() - 72.0 - 50.0).max(60.0);
+                                        ui.allocate_ui_with_layout(
+                                            vec2(72.0, 16.0),
+                                            Layout::left_to_right(Align::Center),
+                                            |ui| {
+                                                ui.set_min_width(72.0);
+                                                ui.label(RichText::new(*label).small().color(theme::MUTED));
+                                            },
                                         );
-                                        let (rect, _) = ui
-                                            .allocate_exact_size(vec2(110.0, 10.0), Sense::hover());
-                                        let mid = rect.left() + 30.0;
+                                        let (rect, _) =
+                                            ui.allocate_exact_size(vec2(bar, 10.0), Sense::hover());
+                                        let (below, above) = (bar * 0.27, bar * 0.73);
+                                        let mid = rect.left() + below;
                                         ui.painter().rect_filled(
                                             rect,
                                             CornerRadius::from(2.0),
                                             theme::GROUND,
                                         );
-                                        let len = (v.abs() * 22.0).min(if v >= 0.0 {
-                                            80.0
+                                        let len = (v.abs() * above / 3.6).min(if v >= 0.0 {
+                                            above
                                         } else {
-                                            30.0
+                                            below
                                         });
                                         let bar = if v >= 0.0 {
                                             egui::Rect::from_min_max(
@@ -3857,8 +3870,7 @@ impl GuiApp {
                                         }
                                     });
                                 ui.horizontal(|ui| {
-                                    if ui
-                                        .button("Build")
+                                    if theme::cel_button(ui, "Build", theme::Tone::Primary)
                                         .on_hover_text("Build this exact deck")
                                         .clicked()
                                     {
