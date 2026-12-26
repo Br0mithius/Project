@@ -1,0 +1,14 @@
+purpose	first	last	used_by	date	note
+play_guide	70741	70741	play guide on SIM 96, smoke test	2026-12-26	800 games, not used in results
+play_guide	70751	70754	play guide on SIM 96, the attack rule and habits, realistic table	2026-12-26	6,000 games each; plan written first (PREREG_sim96.md in /mnt/project-files/play_guide), results in raw/sim96 there
+play_guide	70761	70764	play guide on SIM 96, the attack rule and habits, stress table	2026-12-26	6,000 games each
+play_guide	70771	70772	play guide on SIM 96, life totals and losses	2026-12-26	20,000 games each; 70771 realistic table, 70772 stress table
+play_guide	70781	70784	play guide on SIM 96, decision tests, realistic table	2026-12-26	1,000 games each
+play_guide	70785	70788	play guide on SIM 96, decision tests, stress table	2026-12-26	700 games each
+play_guide	70801	70804	play guide on SIM 96, repeat of the attack rule with power 1-2 at home, realistic table	2026-12-26	6,000 games each
+play_guide	70811	70814	play guide on SIM 96, repeat of the attack rule with power 1-2 at home, stress table	2026-12-26	6,000 games each
+play_guide	70821	70824	play guide on SIM 96, repeat of the card decisions, realistic table	2026-12-26	1,500 games each
+play_guide	70825	70828	play guide on SIM 96, repeat of the card decisions, stress table	2026-12-26	1,000 games each
+play_guide	70841	70846	reviewer's check of the guide on SIM 96, attack rule, realistic table	2026-12-26	6,000 games each
+play_guide	70851	70856	reviewer's check of the guide on SIM 96, attack rule, stress table	2026-12-26	6,000 games each
+play_guide	70861	70862	reviewer's check of the guide on SIM 96, life table	2026-12-26	20,000 games each; 70861 realistic table, 70862 stress table

@@ -7,8 +7,8 @@ use super::small_btn;
 use crate::table::RealOpponent;
 use eframe::egui::{self, Color32, RichText, Ui};
 
-const GOOD: Color32 = Color32::from_rgb(110, 220, 120);
-const NOTE: Color32 = Color32::from_rgb(255, 190, 110);
+const GOOD: Color32 = super::theme::GOOD;
+const NOTE: Color32 = super::theme::WARN;
 
 #[derive(Default)]
 pub struct TableUi {
@@ -33,9 +33,7 @@ impl GuiApp {
     }
 
     pub(super) fn table_section(&mut self, ui: &mut Ui) {
-        egui::CollapsingHeader::new(RichText::new("My table (real opponents)").strong())
-            .default_open(true)
-            .show(ui, |ui| self.table_body(ui));
+        super::kit::panel(ui, "My table", |ui| self.table_body(ui));
     }
 
     fn table_body(&mut self, ui: &mut Ui) {
@@ -164,9 +162,7 @@ impl GuiApp {
             changed |= self.table_editor(ui, i);
         }
         ui.add_space(6.0);
-        egui::CollapsingHeader::new("Everyone's trade picks")
-            .id_salt("trade_picks")
-            .show(ui, |ui| {
+        super::kit::fold(ui, "trade_picks", "Everyone's trade picks", false, |ui| {
                 ui.label(
                     RichText::new(
                         "Paste each player's trade-market cards: the player's name and a colon on one line, then one \
@@ -212,9 +208,7 @@ impl GuiApp {
                 }
             });
         ui.add_space(6.0);
-        egui::CollapsingHeader::new("Game log (real games)")
-            .id_salt("game_log")
-            .show(ui, |ui| self.game_log_ui(ui));
+        super::kit::fold(ui, "game_log", "Game log (real games)", false, |ui| self.game_log_ui(ui));
         if changed {
             self.save_table();
         }

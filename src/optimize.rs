@@ -335,7 +335,7 @@ impl OptReport {
                     self.table_weight * 100.0
                 )
             } else {
-                "a peer field (decks about as strong as yours) (tick your next table on Season & Rules to play against it)"
+                "a peer field (decks about as strong as yours) (tick your next table on League > Season & table to play against it)"
                     .to_string()
             }
         );
