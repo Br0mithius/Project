@@ -1267,6 +1267,10 @@ impl GuiApp {
             });
             return;
         }
+        // The text view's two halves don't fit a phone: there the way back was out of reach.
+        if Self::narrow(ui) {
+            self.play.classic = false;
+        }
         if self.play.classic {
             Panel::right("play_side")
                 .resizable(true)

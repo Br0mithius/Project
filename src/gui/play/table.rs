@@ -650,10 +650,11 @@ impl GuiApp {
                 self.play.view = None;
                 self.play.ask = None;
             }
-            if ui
-                .button("Text view")
-                .on_hover_text("The plain list view of the same game")
-                .clicked()
+            if !Self::narrow(ui)
+                && ui
+                    .button("Text view")
+                    .on_hover_text("The plain list view of the same game")
+                    .clicked()
             {
                 self.play.classic = true;
                 self.play.new_armed = false;
