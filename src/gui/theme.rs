@@ -75,7 +75,12 @@ pub fn title(text: impl Into<String>, size: f32) -> RichText {
 pub fn install(ctx: &egui::Context) {
     let mut f = egui::FontDefinitions::default();
     // egui's own fonts stay behind each family, for symbols these lack.
-    let back = f.families.get(&FontFamily::Proportional).cloned().unwrap_or_default();
+    let mut back = f.families.get(&FontFamily::Proportional).cloned().unwrap_or_default();
+    let mono = f.families.get(&FontFamily::Monospace).cloned().unwrap_or_default();
+    back.extend(mono.into_iter().filter(|m| !back.contains(m)).collect::<Vec<_>>());
+    // The star and the tick, which none of them has.
+    f.font_data.insert("symbols".into(), Arc::new(egui::FontData::from_static(include_bytes!("../../assets/fonts/Symbols.ttf"))));
+    back.push("symbols".into());
     let fonts: [(&str, FontFamily, &'static [u8]); 4] = [
         ("barlow", FontFamily::Proportional, include_bytes!("../../assets/fonts/Barlow-Medium.ttf")),
         ("barlow-bold", FontFamily::Name("bold".into()), include_bytes!("../../assets/fonts/Barlow-SemiBold.ttf")),
@@ -321,7 +326,7 @@ mod tests {
             chip(ui, "Commander", VIOLET);
             ribbon(ui.painter(), Rect::from_min_size(pos2(0.0, 0.0), vec2(200.0, 40.0)), "Attack", ATTACK, 24.0);
             for f in [bold(12.0), label(12.0), display(12.0)] {
-                for c in "Aé›×★".chars() {
+                for c in "Aé›×▾★✓".chars() {
                     assert!(ui.fonts_mut(|x| x.has_glyph(&f, c)), "{c} in {f:?}");
                 }
             }
