@@ -321,7 +321,9 @@ mod tests {
             chip(ui, "Commander", VIOLET);
             ribbon(ui.painter(), Rect::from_min_size(pos2(0.0, 0.0), vec2(200.0, 40.0)), "Attack", ATTACK, 24.0);
             for f in [bold(12.0), label(12.0), display(12.0)] {
-                assert!(ui.fonts_mut(|x| x.has_glyphs(&f, "Aé›✖")));
+                for c in "Aé›×★".chars() {
+                    assert!(ui.fonts_mut(|x| x.has_glyph(&f, c)), "{c} in {f:?}");
+                }
             }
         });
     }

@@ -2890,12 +2890,13 @@ impl<'a> Game<'a> {
     /// Adds a line to the game log (if there is one), prefixed with the round; a line
     /// repeating the one before becomes "... (xN)".
     pub fn note(&mut self, f: impl FnOnce() -> String) {
-        if self.human.is_some() {
-            self.show_step();
-        }
         let round = self.round;
-        if let Some(l) = &mut self.log {
+        if self.log.is_some() {
             let s = format!("R{} {}", round, f());
+            if self.human.is_some() {
+                self.show_step(&s);
+            }
+            let Some(l) = &mut self.log else { return };
             if let Some(last) = l.last_mut() {
                 if *last == s {
                     *last = format!("{} (x2)", s);

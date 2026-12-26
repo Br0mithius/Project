@@ -3210,7 +3210,7 @@ impl GuiApp {
                             ui.set_width(ui.available_width());
                             // The name, and the close button in the corner.
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
-                                close = ui.button("✖").on_hover_text("Close").clicked();
+                                close = ui.button("×").on_hover_text("Close").clicked();
                                 ui.with_layout(egui::Layout::left_to_right(egui::Align::Min), |ui| {
                                     ui.add(egui::Label::new(RichText::new(&i.card.name).strong()).wrap());
                                 });

@@ -5,7 +5,7 @@
 //! Seats are player indices (`GameView::seat` is the person), permanents go by their id.
 //! Nothing here is hidden from the person: a bot's draw is a number, never a card.
 
-use crate::playtest::human::{GameView, PermView};
+use crate::playtest::human::{GameView, PermView, StackView};
 
 /// Where a card comes from or goes to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -155,13 +155,58 @@ fn came_from(old: &GameView, new: &GameView, x: &PermView) -> Zone {
     went_to(new, old, x.owner, &x.name).unwrap_or(Zone::Stack)
 }
 
-/// What changed from `old` to `new`, in the order to show it. `line` is the log line that
-/// told of it; `colors` gives a card's colours (WUBRG bits).
-pub fn diff(old: &GameView, new: &GameView, line: &str, colors: &dyn Fn(&str) -> u8) -> Vec<Event> {
-    let mut out = Vec::new();
-    if (old.round, old.active) != (new.round, new.active) {
-        out.push(Event::TurnStart { seat: new.active, round: new.round });
+/// The spell a log line announces, by the name of the face cast, and whose it is.
+fn announced(line: &str) -> Option<(usize, String)> {
+    let (seat, name) = super::play::cast_of(line)?;
+    let name = match name.split_once(" (back face: ") {
+        Some((_, back)) => back.trim_end_matches(')').to_string(),
+        None => name.split(" (").next().unwrap_or(&name).to_string(),
+    };
+    Some((seat, name))
+}
+
+/// The moment in between when a spell was cast and resolved within one step (nobody could
+/// respond): the table as it was, with the spell on the stack.
+pub fn cast_between(old: &GameView, new: &GameView, line: &str) -> Option<GameView> {
+    let (seat, name) = announced(line)?;
+    let there = |v: &GameView| v.stack.iter().any(|s| !s.ability && s.ctrl == seat && s.name == name);
+    if there(old) || there(new) {
+        return None;
     }
+    let mut v = old.clone();
+    let p = v.players.get_mut(seat)?;
+    let card = super::play::cast_of(line)?.1;
+    let card = card.split(" (").next().unwrap_or(&card);
+    if line.contains("from the command zone") {
+        p.command.retain(|c| c.0 != card);
+    } else if new.players.get(seat).is_some_and(|n| n.hand_count < p.hand_count) {
+        p.hand_count -= 1;
+        if let Some(k) = p.hand.iter().position(|h| h == card) {
+            p.hand.remove(k);
+        }
+    }
+    v.stack.push(StackView { ctrl: seat, name, ability: false });
+    Some(v)
+}
+
+/// The permanent a damage line names as its source: "... [combat: Attercop 2/1 (P0)]".
+fn source_of(v: &GameView, line: &str) -> Option<u32> {
+    let s = line.rsplit_once('[')?.1.trim_end_matches(']');
+    let s = s.strip_prefix("combat: ").unwrap_or(s);
+    let (what, who) = s.rsplit_once(" (P")?;
+    let ctrl: usize = who.trim_end_matches(')').parse().ok()?;
+    let mut fit = v.perms.iter().filter(|x| x.ctrl == ctrl && what.strip_prefix(x.name.as_str()).is_some_and(|r| r.is_empty() || r.starts_with(' ')));
+    // (One of two alike: whichever attacks.)
+    let first = fit.next()?;
+    Some(if first.attacking { first.id } else { fit.find(|x| x.attacking).unwrap_or(first).id })
+}
+
+/// What changed from `old` to `new`, in the order to show it. `line` and `next` are the log
+/// lines before and at `new` (`FromEngine::Step`); `colors` gives a card's colours (WUBRG
+/// bits).
+pub fn diff(old: &GameView, new: &GameView, line: &str, next: &str, colors: &dyn Fn(&str) -> u8) -> Vec<Event> {
+    let mut out = Vec::new();
+    let countered = [line, next].into_iter().find_map(|l| Some(l.split_once(" is countered (")?.0.to_string()));
     if old.phase != new.phase {
         if let Some(step) = step_of(&new.phase).filter(|s| step_of(&old.phase) != Some(*s)) {
             out.push(Event::Phase { step });
@@ -176,7 +221,7 @@ pub fn diff(old: &GameView, new: &GameView, line: &str, colors: &dyn Fn(&str) ->
         .count();
     for s in old.stack[same..].iter().rev() {
         let (seat, name) = (s.ctrl, s.name.clone());
-        out.push(if line.to_lowercase().contains("counter") && line.contains(&s.name) && countered(line) {
+        out.push(if countered.as_ref().is_some_and(|c| c.ends_with(&s.name)) {
             Event::Countered { seat, name }
         } else {
             Event::Resolved { seat, name }
@@ -193,6 +238,16 @@ pub fn diff(old: &GameView, new: &GameView, line: &str, colors: &dyn Fn(&str) ->
             });
             Event::Cast { seat, colors: colors(&name), name, commander }
         });
+    }
+    // An ability that resolved without a stop on the stack: "P1 resolves Doctor Doom: when ~
+    // enters ..." (a spell's own effect reads the same, but it isn't in play).
+    if new.stack.len() <= same {
+        let told = line.split_once(" resolves ").or_else(|| line.split_once(" activates "));
+        if let Some(x) = told.and_then(|(_, r)| new.perms.iter().find(|x| r.starts_with(x.name.as_str()))) {
+            if !out.iter().any(|e| matches!(e, Event::Resolved { name, .. } if *name == x.name)) {
+                out.push(Event::Trigger { seat: x.ctrl, name: x.name.clone() });
+            }
+        }
     }
     // Permanents that came.
     let was: std::collections::HashMap<u32, &PermView> = old.perms.iter().map(|x| (x.id, x)).collect();
@@ -214,7 +269,8 @@ pub fn diff(old: &GameView, new: &GameView, line: &str, colors: &dyn Fn(&str) ->
     // What happened to those that stayed.
     let (mut taps, mut untaps) = (Vec::new(), Vec::new());
     let mut hits: Vec<Event> = Vec::new();
-    let combat = line.contains("combat damage") || line.contains("commander damage") || line.contains("blocks");
+    let told = |k: &str| next.contains(k) || line.contains(k);
+    let combat = told("combat damage");
     for x in &new.perms {
         let Some(o) = was.get(&x.id) else {
             if x.attacking {
@@ -246,18 +302,13 @@ pub fn diff(old: &GameView, new: &GameView, line: &str, colors: &dyn Fn(&str) ->
             out.push(Event::Counters { id: x.id, by: by as i32 });
         }
     }
-    out.extend(untaps);
     out.extend(taps);
     // Players.
     for (seat, (o, n)) in old.players.iter().zip(&new.players).enumerate() {
         let by = n.life - o.life;
-        if by < 0 && line.contains("damage") {
-            // One attacker hitting them: it is the source.
-            let mut at = new.perms.iter().filter(|x| x.attack_target == Some(seat) && line.contains(x.name.as_str()));
-            let source = match (at.next(), at.next()) {
-                (Some(x), None) if combat => Some(x.id),
-                _ => None,
-            };
+        let hit = format!("P{} takes ", seat);
+        if by < 0 && (next.contains(&hit) || line.contains(&hit)) {
+            let source = source_of(old, if next.contains(&hit) { next } else { line });
             hits.push(Event::Damage { to: Hit::Seat(seat), amount: -by, combat, source });
         }
         if by != 0 {
@@ -278,12 +329,12 @@ pub fn diff(old: &GameView, new: &GameView, line: &str, colors: &dyn Fn(&str) ->
             out.push(Event::Out { seat });
         }
     }
+    // The next turn, once what ended the last one is told.
+    if (old.round, old.active) != (new.round, new.active) {
+        out.push(Event::TurnStart { seat: new.active, round: new.round });
+    }
+    out.extend(untaps);
     out
-}
-
-/// The line says that a spell was countered (not that counters were put on something).
-fn countered(line: &str) -> bool {
-    line.contains("countered") || line.contains("counters ") || line.contains("to counter")
 }
 
 #[cfg(test)]
@@ -334,13 +385,18 @@ mod tests {
             let mut life: Vec<i32> = Vec::new();
             let mut gone: std::collections::HashSet<u32> = Default::default();
             for m in &msgs {
-                let (line, v) = match m {
-                    FromEngine::Step { line, view } => (line.as_str(), view),
-                    FromEngine::Ask { view, .. } | FromEngine::Over { view, .. } => ("", view),
+                let (line, next, v) = match m {
+                    FromEngine::Step { line, next, view } => (line.as_str(), next.as_str(), view),
+                    FromEngine::Ask { view, .. } | FromEngine::Over { view, .. } => ("", "", view),
                     _ => continue,
                 };
                 if let Some(o) = &last {
-                    let ev = diff(o, v, line, &|_| 0);
+                    let mut ev = Vec::new();
+                    let mid = cast_between(o, v, line);
+                    if let Some(mid) = &mid {
+                        ev = diff(o, mid, "", "", &|_| 0);
+                    }
+                    ev.extend(diff(mid.as_ref().unwrap_or(o), v, line, next, &|_| 0));
                     if dump && seed == 1 {
                         println!("{line}\n        {ev:?}");
                     }

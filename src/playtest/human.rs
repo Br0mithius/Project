@@ -231,10 +231,13 @@ pub enum FromEngine {
         edits_ok: bool,
     },
     /// The game between questions, after each thing that happened: for showing the bots'
-    /// turns move by move. `line` is the log line whose effects the view shows (the lines
-    /// themselves still come with the next question); its `new_log` and `sources` are empty.
+    /// turns move by move. Some log lines announce a thing (a cast) and some tell of one
+    /// done (damage): the view is what the game looks like after `line` and at `next`. (The
+    /// log itself still comes with the next question: the view's `new_log` is empty, and so
+    /// are its `sources`.)
     Step {
         line: String,
+        next: String,
         view: Box<GameView>,
     },
     /// The state dump, and every answer used so far (for a replayable report).
@@ -869,8 +872,8 @@ impl<'a> Game<'a> {
     }
 
     /// Shows the game as the latest log line left it to someone watching (`note`, before it
-    /// adds the next line: by then what the line told has happened).
-    pub(super) fn show_step(&self) {
+    /// adds the `next` one: by then what the line announced has happened).
+    pub(super) fn show_step(&self, next: &str) {
         let Some(h) = self.human.as_ref().filter(|h| h.io.wants_steps()) else {
             return;
         };
@@ -879,6 +882,7 @@ impl<'a> Game<'a> {
         };
         h.io.send(FromEngine::Step {
             line: line.clone(),
+            next: next.to_string(),
             view: Box::new(self.table_view()),
         });
     }
