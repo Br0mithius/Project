@@ -4,6 +4,7 @@
 
 #[cfg(not(target_arch = "wasm32"))]
 mod mixer;
+pub(super) mod cues;
 pub mod music;
 pub mod sfx;
 pub mod synth;
@@ -96,6 +97,10 @@ pub struct Audio {
     gate: Gate,
     clock: web_time::Instant,
     rng: synth::Rng,
+    done: cues::Done,
+    /// For tests: what was asked for, and how far ahead.
+    #[cfg(test)]
+    log: Option<Vec<(Sfx, f32)>>,
 }
 
 impl Default for Audio {
@@ -106,6 +111,9 @@ impl Default for Audio {
             gate: Gate::default(),
             clock: web_time::Instant::now(),
             rng: synth::Rng::new(5),
+            done: Default::default(),
+            #[cfg(test)]
+            log: None,
         }
     }
 }
@@ -122,6 +130,10 @@ impl Audio {
 
     /// A sound `delay` seconds from now, from -1 (left) to 1 (right).
     pub fn play_at(&mut self, s: Sfx, delay: f32, pan: f32) {
+        #[cfg(test)]
+        if let Some(l) = &mut self.log {
+            return l.push((s, delay));
+        }
         if !self.set.on || self.set.effects <= 0.0 {
             return;
         }
