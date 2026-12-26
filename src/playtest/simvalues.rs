@@ -566,7 +566,12 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 //    attacks.
 // 95: Head of the Hunt makes one Wolf for a death, not one for every opposing Head (CR 616.1), and none
 //    for a creature that an effect exiles outright.
-pub const SIM_VERSION: u32 = 95;
+// 96: A new network for the attack (`data/attack_net.bin`; the code and its inputs are unchanged),
+//    taught on the first one's games and on games in which everybody attacks with it
+//    (research/ai/learned-attacks.md). One seat (reviewer): Thanos 75 +2.1 at the realistic and
+//    +1.7 at the stress table, league decks +2.4, unseen commanders +0.8; level with the first one
+//    against bots without a network.
+pub const SIM_VERSION: u32 = 96;
 
 pub const FILE: &str = "sim_card_values.tsv";
 /// Measurements shipped with the app (across the league's decks and every archetype), so the
