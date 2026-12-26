@@ -213,10 +213,23 @@ impl GuiApp {
             painter.line_segment([x.right_top(), x.left_bottom()], s);
         }
 
-        if kind == Plate::Small && !pl.alive && r.width() < 90.0 {
-            // Out of the game, on a phone: just who it was.
-            theme::inked_text(&painter, face.left_top() + vec2(3.0, 0.0), Align2::LEFT_TOP, &format!("P{p}"), theme::display(13.0), Color32::WHITE);
-            painter.text(pos2(r.center().x, r.max.y - 9.0), Align2::CENTER_CENTER, "OUT", theme::display(12.5), MUTED);
+        let short = pl.name.split(" + ").next().unwrap_or("").split(", ").next().unwrap_or("");
+        let narrow = match kind {
+            Plate::Small => r.width() < 90.0,
+            Plate::Row => r.width() < 330.0,
+            _ => false,
+        };
+        if narrow && !pl.alive {
+            // Out of the game, and the others have the room: just who it was.
+            if kind == Plate::Small {
+                theme::inked_text(&painter, face.left_top() + vec2(3.0, 0.0), Align2::LEFT_TOP, &format!("P{p}"), theme::display(13.0), Color32::WHITE);
+                painter.text(pos2(r.center().x, r.max.y - 9.0), Align2::CENTER_CENTER, "OUT", theme::display(12.5), MUTED);
+            } else {
+                let x = face.max.x + 9.0;
+                let g = elide(&painter, &format!("P{p} · {short}"), theme::display(17.0), MUTED, r.max.x - x - 8.0);
+                painter.galley(pos2(x, r.min.y + 4.0), g, MUTED);
+                painter.text(pos2(x, r.max.y - 13.0), Align2::LEFT_CENTER, "OUT", theme::display(15.0), MUTED);
+            }
             let body = ui.interact(r, ui.scope_id().with(("plate", p)), Sense::click());
             if body.clicked() {
                 self.play.focus_opp = if self.play.focus_opp == Some(p) { None } else { Some(p) };
@@ -248,7 +261,6 @@ impl GuiApp {
         }
 
         // The name.
-        let short = pl.name.split(" + ").next().unwrap_or("").split(", ").next().unwrap_or("");
         let text_x = life.max.x + 8.0;
         let name_c = if v.active == p { theme::lighter(own, 0.3) } else { TEXT };
         match kind {
@@ -629,10 +641,12 @@ impl GuiApp {
             return;
         }
         ctx.request_repaint();
-        // It sweeps in from the left, waits, and leaves to the right.
+        // It sweeps in from the left, waits, and leaves to the right. (With the effects off it
+        // is only there.)
         let ease = |t: f32| 1.0 - (1.0 - t.clamp(0.0, 1.0)).powi(3);
-        let come = ease(age / 0.28);
-        let go = ((age - (SHOW - 0.25)) / 0.25).clamp(0.0, 1.0).powi(2);
+        let still = self.play.fx.level == crate::gui::fx::Level::Off;
+        let come = if still { 1.0 } else { ease(age / 0.28) };
+        let go = if still { 0.0 } else { ((age - (SHOW - 0.25)) / 0.25).clamp(0.0, 1.0).powi(2) };
         let table = self.play.anchors.table;
         let small = table.width() < 700.0;
         let size = if small { vec2(table.width() * 0.86, 56.0) } else { vec2(560.0, 88.0) };

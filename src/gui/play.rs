@@ -150,6 +150,8 @@ pub(super) struct PlayState {
     glide: std::collections::HashMap<u32, (egui::Rect, f32)>,
     /// How tall the question and its buttons were last frame.
     dock_h: f32,
+    /// How wide the buttons at the end of the turn track were.
+    bar_w: Option<f32>,
     /// Each token's Scryfall printing (`token_art`), picked once when it arrived.
     token_pick: std::collections::HashMap<u32, Option<usize>>,
     /// The token under the pointer, for the preview (tokens aren't in the card database).
@@ -170,6 +172,9 @@ pub(super) struct PlayState {
     hold_until: f64,
     /// Show everything still in the inbox at once (a key or a tap while the bots play).
     hurry: bool,
+    /// You just left a main phase or sent an attack: the same button, in the same place, now
+    /// asks something else.
+    moved_on: bool,
     /// Until when (screen time) answers are ignored: a question that came up under fingers
     /// still hurrying the bots along isn't answered by them. And whether that is now.
     guard_until: f64,
@@ -210,6 +215,8 @@ pub(super) struct HintRun {
 /// How long after a hurried question comes up a press doesn't count, and after each press in
 /// that time: longer than between two taps of someone tapping through the bots' moves.
 const GUARD: f64 = 0.8;
+/// The same after you leave a main phase or attack: the second tap of a double tap.
+const DOUBLE_TAP: f64 = 0.4;
 
 /// The deep hint's budget: at most this many play-outs of each option, for at most this long.
 const HINT_MAX: u32 = 64;
@@ -442,8 +449,10 @@ impl PlayState {
 
     /// A question is up: whoever was hurrying the bots along gets a moment to notice.
     fn guard(&mut self, ctx: &egui::Context) {
-        if std::mem::take(&mut self.hurry) {
-            self.guard_until = ctx.input(|i| i.time) + GUARD;
+        let moved_on = std::mem::take(&mut self.moved_on);
+        let sleep = if std::mem::take(&mut self.hurry) { GUARD } else { DOUBLE_TAP };
+        if moved_on || sleep == GUARD {
+            self.guard_until = ctx.input(|i| i.time) + sleep;
             self.keep_guard(ctx);
         }
     }
@@ -946,6 +955,12 @@ impl GuiApp {
         if self.play.guarded {
             return;
         }
+        // The second tap of a double tap on "To combat" was "End turn", and the turn was gone.
+        self.play.moved_on = match &self.play.ask {
+            Some(Ask::Act { window: false, .. }) => a == Answer::Pass,
+            Some(Ask::Attack { .. }) => true,
+            _ => false,
+        };
         // Any answer (from any view or key) ends a half-done Concede, so a later question
         // never opens on "Yes, concede".
         self.play.concede_armed = false;
@@ -2359,6 +2374,15 @@ mod tests {
         }
         // Nobody was hurrying: the first press counts.
         assert!(!frame(&mut p, 40.0, false, true));
+        // "To combat" was pressed: the second tap of a double tap doesn't end the turn, one
+        // meant for the new question does.
+        for (gap, asleep) in [(0.2, true), (0.6, false)] {
+            let at = 50.0 + 10.0 * gap;
+            p.moved_on = true;
+            frame(&mut p, at, false, true);
+            assert_eq!(frame(&mut p, at + gap, true, false), asleep, "{gap} s later");
+        }
+        assert!(!frame(&mut p, 70.0, false, true), "only the next question sleeps");
     }
 
     #[test]
