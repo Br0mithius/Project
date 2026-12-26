@@ -24,6 +24,8 @@ pub struct Look {
     pub name: String,
     /// Its picture, once downloaded.
     pub image: Option<TextureId>,
+    /// The part of the picture the table shows of it (none: the whole card).
+    pub tile: Option<Rect>,
     /// Its frame's colour, for when there is none.
     pub color: Color32,
     pub power: i32,

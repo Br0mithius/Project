@@ -139,6 +139,9 @@ impl GuiApp {
             self.save_settings();
         }
         ui.add_space(10.0);
+        section_title(ui, "Movement");
+        self.effects_row(ui);
+        ui.add_space(10.0);
         section_title(ui, "Card size in lists");
         let v = &mut self.settings.card_width;
         let changed = if narrow {

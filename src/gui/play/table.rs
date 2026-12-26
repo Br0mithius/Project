@@ -148,7 +148,7 @@ fn phase_label(v: &GameView, phase: &str, blocked: &HashSet<u32>) -> String {
 /// The card to draw for a permanent: the database card; for a token, the card it copies
 /// ("Ultron Drone token") or its Scryfall token printing (`token_art`, picked when it
 /// arrived), else a plain token frame.
-fn perm_card(db: &crate::db::CardDb, x: &PermView, art: Option<usize>) -> Card {
+pub(super) fn perm_card(db: &crate::db::CardDb, x: &PermView, art: Option<usize>) -> Card {
     if let Some(c) = db.get(&x.name) {
         return c.clone();
     }
@@ -1131,6 +1131,7 @@ impl GuiApp {
         {
             self.save_settings();
         }
+        self.effects_row(ui);
         ui.separator();
         // The card under the pointer (from the previous frame), large. Not on a phone: a tap
         // opens the card over the table, and here it pushed the log off the sheet.
@@ -1526,8 +1527,9 @@ impl GuiApp {
                 // the height of the other.
                 let merged = me && !phone;
                 let header = |ui: &mut Ui, this: &mut Self| {
+                    // A hit still in the air hasn't counted yet.
                     let life = ui.label(
-                        RichText::new(format!("{}", pl.life))
+                        RichText::new(format!("{}", this.play.fx.life_shown(p, pl.life)))
                             .size(if me && !phone {
                                 26.0
                             } else if me {
@@ -1924,6 +1926,12 @@ impl GuiApp {
     ) {
         let art = self.play.token_pick.get(&x.id).copied().flatten();
         let card = perm_card(&self.db, x, art);
+        // In flight: the effects draw it, its place stays empty.
+        if self.play.fx.hidden(x.id) || self.play.fx.away(x.id) {
+            let (rect, _) = ui.allocate_exact_size(vec2(w, w * CARD_RATIO), Sense::hover());
+            self.play.perm_rects.insert(x.id, rect);
+            return;
+        }
         let badge = (count > 1).then(|| format!("x{}", count));
         let resp = self.table_card(ui, &card, w, badge, false);
         let rect = resp.rect;

@@ -11,6 +11,7 @@ use egui::{Color32, Panel, RichText, ScrollArea, Ui};
 use std::sync::mpsc::Receiver;
 
 pub(crate) mod anchors;
+mod effects;
 mod hint;
 mod recap;
 mod table;
@@ -172,6 +173,10 @@ pub(super) struct PlayState {
     pub(super) events: Vec<Event>,
     /// Where the table's cards and counts are on screen.
     pub(super) anchors: anchors::Anchors,
+    /// The battle effects playing over the table.
+    pub(super) fx: super::fx::Fx,
+    /// The device asks for less motion (looked up once).
+    less_motion: Option<bool>,
     /// The deep hint at the pending question (opt-in, `review::deep_hint`).
     hint: Option<HintRun>,
     /// The main phase's "What should I play?".
@@ -193,6 +198,10 @@ pub(super) struct HintRun {
     result: Option<(Vec<u32>, u32)>,
     failed: Option<String>,
 }
+
+/// How long after a hurried question comes up a press doesn't count, and after each press in
+/// that time: longer than between two taps of someone tapping through the bots' moves.
+const GUARD: f64 = 0.8;
 
 /// The deep hint's budget: at most this many play-outs of each option, for at most this long.
 const HINT_MAX: u32 = 64;
@@ -418,10 +427,10 @@ impl PlayState {
         self.drift_time
     }
 
-    /// A question is up: whoever was hurrying the bots along gets half a second to notice.
+    /// A question is up: whoever was hurrying the bots along gets a moment to notice.
     fn guard(&mut self, ctx: &egui::Context) {
         if std::mem::take(&mut self.hurry) {
-            self.guard_until = ctx.input(|i| i.time) + 0.5;
+            self.guard_until = ctx.input(|i| i.time) + GUARD;
             self.keep_guard(ctx);
         }
     }
@@ -435,7 +444,7 @@ impl PlayState {
         self.guarded = now < self.guard_until;
         if self.guarded {
             if pressed {
-                self.guard_until = self.guard_until.max(now + 0.4);
+                self.guard_until = self.guard_until.max(now + GUARD);
             }
             ctx.request_repaint_after(std::time::Duration::from_secs_f64((self.guard_until - now).max(0.02)));
         }
@@ -1226,7 +1235,9 @@ impl GuiApp {
     /// The Play tab.
     pub(super) fn play_tab(&mut self, ui: &mut Ui) {
         let ctx = ui.ctx().clone();
+        let skipped = self.play.hurry || self.play.pump_next;
         self.play_poll(&ctx);
+        self.effects_begin(&ctx, skipped);
         if self.play.handle.is_none() {
             self.central(ui, "play_setup", |this, ui| {
                 // Scrolls, so Start game is never below the fold on a phone, and the
@@ -1267,6 +1278,7 @@ impl GuiApp {
             self.play_hint_window(&ctx, ctx.content_rect());
         } else {
             self.play_table(ui);
+            self.effects_end(ui);
         }
         if self.play.report_open {
             let mut open = true;
@@ -1479,6 +1491,7 @@ impl GuiApp {
         {
             self.save_settings();
         }
+        self.effects_row(ui);
         ui.checkbox(
             &mut self.play.opts.show_bot_hands,
             "Show the bots' hands (for checking the AI)",
@@ -2505,13 +2518,17 @@ mod tests {
             out.textures_delta.clear();
             p.guarded
         };
-        assert!(frame(&mut p, 1.0, true, true), "the question comes up");
-        for k in 1..=8 {
-            assert!(frame(&mut p, 1.0 + 0.25 * k as f64, true, false), "press {k}");
+        // Tapping fast, and at an easier pace.
+        for (start, gap) in [(1.0, 0.25), (20.0, 0.6)] {
+            p.hurry = true;
+            assert!(frame(&mut p, start, true, true), "the question comes up");
+            for k in 1..=8 {
+                assert!(frame(&mut p, start + gap * k as f64, true, false), "press {k}, {gap} s apart");
+            }
+            assert!(!frame(&mut p, start + gap * 8.0 + 1.0, true, false), "a press after a pause counts");
         }
-        assert!(!frame(&mut p, 3.5, true, false), "a press after a pause counts");
         // Nobody was hurrying: the first press counts.
-        assert!(!frame(&mut p, 9.0, false, true));
+        assert!(!frame(&mut p, 40.0, false, true));
     }
 
     #[test]
