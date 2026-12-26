@@ -1,0 +1,4 @@
+purpose	first	last	used_by	date	note
+policy_ab	150581	150582	round 5: what look-ahead still gains for attacks on SIM 96	2026-12-26	exploration
+teach_games	641100	646999	third attack round, training games	2026-12-26	with 651100-656999, not all used
+teach_games	1050100	1052300	exam M (attacks)	2026-12-26	exam N (1060100-1062300) never looked at

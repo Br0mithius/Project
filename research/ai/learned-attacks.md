@@ -154,6 +154,15 @@ for the best set. Neither did 32 more numbers about the board and the play (+0.0
 Two other things looked at on SIM 94, one seat, one seed: look-ahead for attacks still gained +2.8 on the mean
 of the four groups, for blocks +1.6 ± 0.5, below the 2 points set beforehand, so there is no blocks network.
 
+### A third round found nothing
+
+860,446 more choices, from SIM 96 games in which everybody attacks with the second network, added to the rest
+(3,246,732 in all). Exam M, points a choice over the second network, equal weights, three networks each: the
+same size +0.005 ± 0.035, a 48-24 network -0.004 ± 0.035. By the plan nothing went on to real games. There is
+still something to gain: one seat choosing its attacks by look-ahead against SIM 96 bots won +2.6 ± 0.3 on the
+mean of the four groups (author, 2 seeds: Thanos +0.4 ± 0.5 / +0.9 ± 0.6, league decks +5.7 ± 0.7, unseen
+commanders +3.6 ± 0.6). More of the same games or a larger network doesn't get it.
+
 ## A rule a person can use
 
 From the play guide's retest on SIM 94, one seat (Thanos, five-swap list). When the
@@ -234,4 +243,4 @@ python3 research/tools/pilot_net/train_attacks.py judge data/attack_net.bin "exa
 
 `MSH_ATTACK_NET=<file>` plays another network without a rebuild. Plan written before the data, scores,
 trial networks and raw results: `pilot_ab/net_round3/` and, for the second network, `pilot_ab/net_round4/` in
-the project files (`prereg.txt` first).
+the project files, `net_round5/` for the third round (`prereg.txt` first).
