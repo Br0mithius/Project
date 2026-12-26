@@ -98,8 +98,22 @@ These are gains against bots at the table. Real players may punish or reward pat
 
 Same code, inputs and size, taught on 2,386,286 choices: the first network's 1.44M, and 946,668 from 271,000
 SIM 95 games in which everybody attacks with the first network. Real games, one seat with it against the same
-seat with the first network, author's seeds 150571-150578 (4,000 games a seed at each Thanos table, 1,000 a
-league deck, 320 a deck for the unseen commanders), at tables with three kinds of opponent:
+seat with the first network, 4,000 games a seed at each Thanos table, 1,000 a league deck, 320 a deck for the
+unseen commanders, at tables with different kinds of opponent. The reviewer's seeds, 125026-125033, are the
+headline (the last column 125026-125029):
+
+| One seat, reviewer | Opponents have the first network | Opponents have the second | Opponents have none | Opponents have the one not adopted (below) |
+|---|---|---|---|---|
+| Thanos 75, realistic table | **+2.1 ± 0.2** | +1.3 ± 0.2 | +0.1 ± 0.2 | +1.2 |
+| Thanos 75, stress table | **+1.7 ± 0.4** | +0.9 ± 0.2 | +0.5 ± 0.2 | +1.3 |
+| Mean of the eight league decks | **+2.4 ± 0.2** | +1.4 ± 0.2 | 0.0 ± 0.1 | +0.6 |
+| Mean of 20 unseen commanders | **+0.8 ± 0.2** | +0.5 ± 0.1 | -0.1 ± 0.1 | +0.8 |
+| Mean of the four | **+1.73 ± 0.13** | **+1.00 ± 0.08** | +0.12 ± 0.07 | +0.96 ± 0.09 |
+
+So it gains against opponents who already attack with a network, and one of those it was never judged against
+before. Against bots without one it is level with the first network, not better.
+
+Author's seeds, 150571-150578:
 
 | One seat, author | Opponents have the first network | Opponents have the second | Opponents have none |
 |---|---|---|---|
@@ -111,7 +125,7 @@ league deck, 320 a deck for the unseen commanders), at tables with three kinds o
 
 The rule set beforehand: above 0 by 2 standard errors in the first column, not below 0 by more than one in the
 others. Four seeds before these (150563-150566) said the same: +1.9, +1.1, +0.1. Every league deck gains in the
-first column, John least (+2.0), Drake most (+4.4). CI's speed check: +1.1%.
+first column, on both sets of seeds. CI's speed check: +1.3%.
 
 ### A network that only beat today's bots
 
