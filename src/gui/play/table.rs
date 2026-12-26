@@ -14,7 +14,8 @@
 
 use std::collections::HashSet;
 use super::*;
-use crate::gui::small_btn;
+use crate::gui::events::Step;
+use crate::gui::{gfx, small_btn};
 use crate::card::Card;
 use crate::gui::cards::{CARD_RATIO, CardLook, card_widget, paint_card};
 use crate::gui::token_art::{TokenArtDb, token_card};
@@ -74,21 +75,16 @@ const STEPS: [(&str, &[&str]); 8] = [
 ];
 
 fn step_index(phase: &str) -> Option<usize> {
-    let p = phase.to_lowercase();
-    // Most specific first: "after blockers" is the blockers step, not "combat".
-    let order: [(&str, usize); 10] = [
-        ("main phase 2", 6),
-        ("main phase 1", 2),
-        ("block", 5),
-        ("attack", 4),
-        ("damage", 5),
-        ("upkeep", 0),
-        ("start of game", 0),
-        ("draw", 1),
-        ("combat", 3),
-        ("end", 7),
-    ];
-    order.iter().find(|(k, _)| p.contains(k)).map(|(_, i)| *i)
+    Some(match events::step_of(phase)? {
+        Step::Upkeep => 0,
+        Step::Draw => 1,
+        Step::Main1 => 2,
+        Step::Combat => 3,
+        Step::Attackers => 4,
+        Step::Blockers => 5,
+        Step::Main2 => 6,
+        Step::End => 7,
+    })
 }
 
 /// Your attack once blocks are set: "Blocks are set: 3 unblocked, for 10". `blocked` are the
@@ -152,7 +148,7 @@ fn phase_label(v: &GameView, phase: &str, blocked: &HashSet<u32>) -> String {
 /// The card to draw for a permanent: the database card; for a token, the card it copies
 /// ("Ultron Drone token") or its Scryfall token printing (`token_art`, picked when it
 /// arrived), else a plain token frame.
-fn perm_card(db: &crate::db::CardDb, x: &PermView, art: Option<usize>) -> Card {
+pub(super) fn perm_card(db: &crate::db::CardDb, x: &PermView, art: Option<usize>) -> Card {
     if let Some(c) = db.get(&x.name) {
         return c.clone();
     }
@@ -500,6 +496,8 @@ impl GuiApp {
             .show(ui, |ui| {
                 let full = ui.available_rect_before_wrap();
                 self.play.table_rect = Some(full);
+                let drift = self.play.drift(&ctx, Self::narrow(ui));
+                gfx::backdrop(ui.painter(), full.expand(6.0), gfx::Scene::TABLE, drift);
                 self.play.perm_rects.clear();
                 self.play.mat_rects = vec![None; v.players.len()];
                 let opps: Vec<usize> = (0..v.players.len()).filter(|&p| p != v.seat).collect();
@@ -576,8 +574,14 @@ impl GuiApp {
                 self.combat_arrows(ui, &v, ask.as_ref());
                 ui.allocate_rect(full, Sense::hover());
             });
+        // While the bots' moves are shown, a tap or Space shows the rest at once.
+        if self.play.ask.is_none() && self.play.running()
+            && ctx.input(|i| i.pointer.any_click() || i.key_pressed(egui::Key::Space))
+        {
+            self.play.hurry = true;
+        }
         // Keyboard: Space does the main thing, Esc closes a menu.
-        let typing = ctx.memory(|m| m.focused().is_some());
+        let typing = ctx.memory(|m| m.focused().is_some()) || self.play.guarded;
         if !typing && self.play.menu.is_none() {
             if ctx.input(|i| i.key_pressed(egui::Key::Space)) {
                 let main = match ask.as_ref() {
@@ -692,6 +696,9 @@ impl GuiApp {
         self.table_overlay(&ctx, &v, ask.as_ref());
         self.table_menu(&ctx);
         let clicked = !clicks.is_empty();
+        if self.play.guarded {
+            clicks.clear();
+        }
         for c in clicks {
             self.table_click(c, &v, ask.as_ref(), &ctx);
         }
@@ -1124,6 +1131,7 @@ impl GuiApp {
         {
             self.save_settings();
         }
+        self.effects_row(ui);
         ui.separator();
         // The card under the pointer (from the previous frame), large. Not on a phone: a tap
         // opens the card over the table, and here it pushed the log off the sheet.
@@ -1519,8 +1527,9 @@ impl GuiApp {
                 // the height of the other.
                 let merged = me && !phone;
                 let header = |ui: &mut Ui, this: &mut Self| {
+                    // A hit still in the air hasn't counted yet.
                     let life = ui.label(
-                        RichText::new(format!("{}", pl.life))
+                        RichText::new(format!("{}", this.play.fx.life_shown(p, pl.life)))
                             .size(if me && !phone {
                                 26.0
                             } else if me {
@@ -1917,6 +1926,12 @@ impl GuiApp {
     ) {
         let art = self.play.token_pick.get(&x.id).copied().flatten();
         let card = perm_card(&self.db, x, art);
+        // In flight: the effects draw it, its place stays empty.
+        if self.play.fx.hidden(x.id) || self.play.fx.away(x.id) {
+            let (rect, _) = ui.allocate_exact_size(vec2(w, w * CARD_RATIO), Sense::hover());
+            self.play.perm_rects.insert(x.id, rect);
+            return;
+        }
         let badge = (count > 1).then(|| format!("x{}", count));
         let resp = self.table_card(ui, &card, w, badge, false);
         let rect = resp.rect;
@@ -2192,6 +2207,9 @@ impl GuiApp {
         clicks: &mut Vec<Click>,
     ) {
         ui.horizontal_wrapped(|ui| {
+            if self.play.guarded {
+                ui.disable();
+            }
             if let Some(w) = self.play.over {
                 let text = if w == v.seat {
                     "You win!".to_string()
@@ -3202,7 +3220,7 @@ impl GuiApp {
                             ui.set_width(ui.available_width());
                             // The name, and the close button in the corner.
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
-                                close = ui.button("✖").on_hover_text("Close").clicked();
+                                close = ui.button("×").on_hover_text("Close").clicked();
                                 ui.with_layout(egui::Layout::left_to_right(egui::Align::Min), |ui| {
                                     ui.add(egui::Label::new(RichText::new(&i.card.name).strong()).wrap());
                                 });

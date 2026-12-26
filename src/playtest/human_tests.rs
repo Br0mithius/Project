@@ -3833,7 +3833,7 @@ fn a_replay_with_some_answers_shows_the_next_question_only() {
             asked: Cell::new(false),
         };
         play_with(&setup, &db, Box::new(r));
-        let got: Vec<FromEngine> = rx.try_iter().collect();
+        let got: Vec<FromEngine> = rx.try_iter().filter(|m| !matches!(m, FromEngine::Step { .. })).collect();
         assert_eq!(got.len(), 1, "one message after {} answers", k);
         let FromEngine::Ask { ask, view, .. } = &got[0] else {
             panic!("a question after {} answers", k)
@@ -3863,7 +3863,7 @@ fn a_replay_ending_in_a_dump_request_shows_only_the_dump() {
             asked: Cell::new(false),
         };
         play_with(&setup, &db, Box::new(r));
-        let got: Vec<FromEngine> = rx.try_iter().collect();
+        let got: Vec<FromEngine> = rx.try_iter().filter(|m| !matches!(m, FromEngine::Step { .. })).collect();
         assert_eq!(got.len(), 1, "only the dump after {} answers", k);
         let FromEngine::Dump { answers: used, .. } = &got[0] else {
             panic!("a dump after {} answers", k)
@@ -4199,7 +4199,7 @@ fn tougher_opponents_keep_their_choices_when_the_game_is_played_again() {
         asked: Cell::new(false),
     };
     play_with(&setup, &db, Box::new(r));
-    let got: Vec<FromEngine> = rx.try_iter().collect();
+    let got: Vec<FromEngine> = rx.try_iter().filter(|m| !matches!(m, FromEngine::Step { .. })).collect();
     let [FromEngine::Ask { ask, .. }] = &got[..] else { panic!("one question") };
     assert_eq!(format!("{ask:?}"), format!("{:?}", asks[k]));
     assert_eq!(Vec::from(setup.looked.clone()), made);
