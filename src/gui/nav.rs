@@ -148,6 +148,9 @@ impl GuiApp {
     fn game_bar(&mut self, ui: &mut Ui, _acts: &mut Vec<Action>) {
         ui.horizontal(|ui| {
             self.nav_menu(ui);
+            if super::audio::mute_button(ui, &mut self.settings.sound) {
+                self.save_settings();
+            }
             if self.play.on_table() && Self::narrow(ui) {
                 let label = if self.play.side_open { "Close log" } else { "Game & log" };
                 if ui.selectable_label(self.play.side_open, label).clicked() {

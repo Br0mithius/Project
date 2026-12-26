@@ -3,6 +3,7 @@
 
 use eframe::egui;
 mod arch_tab;
+pub mod audio;
 mod cards;
 pub(crate) mod events;
 mod hands;
@@ -213,6 +214,8 @@ struct Settings {
     play_every_step: bool,
     /// How fast the table shows the bots' moves: 1 is normal, 2 twice as fast, 0 all at once.
     play_pace: f32,
+    /// Sound effects and music.
+    sound: audio::SoundSettings,
 }
 
 /// The opponents the playtest lab plays against.
@@ -294,6 +297,7 @@ impl Default for Settings {
             play_opts: Default::default(),
             play_every_step: false,
             play_pace: 1.0,
+            sound: Default::default(),
         }
     }
 }
@@ -449,6 +453,7 @@ pub struct GuiApp {
     deck: Deck,
     history: Vec<Deck>,
     settings: Settings,
+    audio: audio::Audio,
     images: ImageCache,
     tab: Tab,
     selected: Option<String>,
@@ -673,6 +678,7 @@ impl GuiApp {
             deck,
             history: Vec::new(),
             settings,
+            audio: Default::default(),
             images,
             tab: Tab::Home,
             home: Default::default(),
@@ -5088,6 +5094,9 @@ impl eframe::App for GuiApp {
         if !acts.is_empty() {
             self.apply(acts, &ctx);
         }
+        let playing = self.tab == Tab::Play && self.play.in_game();
+        let scene = if playing { audio::Scene::Game { heat: 0.0 } } else { audio::Scene::Pages };
+        self.audio.frame(&ctx, &self.settings.sound, scene);
         if std::env::var_os("MSH_PERF").is_some() {
             eprintln!(
                 "frame {:.2} ms",

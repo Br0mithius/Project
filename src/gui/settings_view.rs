@@ -11,13 +11,19 @@ use eframe::egui::{self, RichText, ScrollArea, Ui, vec2};
 enum Part {
     #[default]
     Display,
+    Sound,
     Cards,
     Data,
     Sets,
 }
 
-const PARTS: [(Part, &str); 4] =
-    [(Part::Display, "Display"), (Part::Cards, "Card images"), (Part::Data, "Card data"), (Part::Sets, "New sets")];
+const PARTS: [(Part, &str); 5] = [
+    (Part::Display, "Display"),
+    (Part::Sound, "Sound"),
+    (Part::Cards, "Card images"),
+    (Part::Data, "Card data"),
+    (Part::Sets, "New sets"),
+];
 
 #[derive(Default)]
 pub(super) struct SettingsUi {
@@ -82,6 +88,12 @@ impl GuiApp {
         ScrollArea::vertical().id_salt(("settings_part", self.settings_ui.part as u8)).auto_shrink([false, false]).show(ui, |ui| {
             match self.settings_ui.part {
                 Part::Display => self.settings_display(ui),
+                Part::Sound => {
+                    section_title(ui, "Sound and music");
+                    if super::audio::settings_ui(ui, &mut self.settings.sound) {
+                        self.save_settings();
+                    }
+                }
                 Part::Cards => self.settings_images(ui),
                 Part::Data => self.settings_data(ui, acts),
                 Part::Sets => self.settings_sets(ui),
