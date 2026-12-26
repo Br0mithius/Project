@@ -1,8 +1,9 @@
 """Trains the attack network (src/playtest/attack.rs) on what teach_games wrote with
-MSH_TEACH_ATTACK=1 MSH_ATT_FEATS=1.
+MSH_TEACH_ATTACK=1 MSH_ATT_FEATS=1, or, with --blocks first, the blocks network
+(src/playtest/block.rs) on what it wrote with MSH_TEACH_BLOCKS=1.
 
-  train_attacks.py fit <out.bin> <file or glob>...
-  train_attacks.py judge <net.bin> <file or glob>...   its gain on other games
+  train_attacks.py [--blocks] fit <out.bin> <file or glob>...
+  train_attacks.py [--blocks] judge <net.bin> <file or glob>...   its gain on other games
 
 Gain: points of win rate a decision, by games won only, of the network's attack over the bot's own
 (± over games). It learns from half games won, half the win chance two rounds on. Needs numpy and
@@ -10,7 +11,8 @@ jax (CPU); 1.4 million choices take about 3 minutes and 3 GB."""
 import glob, sys
 import numpy as np, jax, jax.numpy as jnp
 
-STATE, CAND, WAYS = 26, 58, 14  # attack.rs
+BLOCKS = "--blocks" in sys.argv
+STATE, CAND, WAYS = (30, 50, 14) if BLOCKS else (26, 58, 14)  # block.rs, attack.rs
 SIZES = (32, 16)  # learned.rs: H1, H2
 LIMIT = 4.0  # learned.rs: LIMIT
 
@@ -147,7 +149,7 @@ def read_net(path):
 rate_all = jax.jit(lambda net, s, c, m: scores(net, inputs(s, c, m, 0.0, 1.0), m))
 
 if __name__ == "__main__":
-    what, path, files = sys.argv[1], sys.argv[2], sys.argv[3:]
+    what, path, *files = [a for a in sys.argv[1:] if a != "--blocks"]
     if what == "fit":
         S, C, won, chance, M, _, games = load(files)
         print(f"{len(S)} choices of {games} games", flush=True)

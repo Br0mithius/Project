@@ -2510,6 +2510,7 @@ pub mod exp {
 
     pub const ADOPTED: Bits = HERALD_SAFE
         | ATTACK_NET
+        | BLOCK_NET
         | CMDR_ADVENTURE
         | COPY_VALUE
         | SAC_OTHER_COST
@@ -3118,7 +3119,8 @@ pub mod exp {
     pub const TEACH_FOLLOW: Bits = 1 << 82;
     /// (Experiment) The look-ahead chooses the blocks (`block::declare`).
     pub const BLOCK_LOOK: Bits = 1 << 86;
-    /// A small network trained on that look-ahead picks the blocks (`block::choose`).
+    /// (Adopted: on by default, the bit turns it off.) A small network picks the blocks, among the
+    /// bot's own and others like them (`block::choose`).
     pub const BLOCK_NET: Bits = 1 << 88;
     /// (Adopted: on by default, the bit turns it off.) One-for-one removal spells are cast after
     /// everything else the turn can pay for (`REMOVAL_LAST_SHARE` of their worth), and removal

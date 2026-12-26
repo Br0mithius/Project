@@ -375,11 +375,13 @@ impl<'a, 'g> Board<'a, 'g> {
 pub const STATE: usize = 30;
 pub const CAND: usize = 50;
 
-/// The network in use: a file's (`MSH_BLOCK_NET`).
-fn net() -> Option<&'static Net<STATE, CAND>> {
-    static NET: std::sync::OnceLock<Option<Net<STATE, CAND>>> = std::sync::OnceLock::new();
-    NET.get_or_init(|| std::env::var_os("MSH_BLOCK_NET").map(|f| Net::read(&std::fs::read(f).expect("MSH_BLOCK_NET"))))
-        .as_ref()
+/// The network in use: the app's, or a file's (`MSH_BLOCK_NET`, for experiments).
+pub fn net() -> &'static Net<STATE, CAND> {
+    static NET: std::sync::OnceLock<Net<STATE, CAND>> = std::sync::OnceLock::new();
+    NET.get_or_init(|| match std::env::var_os("MSH_BLOCK_NET") {
+        Some(f) => Net::read(&std::fs::read(f).expect("MSH_BLOCK_NET")),
+        None => Net::read(include_bytes!("../../data/block_net.bin")),
+    })
 }
 
 /// (`exp::BLOCK_NET`) The blocks the network rates highest, `own` being the bot's.
@@ -387,13 +389,13 @@ pub fn choose(g: &Game, d: usize, attacks: &[Attack], own: Blocks) -> Blocks {
     if !exp_on(g, d, exp::BLOCK_NET) {
         return own;
     }
-    let Some(net) = net() else { return own };
     let _board = g.ext.sources_memo.scope();
     let Some(b) = Board::new(g, d, attacks, &own) else { return own };
     let plans = b.plans();
     if plans.len() < 2 {
         return own;
     }
+    let net = net();
     let mine = b.cand(&plans[0]);
     let start = net.start(&b.state(), &mine);
     let mut best = (0, net.score(&start, &mine));
@@ -415,8 +417,18 @@ pub fn declare(g: &mut Game, a: usize, at: usize, attacks: &[Attack], defenders:
     for w in why {
         g.note(|| format!("AI P{} block: {}", d, w));
     }
+    let pick = |g: &mut Game, own: Blocks| {
+        if g.log.is_none() {
+            return choose(g, d, mine, own);
+        }
+        let n = choose(g, d, mine, own.clone());
+        if n != own {
+            g.note(|| format!("AI P{} block: has learned a better one", d));
+        }
+        n
+    };
     if g.ext.playout {
-        return choose(g, d, mine, own);
+        return pick(g, own);
     }
     #[cfg(test)]
     SEEN.with_borrow_mut(|seen| {
@@ -432,7 +444,7 @@ pub fn declare(g: &mut Game, a: usize, at: usize, attacks: &[Attack], defenders:
     // (Hijacked and human turns don't play on from here.)
     let plays_on = matches!(g.ext.at.place, Place::First | Place::Between | Place::Last) && g.active == a && g.human.is_none();
     if !(look || teaching) || !plays_on {
-        return choose(g, d, mine, own);
+        return pick(g, own);
     }
     let from = |blocks: Blocks| Some(Box::new(From { attacks: attacks.to_vec(), defenders: defenders.to_vec(), at, blocks }));
     if look {
@@ -446,7 +458,10 @@ pub fn declare(g: &mut Game, a: usize, at: usize, attacks: &[Attack], defenders:
         return ways[best].clone();
     }
     let best = teach_blocks(g, d, mine, &own, &|c, b| c.ext.block_from = from(b));
-    best.unwrap_or_else(|| choose(g, d, mine, own))
+    match best {
+        Some(b) => b,
+        None => pick(g, own),
+    }
 }
 
 /// The blocks to choose from, the bot's own first.
@@ -515,4 +530,12 @@ thread_local! {
 #[cfg(test)]
 pub fn told(g: &Game, d: usize, attacks: &[Attack], own: &Blocks) -> Vec<(Blocks, [f32; CAND])> {
     Board::new(g, d, attacks, own).map_or(Vec::new(), |b| b.plans().iter().map(|x| (b.blocks(&x.1), b.cand(x))).collect())
+}
+
+/// (Tests) How the network rates the blocks on offer.
+#[cfg(test)]
+pub fn rated(g: &Game, d: usize, attacks: &[Attack], own: &Blocks) -> Vec<f32> {
+    let b = Board::new(g, d, attacks, own).expect("something can block");
+    let start = net().start(&b.state(), &b.cand(&b.plans()[0]));
+    b.plans().iter().map(|x| net().score(&start, &b.cand(x))).collect()
 }
