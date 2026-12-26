@@ -708,9 +708,25 @@ impl<'a> Game<'a> {
             self.end_combat();
             return;
         }
+        self.fight(a, attacks, defenders, None);
+    }
+
+    /// Combat from the blocks on. `from` (a copy made while a defender chose its blocks): start at
+    /// that defender, with these blocks.
+    pub(super) fn fight(
+        &mut self,
+        a: usize,
+        mut attacks: Vec<Attack>,
+        defenders: Vec<usize>,
+        mut from: Option<(usize, ai::block::Blocks)>,
+    ) {
+        let seats = |ps: &[usize]| ps.iter().fold(0u32, |m, &d| m | 1 << d);
         // Blocks.
-        self.enter_step(Step::DeclareBlockers);
-        for &d in &defenders {
+        let start = from.as_ref().map_or(0, |f| f.0);
+        if from.is_none() {
+            self.enter_step(Step::DeclareBlockers);
+        }
+        for (n, &d) in defenders.iter().enumerate().skip(start) {
             if !self.players[d].alive {
                 continue;
             }
@@ -719,17 +735,12 @@ impl<'a> Game<'a> {
                 .filter(|at| self.def_player(at.def) == Some(d))
                 .cloned()
                 .collect();
-            let blocks = if self.is_human(d) {
-                self.human_blocks(d, &mine)
-            } else if self.log.is_some() {
-                let mut why = Vec::new();
-                let b = ai::declare_blocks_why(self, d, &mine, Some(&mut why));
-                for w in why {
-                    self.note(|| format!("AI P{} block: {}", d, w));
-                }
+            let blocks = if let Some((_, b)) = from.take() {
                 b
+            } else if self.is_human(d) {
+                self.human_blocks(d, &mine)
             } else {
-                ai::declare_blocks(self, d, &mine)
+                ai::block::declare(self, a, n, &attacks, &defenders, &mine)
             };
             for (b, at_id) in blocks {
                 let (Some(bi), Some(ai_)) = (self.idx(b), self.idx(at_id)) else {

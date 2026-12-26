@@ -43,7 +43,7 @@ fn the_shipped_attack_network_reads() {
 /// It plays by default, the bit turns it off, and a game is the same every time.
 #[test]
 fn the_learned_attack_is_on_and_the_bit_turns_it_off() {
-    let learned = |log: &[String]| log.iter().filter(|l| l.contains("has learned a better one")).count();
+    let learned = |log: &[String]| log.iter().filter(|l| l.contains("attack: has learned a better one")).count();
     let on = game(0, 5, |_| ());
     assert!(learned(&on) > 0);
     assert_eq!(on, game(0, 5, |_| ()));

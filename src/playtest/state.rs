@@ -742,6 +742,7 @@ impl RecalcInputs {
             // (Answers remembered from the board, not a value of the game.)
             sources_memo: _,
             attack_try: _,
+            block_from: _,
         } = ext;
         piece!(
             self.ext.countered_mv != *countered_mv,
@@ -2430,6 +2431,8 @@ pub struct GameExtra {
     pub playout: bool,
     /// How a seat attacks next, in place of the bot's own attack (`ai::attack`).
     pub attack_try: Option<(usize, super::ai::attack::Way)>,
+    /// (On a copy) Combat goes on from a defender's blocks (`ai::block`).
+    pub block_from: Option<Box<super::ai::block::From>>,
     /// `sources` answers remembered while the game is only being looked at (`SourcesMemo`).
     pub sources_memo: SourcesMemo,
 }
@@ -2470,14 +2473,19 @@ struct RawSource {
 /// the game starts with it off.
 #[derive(Default)]
 pub struct SourcesMemo {
-    on: std::cell::Cell<bool>,
+    pub(super) on: std::cell::Cell<bool>,
     /// (player, their sources before asking what is being paid for).
     raw: std::cell::RefCell<Vec<(usize, Vec<RawSource>)>>,
     /// (player, `sources`) of players without restricted mana: the same for any purpose.
     plain: std::cell::RefCell<Vec<(usize, Sources)>>,
     /// One attacker against one blocker, by their places on the battlefield (`Game::duel_memo`).
     duels: std::cell::RefCell<Vec<u8>>,
+    /// (player, `ai::win_features` of its opponents in order), for `ai::weight`.
+    pub(super) rivals: std::cell::Cell<Option<Rivals>>,
 }
+
+/// `SourcesMemo::rivals`.
+type Rivals = (usize, smallvec::SmallVec<[[f32; super::ai::WIN_FEATURES]; 8]>);
 
 impl Clone for SourcesMemo {
     fn clone(&self) -> SourcesMemo {
@@ -2513,6 +2521,7 @@ impl Drop for SourcesScope<'_> {
             self.memo.raw.borrow_mut().clear();
             self.memo.plain.borrow_mut().clear();
             self.memo.duels.borrow_mut().clear();
+            self.memo.rivals.set(None);
         }
     }
 }
@@ -3733,6 +3742,10 @@ impl<'a> Game<'a> {
         let sources = if Self::has_work(work, WORK_EFFECTS) { self.perms.len() } else { 0 };
         for si in 0..sources {
             let src = &self.perms[si];
+            // (Most have neither of what follows.)
+            if src.card.is_none_or(|r| self.card(r).cda.is_none() && !self.card(r).has_static) {
+                continue;
+            }
             // Characteristic-defining power/toughness ("~'s power and toughness are each
             // equal to the number of creatures you control").
             if let Some(cda) = src
@@ -3855,7 +3868,17 @@ impl<'a> Game<'a> {
                     let filt = &a.filter;
                     let r = &to.restr;
                     let d = self.dyn_values(r, None, src.ctrl as usize, Some(src.id));
+                    let narrowed = !r.is_empty();
                     for (ti, t) in self.perms.iter().enumerate() {
+                        let mine = t.ctrl == src.ctrl;
+                        let ok_side = match to.whose {
+                            Whose::Yours => mine,
+                            Whose::Theirs => !mine,
+                            Whose::Any => true,
+                        };
+                        if !ok_side {
+                            continue;
+                        }
                         if r.any_types != 0 {
                             if !(t.is(r.any_types)
                                 || r.any_types & T_CREATURE != 0 && t.is_creature())
@@ -3875,16 +3898,7 @@ impl<'a> Game<'a> {
                         if (to.other || filt.other) && ti == si {
                             continue;
                         }
-                        let mine = t.ctrl == src.ctrl;
-                        let ok_side = match to.whose {
-                            Whose::Yours => mine,
-                            Whose::Theirs => !mine,
-                            Whose::Any => true,
-                        };
-                        if !ok_side {
-                            continue;
-                        }
-                        if !r.is_empty() {
+                        if narrowed {
                             if !self.perm_ok(r, t, &d) {
                                 continue;
                             }
@@ -5428,8 +5442,10 @@ impl<'a> Game<'a> {
         // library instead" (Darksteel Colossus): it doesn't die. Its controller chooses which
         // replacement applies first (CR 616.1): their own card goes to the library, somebody
         // else's is exiled if it can be.
-        let exiled_plainly =
-            perm.finality || self.graveyard_exiled(perm.owner as usize, own_tok != Tok::None);
+        // (Asked only of what is on its way to a graveyard: the answer means nothing for the rest.)
+        let grave_exiled = matches!(to, Zone::Graveyard)
+            && self.graveyard_exiled(perm.owner as usize, own_tok != Tok::None);
+        let exiled_plainly = perm.finality || grave_exiled;
         let exiled = exiled_plainly || garruk;
         let shuffled_away = matches!(to, Zone::Graveyard)
             // (A token copy too: it goes to no graveyard, so it doesn't die.)
@@ -5450,9 +5466,7 @@ impl<'a> Game<'a> {
         };
         // Rest in Peace, Leyline of the Void: exiled instead, so it doesn't die (CR 700.4,
         // no dies triggers). (A commander still goes to the command zone, below.)
-        let to = if matches!(to, Zone::Graveyard)
-            && self.graveyard_exiled(perm.owner as usize, own_tok != Tok::None)
-        {
+        let to = if matches!(to, Zone::Graveyard) && grave_exiled {
             Zone::Exile
         } else {
             to

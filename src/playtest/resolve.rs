@@ -1600,6 +1600,7 @@ impl<'a> Game<'a> {
                 ok
             }
         };
+        let narrowed = !r.is_empty();
         let mut out = Vec::new();
         for (i, x) in self.perms.iter().enumerate() {
             if t.kind == Kind::Artifact && words & aim::EQUIPMENT != 0 && !x.is(T_EQUIPMENT) {
@@ -1661,7 +1662,7 @@ impl<'a> Game<'a> {
             if t.other && src_id.is_none() && self.last_targets.contains(&x.id) {
                 continue;
             }
-            if !r.is_empty() {
+            if narrowed {
                 if !self.perm_ok(r, x, &d) {
                     continue;
                 }

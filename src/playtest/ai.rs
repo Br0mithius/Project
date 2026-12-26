@@ -28,6 +28,8 @@ macro_rules! tuned {
 
 #[path = "attack.rs"]
 pub mod attack;
+#[path = "block.rs"]
+pub mod block;
 
 fn kw_value(kw: u32, p: f32) -> f32 {
     let mut v = 0.0;
@@ -669,11 +671,19 @@ fn weight_uncached(g: &Game, me: usize, o: usize) -> f32 {
     let v2 = exp_on(g, me, exp::WIN_SCORE_V2);
     let refit = exp_on(g, me, exp::WIN_REFIT);
     let opps = g.opponents(me);
-    // (All of them from one look at the battlefield.)
-    let mut all: smallvec::SmallVec<[[f32; WIN_FEATURES]; 8]> = smallvec::SmallVec::new();
-    if v2 || refit {
+    // (All of them from one look at the battlefield, remembered while a scope is open.)
+    let memo = &g.ext.sources_memo;
+    let held = memo.on.get().then(|| memo.rivals.take()).flatten().filter(|x| x.0 == me);
+    let mut all = held.map_or_else(smallvec::SmallVec::new, |x| x.1);
+    if (v2 || refit) && all.is_empty() {
         all.resize(opps.len(), [0.0; WIN_FEATURES]);
         win_features_of(g, &opps, &mut all, perm_value);
+    }
+    #[cfg(any(test, feature = "verify-facts"))]
+    if v2 || refit {
+        let mut now: smallvec::SmallVec<[[f32; WIN_FEATURES]; 8]> = smallvec::smallvec![[0.0; WIN_FEATURES]; opps.len()];
+        win_features_of(g, &opps, &mut now, perm_value);
+        assert_eq!(all, now, "remembered win features went stale");
     }
     let score = |q: usize| {
         if v2 {
@@ -692,6 +702,9 @@ fn weight_uncached(g: &Game, me: usize, o: usize) -> f32 {
     };
     let max = opps.iter().map(|&q| score(q)).fold(f32::MIN, f32::max);
     let w = weight_from(g, me, o, score(o) - max);
+    if memo.on.get() {
+        memo.rivals.set(Some((me, all)));
+    }
     // `lab focus`: the table ganging up on our seat.
     match g.ext.hated {
         Some((seat, k)) if seat == o && seat != me => w * k,
@@ -2508,6 +2521,7 @@ pub mod exp {
 
     pub const ADOPTED: Bits = HERALD_SAFE
         | ATTACK_NET
+        | BLOCK_NET
         | CMDR_ADVENTURE
         | COPY_VALUE
         | SAC_OTHER_COST
@@ -3114,6 +3128,11 @@ pub mod exp {
     /// bot's own and others like it (`attack::choose`).
     pub const ATTACK_NET: Bits = 1 << 85;
     pub const TEACH_FOLLOW: Bits = 1 << 82;
+    /// (Experiment) The look-ahead chooses the blocks (`block::declare`).
+    pub const BLOCK_LOOK: Bits = 1 << 86;
+    /// (Adopted: on by default, the bit turns it off.) A small network picks the blocks, among the
+    /// bot's own and others like them (`block::choose`).
+    pub const BLOCK_NET: Bits = 1 << 88;
     /// (Adopted: on by default, the bit turns it off.) One-for-one removal spells are cast after
     /// everything else the turn can pay for (`REMOVAL_LAST_SHARE` of their worth), and removal
     /// aimed at anyone but the opponent likeliest to win counts `REMOVAL_NOT_LEADER` of its
@@ -8097,7 +8116,7 @@ fn main_phase_inner(g: &mut Game, p: usize, post: bool) {
         }
         // (The learned pilot reads the values without that bonus.)
         let learned = !post && exp_on(g, p, exp::LEARNED);
-        let teaching = !post && !g.ext.playout && exp_on(g, p, exp::TEACH);
+        let teaching = !post && !g.ext.playout && exp_on(g, p, exp::TEACH) && tuned!("MSH_TEACH_BLOCKS", 0.0) == 0.0;
         let attacks_only = teaching && tuned!("MSH_TEACH_ATTACK", 0.0) > 0.0;
         let raw = if learned || teaching { opts.clone() } else { Vec::new() };
         if exp_on(g, p, exp::CREATURES_FIRST) {
@@ -9639,7 +9658,7 @@ fn dmg_of(g: &Game, x: &Perm) -> i32 {
 /// Unblocked, all of its damage goes through.
 pub(crate) struct Clash {
     pub att_dies: bool,
-    pub dead: Vec<usize>,
+    pub dead: smallvec::SmallVec<[usize; 4]>,
     pub through: i32,
 }
 
@@ -9649,7 +9668,7 @@ pub(crate) fn clash(g: &Game, a: usize, bl: &[usize]) -> Clash {
     if bl.is_empty() {
         return Clash {
             att_dies: false,
-            dead: Vec::new(),
+            dead: Default::default(),
             through: total,
         };
     }
@@ -9674,26 +9693,38 @@ pub(crate) fn clash(g: &Game, a: usize, bl: &[usize]) -> Clash {
         if sum >= a_hp || dt {
             return Clash {
                 att_dies: true,
-                dead: Vec::new(),
+                dead: Default::default(),
                 through: 0,
             };
         }
     }
+    // One blocker: the same as below, without the lists.
+    if let [b] = *bl {
+        let x = &g.perms[b];
+        let n = need(x);
+        let kills = n <= total && !immune(x);
+        // Killed in the first-strike step: it never hits back.
+        let silenced = kills && first(at) && n <= pw(at) && !first(x);
+        let hit = if silenced { 0 } else { pw(x) * if x.has(DOUBLE_STRIKE) { 2 } else { 1 } };
+        let mut dead = smallvec::SmallVec::new();
+        if kills {
+            dead.push(b);
+        }
+        return Clash {
+            att_dies: !immune(at) && (!silenced && hit >= a_hp || x.has(DEATHTOUCH) && hit > 0),
+            dead,
+            through: if at.has(TRAMPLE) { (total - n).max(0) } else { 0 },
+        };
+    }
     // The attacker kills the most valuable blockers it can.
-    let sorted: Vec<usize>;
-    let order: &[usize] = if bl.len() > 1 {
-        let mut v = bl.to_vec();
-        v.sort_by(|&x, &y| perm_value(g, y).partial_cmp(&perm_value(g, x)).unwrap());
-        sorted = v;
-        &sorted
-    } else {
-        bl
-    };
+    let mut order: smallvec::SmallVec<[(f32, usize); 8]> = bl.iter().map(|&b| (0.0, b)).collect();
+    order.iter_mut().for_each(|x| x.0 = perm_value(g, x.1));
+    order.sort_by(|x, y| y.0.partial_cmp(&x.0).unwrap());
     let mut budget = total;
     let mut first_hit = if first(at) { pw(at) } else { 0 };
-    let mut dead = Vec::new();
-    let mut silenced = Vec::new();
-    for &b in order {
+    let mut dead: smallvec::SmallVec<[usize; 4]> = Default::default();
+    let mut silenced: smallvec::SmallVec<[usize; 4]> = Default::default();
+    for (_, b) in order {
         let x = &g.perms[b];
         let n = need(x);
         if n <= budget {
@@ -9731,7 +9762,7 @@ pub(crate) fn clash(g: &Game, a: usize, bl: &[usize]) -> Clash {
 /// The order in which attacker `a` deals damage to its blockers `bl`: the most valuable
 /// blockers it can kill first (as `clash` predicts), then the rest.
 pub fn damage_order(g: &Game, a: usize, bl: &[usize]) -> Vec<usize> {
-    let mut order = clash(g, a, bl).dead;
+    let mut order = clash(g, a, bl).dead.into_vec();
     let mut rest: Vec<usize> = bl.iter().copied().filter(|b| !order.contains(b)).collect();
     rest.sort_by(|&x, &y| perm_value(g, y).partial_cmp(&perm_value(g, x)).unwrap());
     order.extend(rest);
@@ -10518,11 +10549,8 @@ fn plan_blocks(
         .collect();
     let attacker_ctrl = g.perms[atts[0]].ctrl as usize;
     let wary = !g.players[attacker_ctrl].hand.is_empty() && g.mana_available(attacker_ctrl) >= 2;
-    let able = atts
-        .iter()
-        .flat_map(|&a| blockers.iter().map(move |&b| (a, b)))
-        .map(|(a, b)| g.can_block(b, a))
-        .collect();
+    let mut able = Vec::with_capacity(atts.len() * blockers.len());
+    atts.iter().for_each(|&a| able.extend(g.who_can_block(&blockers, a)));
     let bk = Blocking {
         g,
         d,

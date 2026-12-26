@@ -152,7 +152,8 @@ The same treatment gave the main-phase network nothing. Taught on SIM 94 games, 
 for the best set. Neither did 32 more numbers about the board and the play (+0.015 ± 0.017).
 
 Two other things looked at on SIM 94, one seat, one seed: look-ahead for attacks still gained +2.8 on the mean
-of the four groups, for blocks +1.6 ± 0.5, below the 2 points set beforehand, so there is no blocks network.
+of the four groups, for blocks +1.6 ± 0.5, below the 2 points set beforehand, so there was no blocks network
+until SIM 97 (`learned-blocks.md`).
 
 ### A third round found nothing
 

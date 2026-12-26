@@ -223,6 +223,7 @@ fn copy_extra(to: &mut GameExtra, from: &GameExtra) {
         first_struck,
         resolving,
         at,
+        block_from,
         sources_memo,
     );
     // (Counting and log notes aren't the game's: a copy starts without them.)
@@ -327,6 +328,8 @@ impl<'a> Game<'a> {
         self.ext.at.stopped = false;
         if place == Place::Hijacked {
             self.hijacked_main(a);
+        } else if self.ext.block_from.is_some() {
+            self.after_main(a);
         } else {
             ai::main_phase_on(self, a, place != Place::First);
             self.after_main(a);
