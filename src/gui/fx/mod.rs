@@ -15,9 +15,11 @@ mod scenes;
 mod schedule;
 
 use eframe::egui;
-use egui::{Color32, FontFamily, Rect, TextureId, Vec2, vec2};
+use super::events::{Event, Hit, Step, Zone};
+use super::play::anchors::Anchors;
+use egui::{Rect, Vec2, vec2};
 use serde::{Deserialize, Serialize};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 pub use schedule::Cue;
 
@@ -31,113 +33,38 @@ pub enum Level {
     Off,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
-pub enum Zone {
-    Library,
-    Hand,
-    Stack,
-    Battlefield,
-    Graveyard,
-    Exile,
-    Command,
+/// Where a player's cards of a zone are, or near it.
+fn zone(a: &Anchors, seat: usize, z: Zone) -> Rect {
+    let s = a.seats.get(seat);
+    let known = s.and_then(|s| match z {
+        Zone::Library => s.library,
+        Zone::Hand => s.hand,
+        Zone::Graveyard => s.graveyard,
+        Zone::Exile => s.exile,
+        Zone::Command => s.command,
+        Zone::Stack | Zone::Battlefield | Zone::Nowhere => None,
+    });
+    known.unwrap_or_else(|| match z {
+        Zone::Stack => a.stack.last().copied().unwrap_or_else(|| {
+            Rect::from_center_size(a.table.center(), Vec2::splat(80.0))
+        }),
+        _ => Rect::from_center_size(mat(a, seat).center_top(), Vec2::splat(24.0)),
+    })
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
-pub enum Target {
-    Perm(u32),
-    Player(usize),
+fn mat(a: &Anchors, seat: usize) -> Rect {
+    a.seats.get(seat).and_then(|s| s.mat).unwrap_or(a.table)
 }
 
-/// What kind of permanent arrives: how heavily it lands.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Kind {
-    Land,
-    Creature,
-    Other,
-}
-
-/// Something that happened in the game, in order.
-#[derive(Clone, PartialEq, Debug)]
-pub enum Event {
-    Turn { seat: usize, mine: bool, text: String },
-    Draw { seat: usize },
-    /// A spell or ability goes on the stack.
-    Cast { seat: usize, name: String, tint: Color32 },
-    Countered { seat: usize, name: String },
-    Enter { id: u32, seat: usize, from: Zone, kind: Kind, power: i32, token: bool, commander: bool },
-    Leave { id: u32, seat: usize, to: Zone },
-    Attack { id: u32, defender: usize },
-    Block { id: u32, attacker: u32 },
-    Damage { from: Option<u32>, to: Target, amount: i32, combat: bool },
-    Life { seat: usize, by: i32 },
-    Counters { id: u32, by: i32 },
-    Out { seat: usize },
-    /// The game ended: won, lost, or (None) drawn.
-    Over { won: Option<bool> },
-}
-
-/// How a card looks: its picture when there is one, else its colour and name.
-#[derive(Clone, Debug)]
-pub struct Face {
-    pub art: Option<TextureId>,
-    pub tint: Color32,
-    pub name: String,
-}
-
-impl Default for Face {
-    fn default() -> Face {
-        Face { art: None, tint: Color32::from_rgb(178, 188, 196), name: String::new() }
-    }
-}
-
-/// Where one permanent was drawn.
-#[derive(Clone, Debug)]
-pub struct Spot {
-    pub rect: Rect,
-    pub face: Face,
-}
-
-/// Where a player's things were drawn. Missing places fall back to the mat.
-#[derive(Clone, Debug, Default)]
-pub struct Seat {
-    pub mat: Option<Rect>,
-    pub life: Option<Rect>,
-    pub zones: HashMap<Zone, Rect>,
-}
-
-/// Where this frame drew everything.
-#[derive(Clone, Debug)]
-pub struct Anchors {
-    pub table: Rect,
-    /// The player at this device: hits on them are felt.
-    pub me: usize,
-    pub seats: Vec<Seat>,
-    pub perms: HashMap<u32, Spot>,
-}
-
-impl Anchors {
-    fn mat(&self, seat: usize) -> Rect {
-        self.seats.get(seat).and_then(|s| s.mat).unwrap_or(self.table)
-    }
-
-    fn life(&self, seat: usize) -> Rect {
-        self.seats.get(seat).and_then(|s| s.life).unwrap_or_else(|| {
-            Rect::from_center_size(self.mat(seat).center(), Vec2::splat(30.0))
-        })
-    }
-
-    fn zone(&self, seat: usize, z: Zone) -> Rect {
-        let known = self.seats.get(seat).and_then(|s| s.zones.get(&z)).copied();
-        known.unwrap_or_else(|| match z {
-            Zone::Stack => Rect::from_center_size(self.table.center(), Vec2::splat(80.0)),
-            _ => Rect::from_center_size(self.mat(seat).center_top(), Vec2::splat(24.0)),
-        })
-    }
+fn life(a: &Anchors, seat: usize) -> Rect {
+    let r = a.seats.get(seat).and_then(|s| s.life);
+    r.unwrap_or_else(|| Rect::from_center_size(mat(a, seat).center(), Vec2::splat(30.0)))
 }
 
 /// When a cue plays on the screen's clock (`InputState::time`), for sounds. The times move
 /// when the player hurries things along; the id stays.
 #[derive(Clone, Debug)]
+#[allow(dead_code)] // for the sounds
 pub struct Timed<'a> {
     pub id: u64,
     pub event: &'a Event,
@@ -156,15 +83,20 @@ const MAX_STEP: f64 = 1.0 / 20.0;
 
 pub struct Fx {
     pub level: Level,
-    /// The face the big words are written in.
-    pub font: FontFamily,
+    /// The person's seat: hits on them are felt, their turn is announced across the table.
+    pub me: usize,
+    /// The players' names, for the turn banners.
+    pub names: Vec<String>,
+    /// How fast it all plays: 1 is normal.
+    pub pace: f64,
     cues: Vec<Cue>,
     /// The effects' own time, and the screen time it was last moved.
     clock: f64,
     seen: Option<f64>,
     hurry_until: f64,
-    /// The last place and look of every permanent, for those that have left.
-    last: HashMap<u32, Spot>,
+    /// Who blocks whom in this combat (blocker, attacker): the game doesn't say what dealt
+    /// combat damage to a creature.
+    blocks: HashMap<u32, u32>,
     next: u64,
     /// Average frame time while effects play: a slow device gets fewer particles.
     frame: f32,
@@ -174,12 +106,14 @@ impl Default for Fx {
     fn default() -> Fx {
         Fx {
             level: Level::Full,
-            font: FontFamily::Proportional,
+            me: 0,
+            names: Vec::new(),
+            pace: 1.0,
             cues: Vec::new(),
             clock: 0.0,
             seen: None,
             hurry_until: 0.0,
-            last: HashMap::new(),
+            blocks: HashMap::new(),
             next: 0,
             frame: 1.0 / 60.0,
         }
@@ -190,8 +124,20 @@ impl Fx {
     /// Plays what happened, from now on.
     pub fn feed(&mut self, events: &[Event]) {
         let start = self.clock.max(self.hurry_until);
-        self.cues.extend(schedule::plan(events, start, self.level, self.next));
-        self.next += events.len() as u64;
+        for e in events {
+            match e {
+                Event::GameStart => self.clear(),
+                Event::Phase { .. } | Event::TurnStart { .. } if !matches!(e, Event::Phase { step: Step::Blockers }) => {
+                    self.blocks.clear()
+                }
+                Event::Block { id, attacker } => {
+                    self.blocks.insert(*id, *attacker);
+                }
+                _ => {}
+            }
+        }
+        self.cues.extend(schedule::plan(events, start, self.level, self.next, &self.blocks));
+        self.next += events.len() as u64 * 2;
     }
 
     /// Seconds until the last thing in flight has landed.
@@ -200,6 +146,7 @@ impl Fx {
     }
 
     /// Every cue that is playing or waiting, in screen time.
+    #[allow(dead_code)] // for the sounds (gui::audio)
     pub fn cues(&self) -> impl Iterator<Item = Timed<'_>> {
         let now = self.seen.unwrap_or(0.0);
         self.cues.iter().map(move |c| Timed {
@@ -214,7 +161,7 @@ impl Fx {
     /// Screen seconds from now to a time on the effects' clock (negative: gone by).
     fn wait(&self, t: f64) -> f64 {
         let quick = (t.min(self.hurry_until) - self.clock).max(0.0);
-        t - self.clock - quick + quick / HURRY
+        (t - self.clock - quick + quick / HURRY) / self.pace
     }
 
     /// The player moved on: play the rest quickly.
@@ -226,10 +173,11 @@ impl Fx {
     /// A new game: nothing is left over from the last one.
     pub fn clear(&mut self) {
         self.cues.clear();
-        self.last.clear();
+        self.blocks.clear();
         self.hurry_until = 0.0;
     }
 
+    #[cfg(test)]
     pub fn playing(&self) -> bool {
         !self.cues.is_empty()
     }
@@ -246,7 +194,7 @@ impl Fx {
     pub fn away(&self, id: u32) -> bool {
         self.level == Level::Full
             && self.cues.iter().any(|c| {
-                c.strikes && matches!(c.event, Event::Damage { from: Some(f), .. } if f == id)
+                c.strikes && matches!(c.event, Event::Damage { source: Some(f), .. } if f == id)
                     && c.at <= self.clock && self.clock < c.hit + schedule::GO_HOME
             })
     }
@@ -259,7 +207,7 @@ impl Fx {
             .filter(|c| self.clock < c.hit)
             .map(|c| match c.event {
                 Event::Life { seat: s, .. } if s == seat => c.life,
-                Event::Damage { to: Target::Player(s), .. } if s == seat => c.life,
+                Event::Damage { to: Hit::Seat(s), .. } if s == seat => c.life,
                 _ => 0,
             })
             .sum();
@@ -288,10 +236,8 @@ impl Fx {
         let now = ctx.input(|i| i.time);
         if !self.cues.is_empty() {
             self.advance(now);
-            let keep: HashSet<u32> = self.leaving().collect();
-            self.remember(a, &keep);
             for c in &mut self.cues {
-                let x = scenes::place(&c.event, a, &self.last).x;
+                let x = scenes::place(&c.event, a).x;
                 c.pan = ((x - a.table.left()) / a.table.width().max(1.0)).clamp(0.0, 1.0);
             }
             if self.level != Level::Off {
@@ -300,8 +246,8 @@ impl Fx {
                 let mut scene = scenes::Scene {
                     ink: ink::Ink::new(&painter),
                     a,
-                    last: &self.last,
-                    font: self.font.clone(),
+                    me: self.me,
+                    names: &self.names,
                     clock: self.clock,
                     detail: if self.frame > 1.0 / 35.0 { 0.45 } else { 1.0 },
                     reduced: self.level == Level::Reduced,
@@ -316,16 +262,7 @@ impl Fx {
         } else {
             // Kept up to date, so the first cue of a quiet table starts now.
             self.seen = Some(now);
-            self.remember(a, &HashSet::new());
         }
-    }
-
-    /// Permanents whose departure hasn't begun: they stay on screen until then.
-    fn leaving(&self) -> impl Iterator<Item = u32> + '_ {
-        self.cues.iter().filter_map(|c| match c.event {
-            Event::Leave { id, .. } => Some(id),
-            _ => None,
-        })
     }
 
     fn advance(&mut self, now: f64) {
@@ -334,29 +271,12 @@ impl Fx {
         if dt > 0.0 && dt < 0.25 {
             self.frame += (dt as f32 - self.frame) * 0.08;
         }
-        let mut step = dt.min(MAX_STEP);
+        let mut step = dt.min(MAX_STEP) * self.pace;
         if self.clock < self.hurry_until {
             step = (step * HURRY).min(self.hurry_until - self.clock + step);
         }
         self.clock += step;
         self.cues.retain(|c| c.end > self.clock);
-    }
-
-    fn remember(&mut self, a: &Anchors, keep: &HashSet<u32>) {
-        self.last.retain(|id, _| a.perms.contains_key(id) || keep.contains(id));
-        for (id, s) in &a.perms {
-            match self.last.get_mut(id) {
-                Some(l) => {
-                    l.rect = s.rect;
-                    if l.face.art != s.face.art {
-                        l.face = s.face.clone();
-                    }
-                }
-                None => {
-                    self.last.insert(*id, s.clone());
-                }
-            }
-        }
     }
 }
 

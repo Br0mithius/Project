@@ -2891,8 +2891,12 @@ impl<'a> Game<'a> {
     /// repeating the one before becomes "... (xN)".
     pub fn note(&mut self, f: impl FnOnce() -> String) {
         let round = self.round;
-        if let Some(l) = &mut self.log {
+        if self.log.is_some() {
             let s = format!("R{} {}", round, f());
+            if self.human.is_some() {
+                self.show_step(&s);
+            }
+            let Some(l) = &mut self.log else { return };
             if let Some(last) = l.last_mut() {
                 if *last == s {
                     *last = format!("{} (x2)", s);

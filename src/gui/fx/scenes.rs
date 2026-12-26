@@ -2,43 +2,70 @@
 
 use super::ink::{INK, Ink, Pose, dir, ease_in, ease_out, light, mix, overshoot, rnd, smooth, unit};
 use super::schedule::GO_HOME;
-use super::{Anchors, Cue, Event, Face, Kind, Spot, Target, Zone};
+use super::super::play::anchors::Look;
+use super::super::theme::GOLD;
+use super::{Anchors, Cue, Event, Hit, Zone, life, mat, zone};
 use eframe::egui;
-use egui::{Color32, FontFamily, Pos2, Rect, Vec2, pos2, vec2};
-use std::collections::HashMap;
+use egui::{Color32, Pos2, Rect, Vec2, pos2, vec2};
 use std::f32::consts::{PI, TAU};
 
 const FIRE: Color32 = Color32::from_rgb(244, 76, 42);
 const SUN: Color32 = Color32::from_rgb(255, 208, 64);
 const LEAF: Color32 = Color32::from_rgb(96, 224, 112);
 const SKY: Color32 = Color32::from_rgb(84, 170, 255);
-const GOLD: Color32 = Color32::from_rgb(255, 196, 66);
 const VIOLET: Color32 = Color32::from_rgb(150, 92, 230);
 
+/// A permanent on the table, or where it last was.
+#[derive(Clone)]
+struct Spot {
+    rect: Rect,
+    face: Look,
+}
+
+/// The colour a spell of these colours is cast in (WUBRG bits).
+fn mana_color(colors: u8) -> Color32 {
+    const EACH: [Color32; 5] = [
+        Color32::from_rgb(250, 238, 178),
+        SKY,
+        VIOLET,
+        FIRE,
+        LEAF,
+    ];
+    match colors.count_ones() {
+        0 => Color32::from_rgb(178, 190, 208),
+        1 => EACH[colors.trailing_zeros().min(4) as usize],
+        _ => GOLD,
+    }
+}
+
 /// The middle of the place an event is about, on the table.
-pub fn place(e: &Event, a: &Anchors, last: &HashMap<u32, Spot>) -> Pos2 {
-    let perm = |id: &u32| a.perms.get(id).or(last.get(id)).map_or(a.table.center(), |s| s.rect.center());
+pub fn place(e: &Event, a: &Anchors) -> Pos2 {
+    let perm = |id: &u32| a.perms.get(id).map_or(a.table.center(), |r| r.center());
     match e {
-        Event::Turn { .. } | Event::Over { .. } => a.table.center(),
-        Event::Draw { seat } => a.zone(*seat, Zone::Hand).center(),
-        Event::Cast { seat, .. } | Event::Countered { seat, .. } => a.zone(*seat, Zone::Stack).center(),
+        Event::GameStart | Event::Phase { .. } | Event::GameOver { .. } => a.table.center(),
+        Event::TurnStart { seat, .. } | Event::Out { seat } => mat(a, *seat).center(),
+        Event::Draw { seat, .. } => zone(a, *seat, Zone::Hand).center(),
+        Event::Cast { seat, .. } | Event::Trigger { seat, .. } | Event::Resolved { seat, .. }
+        | Event::Countered { seat, .. } => zone(a, *seat, Zone::Stack).center(),
         Event::Enter { id, .. }
         | Event::Leave { id, .. }
+        | Event::Land { id, .. }
         | Event::Attack { id, .. }
         | Event::Block { id, .. }
         | Event::Counters { id, .. }
-        | Event::Damage { to: Target::Perm(id), .. } => perm(id),
-        Event::Damage { to: Target::Player(p), .. } => a.life(*p).center(),
-        Event::Life { seat, .. } => a.life(*seat).center(),
-        Event::Out { seat } => a.mat(*seat).center(),
+        | Event::Tap { id }
+        | Event::Untap { id }
+        | Event::Damage { to: Hit::Perm(id), .. } => perm(id),
+        Event::Damage { to: Hit::Seat(p), .. } => life(a, *p).center(),
+        Event::Life { seat, .. } => life(a, *seat).center(),
     }
 }
 
 pub struct Scene<'a> {
     pub ink: Ink<'a>,
     pub a: &'a Anchors,
-    pub last: &'a HashMap<u32, Spot>,
-    pub font: FontFamily,
+    pub me: usize,
+    pub names: &'a [String],
     pub clock: f64,
     /// The share of the particles a slow device draws.
     pub detail: f32,
@@ -52,7 +79,8 @@ fn arc(from: Pos2, to: Pos2, t: f32, lift: f32) -> Pos2 {
 
 impl Scene<'_> {
     fn spot(&self, id: u32) -> Option<Spot> {
-        self.a.perms.get(&id).or_else(|| self.last.get(&id)).cloned()
+        let rect = *self.a.perms.get(&id)?;
+        Some(Spot { rect, face: self.a.looks.get(&id).cloned().unwrap_or_default() })
     }
 
     fn count(&self, n: u32) -> u32 {
@@ -65,10 +93,10 @@ impl Scene<'_> {
             if let Event::Leave { id, .. } = c.event {
                 let striking = cues.iter().any(|d| {
                     d.strikes && d.at <= self.clock && self.clock < d.hit + GO_HOME
-                        && matches!(d.event, Event::Damage { from: Some(f), .. } if f == id)
+                        && matches!(d.event, Event::Damage { source: Some(f), .. } if f == id)
                 });
-                if self.clock < c.at && !(striking && !self.reduced) && !self.a.perms.contains_key(&id) {
-                    if let Some(s) = self.last.get(&id) {
+                if self.clock < c.at && !(striking && !self.reduced) {
+                    if let Some(s) = self.spot(id) {
                         self.ink.card(Pose::on(s.rect), &s.face, 0.0);
                     }
                 }
@@ -85,28 +113,45 @@ impl Scene<'_> {
         }
         let fly = (c.hit - c.at).max(0.05) as f32;
         match &c.event {
-            Event::Turn { mine, text, .. } => self.banner(text, *mine, t, len),
-            Event::Draw { seat } => self.draw(*seat, t / fly),
-            Event::Cast { seat, name, tint } => self.cast(*seat, name, *tint, t, len, c.seed),
+            Event::TurnStart { seat, .. } => self.banner(*seat, t, len),
+            Event::Draw { seat, n } => {
+                for i in 0..(*n).min(7) {
+                    self.draw(*seat, (t - 0.06 * i as f32) / fly);
+                }
+            }
+            Event::Cast { seat, name, colors, .. } => self.cast(*seat, name, mana_color(*colors), t, len, c.seed),
+            Event::Trigger { seat, name } => self.trigger(*seat, name, t / len),
             Event::Countered { seat, .. } => self.countered(*seat, t, len, c.seed),
-            Event::Enter { id, seat, from, kind, power, token, commander } => {
+            Event::Enter { id, seat, from, token, commander, .. } => {
                 if *commander && !token {
                     self.commander(*id, *seat, *from, t, fly, h, c.seed);
                 } else {
-                    self.enter(*id, *seat, *from, *kind, *power, *token, t / fly, h, c.seed);
+                    self.enter(*id, *seat, *from, *token, t / fly, h, c.seed);
                 }
             }
-            Event::Leave { id, seat, to } => self.leave(*id, *seat, *to, t, len, c.seed),
+            Event::Leave { id, seat, to, .. } => self.leave(*id, *seat, *to, t, len, c.seed),
             Event::Attack { id, .. } => self.ready(*id, FIRE, t / len),
             Event::Block { id, .. } => self.shield(*id, t / len),
-            Event::Damage { from, to, amount, combat } => {
-                self.damage(*from, *to, *amount, *combat, c, t, fly, h, len)
+            Event::Damage { source, to, amount, combat } => {
+                self.damage(*source, *to, *amount, *combat, c, t, fly, h, len)
             }
-            Event::Life { seat, by } => self.life(*seat, *by, t / len, c.seed),
+            Event::Life { seat, by, .. } => self.life(*seat, *by, t / len, c.seed),
             Event::Counters { id, by } => self.counters(*id, *by, t / len, c.seed),
             Event::Out { seat } => self.out(*seat, t, len, c.seed),
-            Event::Over { won } => self.over(*won, t, len, c.seed),
+            Event::GameOver { winner, you_won } => self.over(winner.map(|_| *you_won), t, len, c.seed),
+            Event::GameStart | Event::Phase { .. } | Event::Land { .. } | Event::Resolved { .. }
+            | Event::Tap { .. } | Event::Untap { .. } => {}
         }
+    }
+
+    /// The person's own turn goes across the table, another player's across their board.
+    fn turn_title(&self, seat: usize) -> (String, Rect) {
+        if seat == self.me {
+            return ("YOUR TURN".into(), self.a.table);
+        }
+        let name = self.names.get(seat).map_or("", |n| n.as_str());
+        let text = if name.is_empty() { format!("P{seat}'S TURN") } else { format!("P{seat} {}", name.to_uppercase()) };
+        (text, mat(self.a, seat))
     }
 
     /// Reduced motion: the same news, standing still.
@@ -118,24 +163,28 @@ impl Scene<'_> {
             let (w, c) = (3.0, col.gamma_multiply(a));
             s.ink.painter.rect_stroke(r.expand(2.0), 6.0, egui::Stroke::new(w, c), egui::StrokeKind::Outside);
         };
-        let at = place(&c.event, self.a, self.last);
+        let at = place(&c.event, self.a);
         let mark = |id: u32, s: &mut Self, col: Color32| {
             if let Some(p) = s.spot(id) {
                 outline(s, p.rect, col);
             }
         };
         match &c.event {
-            Event::Turn { mine, text, .. } => self.title(text, *mine, self.a.table.center(), a, 1.0),
+            Event::TurnStart { seat, .. } => {
+                let (text, r) = self.turn_title(*seat);
+                self.title(&text, *seat == self.me, r.center(), r.width(), a, 1.0)
+            }
             Event::Enter { id, .. } => mark(*id, self, SKY),
             Event::Leave { id, .. } => mark(*id, self, FIRE),
             Event::Attack { id, .. } => mark(*id, self, FIRE),
             Event::Block { id, .. } => mark(*id, self, SKY),
             Event::Counters { id, by } => mark(*id, self, if *by >= 0 { LEAF } else { FIRE }),
-            Event::Damage { amount, .. } => self.number(at, -amount, a, 1.0),
+            Event::Damage { amount, .. } if *amount > 0 => self.number(at, -amount, a, 1.0),
             Event::Life { by, .. } => self.number(at, *by, a, 1.0),
-            Event::Over { won } => {
+            Event::GameOver { winner, you_won } => {
+                let won = winner.map(|_| *you_won);
                 let text = match won { Some(true) => "VICTORY", Some(false) => "DEFEAT", None => "DRAW" };
-                self.title(text, *won == Some(true), self.a.table.center(), a, 1.4);
+                self.title(text, won == Some(true), self.a.table.center(), self.a.table.width(), a, 1.4);
             }
             _ => {}
         }
@@ -149,14 +198,12 @@ impl Scene<'_> {
         let room = self.a.table.shrink(26.0 * scale.max(1.0));
         let at = if room.is_positive() { room.clamp(at) } else { at };
         let text = if by < 0 { format!("\u{2212}{}", -by) } else { format!("+{}", by) };
-        let font = self.font.clone();
-        self.ink.words(at, &text, 38.0, scale, 0.0, &font, col.gamma_multiply(a));
+        self.ink.words(at, &text, 38.0, scale, 0.0, col.gamma_multiply(a));
     }
 
-    /// Words on a slanted band across the table.
-    fn title(&mut self, text: &str, mine: bool, at: Pos2, a: f32, scale: f32) {
-        let w = self.a.table.width();
-        let hgt = if mine { 74.0 } else { 46.0 } * scale * (w / 900.0).clamp(0.62, 1.0);
+    /// Words on a slanted band, `w` the width of the place it crosses.
+    fn title(&mut self, text: &str, mine: bool, at: Pos2, w: f32, a: f32, scale: f32) {
+        let hgt = if mine { 74.0 } else { 40.0 } * scale * (self.a.table.width() / 900.0).clamp(0.62, 1.0);
         let (top, low) = if mine {
             (Color32::from_rgb(255, 206, 84), Color32::from_rgb(236, 142, 38))
         } else {
@@ -166,50 +213,70 @@ impl Scene<'_> {
         self.ink.band(r, 0.35, top.gamma_multiply(a), low.gamma_multiply(a), 4.0);
         let size = hgt * 0.62;
         // As wide as the band allows.
-        let fits = (w * 0.8 / (text.chars().count().max(1) as f32 * size * 0.56)).min(1.0);
-        let font = self.font.clone();
-        self.ink.words(at, text, size.round(), fits, 0.0, &font, Color32::WHITE.gamma_multiply(a));
+        let fits = (w * 0.8 / (text.chars().count().max(1) as f32 * size * 0.5)).min(1.0);
+        self.ink.words(at, text, size.round(), fits, 0.0, Color32::WHITE.gamma_multiply(a));
     }
 
-    fn banner(&mut self, text: &str, mine: bool, t: f32, len: f32) {
-        let w = self.a.table.width();
+    fn banner(&mut self, seat: usize, t: f32, len: f32) {
+        let mine = seat == self.me;
+        let (text, r) = self.turn_title(seat);
+        self.ink.flush();
+        let clip = self.ink.painter.with_clip_rect(r.intersect(self.ink.painter.clip_rect()));
+        let mut on = Scene { ink: Ink::new(&clip), ..*self };
+        let w = r.width();
         let out = ease_in((t - (len - 0.25)) / 0.25);
         let x = (1.0 - ease_out(t / 0.22)) * -w + out * w;
-        let at = self.a.table.center() + vec2(x, 0.0);
+        let at = r.center() + vec2(x, 0.0);
         let speed = (1.0 - ease_out(t / 0.4)).max(out);
-        for k in 0..self.count(14) {
-            let y = at.y + (rnd(5, k) - 0.5) * if mine { 130.0 } else { 80.0 };
+        for k in 0..on.count(14) {
+            let y = at.y + (rnd(5, k) - 0.5) * if mine { 130.0 } else { 70.0 };
             let l = w * (0.2 + 0.4 * rnd(6, k)) * speed;
-            let x0 = self.a.table.left() + w * rnd(7, k);
+            let x0 = r.left() + w * rnd(7, k);
             let col = if mine { GOLD } else { SKY };
-            self.ink.spike(pos2(x0 + l, y), pos2(x0 - l, y), 3.0, light(col, 0.7 * speed));
+            on.ink.spike(pos2(x0 + l, y), pos2(x0 - l, y), 3.0, light(col, 0.7 * speed));
         }
         // It drifts a little while it is read.
-        self.title(text, mine, at + vec2((t - len / 2.0) * 14.0, 0.0), 1.0, 1.0);
+        on.title(&text, mine, at + vec2((t - len / 2.0) * 14.0, 0.0), w, 1.0, 1.0);
+        on.ink.flush();
     }
 
     // ---- Cards on the move ----
 
     fn draw(&mut self, seat: usize, k: f32) {
-        if k >= 1.0 {
+        if !(0.0..1.0).contains(&k) {
             return;
         }
-        let (from, to) = (self.a.zone(seat, Zone::Library), self.a.zone(seat, Zone::Hand));
+        let (from, to) = (zone(self.a, seat, Zone::Library), zone(self.a, seat, Zone::Hand));
         let k = smooth(k);
-        let w = if seat == self.a.me { 64.0 } else { 26.0 };
+        let w = if seat == self.me { 64.0 } else { 26.0 };
         let at = arc(from.center(), to.center(), k, 40.0);
         let size = vec2(w * (0.6 + 0.4 * k), w * 1.4 * (0.6 + 0.4 * k));
         let alpha = 1.0 - ease_in((k - 0.7) / 0.3);
-        self.ink.back(Pose { center: at, size, angle: (1.0 - k) * -0.7, alpha }, 10.0 * (1.0 - k));
+        self.ink.back(Pose { center: at, size, angle: (1.0 - k) * -0.7, alpha, whole: 1.0 }, 10.0 * (1.0 - k));
     }
 
-    fn face_of(&self, id: u32) -> Face {
-        self.spot(id).map(|s| s.face).unwrap_or_default()
+    /// An ability goes off: a ring from the permanent whose it is.
+    fn trigger(&mut self, seat: usize, name: &str, k: f32) {
+        // Any of several alike, as long as it is on that player's board.
+        let board = mat(self.a, seat);
+        let from = self.a.looks.iter().filter(|(_, l)| l.name == name);
+        let from = from.filter_map(|(id, _)| self.a.perms.get(id)).filter(|r| board.contains(r.center()));
+        let r = from.min_by(|x, y| (x.min.y, x.min.x).partial_cmp(&(y.min.y, y.min.x)).unwrap_or(std::cmp::Ordering::Equal));
+        let Some(r) = r.copied() else { return };
+        let a = 1.0 - k;
+        self.ink.glow(r.center(), r.width() * 0.9, VIOLET, 0.6 * a);
+        for late in [0.0, 0.25] {
+            let p = k - late;
+            if p > 0.0 {
+                let col = mix(VIOLET, Color32::WHITE, 0.5);
+                self.ink.ring(r.center(), r.width() * (0.4 + 0.7 * ease_out(p)), 5.0 * a, light(col, a));
+            }
+        }
     }
 
     fn cast(&mut self, seat: usize, name: &str, tint: Color32, t: f32, len: f32, seed: u32) {
-        let to = self.a.zone(seat, Zone::Stack).center();
-        let from = if seat == self.a.me { self.a.zone(seat, Zone::Hand) } else { self.a.mat(seat) }.center();
+        let to = zone(self.a, seat, Zone::Stack).center();
+        let from = if seat == self.me { zone(self.a, seat, Zone::Hand) } else { mat(self.a, seat) }.center();
         let k = t / len;
         let a = 1.0 - ease_in((k - 0.55) / 0.45);
         // Mana streams in from the caster.
@@ -241,13 +308,12 @@ impl Scene<'_> {
         if (0.0..1.0).contains(&p) {
             self.ink.ring(to, 52.0 + 90.0 * ease_out(p), 9.0 * (1.0 - p), light(mix(tint, Color32::WHITE, 0.5), 1.0 - p));
         }
-        let font = self.font.clone();
         let show = unit(t / 0.15) * a;
-        self.ink.words(to + vec2(0.0, 84.0), name, 20.0, 0.8 + 0.2 * open, 0.0, &font, Color32::WHITE.gamma_multiply(show));
+        self.ink.words(to + vec2(0.0, 84.0), name, 20.0, 0.8 + 0.2 * open, 0.0, Color32::WHITE.gamma_multiply(show));
     }
 
     fn countered(&mut self, seat: usize, t: f32, len: f32, seed: u32) {
-        let c = self.a.zone(seat, Zone::Stack).center();
+        let c = zone(self.a, seat, Zone::Stack).center();
         let k = t / len;
         let a = 1.0 - ease_in(k);
         // Two cuts across it, one after the other, and the pieces of the spell.
@@ -267,8 +333,7 @@ impl Scene<'_> {
             let tri: [Pos2; 3] = std::array::from_fn(|v| at + dir(TAU * v as f32 / 3.0 + 6.0 * k + i as f32) * r);
             self.ink.inked(at, &tri, SKY.gamma_multiply(a), 1.5);
         }
-        let font = self.font.clone();
-        self.ink.words(c + vec2(0.0, -72.0), "COUNTERED", 24.0, overshoot(t / 0.2), -0.06, &font, mix(SKY, Color32::WHITE, 0.4).gamma_multiply(a));
+        self.ink.words(c + vec2(0.0, -72.0), "COUNTERED", 24.0, overshoot(t / 0.2), -0.06, mix(SKY, Color32::WHITE, 0.4).gamma_multiply(a));
     }
 
     /// The knock of a card meeting the table: a ring, and dust in proportion.
@@ -295,24 +360,24 @@ impl Scene<'_> {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn enter(&mut self, id: u32, seat: usize, from: Zone, kind: Kind, power: i32, token: bool, k: f32, h: f32, seed: u32) {
+    fn enter(&mut self, id: u32, seat: usize, from: Zone, token: bool, k: f32, h: f32, seed: u32) {
         let Some(s) = self.spot(id) else { return };
-        let weight = match kind {
-            Kind::Creature => (power as f32 / 9.0).clamp(0.15, 1.0),
-            Kind::Land => 0.12,
-            Kind::Other => 0.08,
+        let weight = if s.face.creature {
+            (s.face.power as f32 / 9.0).clamp(0.15, 1.0)
+        } else {
+            0.1
         };
         if k < 1.0 {
-            if token || from == Zone::Battlefield {
+            if token || matches!(from, Zone::Battlefield | Zone::Nowhere) {
                 // Tokens are made where they stand: a star that opens into the card.
                 let o = overshoot(k);
                 let pts = Ink::star(s.rect.center(), s.rect.width() * 1.1 * (1.0 - k * 0.5), 0.35, 4, k * 1.5, seed);
-                self.ink.inked(s.rect.center(), &pts, mix(s.face.tint, Color32::WHITE, 0.6).gamma_multiply(1.0 - k * k), 2.0);
+                self.ink.inked(s.rect.center(), &pts, mix(s.face.color, Color32::WHITE, 0.6).gamma_multiply(1.0 - k * k), 2.0);
                 let p = Pose { size: s.rect.size() * o, alpha: unit(k * 2.0), ..Pose::on(s.rect) };
                 self.ink.card(p, &s.face, 6.0 * (1.0 - k));
                 return;
             }
-            let src = self.a.zone(seat, from);
+            let src = zone(self.a, seat, from);
             // Up and over, then down hard at the end.
             let along = smooth(k * 1.15);
             let drop = 1.0 + (0.35 + 0.35 * weight) * (1.0 - ease_in(k)) * unit(k * 4.0);
@@ -322,13 +387,13 @@ impl Scene<'_> {
             let angle = ((center.x - s.rect.center().x) * 0.0016).clamp(-0.3, 0.3);
             for i in 1..=3 {
                 let b = arc(src.center(), s.rect.center(), (along - 0.07 * i as f32).max(0.0), 36.0);
-                let p = Pose { center: b, size: s.rect.size() * scale, angle, alpha: 1.0 };
-                self.trail(p, s.face.tint, 0.2 / i as f32);
+                let p = Pose { center: b, size: s.rect.size() * scale, angle, ..Pose::on(s.rect) };
+                self.trail(p, s.face.color, 0.2 / i as f32);
             }
-            let p = Pose { center, size: s.rect.size() * scale, angle, alpha: 1.0 };
+            let p = Pose { center, size: s.rect.size() * scale, angle, ..Pose::on(s.rect) };
             self.ink.card(p, &s.face, 26.0 * (drop - 1.0) + 2.0);
         } else {
-            self.thud(s.rect, h, weight, s.face.tint, seed);
+            self.thud(s.rect, h, weight, s.face.color, seed);
             // A shine runs over it once.
             self.shine(s.rect, h / 0.35);
         }
@@ -367,7 +432,7 @@ impl Scene<'_> {
         let Some(s) = self.spot(id) else { return };
         let table = self.a.table;
         let mid = table.center();
-        let tint = mix(s.face.tint, GOLD, 0.25);
+        let tint = mix(s.face.color, GOLD, 0.25);
         let show = unit(t / 0.15) * (1.0 - unit((t - fly + 0.2) / 0.25));
         if show > 0.0 {
             self.ink.flush();
@@ -381,7 +446,7 @@ impl Scene<'_> {
             self.ink.halftone(foot, 15.0, tint.gamma_multiply(0.45 * show));
         }
         if h < 0.0 {
-            let src = self.a.zone(seat, from);
+            let src = zone(self.a, seat, from);
             let big_h = (table.height() * 0.6).min(table.width() * 0.75);
             let big = vec2(big_h / 1.397, big_h);
             let up = overshoot(t / 0.32);
@@ -390,13 +455,13 @@ impl Scene<'_> {
             let center = center + (s.rect.center() - center) * down;
             let size = (big * (0.15 + 0.85 * up + 0.04 * t)) * (1.0 - down) + s.rect.size() * down;
             let angle = (1.0 - ease_out(t / 0.35)) * -0.5 - 0.03 * (1.0 - down);
-            let p = Pose { center, size, angle, alpha: 1.0 };
+            let p = Pose { center, size, angle, alpha: 1.0, whole: 1.0 - down };
             self.ink.card(p, &s.face, 26.0 * (1.0 - down));
             let words = unit((t - 0.18) / 0.12) * (1.0 - unit((t - fly + 0.3) / 0.08));
             if words > 0.0 && !s.face.name.is_empty() {
                 let at = pos2(mid.x + (1.0 - ease_out((t - 0.18) / 0.2)) * table.width() * 0.5, mid.y + big_h * 0.36);
                 let name = s.face.name.split(',').next().unwrap_or("").to_uppercase();
-                self.title(&name, true, at, words, 0.95);
+                self.title(&name, true, at, table.width(), words, 0.95);
             }
         } else {
             self.thud(s.rect, h, 1.0, tint, seed);
@@ -415,7 +480,7 @@ impl Scene<'_> {
     }
 
     fn leave(&mut self, id: u32, seat: usize, to: Zone, t: f32, len: f32, seed: u32) {
-        let Some(s) = self.last.get(&id).cloned() else { return };
+        let Some(s) = self.spot(id) else { return };
         let (r, k) = (s.rect, t / len);
         let home = Pose::on(r);
         match to {
@@ -435,7 +500,7 @@ impl Scene<'_> {
                 };
                 self.ink.card(pose, &s.face, 0.0);
             }
-            Zone::Graveyard => {
+            Zone::Graveyard | Zone::Nowhere => {
                 // A white blink, then it breaks; dark smoke rolls off it.
                 let blink = 0.09;
                 if t < blink {
@@ -452,15 +517,18 @@ impl Scene<'_> {
                         .collect();
                     self.ink.cloud(&smoke, Color32::from_rgb(112, 84, 150), Color32::from_rgb(56, 40, 84), 2.5);
                     self.ink.shards(home, &s.face, b, seed);
+                    if to == Zone::Nowhere {
+                        return; // a token is just gone
+                    }
                     // Its spirit goes to the graveyard.
-                    let g = self.a.zone(seat, Zone::Graveyard).center();
+                    let g = zone(self.a, seat, Zone::Graveyard).center();
                     let now = arc(r.center(), g, smooth(b * 1.2), 30.0);
                     let before = arc(r.center(), g, smooth(b * 1.2 - 0.18), 30.0);
                     self.ink.spike(now, before, 10.0 * (1.0 - b), VIOLET.gamma_multiply(1.0 - b));
                 }
             }
             _ => {
-                let dest = self.a.zone(seat, to);
+                let dest = zone(self.a, seat, to);
                 let p = smooth(k * 1.4);
                 let small = (dest.width().max(30.0) / r.width()).min(1.0);
                 let pose = Pose {
@@ -468,6 +536,7 @@ impl Scene<'_> {
                     size: r.size() * (1.0 + (small - 1.0) * p),
                     angle: 0.5 * (PI * p).sin(),
                     alpha: 1.0 - ease_in((p - 0.6) / 0.4),
+                    whole: 0.0,
                 };
                 self.ink.card(pose, &s.face, 14.0 * (PI * p).sin());
             }
@@ -533,13 +602,13 @@ impl Scene<'_> {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn damage(&mut self, from: Option<u32>, to: Target, amount: i32, combat: bool, c: &Cue, t: f32, fly: f32, h: f32, len: f32) {
+    fn damage(&mut self, from: Option<u32>, to: Hit, amount: i32, combat: bool, c: &Cue, t: f32, fly: f32, h: f32, len: f32) {
         let at = match to {
-            Target::Perm(id) => match self.spot(id) {
+            Hit::Perm(id) => match self.spot(id) {
                 Some(s) => s.rect.center(),
                 None => return,
             },
-            Target::Player(p) => self.a.life(p).center(),
+            Hit::Seat(p) => life(self.a, p).center(),
         };
         let weight = c.weight();
         let source = from.and_then(|f| self.spot(f));
@@ -557,12 +626,12 @@ impl Scene<'_> {
                 if k < 1.0 && k > 0.35 {
                     for i in 0..4 {
                         let side = vec2(-d.y, d.x) * s.rect.width() * (i as f32 / 3.0 - 0.5) * 0.9;
-                        self.ink.spike(now + side, now + side - d * reach * 0.55 * k, 9.0, light(mix(s.face.tint, Color32::WHITE, 0.4), 0.55));
+                        self.ink.spike(now + side, now + side - d * reach * 0.55 * k, 9.0, light(mix(s.face.color, Color32::WHITE, 0.4), 0.55));
                     }
                 }
                 let lean = (d.x * 0.35).clamp(-0.35, 0.35) * go;
                 let up = 1.0 + 0.16 * (PI * unit(t / (fly * 2.0))).sin();
-                self.ink.card(Pose { center: now, size: s.rect.size() * up, angle: lean, alpha: 1.0 }, &s.face, 14.0 * go.max(0.0));
+                self.ink.card(Pose { center: now, size: s.rect.size() * up, angle: lean, ..Pose::on(s.rect) }, &s.face, 14.0 * go.max(0.0));
             } else if !combat && t < fly {
                 // A bolt from the source.
                 let k = ease_in(t / fly);
@@ -591,8 +660,11 @@ impl Scene<'_> {
                 self.ink.spike(s, s - d * 26.0 * (1.0 - q), 6.0 * (1.0 - q), mix(SUN, FIRE, q));
             }
         }
-        if to == Target::Player(self.a.me) && h < 0.5 {
+        if to == Hit::Seat(self.me) && h < 0.5 {
             self.sting(0.25 + 0.5 * weight, h / 0.5);
+        }
+        if amount == 0 {
+            return;
         }
         // The number: pops, then falls away.
         let n = h / (len - fly);
@@ -626,7 +698,7 @@ impl Scene<'_> {
     }
 
     fn life(&mut self, seat: usize, by: i32, k: f32, seed: u32) {
-        let at = self.a.life(seat).center();
+        let at = life(self.a, seat).center();
         let a = 1.0 - ease_in((k - 0.5) / 0.5);
         let col = if by >= 0 { LEAF } else { VIOLET };
         self.ink.glow(at, 58.0, col, 0.55 * (1.0 - k));
@@ -672,7 +744,7 @@ impl Scene<'_> {
 
     /// A player is out: cracks run over their board and it goes dark.
     fn out(&mut self, seat: usize, t: f32, len: f32, seed: u32) {
-        let r = self.a.mat(seat);
+        let r = mat(self.a, seat);
         let a = 1.0 - ease_in((t - len + 0.45) / 0.45);
         self.ink.flush();
         self.ink.painter.rect_filled(r, 8.0, Color32::from_black_alpha((150.0 * unit(t / 0.25) * a) as u8));
@@ -698,11 +770,10 @@ impl Scene<'_> {
         if t < 0.35 {
             self.ink.burst(c, 80.0 * overshoot(t / 0.2), seed + (t * 24.0) as u32, FIRE, SUN, 1.0 - ease_in(t / 0.35));
         }
-        let font = self.font.clone();
         let slam = 2.2 - 1.2 * ease_out((t - 0.12) / 0.2);
         let show = unit((t - 0.12) / 0.1) * a;
         let size = (r.width() * 0.11).clamp(20.0, 46.0).round();
-        self.ink.words(c, "KNOCKED OUT", size, slam, -0.08, &font, Color32::from_rgb(255, 92, 70).gamma_multiply(show));
+        self.ink.words(c, "KNOCKED OUT", size, slam, -0.08, Color32::from_rgb(255, 92, 70).gamma_multiply(show));
     }
 
     fn over(&mut self, won: Option<bool>, t: f32, len: f32, seed: u32) {
@@ -711,7 +782,6 @@ impl Scene<'_> {
         let a = unit(t / 0.3) * (1.0 - ease_in((t - len + 0.6) / 0.6));
         let size = (r.width() * 0.12).clamp(40.0, 96.0).round();
         let slam = 2.6 - 1.6 * ease_out((t - 0.15) / 0.25);
-        let font = self.font.clone();
         self.ink.flush();
         self.ink.painter.rect_filled(r, 0.0, Color32::from_black_alpha((160.0 * a) as u8));
         if won != Some(true) {
@@ -727,7 +797,7 @@ impl Scene<'_> {
                 self.ink.disc(pos2(x, r.top() + r.height() * fall), 1.5 + 3.0 * rnd(seed ^ 4, i), ash.gamma_multiply(a));
             }
             self.ink.speed_lines(c, size * 3.2, r.size().length() * 0.6, self.count(30), seed, INK.gamma_multiply(0.6 * a));
-            self.ink.words(c, text, size, slam, 0.0, &font, col.gamma_multiply(a * unit((t - 0.1) / 0.1)));
+            self.ink.words(c, text, size, slam, 0.0, col.gamma_multiply(a * unit((t - 0.1) / 0.1)));
             return;
         }
         // Rays in two golds turning slowly behind the word.
@@ -769,6 +839,6 @@ impl Scene<'_> {
         if (0.0..1.0).contains(&hit) {
             self.ink.ring(c, size * (1.0 + 5.0 * ease_out(hit)), 20.0 * (1.0 - hit), light(SUN, 1.0 - hit));
         }
-        self.ink.words(c, "VICTORY", size, slam * (1.0 + 0.012 * (t * 3.0).sin()), 0.0, &font, SUN.gamma_multiply(a * unit((t - 0.1) / 0.1)));
+        self.ink.words(c, "VICTORY", size, slam * (1.0 + 0.012 * (t * 3.0).sin()), 0.0, SUN.gamma_multiply(a * unit((t - 0.1) / 0.1)));
     }
 }

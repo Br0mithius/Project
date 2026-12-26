@@ -4,9 +4,11 @@
 use eframe::egui;
 mod arch_tab;
 mod cards;
+pub(crate) mod events;
 mod hands;
 mod hands_dig;
-#[allow(dead_code)] // Played by the Play table once its event stream lands.
+#[allow(dead_code)] // helpers for every page: some are used by one page only, or not yet
+mod gfx;
 mod fx;
 mod home;
 mod images;
@@ -18,6 +20,8 @@ mod packs_view;
 mod picks_view;
 mod play;
 mod table_view;
+#[allow(dead_code)] // (as `gfx`)
+mod theme;
 mod token_art;
 
 use crate::analysis::{self, SimResult, curve_label};
@@ -225,6 +229,10 @@ struct Settings {
     /// Play a game: stop at every step you could act in, also the ones that seldom matter
     /// (your own upkeep, an opponent's draw step...).
     play_every_step: bool,
+    /// How fast the table shows the bots' moves: 1 is normal, 2 twice as fast, 0 all at once.
+    play_pace: f32,
+    /// How much the battle effects move (none chosen: what the device asks for).
+    play_effects: Option<fx::Level>,
 }
 
 /// The opponents the playtest lab plays against.
@@ -305,6 +313,8 @@ impl Default for Settings {
             refine_auto: true,
             play_opts: Default::default(),
             play_every_step: false,
+            play_pace: 1.0,
+            play_effects: None,
         }
     }
 }
@@ -614,38 +624,17 @@ impl GuiApp {
         let picks = picks_view::PicksState::load(&data_dir);
         // Always dark: the card colours and text are designed for it, whatever the OS theme.
         ctx.set_theme(egui::ThemePreference::Dark);
+        theme::install(ctx);
         ctx.global_style_mut(|s| {
             s.spacing.item_spacing = vec2(8.0, 6.0);
             s.spacing.button_padding = vec2(10.0, 5.0);
-            // A calmer look: rounded controls, a slightly blue-black ground, soft separators,
-            // and one accent (gold for where you are, blue-violet for what's selected).
-            let r = CornerRadius::same(7);
-            for w in [
-                &mut s.visuals.widgets.noninteractive,
-                &mut s.visuals.widgets.inactive,
-                &mut s.visuals.widgets.hovered,
-                &mut s.visuals.widgets.active,
-                &mut s.visuals.widgets.open,
-            ] {
-                w.corner_radius = r;
-            }
-            s.visuals.panel_fill = Color32::from_rgb(24, 25, 30);
-            s.visuals.window_fill = Color32::from_rgb(30, 31, 38);
-            s.visuals.extreme_bg_color = Color32::from_rgb(16, 17, 21);
-            s.visuals.widgets.inactive.weak_bg_fill = Color32::from_rgb(46, 48, 58);
-            s.visuals.widgets.hovered.weak_bg_fill = Color32::from_rgb(62, 65, 80);
-            s.visuals.widgets.noninteractive.bg_stroke =
-                Stroke::new(1.0, Color32::from_rgb(48, 50, 60));
-            s.visuals.selection.bg_fill = Color32::from_rgb(58, 74, 140);
-            s.visuals.window_corner_radius = CornerRadius::same(10);
-            s.visuals.menu_corner_radius = CornerRadius::same(8);
             // Hover zoom: appear quickly once the mouse rests, and allow a big card.
             s.interaction.tooltip_delay = 0.25;
             s.interaction.show_tooltips_only_when_still = true;
             s.spacing.tooltip_width = 720.0;
             for (style, id) in s.text_styles.iter_mut() {
                 id.size = match style {
-                    egui::TextStyle::Heading => 20.0,
+                    egui::TextStyle::Heading => 23.0,
                     // 12, not 11: the smallest text is notes people do need to read.
                     egui::TextStyle::Small => 12.0,
                     _ => 14.0,

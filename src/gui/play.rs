@@ -3,12 +3,15 @@
 //! hand; "Report bug" saves everything needed to replay the game to that moment.
 
 use super::GuiApp;
+use super::events::{self, Event};
 use crate::deck::Deck;
 use crate::playtest::human::*;
 use eframe::egui;
 use egui::{Color32, Panel, RichText, ScrollArea, Ui};
 use std::sync::mpsc::Receiver;
 
+pub(crate) mod anchors;
+mod effects;
 mod hint;
 mod recap;
 mod table;
@@ -152,6 +155,22 @@ pub(super) struct PlayState {
     /// The test hook (`autoplay`) was read.
     autoplay_read: bool,
     autoplay_seed: Option<u64>,
+    /// What the engine sent and the table hasn't shown yet: the bots' moves are shown one at
+    /// a time, and the next question after them.
+    inbox: std::collections::VecDeque<FromEngine>,
+    /// Until when (screen time) the last move shown has the table.
+    hold_until: f64,
+    /// Show everything still in the inbox at once (a key or a tap while the bots play).
+    hurry: bool,
+    /// What happened on the table in this frame, for animations and sounds. Cleared and
+    /// filled by `play_poll`, so read it after that.
+    pub(super) events: Vec<Event>,
+    /// Where the table's cards and counts are on screen.
+    pub(super) anchors: anchors::Anchors,
+    /// The battle effects playing over the table.
+    pub(super) fx: super::fx::Fx,
+    /// The device asks for less motion (looked up once).
+    less_motion: Option<bool>,
     /// The deep hint at the pending question (opt-in, `review::deep_hint`).
     hint: Option<HintRun>,
     /// The main phase's "What should I play?".
@@ -384,6 +403,57 @@ impl PlayState {
         }
         ctx.request_repaint();
         (1.0 - age / secs).clamp(0.0, 1.0) as f32
+    }
+
+    /// The next message to act on, unless the table still shows the one before.
+    fn next_message(&mut self, ctx: &egui::Context, pace: f32) -> Option<FromEngine> {
+        let left = self.hold_until - ctx.input(|i| i.time);
+        // (No moves to look at in the text view, nor when you skip to your turn.)
+        if left > 0.0 && !self.inbox.is_empty() && !self.hurry && !self.skip_to_mine && !self.classic && pace > 0.0 {
+            ctx.request_repaint_after(std::time::Duration::from_secs_f64(left));
+            return None;
+        }
+        // A spell that resolved at once is on the stack for a moment first.
+        if let (Some(FromEngine::Step { line, view, .. }), Some(old)) = (self.inbox.front(), &self.view) {
+            if let Some(v) = events::cast_between(old, view, line) {
+                return Some(FromEngine::Step { line: String::new(), next: line.clone(), view: Box::new(v) });
+            }
+        }
+        self.inbox.pop_front()
+    }
+
+    /// The bots' moves are being shown: a key or a tap shows the rest at once.
+    pub(super) fn showing_moves(&self) -> bool {
+        self.ask.is_none() && !self.inbox.is_empty()
+    }
+
+    /// Notes what a message changes on the table, and how long to show it. `pace`: 1 is
+    /// normal speed, 2 twice as fast.
+    fn note_events(&mut self, m: &FromEngine, db: &crate::db::CardDb, pace: f32, now: f64) {
+        let (line, next, new) = match m {
+            FromEngine::Step { line, next, view } => (line.as_str(), next.as_str(), view),
+            FromEngine::Ask { view, .. } | FromEngine::Over { view, .. } => ("", "", view),
+            _ => return,
+        };
+        let colors = |name: &str| db.get(name).map_or(0, |c| c.cost_colors().0);
+        let from = self.events.len();
+        match &self.view {
+            Some(old) => self.events.extend(events::diff(old, new, line, next, &colors)),
+            None => self.events.push(Event::GameStart),
+        }
+        if let FromEngine::Over { winner, .. } = m {
+            let winner = Some(*winner).filter(|&w| w != crate::playtest::NO_WINNER);
+            self.events.push(Event::GameOver { winner, you_won: winner == Some(new.seat) });
+        }
+        let hold = self.events[from..].iter().map(Event::hold).fold(0.0, f32::max);
+        // With a lot still to show, each thing gets less time.
+        let rush = 1.0 + self.inbox.len() as f32 / 40.0;
+        self.hold_until = now.max(self.hold_until) + (hold / rush / pace.max(0.1)) as f64;
+        if matches!(m, FromEngine::Ask { .. } | FromEngine::Over { .. }) {
+            // A question is asked as soon as it is there.
+            self.hurry = false;
+            self.hold_until = now;
+        }
     }
 
     /// The card table is on screen (not the setup page or the text view).
@@ -690,7 +760,7 @@ impl GuiApp {
                 ctx.request_repaint_after(std::time::Duration::from_millis(200));
             }
         }
-        let mut msgs = Vec::new();
+        self.play.events.clear();
         if self.play.pump_next {
             // An answer was just sent: draw one frame that shows it went (the browser
             // replays the game in `pump`, which holds the page for a moment), then play on.
@@ -699,20 +769,24 @@ impl GuiApp {
         } else if let Some(h) = &self.play.handle {
             h.pump();
             while let Ok(m) = h.rx.try_recv() {
-                msgs.push(m);
+                self.play.inbox.push_back(m);
             }
         }
-        for m in msgs {
-            let mut m = m;
+        while let Some(mut m) = self.play.next_message(ctx, self.settings.play_pace) {
             // A player who is out has no name in the view any more: keep the one they had.
-            if let FromEngine::Ask { view, .. } | FromEngine::Over { view, .. } = &mut m {
+            if let FromEngine::Ask { view, .. } | FromEngine::Over { view, .. } | FromEngine::Step { view, .. } = &mut m {
                 for (k, p) in view.players.iter_mut().enumerate().filter(|(_, p)| p.name.is_empty()) {
                     if let Some(old) = self.play.view.as_ref().and_then(|v| v.players.get(k)) {
                         p.name = old.name.clone();
                     }
                 }
             }
+            self.play.note_events(&m, &self.db, self.settings.play_pace, ctx.input(|i| i.time));
             match m {
+                FromEngine::Step { view, .. } => {
+                    self.play.note_changes(&view);
+                    self.play.set_view(*view);
+                }
                 FromEngine::Ask {
                     ask,
                     view,
@@ -1110,7 +1184,9 @@ impl GuiApp {
     /// The Play tab.
     pub(super) fn play_tab(&mut self, ui: &mut Ui) {
         let ctx = ui.ctx().clone();
+        let skipped = self.play.hurry || self.play.pump_next;
         self.play_poll(&ctx);
+        self.effects_begin(&ctx, skipped);
         if self.play.handle.is_none() {
             self.central(ui, "play_setup", |this, ui| {
                 // Scrolls, so Start game is never below the fold on a phone, and the
@@ -1151,6 +1227,7 @@ impl GuiApp {
             self.play_hint_window(&ctx, ctx.content_rect());
         } else {
             self.play_table(ui);
+            self.effects_end(ui);
         }
         if self.play.report_open {
             let mut open = true;
@@ -1363,6 +1440,7 @@ impl GuiApp {
         {
             self.save_settings();
         }
+        self.effects_row(ui);
         ui.checkbox(
             &mut self.play.opts.show_bot_hands,
             "Show the bots' hands (for checking the AI)",

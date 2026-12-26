@@ -2,13 +2,14 @@
 //! puffs in two tones, tapered streaks, and cards turned to any angle. Everything goes into
 //! one mesh until a picture or text comes between, so a busy frame stays a few draw calls.
 
-use super::Face;
+use super::super::play::anchors::Look;
 use eframe::egui;
 use egui::epaint::Vertex;
-use egui::{Align2, Color32, FontFamily, FontId, Mesh, Painter, Pos2, Rect, Shape, TextureId, Vec2, pos2, vec2};
+use egui::{Align2, Color32, Mesh, Painter, Pos2, Rect, Shape, TextureId, Vec2, pos2, vec2};
 use std::f32::consts::TAU;
 
-pub const INK: Color32 = Color32::from_rgb(14, 12, 20);
+pub use super::super::theme::INK;
+use super::super::theme::display;
 
 /// A number in 0..1 from a seed: the same scatter every frame.
 pub fn rnd(seed: u32, k: u32) -> f32 {
@@ -75,16 +76,24 @@ pub struct Pose {
     pub size: Vec2,
     pub angle: f32,
     pub alpha: f32,
+    /// 0: the tile the table shows (`Look::tile`, a part of the card's scan); 1: the whole card.
+    pub whole: f32,
 }
 
 impl Pose {
     pub fn on(r: Rect) -> Pose {
-        Pose { center: r.center(), size: r.size(), angle: 0.0, alpha: 1.0 }
+        Pose { center: r.center(), size: r.size(), angle: 0.0, alpha: 1.0, whole: 0.0 }
     }
 
     /// A point of the card, both coordinates 0..1.
     fn at(&self, u: f32, v: f32) -> Pos2 {
         self.center + turn(vec2((u - 0.5) * self.size.x, (v - 0.5) * self.size.y), self.angle)
+    }
+
+    /// The part of the card's picture it shows.
+    fn window(&self, face: &Look) -> Rect {
+        let all = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
+        face.tile.map_or(all, |t| t.lerp_towards(&all, unit(self.whole)))
     }
 
     fn corners(&self, grow: f32) -> [Pos2; 4] {
@@ -308,7 +317,7 @@ impl<'a> Ink<'a> {
     }
 
     /// A card, face up, with a hard shadow `lift` below it and an ink edge.
-    pub fn card(&mut self, p: Pose, face: &Face, lift: f32) {
+    pub fn card(&mut self, p: Pose, face: &Look, lift: f32) {
         let ink = (p.size.x * 0.035).clamp(1.5, 5.0);
         if lift > 0.5 {
             let s = Pose { center: p.center + vec2(lift * 0.5, lift), ..p };
@@ -317,10 +326,11 @@ impl<'a> Ink<'a> {
         }
         let edge = INK.gamma_multiply(p.alpha);
         self.fan(p.center, &p.corners(ink), edge, edge);
-        match face.art {
+        match face.image {
             Some(tex) => {
                 let q = p.corners(0.0);
-                let uv = [pos2(0.0, 0.0), pos2(1.0, 0.0), pos2(1.0, 1.0), pos2(0.0, 1.0)];
+                let r = p.window(face);
+                let uv = [r.left_top(), r.right_top(), r.right_bottom(), r.left_bottom()];
                 let t = |a: usize, b: usize, c: usize| [(q[a], uv[a]), (q[b], uv[b]), (q[c], uv[c])];
                 self.textured(tex, &[t(0, 1, 2), t(0, 2, 3)], Color32::WHITE.gamma_multiply(p.alpha));
             }
@@ -329,11 +339,11 @@ impl<'a> Ink<'a> {
     }
 
     /// A card without a picture: its frame, a darker window for the art, a text box.
-    fn plain_face(&mut self, p: Pose, face: &Face) {
+    fn plain_face(&mut self, p: Pose, face: &Look) {
         let a = p.alpha;
         let part = |x0: f32, y0: f32, x1: f32, y1: f32| [p.at(x0, y0), p.at(x1, y0), p.at(x1, y1), p.at(x0, y1)];
-        let dark = mix(face.tint, INK, 0.5).gamma_multiply(a);
-        let (tint, pale) = (face.tint.gamma_multiply(a), mix(face.tint, Color32::WHITE, 0.75).gamma_multiply(a));
+        let dark = mix(face.color, INK, 0.5).gamma_multiply(a);
+        let (tint, pale) = (face.color.gamma_multiply(a), mix(face.color, Color32::WHITE, 0.75).gamma_multiply(a));
         for (q, c) in [
             (part(0.0, 0.0, 1.0, 1.0), tint),
             (part(0.08, 0.13, 0.92, 0.52), dark),
@@ -371,7 +381,7 @@ impl<'a> Ink<'a> {
     }
 
     /// The card broken into pieces that fly apart as `t` goes to 1.
-    pub fn shards(&mut self, p: Pose, face: &Face, t: f32, seed: u32) {
+    pub fn shards(&mut self, p: Pose, face: &Look, t: f32, seed: u32) {
         const NX: usize = 3;
         const NY: usize = 4;
         let node = |i: usize, j: usize| -> (f32, f32) {
@@ -383,6 +393,7 @@ impl<'a> Ink<'a> {
             (edge(i, NX, rnd(seed, k)), edge(j, NY, rnd(seed ^ 31, k)))
         };
         let alpha = p.alpha * (1.0 - ease_in(t));
+        let uv = p.window(face);
         let mut under = Vec::new();
         let mut tris = Vec::new();
         for j in 0..NY {
@@ -399,7 +410,7 @@ impl<'a> Ink<'a> {
                     let small = 1.0 - 0.45 * t;
                     let pts: [Pos2; 3] = std::array::from_fn(|v| at + turn(p.at(c[v].0, c[v].1) - home, spin) * small);
                     under.push((at, pts));
-                    tris.push(std::array::from_fn(|v| (pts[v], pos2(c[v].0, c[v].1))));
+                    tris.push(std::array::from_fn(|v| (pts[v], uv.lerp_inside(vec2(c[v].0, c[v].1)))));
                 }
             }
         }
@@ -408,11 +419,11 @@ impl<'a> Ink<'a> {
             let big = pts.map(|v| v + (v - *c).normalized() * 2.0);
             self.fan(*c, &big, ink, ink);
         }
-        match face.art {
+        match face.image {
             Some(tex) => self.textured(tex, &tris, Color32::WHITE.gamma_multiply(alpha)),
             None => {
                 for (k, (c, pts)) in under.iter().enumerate() {
-                    let col = mix(face.tint, INK, 0.45 * rnd(seed ^ 8, k as u32)).gamma_multiply(alpha);
+                    let col = mix(face.color, INK, 0.45 * rnd(seed ^ 8, k as u32)).gamma_multiply(alpha);
                     self.fan(*c, pts, col, col);
                 }
             }
@@ -421,14 +432,13 @@ impl<'a> Ink<'a> {
 
     /// Big words with an ink outline. Laid out at one size and scaled as a picture, so a
     /// growing number doesn't fill the font texture with every size on its way.
-    #[allow(clippy::too_many_arguments)]
-    pub fn words(&mut self, c: Pos2, text: &str, size: f32, scale: f32, angle: f32, family: &FontFamily, col: Color32) {
+    pub fn words(&mut self, c: Pos2, text: &str, size: f32, scale: f32, angle: f32, col: Color32) {
         let a = col.a() as f32 / 255.0;
         if a <= 0.01 || scale <= 0.01 {
             return;
         }
         self.flush();
-        let font = FontId::new(size, family.clone());
+        let font = display(size);
         let galley = self.painter.layout_no_wrap(text.to_string(), font, Color32::PLACEHOLDER);
         let half = Align2::CENTER_CENTER.anchor_size(Pos2::ZERO, galley.size()).min.to_vec2();
         let w = (size * 0.075).max(1.5);
@@ -444,8 +454,6 @@ impl<'a> Ink<'a> {
         for k in 0..8 {
             put(dir(TAU * k as f32 / 8.0) * w + vec2(0.0, w * 0.4), INK.gamma_multiply(a));
         }
-        // Twice, a little apart: the app's font is thin.
-        put(vec2(-size * 0.012, 0.0), col);
-        put(vec2(size * 0.012, 0.0), col);
+        put(Vec2::ZERO, col);
     }
 }

@@ -14,7 +14,7 @@
 
 use std::collections::HashSet;
 use super::*;
-use crate::gui::small_btn;
+use crate::gui::{gfx, small_btn};
 use crate::card::Card;
 use crate::gui::cards::{CARD_RATIO, CardLook, card_widget, paint_card};
 use crate::gui::token_art::{TokenArtDb, token_card};
@@ -152,7 +152,7 @@ fn phase_label(v: &GameView, phase: &str, blocked: &HashSet<u32>) -> String {
 /// The card to draw for a permanent: the database card; for a token, the card it copies
 /// ("Ultron Drone token") or its Scryfall token printing (`token_art`, picked when it
 /// arrived), else a plain token frame.
-fn perm_card(db: &crate::db::CardDb, x: &PermView, art: Option<usize>) -> Card {
+pub(super) fn perm_card(db: &crate::db::CardDb, x: &PermView, art: Option<usize>) -> Card {
     if let Some(c) = db.get(&x.name) {
         return c.clone();
     }
@@ -500,6 +500,8 @@ impl GuiApp {
             .show(ui, |ui| {
                 let full = ui.available_rect_before_wrap();
                 self.play.table_rect = Some(full);
+                gfx::backdrop(ui.painter(), full.expand(6.0), gfx::Scene::TABLE, ctx.input(|i| i.time) as f32);
+                ctx.request_repaint_after(std::time::Duration::from_millis(50));
                 self.play.perm_rects.clear();
                 self.play.mat_rects = vec![None; v.players.len()];
                 let opps: Vec<usize> = (0..v.players.len()).filter(|&p| p != v.seat).collect();
@@ -576,6 +578,12 @@ impl GuiApp {
                 self.combat_arrows(ui, &v, ask.as_ref());
                 ui.allocate_rect(full, Sense::hover());
             });
+        // While the bots' moves are shown, a tap or Space shows the rest at once.
+        if self.play.showing_moves()
+            && ctx.input(|i| i.pointer.any_click() || i.key_pressed(egui::Key::Space))
+        {
+            self.play.hurry = true;
+        }
         // Keyboard: Space does the main thing, Esc closes a menu.
         let typing = ctx.memory(|m| m.focused().is_some());
         if !typing && self.play.menu.is_none() {
@@ -1124,6 +1132,7 @@ impl GuiApp {
         {
             self.save_settings();
         }
+        self.effects_row(ui);
         ui.separator();
         // The card under the pointer (from the previous frame), large. Not on a phone: a tap
         // opens the card over the table, and here it pushed the log off the sheet.
@@ -1519,8 +1528,9 @@ impl GuiApp {
                 // the height of the other.
                 let merged = me && !phone;
                 let header = |ui: &mut Ui, this: &mut Self| {
+                    // A hit still in the air hasn't counted yet.
                     let life = ui.label(
-                        RichText::new(format!("{}", pl.life))
+                        RichText::new(format!("{}", this.play.fx.life_shown(p, pl.life)))
                             .size(if me && !phone {
                                 26.0
                             } else if me {
@@ -1917,6 +1927,12 @@ impl GuiApp {
     ) {
         let art = self.play.token_pick.get(&x.id).copied().flatten();
         let card = perm_card(&self.db, x, art);
+        // In flight: the effects draw it, its place stays empty.
+        if self.play.fx.hidden(x.id) || self.play.fx.away(x.id) {
+            let (rect, _) = ui.allocate_exact_size(vec2(w, w * CARD_RATIO), Sense::hover());
+            self.play.perm_rects.insert(x.id, rect);
+            return;
+        }
         let badge = (count > 1).then(|| format!("x{}", count));
         let resp = self.table_card(ui, &card, w, badge, false);
         let rect = resp.rect;
@@ -3202,7 +3218,7 @@ impl GuiApp {
                             ui.set_width(ui.available_width());
                             // The name, and the close button in the corner.
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
-                                close = ui.button("✖").on_hover_text("Close").clicked();
+                                close = ui.button("×").on_hover_text("Close").clicked();
                                 ui.with_layout(egui::Layout::left_to_right(egui::Align::Min), |ui| {
                                     ui.add(egui::Label::new(RichText::new(&i.card.name).strong()).wrap());
                                 });
