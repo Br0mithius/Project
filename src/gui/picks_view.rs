@@ -2,7 +2,7 @@
 //! it and which card each buy replaces (`crate::picks`), with a button that plays the
 //! leading cards in the deck. The Draft helper shows the same numbers for a pack.
 
-use super::home::{card as panel, help};
+use super::{home::help, kit::panel};
 use super::{Action, GuiApp, cards, columns_or_stack, cost_widget, page_title, small_btn, text_row};
 use crate::card::Card;
 use crate::deck::Deck;
@@ -11,9 +11,9 @@ use crate::optimize::ClaimReport;
 use crate::picks::{Basis, Judge, MAX_BUDGET, Origin, Pick, Plans, ROUND_FILE, Round, Tested};
 use eframe::egui::{self, Color32, RichText, ScrollArea, Sense, Ui};
 
-const GOOD: Color32 = Color32::from_rgb(130, 220, 140);
-const BAD: Color32 = Color32::from_rgb(255, 150, 110);
-const GOLD: Color32 = Color32::from_rgb(255, 205, 80);
+const GOOD: Color32 = super::theme::GOOD;
+const BAD: Color32 = super::theme::WARN;
+const GOLD: Color32 = super::theme::GOLD;
 
 /// How many cards one press of the test button plays.
 const TEST_CARDS: usize = 8;
@@ -330,9 +330,12 @@ impl GuiApp {
     }
 
     fn offers_list(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
+        panel(ui, "Best cards on offer", |ui| self.offers_body(ui, acts));
+    }
+
+    fn offers_body(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
         let Some(j) = &self.memo.picks else { return };
         let offers = j.offers.clone();
-        ui.label(RichText::new("Best cards on offer").strong().size(16.0));
         let planned: Vec<&str> = j.plans.best.iter().flat_map(|p| &p.picks).map(|(i, _)| offers[*i].card.name.as_str()).collect();
         // The plan's cards first, then the leaders, then lands nobody measured.
         let mut test: Vec<&Pick> = offers.iter().filter(|p| p.basis != Basis::Tested).collect();
@@ -355,12 +358,9 @@ impl GuiApp {
             ui.label(RichText::new("The estimates were checked with a Thanos deck. For a deck that wins less they can be several times too high: go by the tested cards.").small().color(GOLD));
         }
         ui.horizontal_wrapped(|ui| {
-            for (o, name) in [(None, "All"), (Some(Origin::Pool), "Pool"), (Some(Origin::Shop), "Shop"), (Some(Origin::Tree), "Skill Tree")] {
-                ui.selectable_value(&mut self.picks.only, o, name);
-            }
-            ui.separator();
-            ui.selectable_value(&mut self.picks.per_vp, false, "Most gain");
-            ui.selectable_value(&mut self.picks.per_vp, true, "Gain per VP");
+            let from = [(None, "All"), (Some(Origin::Pool), "Pool"), (Some(Origin::Shop), "Shop"), (Some(Origin::Tree), "Skill Tree")];
+            super::kit::segmented(ui, &mut self.picks.only, &from);
+            super::kit::segmented(ui, &mut self.picks.per_vp, &[(false, "Most gain"), (true, "Gain per VP")]);
         });
         let mut order: Vec<&Pick> =
             offers.iter().filter(|p| self.picks.only.is_none_or(|o| p.origin == o)).collect();
@@ -465,14 +465,9 @@ impl GuiApp {
 
     fn reference(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
         let listed = self.public_pool.counts.len();
-        egui::CollapsingHeader::new(if listed == 0 {
-            "Paste the trade pool".to_string()
-        } else {
-            format!("Trade pool list ({listed} cards)")
-        })
-        .id_salt("pool_list")
-        .default_open(listed == 0)
-        .show(ui, |ui| {
+        let title =
+            if listed == 0 { "Paste the trade pool".to_string() } else { format!("Trade pool list ({listed} cards)") };
+        super::kit::fold(ui, "pool_list", title, listed == 0, |ui| {
             ui.label(RichText::new("Copy the pool from Mana Mixer's trade page and paste it here (Ctrl+V), or drop the file on the box.").small());
             ScrollArea::vertical().id_salt("public_scroll").max_height(140.0).show(ui, |ui| {
                 ui.add(
@@ -499,7 +494,7 @@ impl GuiApp {
         let gone = crate::upgrades::unavailable(&self.data_dir);
         let extra = self.picks.round.extra.clone();
         if !gone.is_empty() || !extra.is_empty() {
-            egui::CollapsingHeader::new("Cards marked gone or added by hand").id_salt("gone").show(ui, |ui| {
+            super::kit::fold(ui, "gone", "Cards marked gone or added by hand", false, |ui| {
                 for n in &gone {
                     ui.horizontal_wrapped(|ui| {
                         if small_btn(ui, "Bring back").clicked() {
@@ -519,8 +514,8 @@ impl GuiApp {
                 }
             });
         }
-        egui::CollapsingHeader::new("Could come in packs").id_salt("packs").show(ui, |ui| self.pack_odds(ui, acts));
-        egui::CollapsingHeader::new("What cards cost").id_salt("prices").show(ui, |ui| {
+        super::kit::fold(ui, "packs", "Could come in packs", false, |ui| self.pack_odds(ui, acts));
+        super::kit::fold(ui, "prices", "What cards cost", false, |ui| {
             for (what, vp) in [("Mythic", 8), ("Rare", 4), ("Uncommon", 2), ("Common", 1)] {
                 ui.label(format!("{what}: {vp} VP traded in, {} VP to pick", vp * 2));
             }

@@ -4,7 +4,7 @@
 //! (`opening::DigAsk`) in short runs until one is clearly best or they are known to be close.
 
 use super::hands::{GOOD, RUN_MS, WARN, count, ordinal, win_bar};
-use super::home::{card as panel, help};
+use super::{home::help, kit::panel};
 use super::{CardLook, GuiApp};
 use crate::playtest::Prepared;
 use crate::playtest::opening::{self, DigAsk, Tally, Verdict};
@@ -239,8 +239,9 @@ impl GuiApp {
             } else {
                 format!("Put {} down, draw {}", n, n - least)
             };
-            let b = egui::Button::new(RichText::new(text).size(16.0)).min_size(vec2(200.0, 40.0));
-            if ui.add_enabled(n >= least, b).clicked() {
+            let size = vec2(200.0, 40.0);
+            let put = ui.add_enabled_ui(n >= least, |ui| super::theme::cel_button_sized(ui, &text, super::theme::Tone::Primary, 18.0, size));
+            if put.inner.clicked() {
                 let h = &mut self.hands;
                 h.dig.said = true;
                 h.to_top = true;

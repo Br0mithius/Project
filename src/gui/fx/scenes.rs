@@ -378,7 +378,7 @@ impl Scene<'_> {
             0.1
         };
         if k < 1.0 {
-            if token || matches!(from, Zone::Battlefield | Zone::Nowhere) {
+            if token || matches!(from, Zone::Nowhere) {
                 // Tokens are made where they stand: a star that opens into the card.
                 let o = overshoot(k);
                 let pts = Ink::star(s.rect.center(), s.rect.width() * 1.1 * (1.0 - k * 0.5), 0.35, 4, k * 1.5, seed);

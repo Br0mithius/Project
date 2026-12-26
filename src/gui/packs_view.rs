@@ -3,15 +3,15 @@
 //! Only the packs carry win rates: a reading never shows one, and a pack without a confirmed
 //! gain says so.
 
-use super::home::{card as panel, help};
+use super::{home::help, kit::panel};
 use super::{Action, GuiApp, Tab, columns_or_stack, page_title};
 use crate::archetypes::ARCHETYPES;
 use crate::synergy::{self, Group, Near, Wipe};
 use crate::theme_packs::{self, Change, Have, Kind, Pack, Row};
 use eframe::egui::{self, Color32, RichText, Ui};
 
-const GOOD: Color32 = Color32::from_rgb(130, 220, 140);
-const WARN: Color32 = Color32::from_rgb(255, 190, 110);
+const GOOD: Color32 = super::theme::GOOD;
+const WARN: Color32 = super::theme::WARN;
 
 /// Groups shown before "Show all".
 const FIRST: usize = 6;
@@ -119,13 +119,7 @@ impl GuiApp {
             }
             return;
         }
-        ui.horizontal(|ui| {
-            for (packs, name) in [(false, "My deck"), (true, "Packs")] {
-                if ui.selectable_label(self.packs.packs == packs, name).clicked() {
-                    self.packs.packs = packs;
-                }
-            }
-        });
+        super::kit::segmented(ui, &mut self.packs.packs, &[(false, "My deck"), (true, "Packs")]);
         let seen = self.packs_seen();
         let id = if self.packs.packs { "packs_scroll" } else { "synergy_scroll" };
         egui::ScrollArea::vertical().id_salt(id).auto_shrink([false, false]).show(ui, |ui| {
