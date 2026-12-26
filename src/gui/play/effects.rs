@@ -107,7 +107,7 @@ impl GuiApp {
     }
 
     /// Battle effects: Full, Reduced or Off.
-    pub(super) fn effects_row(&mut self, ui: &mut Ui) {
+    pub(in crate::gui) fn effects_row(&mut self, ui: &mut Ui) {
         let mut level = self.effects_level();
         let was = level;
         ui.horizontal_wrapped(|ui| {
