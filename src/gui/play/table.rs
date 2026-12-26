@@ -961,6 +961,16 @@ impl GuiApp {
             self.play.sheet_closed_at = Some(end);
             self.play.side_open = false;
         }
+        // VICTORY or DEFEAT is read first; a tap or a key moves on. The buttons below sleep
+        // from then on.
+        if self.play.fx.result_on() {
+            self.play.changed_at = Some(ctx.input(|i| i.time));
+            let press = |e: &egui::Event| matches!(e, egui::Event::PointerButton { pressed: true, .. } | egui::Event::Key { pressed: true, .. });
+            if ctx.input(|i| i.events.iter().any(press)) {
+                self.play.fx.skip_result();
+            }
+            return;
+        }
         let mut window = egui::Window::new("Game over")
             .collapsible(false)
             .resizable(false)

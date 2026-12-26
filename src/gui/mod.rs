@@ -5332,6 +5332,8 @@ impl eframe::App for GuiApp {
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         let frame_start = web_time::Instant::now();
+        // A shake of the card table doesn't stay behind on another page.
+        ctx.set_transform_layer(ui.layer_id(), egui::emath::TSTransform::IDENTITY);
         // Phone-width screens get finger-sized controls: buttons, checkboxes and menus at
         // least 36 px tall with 8 px between rows (about 44 px per tap target, the usual
         // touch guideline); the desktop keeps its compact sizes.

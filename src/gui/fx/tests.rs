@@ -26,7 +26,7 @@ fn frames(fx: &mut Fx, ctx: &egui::Context, a: &Anchors, from: f64, n: u32) -> f
     for _ in 0..n {
         t += 1.0 / 60.0;
         let input = egui::RawInput { time: Some(t), ..Default::default() };
-        ctx.run_ui(input, |ui| fx.paint(ui.ctx(), a)).textures_delta.clear();
+        ctx.run_ui(input, |ui| fx.paint(ui.painter(), a)).textures_delta.clear();
     }
     t
 }
@@ -196,4 +196,37 @@ fn a_turn_banner_makes_way_for_the_next() {
     let (old, new) = (&fx.cues[0], &fx.cues[1]);
     assert!((old.end - (new.at + scenes::BANNER_OUT)).abs() < 1e-9, "{} {}", old.end, new.at);
     assert!(new.end > new.at + 1.0);
+}
+
+#[test]
+fn with_effects_off_nothing_waits() {
+    let (ctx, a) = (egui::Context::default(), anchors());
+    let mut fx = Fx { level: Level::Off, ..Fx::default() };
+    let t = frames(&mut fx, &ctx, &a, 0.0, 2);
+    fx.feed(&[hit(1, Hit::Seat(1), 6), Event::GameOver { winner: Some(0), you_won: true }]);
+    assert_eq!(fx.life_shown(1, 34), 34);
+    assert!(!fx.result_on());
+    // One late frame is enough to be done with it.
+    frames(&mut fx, &ctx, &a, t, 1);
+    frames(&mut fx, &ctx, &a, t + 10.0, 1);
+    assert!(!fx.playing());
+}
+
+#[test]
+fn the_result_waits_for_victory_or_a_tap() {
+    let (ctx, a) = (egui::Context::default(), anchors());
+    let mut fx = Fx::default();
+    let mut t = frames(&mut fx, &ctx, &a, 0.0, 2);
+    let won = Event::GameOver { winner: Some(0), you_won: true };
+    fx.feed(&[won.clone()]);
+    t = frames(&mut fx, &ctx, &a, t, 60);
+    assert!(fx.result_on());
+    t = frames(&mut fx, &ctx, &a, t, 75);
+    assert!(!fx.result_on() && fx.playing());
+    frames(&mut fx, &ctx, &a, t, 60);
+    assert!(!fx.playing());
+    fx.feed(&[won]);
+    assert!(fx.result_on());
+    fx.skip_result();
+    assert!(!fx.result_on());
 }
