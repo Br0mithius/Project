@@ -42,7 +42,7 @@ fn zone(a: &Anchors, seat: usize, z: Zone) -> Rect {
         Zone::Graveyard => s.graveyard,
         Zone::Exile => s.exile,
         Zone::Command => s.command,
-        Zone::Stack | Zone::Battlefield | Zone::Nowhere => None,
+        Zone::Stack | Zone::Nowhere => None,
     });
     known.unwrap_or_else(|| match z {
         Zone::Stack => a.stack.last().copied().unwrap_or_else(|| {

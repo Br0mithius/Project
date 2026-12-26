@@ -170,8 +170,26 @@ seeds first (24,000 games a table, 70701-70704 and 70711-70714), the author's in
 | Opponents without the network: the rule | +7.9 ± 0.5 (+6.5) | +2.1 ± 0.5 (+1.1) |
 | Opponents without the network: the network | +9.3 ± 0.5 (+7.9) | +4.6 ± 0.6 (+4.2) |
 
-So the rule matches the network only at the realistic table against the new bots. The commander has to
-attack: keeping the whole team home, him too, once that power reaches your life gives +0.2 / -1.7.
+So the rule matches the network only at the realistic table against the new bots. Sending the commander seems
+to matter: keeping the whole team home, him too, once that power reaches your life gives +0.2 / -1.7, though
+that comparison also changes the threshold.
+
+On SIM 96, with the second network in every seat, the reviewer's fresh seeds first (36,000 games a table,
+70841-70846 and 70851-70856), the author's in brackets (48,000 a table, 70751-70754, 70801-70804 and
+70761-70764, 70811-70814):
+
+| Against the careful habit | Realistic | Stress |
+|---|---|---|
+| The rule | +6.5 ± 0.2 (+6.7) | +1.1 ± 0.2 (+1.1) |
+| The rule, and power 1 or 2 stays home below the line too | +7.4 ± 0.2 (+7.6) | +0.8 ± 0.2 (+1.1) |
+| The second attack network | +7.4 ± 0.2 (+7.2) | +3.5 ± 0.2 (+4.0) |
+
+Keeping power 1 or 2 home adds +0.87 ± 0.11 realistic and -0.15 ± 0.13 stress on all 84,000 games, so it is an
+extra for the realistic table, not a replacement.
+
+With the second network, a player at low life early is in much more danger. Under 10 life at the end of your
+turn on rounds 5 and 6, the chance to die before the end of your next turn is 54% realistic and 58% stress (author,
+70771 and 70772; the reviewer's own count, 70861 and 70862, gives 57% and 61%). On SIM 94 it was 14% and 20%.
 
 The network's gain is mostly from sending fewer small creatures: it holds back those of power 1 to 3, and
 copying only its choice of target gained nothing. Raw games: `play_guide/raw/sim94/rule/` in the project files.

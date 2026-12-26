@@ -60,50 +60,10 @@ impl GuiApp {
 
     /// After the table is drawn: the effects, over it.
     pub(super) fn effects_end(&mut self, ui: &Ui) {
-        self.note_places();
         self.play.fx.paint(ui.ctx(), &self.play.anchors);
         // Big hits knock the table aside.
         let shake = egui::emath::TSTransform::from_translation(self.play.fx.shake());
         ui.ctx().set_transform_layer(ui.layer_id(), shake);
-    }
-
-    /// Where the table drew each permanent and board.
-    fn note_places(&mut self) {
-        let (Some(v), Some(table)) = (&self.play.view, self.play.table_rect) else { return };
-        let mut at = std::mem::take(&mut self.play.anchors);
-        at.begin(v.players.len(), table);
-        for (s, m) in at.seats.iter_mut().zip(&self.play.mat_rects) {
-            s.mat = *m;
-            // The life total stands first in the header.
-            s.life = m.map(|m| egui::Rect::from_min_size(m.min + egui::vec2(8.0, 6.0), egui::vec2(36.0, 28.0)));
-        }
-        // Your hand is right below the table.
-        if let Some(s) = at.seats.get_mut(v.seat) {
-            s.hand = Some(egui::Rect::from_center_size(table.center_bottom() + egui::vec2(0.0, 80.0), egui::vec2(200.0, 100.0)));
-        }
-        for x in &v.perms {
-            // One of a pile of lands is drawn for them all.
-            let Some(r) = self.play.perm_rects.get(&x.id) else { continue };
-            at.perms.insert(x.id, *r);
-            let known = at.looks.get(&x.id).is_some_and(|l| l.image.is_some() && l.power == x.p as i32);
-            if known {
-                continue;
-            }
-            let art = self.play.token_pick.get(&x.id).copied().flatten();
-            let card = table::perm_card(&self.db, x, art);
-            let image = if self.settings.real_images { self.images.thumb(&card).map(|t| t.id()) } else { None };
-            at.looks.insert(x.id, anchors::Look {
-                name: x.name.clone(),
-                image,
-                tile: None,
-                color: crate::gui::cards::frame_color(&card),
-                power: x.p as i32,
-                creature: x.creature,
-                land: x.land,
-            });
-        }
-        at.trim(|id| v.perms.iter().any(|x| x.id == id));
-        self.play.anchors = at;
     }
 
     /// Battle effects: Full, Reduced or Off.
