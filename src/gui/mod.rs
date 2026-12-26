@@ -738,7 +738,7 @@ impl GuiApp {
             app.status = "Your pool is empty - drag your Mana Mixer file onto this window or paste it into the import box (Ctrl+V), or add cards one by one.".into();
         }
         // Ratings are downloaded once, on first launch; after that only when you ask
-        // (Settings > Update ratings), so the sites aren't hit repeatedly.
+        // (Settings > Card data), so the sites aren't hit repeatedly.
         let stamp = app.data_dir.join("ratings_downloaded.txt");
         if !crate::vfs::exists(&stamp) {
             let _ = crate::vfs::write(&stamp, crate::ratings::today());
@@ -1176,7 +1176,7 @@ impl GuiApp {
                                     String::new()
                                 } else {
                                     format!(
-                                        " Not in the card database (kept; try Settings > Update card database): {}",
+                                        " Not in the card database (kept; try Settings > Card data > Update card database): {}",
                                         r.unknown.join(", ")
                                     )
                                 }
@@ -1484,7 +1484,7 @@ impl GuiApp {
                 ui.separator();
                 if ui
                     .link(text)
-                    .on_hover_text("Open the Playtest Lab tab")
+                    .on_hover_text("Open the Lab")
                     .clicked()
                 {
                     self.tab = Tab::Lab;
@@ -2710,7 +2710,7 @@ impl GuiApp {
         let table = if target.table() {
             let g = crate::table::gauntlet(&self.table, &self.db);
             if g.is_empty() {
-                self.status = "No one is ticked as at your next table (Season & Rules > My table) - the lab can't play against it.".into();
+                self.status = "No one is ticked as at your next table (League > Season & table) - the lab can't play against it.".into();
                 if !target.league() {
                     return;
                 }
@@ -2863,7 +2863,7 @@ impl GuiApp {
                 };
                 self.status = match &report.best {
                     Some(b) => format!(
-                        "Playtest lab {} finished: a combination of {} swaps measured {} win-rate points - see the Playtest Lab tab.",
+                        "Playtest lab {} finished: a combination of {} swaps measured {} win-rate points - see the Lab page.",
                         against,
                         b.swaps.len(),
                         crate::lab::pts_se(&b.gain)
@@ -3121,7 +3121,7 @@ impl GuiApp {
                 })
                 .response
                 .on_hover_text(format!(
-                    "My next table: the real opponents ticked on Season & Rules > My table ({} decks ready). \
+                    "My next table: the real opponents ticked on League > Season & table ({} decks ready). \
                      Their decks are the fixed opponents of every game, in shuffled seats.",
                     at_table
                 ));

@@ -418,7 +418,7 @@ impl GuiApp {
             let g = crate::table::gauntlet(&self.table, &self.db);
             if g.is_empty() {
                 self.status =
-                    "No one is ticked as at your next table (Season & Rules > My table).".into();
+                    "No one is ticked as at your next table (League > Season & table).".into();
                 return;
             }
             Some(g)

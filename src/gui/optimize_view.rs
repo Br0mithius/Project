@@ -222,14 +222,14 @@ impl GuiApp {
                             self.rev += 1;
                             self.autosave();
                             self.status = format!(
-                                "Refined by playtests: {} change{} worth {:+.1} win-rate points on fresh games. Undo goes back to the draft; details under Playtest > Optimise.",
+                                "Refined by playtests: {} change{} worth {:+.1} win-rate points on fresh games. Undo goes back to the draft; details under Lab > Optimise.",
                                 n,
                                 if n == 1 { "" } else { "s" },
                                 g
                             );
                         } else if auto {
                             self.status = if rep.start != self.deck {
-                                "Playtest refinement finished, but the deck was edited meanwhile: see Playtest > Optimise to apply it.".into()
+                                "Playtest refinement finished, but the deck was edited meanwhile: see Lab > Optimise to apply it.".into()
                             } else {
                                 "Playtests found nothing clearly better than this build.".into()
                             };
