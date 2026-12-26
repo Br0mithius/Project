@@ -246,6 +246,11 @@ impl PlayState {
         self.view = Some(v);
     }
 
+    /// The table as it is shown now.
+    pub(super) fn shown(&self) -> Option<&GameView> {
+        self.view.as_ref()
+    }
+
     /// A game is running (not over yet).
     pub(super) fn in_game(&self) -> bool {
         self.handle.is_some() && self.over.is_none()

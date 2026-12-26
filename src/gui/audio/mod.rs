@@ -4,6 +4,7 @@
 
 #[cfg(not(target_arch = "wasm32"))]
 mod mixer;
+pub(super) mod cues;
 pub mod music;
 pub mod sfx;
 pub mod synth;
@@ -67,7 +68,7 @@ pub enum Scene {
 struct Gate {
     /// When each sound last started, in seconds.
     last: HashMap<Sfx, f64>,
-    starts: Vec<f64>,
+    starts: Vec<(Sfx, f64)>,
 }
 
 impl Gate {
@@ -78,14 +79,20 @@ impl Gate {
         if gap < 0.05 {
             return None;
         }
-        self.starts.retain(|t| at - t < 1.0);
+        self.starts.retain(|(_, t)| at - t < 2.0);
+        // A whole board dying is a few deaths to the ear, not one for each creature. (Every
+        // click answers a finger.)
+        let same = self.starts.iter().filter(|x| x.0 == s).count();
+        if same >= 4 && !matches!(s, Click | ToggleOn | ToggleOff) {
+            return None;
+        }
         let big = matches!(s, YourTurn | Win | Lose | PlayerOut | HitBig | CommanderLand);
-        let together = self.starts.iter().filter(|t| (at - *t).abs() < 0.08).count();
-        if !big && (together >= 4 || self.starts.len() >= 20) {
+        let near = |d: f64| self.starts.iter().filter(|(_, t)| (at - t).abs() < d).count();
+        if !big && (near(0.08) >= 4 || near(1.0) >= 20) {
             return None;
         }
         self.last.insert(s, at);
-        self.starts.push(at);
+        self.starts.push((s, at));
         Some(if gap < 0.25 { 0.65 } else { 1.0 })
     }
 }
@@ -96,6 +103,10 @@ pub struct Audio {
     gate: Gate,
     clock: web_time::Instant,
     rng: synth::Rng,
+    done: cues::Done,
+    /// For tests: what was asked for, and how far ahead.
+    #[cfg(test)]
+    log: Option<Vec<(Sfx, f32)>>,
 }
 
 impl Default for Audio {
@@ -106,6 +117,9 @@ impl Default for Audio {
             gate: Gate::default(),
             clock: web_time::Instant::now(),
             rng: synth::Rng::new(5),
+            done: Default::default(),
+            #[cfg(test)]
+            log: None,
         }
     }
 }
@@ -122,6 +136,10 @@ impl Audio {
 
     /// A sound `delay` seconds from now, from -1 (left) to 1 (right).
     pub fn play_at(&mut self, s: Sfx, delay: f32, pan: f32) {
+        #[cfg(test)]
+        if let Some(l) = &mut self.log {
+            return l.push((s, delay));
+        }
         if !self.set.on || self.set.effects <= 0.0 {
             return;
         }
@@ -244,6 +262,10 @@ mod tests {
         let n = more.into_iter().filter(|s| g.admit(*s, 1.1).is_some()).count();
         assert_eq!(n, 3);
         assert!(g.admit(Sfx::YourTurn, 1.1).is_some(), "the player's turn is always heard");
+        let mut g = Gate::default();
+        let heard = |g: &mut Gate, s: Sfx| (0..25).filter(|k| g.admit(s, *k as f64 * 0.1).is_some()).count();
+        assert!((4..=8).contains(&heard(&mut g, Sfx::Death)), "a board of 25 dies");
+        assert_eq!(heard(&mut Gate::default(), Sfx::Click), 25);
     }
 
     #[test]

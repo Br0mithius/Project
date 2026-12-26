@@ -97,6 +97,8 @@ pub struct Fx {
     /// The effects' own time, and the screen time it was last moved.
     clock: f64,
     seen: Option<f64>,
+    /// Events came since then.
+    fresh: bool,
     hurry_until: f64,
     /// Who blocks whom in this combat (blocker, attacker): the game doesn't say what dealt
     /// combat damage to a creature.
@@ -119,6 +121,7 @@ impl Default for Fx {
             cues: Vec::new(),
             clock: 0.0,
             seen: None,
+            fresh: false,
             hurry_until: 0.0,
             blocks: HashMap::new(),
             next: 0,
@@ -148,6 +151,8 @@ impl Fx {
         let how = schedule::Telling { level: self.level, at_once: self.at_once, me: self.me };
         self.cues.extend(schedule::plan(events, start, how, self.next, &self.blocks));
         self.next += events.len() as u64 * 2;
+        // They start at the next frame, however long ago the page was last drawn.
+        self.fresh = true;
         self.one_banner();
     }
 
@@ -309,7 +314,8 @@ impl Fx {
     }
 
     fn advance(&mut self, now: f64) {
-        let dt = self.seen.map_or(0.0, |s| (now - s).max(0.0));
+        let last = self.seen.filter(|_| !std::mem::take(&mut self.fresh));
+        let dt = last.map_or(0.0, |s| (now - s).max(0.0));
         self.seen = Some(now);
         if dt > 0.0 && dt < 0.25 {
             self.frame += (dt as f32 - self.frame) * 0.08;

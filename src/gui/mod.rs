@@ -5112,8 +5112,15 @@ impl eframe::App for GuiApp {
         if !acts.is_empty() {
             self.apply(acts, &ctx);
         }
-        let playing = self.tab == Tab::Play && self.play.in_game();
-        let scene = if playing { audio::Scene::Game { heat: 0.0 } } else { audio::Scene::Pages };
+        let mut scene = audio::Scene::Pages;
+        if let Some(v) = self.play.shown().filter(|_| self.tab == Tab::Play) {
+            if self.play.in_game() {
+                scene = audio::Scene::Game { heat: audio::cues::heat(v) };
+            }
+            if let Some(t) = self.audio.game(&self.play.fx, v, ctx.input(|i| i.time)) {
+                ctx.request_repaint_after(std::time::Duration::from_secs_f64(t));
+            }
+        }
         self.audio.frame(&ctx, &self.settings.sound, scene);
         if std::env::var_os("MSH_PERF").is_some() {
             eprintln!(
