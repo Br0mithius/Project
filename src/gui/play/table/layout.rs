@@ -72,9 +72,9 @@ fn places(full: Rect, opps: usize, phone: bool, dock_h: f32) -> Places {
         let plate = line(dock.min.y - 42.0, 38.0);
         // What is left: a little more than half of it is yours.
         let y0 = top + plate_h + 3.0;
-        let room = (plate.min.y - y0 - 26.0 - 8.0).max(80.0);
+        let room = (plate.min.y - y0 - 34.0 - 8.0).max(80.0);
         let boards = line(y0, room * 0.45);
-        let track = line(boards.max.y + 2.0, 24.0);
+        let track = line(boards.max.y + 2.0, 32.0);
         let mine = Rect::from_min_max(pos2(r.min.x, track.max.y + 2.0), pos2(r.max.x, plate.min.y - 4.0));
         return Places { plates, boards, track, mine, plate, hand, dock };
     }
@@ -150,7 +150,8 @@ impl GuiApp {
         }
         self.mat(ui, at.mine.with_min_y(mine.min.y), CYAN, v.active == v.seat);
         self.board(ui, v, ask, v.seat, mine, false, false, clicks);
-        self.turn_track(ui, v, track);
+        let bar = Rect::from_min_max(pos2(track.max.x - if phone { 124.0 } else { 136.0 }, track.min.y), track.max);
+        self.turn_track(ui, v, Rect::from_min_max(track.min, pos2(bar.min.x - 4.0, track.max.y)));
         for (k, &p) in opps.iter().enumerate() {
             self.plate(ui, v, ask, p, at.plates[k], if phone { Plate::Small } else { Plate::Row }, clicks);
         }
@@ -168,15 +169,20 @@ impl GuiApp {
         let hand = if opening { at.mine.shrink2(vec2(30.0, 16.0)) } else { at.hand };
         self.hand_fan(ui, v, ask, hand, opening, clicks);
         self.dock(ui, v, ask, at.dock, clicks);
-        if !phone {
-            let w = 96.0;
-            let r = Rect::from_min_size(pos2(track.max.x - w, track.min.y), vec2(w, track.height()));
-            let mut bar = ui.new_child(egui::UiBuilder::new().max_rect(r).layout(egui::Layout::right_to_left(egui::Align::Center)));
-            let words = if self.play.side_open { "Close" } else { "Game & log" };
-            if cel_button_sized(&mut bar, words, Tone::Quiet, 13.0, vec2(0.0, 20.0)).clicked() {
-                self.play.side_open = !self.play.side_open;
-            }
+        self.table_bar(ui, bar);
+    }
+
+    /// The other pages, Settings and the log, at the end of the turn track.
+    fn table_bar(&mut self, ui: &mut Ui, r: Rect) {
+        let mut bar = ui.new_child(egui::UiBuilder::new().max_rect(r).layout(egui::Layout::right_to_left(egui::Align::Center)));
+        bar.spacing_mut().item_spacing.x = 6.0;
+        bar.spacing_mut().interact_size.y = r.height() - 6.0;
+        bar.spacing_mut().button_padding = vec2(9.0, 2.0);
+        let words = if self.play.side_open { "Close" } else { "Log" };
+        if cel_button_sized(&mut bar, words, Tone::Quiet, 14.0, vec2(0.0, r.height() - 8.0)).on_hover_text("The log, and buttons for the game").clicked() {
+            self.play.side_open = !self.play.side_open;
         }
+        self.nav_menu(&mut bar);
     }
 
     /// The ground under a board, brighter for whoever's turn it is.

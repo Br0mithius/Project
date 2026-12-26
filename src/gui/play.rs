@@ -469,6 +469,11 @@ impl PlayState {
         self.handle.is_some() && !self.classic
     }
 
+    /// The card table is what is on screen (not the text view, nor the wait for the shuffle).
+    pub(super) fn shows_table(&self) -> bool {
+        self.on_table() && self.view.is_some()
+    }
+
     fn running(&self) -> bool {
         self.handle.is_some() && self.over.is_none() && self.failed.is_none()
     }

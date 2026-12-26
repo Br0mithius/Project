@@ -408,16 +408,6 @@ impl GuiApp {
             self.play.hover_shown = Some(h);
         }
 
-        let phone = Self::narrow(ui);
-        if phone && !self.play.in_game() {
-            // During a game the button is on the app's own top row (`game_bar`).
-            Panel::top("table_side_bar").show(ui, |ui| {
-                let label = if self.play.side_open { "Close log" } else { "Game & log" };
-                if ui.selectable_label(self.play.side_open, label).clicked() {
-                    self.play.side_open = !self.play.side_open;
-                }
-            });
-        }
         egui::CentralPanel::default().frame(egui::Frame::new()).show(ui, |ui| {
             let full = ui.available_rect_before_wrap();
             self.lay_table(ui, &v, ask.as_ref(), full, &mut clicks);
@@ -431,7 +421,7 @@ impl GuiApp {
             self.play.hurry = true;
         }
         // Keyboard: Space does the main thing, Esc closes a menu.
-        let typing = ctx.memory(|m| m.focused().is_some());
+        let typing = ctx.memory(|m| m.focused().is_some()) || self.settings_ui.open;
         if !typing && self.play.menu.is_none() {
             if ctx.input(|i| i.key_pressed(egui::Key::Space)) {
                 let main = match ask.as_ref() {
