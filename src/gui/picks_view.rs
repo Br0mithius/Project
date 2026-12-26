@@ -2,7 +2,7 @@
 //! it and which card each buy replaces (`crate::picks`), with a button that plays the
 //! leading cards in the deck. The Draft helper shows the same numbers for a pack.
 
-use super::home::{card as panel, help};
+use super::{home::help, kit::panel};
 use super::{Action, GuiApp, cards, columns_or_stack, cost_widget, page_title, small_btn, text_row};
 use crate::card::Card;
 use crate::deck::Deck;

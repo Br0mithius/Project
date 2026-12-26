@@ -991,7 +991,7 @@ impl GuiApp {
 
     fn night_saved(&mut self, ui: &mut Ui) {
         let Some(r) = self.night.game.saved.clone() else { return };
-        super::home::card(ui, if r.won { "You won" } else { "Game saved" }, |ui| {
+        super::kit::panel(ui, if r.won { "You won" } else { "Game saved" }, |ui| {
             let who = if r.won { "You" } else { r.winner.as_str() };
             let how = if r.how.is_empty() { String::new() } else { format!(" ({})", r.how) };
             ui.label(format!("{} won on turn {}{}.", who, r.turns, how));

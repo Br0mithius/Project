@@ -6,7 +6,7 @@
 //! Under the league's own rule (ten cards, any number to the bottom, back up to seven) the
 //! question is which cards to put down: `hands_dig`.
 
-use super::home::{card as panel, help};
+use super::{home::help, kit::panel};
 use super::{Action, CardLook, GuiApp, columns_or_stack, page_title, scroll_row};
 use crate::analysis;
 use crate::playtest::Prepared;

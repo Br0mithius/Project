@@ -3,7 +3,7 @@
 //! Only the packs carry win rates: a reading never shows one, and a pack without a confirmed
 //! gain says so.
 
-use super::home::{card as panel, help};
+use super::{home::help, kit::panel};
 use super::{Action, GuiApp, Tab, columns_or_stack, page_title};
 use crate::archetypes::ARCHETYPES;
 use crate::synergy::{self, Group, Near, Wipe};

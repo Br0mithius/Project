@@ -438,7 +438,7 @@ fn gain_text(m: &crate::playtest::lab::Measure) -> RichText {
 }
 
 fn show_opt_report(ui: &mut Ui, r: &OptReport) {
-    super::home::card(ui, "Optimiser result", |ui| {
+    super::kit::panel(ui, "Optimiser result", |ui| {
         ui.label(
             RichText::new(if r.table_decks > 0 {
                 format!(
@@ -523,7 +523,7 @@ fn show_opt_report(ui: &mut Ui, r: &OptReport) {
 }
 
 fn show_claims(ui: &mut Ui, c: &ClaimReport) {
-    super::home::card(ui, "Claims tested in your deck", |ui| {
+    super::kit::panel(ui, "Claims tested in your deck", |ui| {
         ui.label(
             RichText::new(format!(
                 "{} cards played in your deck in place of the card shown ({} skipped: off-colour, unclaimable or already in). Gain = win-rate points over your deck; the top rows were measured again on fresh games.",

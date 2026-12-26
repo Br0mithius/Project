@@ -7,15 +7,20 @@ mod cards;
 mod hands;
 mod hands_dig;
 mod home;
+mod icons;
 mod images;
+mod kit;
 mod lab_extra;
+mod nav;
 mod night;
 mod opponents;
 mod optimize_view;
 mod packs_view;
 mod picks_view;
 mod play;
+mod settings_view;
 mod table_view;
+mod theme;
 mod token_art;
 
 use crate::analysis::{self, SimResult, curve_label};
@@ -30,6 +35,7 @@ use egui::{
     TextureHandle, Ui, Vec2, pos2, vec2,
 };
 use images::ImageCache;
+use kit::page_title;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
@@ -108,38 +114,15 @@ enum Tab {
     Packs,
 }
 
-/// Navigation: sections across the top, each with its pages underneath.
-const GROUPS: [(&str, &[(Tab, &str)]); 5] = [
-    ("Home", &[(Tab::Home, "Home")]),
-    (
-        "Deck",
-        &[
-            (Tab::Build, "Builder"),
-            (Tab::Stats, "Stats & mana"),
-            (Tab::Commanders, "Commanders"),
-            (Tab::Archetypes, "Archetypes"),
-            (Tab::Packs, "Packs & synergy"),
-        ],
-    ),
-    (
-        "Playtest",
-        &[
-            (Tab::Lab, "Lab & optimiser"),
-            (Tab::Play, "Play a game"),
-            (Tab::Hands, "Opening hands"),
-        ],
-    ),
-    (
-        "League",
-        &[
-            (Tab::Picks, "Picks & trades"),
-            (Tab::Draft, "Draft helper"),
-            (Tab::Night, "Game night"),
-            (Tab::Season, "Season, table & game log"),
-        ],
-    ),
-    ("My pool", &[(Tab::Collection, "My pool")]),
-];
+/// The page to open at the start, for screenshots: browser storage `clo-page`, or on the
+/// desktop MSH_PAGE, holds a page's name in `TABS`.
+fn start_page() -> Option<Tab> {
+    #[cfg(target_arch = "wasm32")]
+    let name = web_sys::window()?.local_storage().ok()??.get_item("clo-page").ok()??;
+    #[cfg(not(target_arch = "wasm32"))]
+    let name = std::env::var("MSH_PAGE").ok()?;
+    TABS.iter().find(|(_, n)| n.eq_ignore_ascii_case(&name)).map(|(t, _)| *t)
+}
 
 /// A phone's row of buttons that stays one row however many there are: it scrolls sideways.
 fn scroll_row(ui: &mut Ui, id: &str, add: impl FnOnce(&mut Ui)) {
@@ -158,8 +141,9 @@ const WEB_NOTE: &str = "The web version runs long jobs (Lab, card power, optimis
     turns off. Card images come from Scryfall and are kept in this browser; EDHREC and \
     Playgroup.gg ratings are desktop-only. Your pool, decks and settings are kept in this browser.";
 
-#[allow(dead_code)]
-const TABS: [(Tab, &str); 13] = [
+/// Every page by a name of its own.
+const TABS: [(Tab, &str); 14] = [
+    (Tab::Home, "Home"),
     (Tab::Build, "Deck Builder"),
     (Tab::Lab, "Playtest Lab"),
     (Tab::Play, "Play"),
@@ -524,6 +508,8 @@ pub struct GuiApp {
     /// Picks & trades: this round's numbers, played results.
     picks: picks_view::PicksState,
     home: home::HomeState,
+    nav: nav::NavState,
+    settings_ui: settings_view::SettingsUi,
     /// Archetypes tab.
     arch: arch_tab::ArchState,
     packs: packs_view::PacksState,
@@ -680,7 +666,7 @@ impl GuiApp {
                 c
             ),
             None => {
-                "Welcome! Pick a commander on the Commanders tab, or click any card to inspect it."
+                "Welcome! Pick a commander on Deck > Commanders, or click any card to inspect it."
                     .into()
             }
         };
@@ -704,6 +690,8 @@ impl GuiApp {
             images,
             tab: Tab::Home,
             home: Default::default(),
+            nav: Default::default(),
+            settings_ui: Default::default(),
             selected: None,
             status: welcome,
             search: String::new(),
@@ -789,6 +777,9 @@ impl GuiApp {
         app.night = night::NightUi::load(&app.data_dir);
         if app.night.game.playing() {
             app.tab = Tab::Night;
+        }
+        if let Some(t) = start_page() {
+            app.tab = t;
         }
         app
     }
@@ -1424,452 +1415,6 @@ impl GuiApp {
         if ui.button("Copy my whole pool for Mana Mixer").clicked() {
             acts.push(Action::Copy(league::export_pool(&self.db, &self.coll), "your pool list"));
             ui.close();
-        }
-    }
-
-    /// A switch for each new set outside the league (`sets`); off as shipped.
-    fn new_sets_menu(&mut self, ui: &mut Ui) {
-        let known = crate::sets::known(&self.data_dir);
-        if known.is_empty() {
-            return;
-        }
-        ui.separator();
-        ui.label(RichText::new("New sets (not in the league yet)").strong());
-        for s in known {
-            let mut on = self.db.extra_sets.contains(&s.code);
-            let label = if s.is_preview() {
-                format!("{} (previews, out {})", s.name, s.released)
-            } else {
-                s.name.clone()
-            };
-            let changed = ui
-                .add_enabled(self.data_job.is_none(), egui::Checkbox::new(&mut on, label))
-                .on_hover_text(
-                    "On: its cards join the card list, so decks, opponents and tests made from every card can use them. \
-                     Turn it off for league decks.",
-                )
-                .changed();
-            if changed {
-                self.status = match self.switch_set(&s.code, on) {
-                    Ok(()) => format!("{} is {}.", s.name, if on { "on" } else { "off" }),
-                    Err(e) => e,
-                };
-            }
-        }
-    }
-
-    fn switch_set(&mut self, code: &str, on: bool) -> Result<(), String> {
-        crate::sets::set_enabled(&self.data_dir, code, on)?;
-        let mut db = CardDb::load(&self.data_dir.join("cards.json"))?;
-        db.attach_ratings(&self.data_dir);
-        token_art::TokenArtDb::use_sets(&self.data_dir, &db.extra_sets);
-        self.db = db;
-        self.rev += 1;
-        Ok(())
-    }
-
-    /// The Settings button. Its menu stays open while things in it are changed, until a click
-    /// beside it.
-    fn settings_button(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
-        let stay = egui::containers::menu::MenuConfig::new()
-            .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside);
-        egui::containers::menu::MenuButton::new("Settings")
-            .config(stay)
-            .ui(ui, |ui| self.settings_menu(ui, acts));
-    }
-
-    /// The Settings menu. It never grows past the window and scrolls when it's longer, so at
-    /// a large text size the control that set it stays in reach.
-    fn settings_menu(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
-        let screen = ui.ctx().content_rect();
-        ui.set_max_width((screen.width() - 24.0).min(460.0));
-        let height = (screen.height() - 70.0).max(120.0);
-        ScrollArea::vertical()
-            .id_salt("settings_menu")
-            .max_height(height)
-            // (Else a popup's own limit, about 400 px, cuts it short.)
-            .min_scrolled_height(height)
-            // (A menu's own layout stretches the words to both edges.)
-            .show(ui, |ui| ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| self.settings_items(ui, acts)));
-    }
-
-    /// What the Settings menu holds: card images, ratings data, zoom, readability.
-    #[allow(unused_variables)]
-    fn settings_items(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
-        // A phone gets - and + instead of sliders: a swipe that began on a slider changed it.
-        let narrow = Self::narrow(ui);
-        #[cfg(target_arch = "wasm32")]
-        if Self::narrow(ui) {
-            // On a computer this note is on the header's "web preview" label.
-            ui.label(RichText::new(WEB_NOTE).small().weak());
-            ui.separator();
-        }
-        if ui.button("Import my pool from Mana Mixer...").clicked() {
-            self.tab = Tab::Collection;
-            ui.close();
-        }
-        ui.separator();
-        if ui
-            .checkbox(&mut self.settings.real_images, "Show official card images (full art, from Scryfall)")
-            .changed()
-        {
-            self.images.enabled = self.settings.real_images;
-            self.save_settings();
-        }
-        ui.label(
-            RichText::new(format!(
-                "{} images saved on this device, {} downloading, {} unavailable. Each image is downloaded once and then kept.",
-                self.images.loaded(),
-                self.images.pending(),
-                self.images.failures()
-            ))
-            .small(),
-        );
-        // Desktop only: the images folder (the web keeps images in the browser).
-        #[cfg(not(target_arch = "wasm32"))]
-        ui.horizontal(|ui| {
-            ui.label(RichText::new(self.images.folder().display().to_string()).small().weak());
-            if small_btn(ui, "Open folder").clicked() {
-                let dir = self.images.folder().to_path_buf();
-                let _ = crate::vfs::create_dir_all(&dir);
-                let opener = if cfg!(windows) {
-                    "explorer"
-                } else if cfg!(target_os = "macos") {
-                    "open"
-                } else {
-                    "xdg-open"
-                };
-                let _ = std::process::Command::new(opener).arg(&dir).spawn();
-            }
-        });
-        if let Some(e) = &self.images.last_error {
-            ui.label(RichText::new(format!("Last download problem: {}", e)).small().color(Color32::from_rgb(255, 170, 120)));
-        }
-        if ui.button("Download images for my whole pool").clicked() {
-            let names: Vec<String> = self.coll.counts.keys().cloned().collect();
-            let cards: Vec<Card> = names.iter().filter_map(|n| self.db.get(n).cloned()).collect();
-            let n = self.images.prefetch(cards.iter());
-            self.status = format!("Downloading {} card images in the background.", n);
-            ui.close();
-        }
-        if ui.button("Download images for the whole set (for drafting)").clicked() {
-            let cards: Vec<Card> = self.db.cards.iter().filter(|c| !c.is_basic()).cloned().collect();
-            let n = self.images.prefetch(cards.iter());
-            self.status = format!("Downloading {} card images in the background (about a minute).", n);
-            ui.close();
-        }
-        if self.images.failures() > 0 && ui.button("Retry images that failed").clicked() {
-            self.images.retry_failed();
-        }
-        ui.separator();
-        ui.label(RichText::new("Rankings data").strong());
-        ui.label(
-            RichText::new(if self.db.edhrec.is_empty() {
-                "No EDHREC data yet.".to_string()
-            } else {
-                format!(
-                    "EDHREC from {} ({} cards ranked, {} commander pages).",
-                    self.db.edhrec.fetched,
-                    self.db.edhrec.ranked_cards(),
-                    self.db.edhrec.commander_count()
-                )
-            })
-            .small(),
-        );
-        if !self.db.tags_date.is_empty() {
-            ui.label(RichText::new(format!("Scryfall Tagger tags from {}.", self.db.tags_date)).small());
-        }
-        ui.label(
-            RichText::new("Downloaded once and saved; re-downloaded only when you press a button below.")
-                .small()
-                .weak(),
-        );
-        if ui.add_enabled(self.data_job.is_none(), egui::Button::new(UPDATE_RATINGS)).clicked() {
-            self.start_data_download();
-            ui.close();
-        }
-        // Desktop only: the web version can't download the card database.
-        if cfg!(not(target_arch = "wasm32"))
-            && ui
-                .add_enabled(self.data_job.is_none(), egui::Button::new("Update card database (all league sets)"))
-            .on_hover_text("Adds new cards from Marvel Super Heroes, The Hobbit, Reality Fracture, Nauctis and Foundations via Scryfall")
-            .clicked()
-        {
-            self.force_card_update = true;
-            self.start_data_download();
-            ui.close();
-        }
-        self.new_sets_menu(ui);
-        ui.separator();
-        // (Nothing rests on a card on a phone: see with_zoom.)
-        if !narrow {
-            if ui
-                .checkbox(&mut self.settings.hover_zoom, "Zoom in on a card when the mouse rests on it")
-                .changed()
-            {
-                self.save_settings();
-            }
-            ui.add_enabled_ui(self.settings.hover_zoom, |ui| {
-                ui.label("Zoomed card size");
-                if ui.add(egui::Slider::new(&mut self.settings.zoom_width, 260.0..=620.0)).changed() {
-                    self.save_settings();
-                }
-            });
-            ui.separator();
-        }
-        ui.label(RichText::new("Readability").strong());
-        let size = ui.horizontal_wrapped(|ui| {
-            ui.label("Text and controls size");
-            if narrow {
-                ui.end_row();
-                if stepper(ui, &mut self.settings.text_scale, 0.8..=1.8, 0.1, |v| format!("{:.0}%", v * 100.0)) {
-                    self.save_settings();
-                }
-                return;
-            }
-            // The new size applies when the slider is let go: applied during the drag, it moved
-            // the slider under the finger and the value ran away.
-            let id = egui::Id::unique("text_scale_drag");
-            let mut v = ui.data(|d| d.get_temp(id)).unwrap_or(self.settings.text_scale);
-            let r = ui.add(
-                egui::Slider::new(&mut v, 0.8..=1.8)
-                    .step_by(0.05)
-                    .custom_formatter(|v, _| format!("{:.0}%", v * 100.0)),
-            );
-            if r.drag_stopped() || (r.changed() && !r.dragged()) {
-                ui.data_mut(|d| d.remove::<f32>(id));
-                self.settings.text_scale = v;
-                self.save_settings();
-            } else if r.dragged() {
-                ui.data_mut(|d| d.insert_temp(id, v));
-            }
-        });
-        if self.play.in_game() && ui.ctx().zoom_factor() < self.settings.text_scale - 0.01 {
-            ui.label(
-                RichText::new("The card table stays at the largest size that fits. Other pages use this size.")
-                    .small()
-                    .weak(),
-            );
-        }
-        if !narrow {
-            size.response.on_hover_text("Ctrl and + / Ctrl and - also change it, Ctrl and 0 resets it.");
-        }
-        if ui
-            .checkbox(&mut self.settings.high_contrast, "High-contrast text (brighter notes and hints)")
-            .changed()
-        {
-            apply_contrast(ui.ctx(), self.settings.high_contrast);
-            self.save_settings();
-        }
-        ui.separator();
-        ui.label("Card size in lists");
-        let v = &mut self.settings.card_width;
-        let changed = if narrow {
-            stepper(ui, v, 100.0..=240.0, 10.0, |v| format!("{:.0}", v))
-        } else {
-            ui.add(egui::Slider::new(v, 100.0..=240.0)).changed()
-        };
-        if changed {
-            self.save_settings();
-        }
-    }
-
-    /// Every page in one menu, for a one-row phone header.
-    fn pages_menu(&mut self, ui: &mut Ui) {
-        ui.menu_button("Pages ▾", |ui| {
-            for (name, pages) in GROUPS.iter() {
-                if let [(t, _)] = pages {
-                    // A section of one page opens at once.
-                    if ui.button(*name).clicked() {
-                        self.tab = *t;
-                        ui.close();
-                    }
-                    continue;
-                }
-                ui.menu_button(*name, |ui| {
-                    for (t, label) in pages.iter() {
-                        if ui.selectable_label(self.tab == *t, *label).clicked() {
-                            self.tab = *t;
-                            ui.close();
-                        }
-                    }
-                });
-            }
-        });
-    }
-
-    /// A phone during a game: one row instead of the title, the sections and their pages,
-    /// so the table gets the height. "Pages" leads everywhere else; the game waits.
-    fn game_bar(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
-        ui.horizontal(|ui| {
-            self.pages_menu(ui);
-            self.settings_button(ui, acts);
-            if self.play.on_table() {
-                let label = if self.play.side_open { "Close log" } else { "Game & log" };
-                if ui.selectable_label(self.play.side_open, label).clicked() {
-                    self.play.side_open = !self.play.side_open;
-                }
-            }
-        });
-    }
-
-    fn top_bar(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
-        if Self::narrow(ui) && self.tab == Tab::Play && self.play.in_game() {
-            self.game_bar(ui, acts);
-            return;
-        }
-        if Self::narrow(ui) && self.tab == Tab::Night && self.night.game.playing() {
-            // Wrapped: with large text the row is wider than the screen.
-            ui.horizontal_wrapped(|ui| {
-                self.pages_menu(ui);
-                self.night_bar(ui);
-            });
-            return;
-        }
-        // Wrapped, so a narrow window or large text size never pushes Settings off screen.
-        ui.horizontal_wrapped(|ui| {
-            let narrow = Self::narrow(ui);
-            if narrow {
-                // Phone: session, deck name, Deck menu and Settings share one row; the
-                // app's name is on the home screen icon and the page title.
-                ui.spacing_mut().item_spacing.x = 6.0;
-            } else {
-                ui.label(
-                    RichText::new("Commander League Deck Optimizer")
-                        .heading()
-                        .strong()
-                        .color(Color32::from_rgb(255, 205, 80)),
-                );
-                #[cfg(target_arch = "wasm32")]
-                ui.label(RichText::new("web preview").small().color(Color32::from_rgb(140, 200, 255)))
-                    .on_hover_text(WEB_NOTE);
-                ui.separator();
-            }
-            // Session picker.
-            let current = league::session(self.rules.session);
-            let label = match current {
-                Some(s) if narrow => format!("Session {}", s.number),
-                None if narrow => "Custom".to_string(),
-                Some(s) => {
-                    let (size, single) = s.deck_rules();
-                    format!(
-                        "Session {} · {} · {} cards{}",
-                        s.number,
-                        s.date_label(),
-                        size,
-                        if single { " · singleton" } else { "" }
-                    )
-                }
-                None => format!("Custom rules · {} cards", self.rules.deck_size),
-            };
-            egui::ComboBox::from_id_salt("session")
-                .selected_text(label)
-                .width(if narrow { 96.0 } else { 300.0 })
-                .show_ui(ui, |ui| {
-                    let next = league::upcoming_session().number;
-                    for s in &league::SESSIONS {
-                        let (size, single) = s.deck_rules();
-                        let text = format!(
-                            "{:>2}. {} - {} cards{}{}",
-                            s.number,
-                            s.date_label(),
-                            size,
-                            if single { ", singleton" } else { "" },
-                            if s.number == next { "  (next)" } else { "" }
-                        );
-                        if ui.selectable_label(self.rules.session == s.number, text).clicked() {
-                            acts.push(Action::Session(s.number));
-                        }
-                    }
-                });
-            if narrow {
-                // Phone: the deck name and one Deck menu (save, open, new, undo, export).
-                ui.add(
-                    egui::TextEdit::singleline(&mut self.deck_name)
-                        .hint_text("Deck name")
-                        .desired_width((ui.available_size_before_wrap().x - 162.0).max(80.0)),
-                );
-                ui.menu_button("Deck ▾", |ui| {
-                    if ui.button("Save").clicked() {
-                        acts.push(Action::Save);
-                        ui.close();
-                    }
-                    ui.menu_button("Open", |ui| self.open_deck_menu(ui, acts));
-                    if ui.button("New deck").clicked() {
-                        acts.push(Action::NewDeck);
-                        ui.close();
-                    }
-                    if ui.add_enabled(!self.history.is_empty(), egui::Button::new("Undo")).clicked() {
-                        acts.push(Action::Undo);
-                        ui.close();
-                    }
-                    ui.menu_button("Export", |ui| self.export_menu(ui, acts));
-                });
-                self.settings_button(ui, acts);
-                return;
-            }
-            ui.separator();
-            ui.label("Deck:");
-            ui.add(egui::TextEdit::singleline(&mut self.deck_name).desired_width(140.0));
-            if ui.button("Save").on_hover_text("Save to the decks folder").clicked() {
-                acts.push(Action::Save);
-            }
-            ui.menu_button("Open", |ui| self.open_deck_menu(ui, acts));
-            if ui.button("New").clicked() {
-                acts.push(Action::NewDeck);
-            }
-            if ui.add_enabled(!self.history.is_empty(), egui::Button::new("Undo")).clicked() {
-                acts.push(Action::Undo);
-            }
-            ui.menu_button("Export", |ui| self.export_menu(ui, acts));
-            self.settings_button(ui, acts);
-        });
-        ui.add_space(2.0);
-        // Sections, then the current section's pages.
-        let current = GROUPS
-            .iter()
-            .position(|(_, pages)| pages.iter().any(|(t, _)| *t == self.tab))
-            .unwrap_or(0);
-        // On a phone the five sections fit one row at a slightly smaller size.
-        let (group_size, page_size) = if Self::narrow(ui) { (15.0, 13.0) } else { (16.0, 13.5) };
-        ui.horizontal_wrapped(|ui| {
-            if Self::narrow(ui) {
-                ui.spacing_mut().item_spacing.x = 2.0;
-                // Five sections on one row down to 360 px.
-                ui.spacing_mut().button_padding.x = 9.0;
-            }
-            for (i, (name, pages)) in GROUPS.iter().enumerate() {
-                let sel = i == current;
-                let text = RichText::new(*name).size(group_size);
-                let text = if sel {
-                    text.strong().color(Color32::from_rgb(255, 205, 80))
-                } else {
-                    text
-                };
-                if ui.selectable_label(sel, text).clicked() && !sel {
-                    self.tab = pages[0].0;
-                }
-            }
-        });
-        let pages = GROUPS[current].1;
-        if pages.len() > 1 {
-            let mut tabs = |ui: &mut Ui| {
-                ui.add_space(4.0);
-                for (t, label) in pages {
-                    let sel = self.tab == *t;
-                    let text = RichText::new(*label).size(page_size);
-                    let r = ui.selectable_label(sel, if sel { text.strong() } else { text });
-                    if r.clicked() {
-                        self.tab = *t;
-                        r.scroll_to_me(Some(Align::Center));
-                    }
-                }
-            };
-            if Self::narrow(ui) {
-                scroll_row(ui, "pages", tabs);
-            } else {
-                ui.horizontal_wrapped(|ui| tabs(ui));
-            }
         }
     }
 
@@ -2525,7 +2070,7 @@ impl GuiApp {
                 ui.painter().text(
                     rect.center(),
                     egui::Align2::CENTER_CENTER,
-                    "No commander\n(Commanders tab)",
+                    "Pick a\ncommander",
                     FontId::proportional(12.0),
                     Color32::GRAY,
                 );
@@ -3342,7 +2887,7 @@ impl GuiApp {
                         crate::lab::pts_se(&b.gain)
                     ),
                     None => format!(
-                        "Playtest lab {} finished: no change beat the current build (details on the Playtest Lab tab).",
+                        "Playtest lab {} finished: no change beat the current build (details on the Lab page).",
                         against
                     ),
                 };
@@ -3767,7 +3312,7 @@ impl GuiApp {
             ui.label(if self.lab_job.is_some() {
                 "Playtesting in the background - you can keep building meanwhile."
             } else if self.deck.commander.is_none() {
-                "Choose a commander (Commanders tab) and the lab starts by itself."
+                "Choose a commander (Deck > Commanders) and the lab starts by itself."
             } else {
                 "No report yet: run the lab above."
             });
@@ -4446,7 +3991,7 @@ impl GuiApp {
                 }
                 if self.deck.commander.is_none() {
                     let text = if self.rank_job.is_some() {
-                        "No commander chosen: working out your best commanders (see the Commanders tab), then picks are judged against their decks."
+                        "No commander chosen: working out your best commanders (see Deck > Commanders), then picks are judged against their decks."
                     } else {
                         "No commander chosen, so cards are judged against the decks of your three best-ranked commanders."
                     };
@@ -5418,65 +4963,12 @@ impl eframe::App for GuiApp {
         if self.tab == Tab::Night {
             self.night_sync();
         }
-        Panel::top("top").show(ui, |ui| {
-            ui.add_space(4.0);
-            self.top_bar(ui, &mut acts);
-            ui.add_space(2.0);
-        });
-        // A phone's card table shows new messages over the table instead (`table_toast`).
-        // (`night_game` shows its own line too.)
-        let table =
-            narrow && (on_table || self.tab == Tab::Night && self.night.game.playing());
-        if !table {
-        Panel::bottom("status").show(ui, |ui| {
-            if narrow {
-                // Phone: the message gets the whole width, up to two lines (image counts are
-                // in Settings).
-                let mut job = egui::text::LayoutJob::simple(
-                    self.status.clone(),
-                    egui::TextStyle::Body.resolve(ui.style()),
-                    Color32::from_rgb(200, 220, 255),
-                    ui.available_width(),
-                );
-                job.wrap.max_rows = 2;
-                ui.add(egui::Label::new(job)).on_hover_text(&self.status);
-                return;
-            }
-            // Right-hand details first, so the status message gets the rest of the row and is
-            // cut short (full text on hover) instead of running underneath them.
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                let files = if cfg!(target_arch = "wasm32") {
-                    "Your pool, decks and settings are kept in this browser.".to_string()
-                } else {
-                    format!("Your files are kept in {}", self.data_dir.display())
-                };
-                ui.label(RichText::new("Files").small().weak()).on_hover_text(files);
-                if self.settings.real_images {
-                    let pending = self.images.pending();
-                    let text = if pending > 0 {
-                        format!(
-                            "Card images: {} saved, {} downloading · ",
-                            self.images.loaded(),
-                            pending
-                        )
-                    } else if self.images.failures() > 0 && self.images.loaded() == 0 {
-                        "Card images offline - showing drawn cards · ".to_string()
-                    } else {
-                        format!("Card images: {} saved · ", self.images.loaded())
-                    };
-                    ui.label(RichText::new(text).small().weak());
-                }
-                ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
-                    ui.add(
-                        egui::Label::new(
-                            RichText::new(&self.status).color(Color32::from_rgb(200, 220, 255)),
-                        )
-                        .truncate(),
-                    )
-                    .on_hover_text(&self.status);
-                });
-            });
-        });
+        self.shell(ui, &mut acts);
+        self.settings_window(&ctx, &mut acts);
+        // (A phone's card table and `night_game` show messages themselves.)
+        let own = narrow && (on_table || self.tab == Tab::Night && self.night.game.playing());
+        if !own {
+            self.toasts(&ctx);
         }
         // Activity bar: every background job in one place, with progress, Stop, and a click
         // through to its page. Hidden when nothing is running.
@@ -5750,12 +5242,6 @@ fn step_button(ui: &mut Ui, text: &str) -> egui::Response {
     } else {
         ui.small_button(text)
     }
-}
-
-/// A page or section title: heading size, in bright text (the default heading colour is the
-/// dim body grey, so titles looked disabled next to the gold section names).
-pub(super) fn page_title(ui: &mut Ui, text: impl Into<String>) -> egui::Response {
-    ui.label(RichText::new(text).heading().strong())
 }
 
 /// A row of text that wraps like a paragraph. `horizontal_wrapped` starts its rows at the

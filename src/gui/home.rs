@@ -1,13 +1,11 @@
 //! Home: the deck, the next session, the real record and what needs doing, on one screen,
 //! with buttons to where each thing is done.
 
-use super::{Action, GuiApp, Tab};
+use super::icons::{self, Icon};
+use super::theme::{self, CYAN, Cel, GOLD, GOOD, INK, MUTED, PANEL, TEXT, Tone, WARN};
+use super::{Action, GuiApp, Tab, kit};
 use crate::analysis;
-use eframe::egui::{self, Color32, CornerRadius, RichText, Ui};
-
-const GOOD: Color32 = Color32::from_rgb(130, 220, 140);
-const WARN: Color32 = Color32::from_rgb(255, 190, 110);
-const GOLD: Color32 = Color32::from_rgb(255, 205, 80);
+use eframe::egui::{self, Align, Color32, Layout, Rect, RichText, Sense, Stroke, Ui, Vec2, pos2, vec2};
 
 /// The game log, re-read every couple of seconds (not every frame).
 #[derive(Default)]
@@ -17,23 +15,6 @@ pub struct HomeState {
     /// revision it was made for, and (win rate, rounds) once the background run is back.
     forecast: Option<(u64, Option<(f32, f32)>)>,
     forecast_rx: Option<std::sync::mpsc::Receiver<(u64, Option<(f32, f32)>)>>,
-}
-
-/// A titled panel.
-pub(super) fn card(ui: &mut Ui, title: &str, body: impl FnOnce(&mut Ui)) {
-    // The frame's margins and border come off the width, so the panel stays in its column.
-    let inner = (ui.available_width() - 32.0).max(120.0);
-    egui::Frame::new()
-        .fill(Color32::from_rgb(34, 35, 42))
-        .stroke(egui::Stroke::new(1.0, Color32::from_rgb(52, 54, 64)))
-        .corner_radius(CornerRadius::same(10))
-        .inner_margin(14.0)
-        .show(ui, |ui| {
-            ui.set_width(inner);
-            ui.label(RichText::new(title).size(16.0).strong().color(GOLD));
-            ui.add_space(4.0);
-            body(ui);
-        });
 }
 
 impl HomeState {
@@ -184,171 +165,340 @@ impl GuiApp {
                 Tab::Season,
             ));
         }
+        let screen = ui.ctx().content_rect();
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            // Never wider than the window: the cards size themselves from the width left,
+            // Never wider than the window: the panels size themselves from the width left,
             // and a scroll area grows to fit last frame's content.
-            let window = ui.ctx().content_rect().width() - 16.0;
-            ui.set_max_width(1100.0f32.min(window).max(200.0));
-            ui.add_space(6.0);
-            // Two columns, or one on a phone.
-            let left = |this: &mut GuiApp, ui: &mut Ui| {
-                card(ui, "Your deck", |ui| match this.deck.commander.clone() {
-                    None => {
-                        ui.label("No deck yet. How it works:");
-                        // First-run guidance: the four steps, in the order they're done.
-                        for step in [
-                            "1. Check My pool lists the cards you own (import your Mana Mixer list there).",
-                            "2. Pick a commander: Deck > Commanders ranks the ones you own.",
-                            "3. Auto-build, then playtest it: Playtest > Lab & optimiser suggests swaps.",
-                            "4. Save it, and copy it for Mana Mixer with Export (on a phone: Deck menu).",
-                        ] {
-                            ui.label(RichText::new(step).weak());
-                        }
-                        // In a row, so the button is its own width (the panel stretches
-                        // controls placed straight in it).
-                        ui.horizontal_wrapped(|ui| {
-                            if ui.button("Choose a commander").clicked() {
-                                this.tab = Tab::Commanders;
-                            }
-                        });
-                    }
-                    Some(cmd) => {
-                        ui.label(RichText::new(&cmd).size(18.0).strong());
-                        let plan = analysis::deck_plan(&this.deck, &this.db, &this.rules);
-                        ui.label(format!("{} · {} of {} cards · {} lands", plan.archetype.label(), total, size, analysis::land_count(&this.deck, &this.db)));
-                        ui.label(
-                            RichText::new(format!(
-                                "Castable on curve {:.0}% · {}",
-                                cast.mean * 100.0,
-                                if filler.is_empty() { "every spell has a job".to_string() } else { format!("{} filler", filler.len()) }
-                            ))
-                            .color(if filler.is_empty() && lands <= cap { GOOD } else { WARN }),
-                        );
-                        match forecast {
-                            Some(Some((win, rounds))) => {
-                                ui.label(format!(
-                                    "Simulator forecast against your next table: wins {:.0}% (an even game is 25%), games of {:.0} rounds",
-                                    win * 100.0,
-                                    rounds
-                                ))
-                                .on_hover_text("600 simulated games against the decks ticked at your next table, with their trade picks in. Log real games to check it.");
-                            }
-                            Some(None) => {
-                                ui.label(RichText::new("No forecast: tick the people at your next table first.").weak());
-                            }
-                            None => {
-                                ui.horizontal_wrapped(|ui| {
-                                    ui.spinner();
-                                    ui.label(RichText::new("Forecasting against your next table...").weak());
-                                });
-                            }
-                        }
-                        ui.add_space(4.0);
-                        ui.horizontal_wrapped(|ui| {
-                            if ui.button("Edit deck").clicked() {
-                                this.tab = Tab::Build;
-                            }
-                            if ui.button("Stats and mana").clicked() {
-                                this.tab = Tab::Stats;
-                            }
-                            if ui.button("Optimise").on_hover_text("Search for a stronger version by playtests").clicked() {
-                                this.tab = Tab::Lab;
-                                this.lab_view = super::lab_extra::LabView::Optimise;
-                            }
-                        });
-                    }
-                });
-                ui.add_space(10.0);
-                card(ui, "To do", |ui| {
-                    if todo.is_empty() {
-                        ui.label(RichText::new("Nothing needs fixing.").color(GOOD));
-                    }
-                    for (text, tab) in &todo {
-                        super::text_row(ui, |ui| {
-                            ui.label(RichText::new("•").color(WARN));
-                            if ui.link(text.as_str()).clicked() {
-                                this.tab = *tab;
-                            }
-                        });
-                    }
-                });
+            let room = (screen.width() - 24.0).max(200.0);
+            let width = room.min(1320.0);
+            ui.set_max_width(width);
+            ui.add_space(4.0);
+            // (win rate, rounds) or why there is none.
+            let (value, about) = match forecast {
+                Some(Some((win, rounds))) => (
+                    format!("{:.0}%", win * 100.0),
+                    format!(
+                        "Simulator forecast: 600 games against the decks ticked at your next table, with their trade picks in. \
+                         An even game is 25%. Games last about {:.0} rounds. Log real games to check it.",
+                        rounds
+                    ),
+                ),
+                Some(None) => ("-".to_string(), "No forecast: tick the people at your next table first.".to_string()),
+                None => ("...".to_string(), "Forecasting against your next table.".to_string()),
             };
-            let right = |this: &mut GuiApp, ui: &mut Ui| {
-                // ---------------------------------------------------- the league
-                card(ui, "Next session", |ui| {
-                    let s = crate::league::session(this.rules.session)
-                        .unwrap_or_else(crate::league::upcoming_session);
-                    let (cards, single) = s.deck_rules();
-                    ui.label(RichText::new(format!("Session {} · {}", s.number, s.date_label())).size(18.0).strong());
-                    ui.label(format!("{} · {} cards{}", s.label, cards, if single { ", singleton" } else { "" }));
-                    let days = crate::league::days_until(s);
-                    ui.label(
-                        RichText::new(match days {
-                            0 => "Today".to_string(),
-                            1 => "Tomorrow".to_string(),
-                            d if d > 1 => format!("In {} days", d),
-                            d => format!("{} days ago - pick the next session at the top", -d),
-                        })
-                        .color(if (0..=2).contains(&days) { WARN } else { GOOD }),
-                    );
-                    ui.label(RichText::new("Trades for the round lock before the session: check Mana Mixer for the exact time.").small().weak());
-                    ui.add_space(4.0);
-                    ui.horizontal_wrapped(|ui| {
-                        if ui.button("Picks & trades").clicked() {
-                            this.tab = Tab::Picks;
-                        }
-                        if ui.button("Draft helper").clicked() {
-                            this.tab = Tab::Draft;
-                        }
-                        if ui.button("Schedule").clicked() {
-                            this.tab = Tab::Season;
-                        }
-                    });
-                });
-                ui.add_space(10.0);
-                card(ui, "Real games", |ui| {
-                    let r = log.record(None);
-                    if r.played == 0 {
-                        ui.label("No games logged yet. Logging results shows whether the simulator can be trusted.");
-                    } else {
-                        ui.label(RichText::new(format!("{} - {}", r.won, r.played - r.won)).size(18.0).strong());
-                        ui.label(format!("{:.0}% of {} games won", r.rate() * 100.0, r.played));
-                        for line in log.calibration(None) {
-                            ui.label(RichText::new(line).small());
-                        }
-                    }
-                    ui.label(
-                        RichText::new(if at_table == 0 {
-                            "No next table set.".to_string()
-                        } else {
-                            format!("Next table: {}", this.table.next_names(&this.db).join(", "))
-                        })
-                        .small(),
-                    );
-                    ui.add_space(4.0);
-                    ui.horizontal_wrapped(|ui| {
-                        let going = this.night.game.playing();
-                        if ui.button(if going { "Back to the game" } else { "Game night" }).clicked() {
-                            this.tab = Tab::Night;
-                        }
-                        if ui.button("Log a game / my table").clicked() {
-                            this.tab = Tab::Season;
-                        }
-                    });
-                });
-            };
+            let facts = Facts { total, size, lands, cap, castable: cast.mean, filler: filler.len(), win: value, win_about: about };
             if GuiApp::narrow(ui) {
-                left(self, ui);
+                self.home_hero(ui, &facts);
+                ui.add_space(GAP);
+                self.home_todo(ui, &todo);
+                ui.add_space(GAP);
+                self.home_modes(ui);
+                ui.add_space(GAP);
+                self.home_session(ui);
+                ui.add_space(GAP);
+                self.home_record(ui, &log, at_table);
+                ui.add_space(GAP);
+                return;
+            }
+            let side = 360.0f32.min(width * 0.36);
+            ui.horizontal_top(|ui| {
+                ui.spacing_mut().item_spacing.x = GAP;
+                ui.allocate_ui(vec2(width - side - GAP, 0.0), |ui| {
+                    ui.vertical(|ui| {
+                        ui.set_width(width - side - GAP);
+                        self.home_hero(ui, &facts);
+                        ui.add_space(GAP);
+                        self.home_modes(ui);
+                    });
+                });
+                ui.vertical(|ui| {
+                    ui.set_width(side);
+                    self.home_session(ui);
+                    ui.add_space(GAP);
+                    self.home_todo(ui, &todo);
+                    ui.add_space(GAP);
+                    self.home_record(ui, &log, at_table);
+                });
+            });
+            ui.add_space(GAP);
+        });
+    }
+
+    /// The deck you play, over its commander's art, with the way into a game.
+    fn home_hero(&mut self, ui: &mut Ui, f: &Facts) {
+        let narrow = GuiApp::narrow(ui);
+        let width = ui.available_width();
+        let height = if narrow { 330.0 } else { 372.0 };
+        let (rect, _) = ui.allocate_exact_size(vec2(width, height), Sense::hover());
+        theme::cel_panel(ui.painter(), rect, Cel { fill: PANEL, edge: INK, radius: 10.0, lift: 5.0 });
+        let commander = self.deck.commander.clone().and_then(|c| self.db.get(&c).cloned());
+        let art = rect.shrink(2.0);
+        let picture = commander.as_ref().and_then(|c| self.full_texture(c));
+        hero_art(ui.painter(), art, commander.as_ref(), picture.as_ref(), narrow);
+        let pad = if narrow { 14.0 } else { 22.0 };
+        let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect.shrink(pad)).layout(Layout::bottom_up(Align::Min)));
+        let ui = &mut child;
+        let Some(card) = commander else {
+            ui.with_layout(Layout::top_down(Align::Min), |ui| {
+                ui.label(RichText::new("Build your first deck").font(theme::display(34.0)).color(TEXT));
+                ui.add_space(4.0);
+                // First-run guidance: the four steps, in the order they're done.
+                for step in [
+                    "1. Check that Pool lists the cards you own (import your Mana Mixer list there).",
+                    "2. Pick a commander: Deck > Commanders ranks the ones you own.",
+                    "3. Auto-build, then playtest it: Lab > Playtest & optimise suggests swaps.",
+                    "4. Save it, and copy it for Mana Mixer with Export in the deck menu at the top.",
+                ] {
+                    ui.label(RichText::new(step).color(TEXT));
+                }
                 ui.add_space(10.0);
-                right(self, ui);
-            } else {
-                ui.columns(2, |cols| {
-                    let (a, b) = cols.split_at_mut(1);
-                    left(self, &mut a[0]);
-                    right(self, &mut b[0]);
+                if theme::cel_button(ui, "Choose a commander", Tone::Primary).clicked() {
+                    self.tab = Tab::Commanders;
+                }
+            });
+            return;
+        };
+        // From the bottom up: the buttons, the numbers, then the name.
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 10.0;
+            let label = if self.play.in_game() { "Back to the game" } else { "Play" };
+            if play_button(ui, label, narrow).clicked() {
+                self.tab = Tab::Play;
+            }
+            if theme::cel_button(ui, "Edit deck", Tone::Quiet).clicked() {
+                self.tab = Tab::Build;
+            }
+            if theme::cel_button(ui, "Optimise", Tone::Quiet)
+                .on_hover_text("Search for a stronger version by playtests")
+                .clicked()
+            {
+                self.tab = Tab::Lab;
+                self.lab_view = super::lab_extra::LabView::Optimise;
+            }
+        });
+        ui.add_space(if narrow { 8.0 } else { 14.0 });
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 8.0;
+            let w = ((ui.available_width() - 24.0) / 4.0).min(128.0);
+            let ok = |good: bool| if good { GOOD } else { WARN };
+            kit::stat(ui, &f.win, if narrow { "to win" } else { "forecast to win" }, CYAN, w).on_hover_text(&f.win_about);
+            kit::stat(ui, &format!("{}/{}", f.total, f.size), "cards", ok(f.total == f.size), w);
+            kit::stat(ui, &format!("{}", f.lands), "lands", ok(f.lands <= f.cap), w)
+                .on_hover_text(format!("Land-equivalents. Auto-build uses {}.", f.cap));
+            kit::stat(ui, &format!("{:.0}%", f.castable * 100.0), if narrow { "on curve" } else { "castable on curve" }, ok(f.castable >= 0.65), w)
+                .on_hover_text("How often a spell can be cast on the turn its cost allows, with this deck's lands");
+        });
+        ui.add_space(6.0);
+        let plan = analysis::deck_plan(&self.deck, &self.db, &self.rules);
+        let jobs = if f.filler == 0 { "every spell has a job".to_string() } else { format!("{} filler", f.filler) };
+        ui.label(RichText::new(format!("{} · {}", plan.archetype.label(), jobs)).size(15.0).color(TEXT));
+        let (name, title) = match card.name.split_once(", ") {
+            Some((n, t)) => (n.to_string(), Some(t.to_string())),
+            None => (card.name.clone(), None),
+        };
+        if let Some(t) = title {
+            ui.label(RichText::new(t).font(theme::title(if narrow { 20.0 } else { 24.0 })).color(GOLD));
+        }
+        // As large as fits on one line.
+        let mut size = if narrow { 46.0 } else { 68.0 };
+        while size > 24.0
+            && ui.painter().layout_no_wrap(name.to_uppercase(), theme::display(size), TEXT).size().x > ui.available_width()
+        {
+            size -= 4.0;
+        }
+        ui.label(RichText::new(name.to_uppercase()).font(theme::display(size)).color(TEXT));
+        if let Some(id) = self.deck.identity(&self.db) {
+            super::identity_dots(ui, id, 18.0);
+        }
+    }
+
+    /// Where else to go, as tiles.
+    fn home_modes(&mut self, ui: &mut Ui) {
+        let going = self.night.game.playing();
+        let modes = [
+            (Icon::Trophy, "Game night", if going { "Your game is still open" } else { "Track a real game at the table" }, Tab::Night),
+            (Icon::Trade, "Picks & trades", "What to get this round, and for what", Tab::Picks),
+            (Icon::Hand, "Opening hands", "Practise keeping and redrawing", Tab::Hands),
+            (Icon::Chart, "Stats & mana", "Curve, colours and weak spots", Tab::Stats),
+            (Icon::Cards, "Draft helper", "What to take from the pack", Tab::Draft),
+            (Icon::Shield, "Commanders", "Rank the ones you own", Tab::Commanders),
+        ];
+        let narrow = GuiApp::narrow(ui);
+        let w = kit::tile_width(ui, 3, if narrow { 250.0 } else { 220.0 });
+        ui.horizontal_wrapped(|ui| {
+            for (ic, name, about, tab) in modes {
+                if kit::mode_tile(ui, ic, name, about, w).clicked() {
+                    self.tab = tab;
+                }
+            }
+        });
+    }
+
+    fn home_todo(&mut self, ui: &mut Ui, todo: &[(String, Tab)]) {
+        kit::panel(ui, "To do", |ui| {
+            if todo.is_empty() {
+                ui.label(RichText::new("Nothing needs fixing.").color(GOOD));
+            }
+            for (text, tab) in todo {
+                super::text_row(ui, |ui| {
+                    ui.label(RichText::new("•").color(WARN));
+                    if ui.link(RichText::new(text.as_str()).color(TEXT)).clicked() {
+                        self.tab = *tab;
+                    }
                 });
             }
         });
+    }
+
+    fn home_session(&mut self, ui: &mut Ui) {
+        let s = crate::league::session(self.rules.session).unwrap_or_else(crate::league::upcoming_session);
+        kit::panel(ui, "Next session", |ui| {
+            let (cards, single) = s.deck_rules();
+            let days = crate::league::days_until(s);
+            let (when, tone) = match days {
+                0 => ("Today".to_string(), WARN),
+                1 => ("Tomorrow".to_string(), WARN),
+                d if d > 1 => (format!("In {} days", d), if d == 2 { WARN } else { TEXT }),
+                d => (format!("{} days ago", -d), WARN),
+            };
+            ui.label(RichText::new(when).font(theme::display(34.0)).color(tone));
+            ui.label(RichText::new(format!("Session {} · {}", s.number, s.date_label())).strong());
+            ui.label(format!("{} · {} cards{}", s.label, cards, if single { ", singleton" } else { "" }));
+            if days < 0 {
+                ui.label(RichText::new("Pick the next session at the top.").color(WARN));
+            }
+            ui.label(RichText::new("Trades lock before the session: check Mana Mixer for the exact time.").small().color(MUTED));
+            ui.add_space(4.0);
+            ui.horizontal_wrapped(|ui| {
+                if ui.button("Schedule & my table").clicked() {
+                    self.tab = Tab::Season;
+                }
+            });
+        });
+    }
+
+    fn home_record(&mut self, ui: &mut Ui, log: &crate::games::GameLog, at_table: usize) {
+        kit::panel(ui, "Real games", |ui| {
+            let r = log.record(None);
+            if r.played == 0 {
+                ui.label("No games logged yet. Logging results shows whether the simulator can be trusted.");
+            } else {
+                ui.label(RichText::new(format!("{} won, {} lost", r.won, r.played - r.won)).font(theme::display(28.0)).color(TEXT));
+                ui.label(format!("{:.0}% of {} games won", r.rate() * 100.0, r.played));
+                for line in log.calibration(None) {
+                    ui.label(RichText::new(line).small());
+                }
+            }
+            let next = if at_table == 0 {
+                "No next table set.".to_string()
+            } else {
+                format!("Next table: {}", self.table.next_names(&self.db).join(", "))
+            };
+            ui.label(RichText::new(next).small().color(MUTED));
+            ui.add_space(4.0);
+            ui.horizontal_wrapped(|ui| {
+                if ui.button("Log a game").clicked() {
+                    self.tab = Tab::Season;
+                }
+            });
+        });
+    }
+}
+
+const GAP: f32 = 14.0;
+
+/// The numbers on the hero panel.
+struct Facts {
+    total: u32,
+    size: u32,
+    lands: u32,
+    cap: u32,
+    castable: f32,
+    filler: usize,
+    win: String,
+    win_about: String,
+}
+
+/// The big way into a game.
+fn play_button(ui: &mut Ui, label: &str, narrow: bool) -> egui::Response {
+    let font = theme::display(if narrow { 24.0 } else { 30.0 });
+    let galley = ui.painter().layout_no_wrap(label.to_uppercase(), font, INK);
+    let h = if narrow { 46.0 } else { 56.0 };
+    let (r, resp) = ui.allocate_exact_size(vec2(galley.size().x + h * 1.5, h), Sense::click());
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
+    let hot = resp.hovered() || resp.has_focus();
+    let down = resp.is_pointer_button_down_on();
+    let p = ui.painter();
+    let plate = |o: Vec2, c: Color32, r: Rect| {
+        let k = 14.0;
+        let pts = vec![r.left_top() + vec2(k, 0.0), r.right_top(), r.right_bottom() - vec2(k, 0.0), r.left_bottom()];
+        p.add(egui::Shape::convex_polygon(pts.into_iter().map(|q| q + o).collect(), c, Stroke::NONE));
+    };
+    let face = r.shrink2(vec2(2.0, 3.0));
+    let o = if down { vec2(0.0, 3.0) } else { vec2(0.0, 0.0) };
+    plate(vec2(0.0, 5.0), INK, r.shrink2(vec2(0.0, 1.0)));
+    plate(o, INK, r.shrink2(vec2(0.0, 1.0)));
+    let gold = if hot { Color32::from_rgb(255, 222, 120) } else { GOLD };
+    plate(o, gold, face);
+    // The lit upper half: one hard edge, as everywhere in the look.
+    let top = Rect::from_min_max(face.min + vec2(7.0, 0.0), pos2(face.right() - 1.0, face.center().y - 2.0));
+    plate(o, Color32::from_white_alpha(70), top);
+    p.galley(face.center() - galley.size() / 2.0 + o, galley, INK);
+    resp.on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
+/// The commander's art, bright on the right and cut off by dark slanted bands on the left,
+/// where the words go. On a phone the bands come up from the bottom instead.
+fn hero_art(p: &egui::Painter, r: Rect, card: Option<&crate::card::Card>, picture: Option<&egui::TextureHandle>, narrow: bool) {
+    let p = p.with_clip_rect(r.intersect(p.clip_rect()));
+    let art = if narrow { r } else { Rect::from_min_max(pos2(r.left() + r.width() * 0.34, r.top()), r.max) };
+    let tone = card.map_or(theme::VIOLET, super::cards::frame_color);
+    match picture {
+        // Only the picture on the card: below the title, above the type line.
+        Some(t) => {
+            let full = Rect::from_min_max(pos2(0.08, 0.115), pos2(0.92, 0.545));
+            // Fill the space: cut from the taller side, keeping the upper part, where faces are.
+            let px = t.size_vec2();
+            let (iw, ih) = (full.width() * px.x, full.height() * px.y);
+            let (want, have) = (art.width() / art.height(), iw / ih);
+            let uv = if want > have {
+                let h = full.height() * have / want;
+                Rect::from_min_size(pos2(full.left(), full.top() + (full.height() - h) * 0.25), vec2(full.width(), h))
+            } else {
+                let w = full.width() * want / have;
+                Rect::from_min_size(pos2(full.center().x - w / 2.0, full.top()), vec2(w, full.height()))
+            };
+            p.image(t.id(), art, uv, Color32::WHITE);
+        }
+        // No picture: rays behind the shield, in the commander's colour.
+        None => {
+            p.rect_filled(art, 0.0, tone.gamma_multiply(0.45));
+            let c = pos2(art.right() - art.width() * 0.33, art.center().y - if narrow { 50.0 } else { 0.0 });
+            for i in 0..12 {
+                let a = |v: f32| {
+                    let t = v * std::f32::consts::TAU / 24.0 + 0.1;
+                    c + vec2(t.cos(), t.sin()) * r.width()
+                };
+                p.add(egui::Shape::convex_polygon(vec![c, a(i as f32 * 2.0), a(i as f32 * 2.0 + 1.0)], tone.gamma_multiply(0.35), Stroke::NONE));
+            }
+            let s = if narrow { 110.0 } else { 190.0 };
+            icons::icon(&p, Rect::from_center_size(c, vec2(s, s)), Icon::Shield, GOLD);
+        }
+    }
+    let bands = [(0.0, 255u8), (26.0, 190), (58.0, 110)];
+    if narrow {
+        let y = r.top() + r.height() * 0.30;
+        for (d, a) in bands {
+            let c = Color32::from_rgba_unmultiplied(PANEL.r(), PANEL.g(), PANEL.b(), a);
+            let y = y + 40.0 - d;
+            p.add(egui::Shape::convex_polygon(vec![pos2(r.left(), y + 26.0), pos2(r.right(), y - 8.0), r.right_bottom(), r.left_bottom()], c, Stroke::NONE));
+        }
+    } else {
+        let x = r.left() + r.width() * 0.48;
+        for (d, a) in bands {
+            let c = Color32::from_rgba_unmultiplied(PANEL.r(), PANEL.g(), PANEL.b(), a);
+            p.add(egui::Shape::convex_polygon(vec![r.left_top(), pos2(x + d + 70.0, r.top()), pos2(x + d - 30.0, r.bottom()), r.left_bottom()], c, Stroke::NONE));
+        }
     }
 }
 

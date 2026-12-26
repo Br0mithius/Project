@@ -4,7 +4,7 @@
 //! (`opening::DigAsk`) in short runs until one is clearly best or they are known to be close.
 
 use super::hands::{GOOD, RUN_MS, WARN, count, ordinal, win_bar};
-use super::home::{card as panel, help};
+use super::{home::help, kit::panel};
 use super::{CardLook, GuiApp};
 use crate::playtest::Prepared;
 use crate::playtest::opening::{self, DigAsk, Tally, Verdict};
