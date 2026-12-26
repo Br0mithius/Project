@@ -228,31 +228,43 @@ impl GuiApp {
     fn home_hero(&mut self, ui: &mut Ui, f: &Facts) {
         let narrow = GuiApp::narrow(ui);
         let width = ui.available_width();
-        // A tall window gives its room to the art.
-        let tight = width < 300.0;
-        let height = if tight {
-            450.0
-        } else if narrow {
-            330.0
-        } else {
-            (ui.ctx().content_rect().height() - 330.0).clamp(372.0, 640.0)
-        };
+        let commander = self.deck.commander.clone().and_then(|c| self.db.get(&c).cloned());
+        let pad = if narrow { 14.0 } else { 22.0 };
+        // The panel is as tall as its words and buttons need, measured as they were last drawn:
+        // how many rows they take depends on the width, the deck and whether a game is running.
+        let id = ui.id().with(("hero_words", commander.is_some()));
+        let words = ui.data(|d| d.get_temp::<f32>(id)).unwrap_or(260.0) + pad;
+        let above = if commander.is_none() { pad } else { 62.0 };
+        let mut height = words + above;
+        if !narrow {
+            // A tall window gives its room to the art.
+            height = height.max((ui.ctx().content_rect().height() - 330.0).clamp(372.0, 640.0));
+        }
         let (rect, _) = ui.allocate_exact_size(vec2(width, height), Sense::hover());
         theme::cel_panel(ui.painter(), rect, Cel::new(PANEL).edge(INK).radius(10.0).lift(5.0));
-        let commander = self.deck.commander.clone().and_then(|c| self.db.get(&c).cloned());
         let art = rect.shrink(2.0);
         let picture = commander.as_ref().and_then(|c| self.full_texture(c));
         // (Without a deck a phone's panel is all words.)
         if commander.is_some() || !narrow {
             hero_art(ui.painter(), art, commander.as_ref(), picture.as_ref(), narrow);
         }
-        let pad = if narrow { 14.0 } else { 22.0 };
         // The words stand on the panel's foot, so the space above is the art's.
-        let words = if commander.is_none() { height } else if tight { 390.0 } else if narrow { 268.0 } else { 300.0 };
         let mut foot = rect.shrink(pad);
-        foot.min.y = (rect.bottom() - words).max(foot.min.y);
+        if commander.is_some() {
+            foot.min.y = (rect.bottom() - words).max(foot.min.y);
+        }
         let mut child = ui.new_child(egui::UiBuilder::new().max_rect(foot).layout(Layout::top_down(Align::Min)));
-        let ui = &mut child;
+        self.home_hero_words(&mut child, f, commander);
+        let used = child.min_rect().height().ceil();
+        if used + pad != words {
+            ui.data_mut(|d| d.insert_temp(id, used));
+            ui.ctx().request_discard("the deck panel's height");
+        }
+    }
+
+    /// The words and buttons of `home_hero`.
+    fn home_hero_words(&mut self, ui: &mut Ui, f: &Facts, commander: Option<crate::card::Card>) {
+        let narrow = GuiApp::narrow(ui);
         let Some(card) = commander else {
             ui.label(RichText::new("Build your first deck").font(theme::display(34.0)).color(TEXT));
             ui.add_space(4.0);
@@ -296,7 +308,9 @@ impl GuiApp {
         ui.add_space(if narrow { 8.0 } else { 14.0 });
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = vec2(8.0, 8.0);
-            let w = kit::tile_width(ui, 4, 72.0).min(128.0);
+            // Four in a row, else two and two.
+            let four = ui.available_width() >= 4.0 * 64.0 + 3.0 * 8.0;
+            let w = kit::tile_width(ui, if four { 4 } else { 2 }, 64.0).min(128.0);
             let ok = |good: bool| if good { GOOD } else { WARN };
             kit::stat(ui, &f.win, if narrow { "to win" } else { "forecast to win" }, CYAN, w).on_hover_text(&f.win_about);
             kit::stat(ui, &format!("{}/{}", f.total, f.size), "cards", ok(f.total == f.size), w);
@@ -308,7 +322,11 @@ impl GuiApp {
         ui.add_space(if narrow { 10.0 } else { 14.0 });
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = vec2(10.0, 8.0);
-            let label = if self.play.in_game() { "Back to the game" } else { "Play" };
+            let label = match (self.play.in_game(), narrow) {
+                (true, true) => "Back to game",
+                (true, false) => "Back to the game",
+                _ => "Play",
+            };
             if play_button(ui, label, narrow).clicked() {
                 self.tab = Tab::Play;
             }
@@ -500,7 +518,7 @@ fn hero_art(p: &egui::Painter, r: Rect, card: Option<&crate::card::Card>, pictur
     }
     let bands = [(0.0, 255u8), (26.0, 190), (58.0, 110)];
     if narrow {
-        let y = r.top() + r.height() * 0.30;
+        let y = r.top() + r.height().min(330.0) * 0.30;
         for (d, a) in bands {
             let c = Color32::from_rgba_unmultiplied(PANEL.r(), PANEL.g(), PANEL.b(), a);
             let y = y + 40.0 - d;
