@@ -43,6 +43,18 @@ impl GuiApp {
             self.play.side_open = false;
         }
         let now = ctx.input(|i| i.time);
+        // The effects' VICTORY or DEFEAT is read first; a tap or a key moves on. The buttons
+        // below sleep from then on.
+        if self.play.fx.result_on() {
+            self.play.changed_at = Some(now);
+            let press = |e: &egui::Event| {
+                matches!(e, egui::Event::PointerButton { pressed: true, .. } | egui::Event::Key { pressed: true, .. })
+            };
+            if ctx.input(|i| i.events.iter().any(press)) {
+                self.play.fx.skip_result();
+            }
+            return;
+        }
         let age = self.play.changed_at.map_or(1.0, |at| now - at) as f32;
         let ease = 1.0 - (1.0 - (age / 0.45).clamp(0.0, 1.0)).powi(3);
         if ease < 1.0 {
