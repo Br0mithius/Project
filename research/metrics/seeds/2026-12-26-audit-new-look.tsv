@@ -1,0 +1,5 @@
+purpose	first	last	used_by	date	note
+human_fuzz	7921	7926	Audit, 26 Dec 2026	2026-12-26	random play on SIM 96, league and random decks, plain, look-ahead and deep
+human_fuzz	7931	7931	Audit, 26 Dec 2026	2026-12-26	new sets switched on, SIM 96
+policy_ab	81601	81610	Audit, 26 Dec 2026	2026-12-26	crash run, league decks at tables with extra checks; no number claimed
+web play	9361	9372	Audit, 26 Dec 2026	2026-12-26	games by hand on the new table, web and desktop app

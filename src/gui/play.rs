@@ -175,6 +175,8 @@ pub(super) struct PlayState {
     /// You just left a main phase or sent an attack: the same button, in the same place, now
     /// asks something else.
     moved_on: bool,
+    /// The question sleeps because the bots were hurried.
+    hurried: bool,
     /// Until when (screen time) answers are ignored: a question that came up under fingers
     /// still hurrying the bots along isn't answered by them. And whether that is now.
     guard_until: f64,
@@ -450,14 +452,15 @@ impl PlayState {
     /// A question is up: whoever was hurrying the bots along gets a moment to notice.
     fn guard(&mut self, ctx: &egui::Context) {
         let moved_on = std::mem::take(&mut self.moved_on);
-        let sleep = if std::mem::take(&mut self.hurry) { GUARD } else { DOUBLE_TAP };
-        if moved_on || sleep == GUARD {
-            self.guard_until = ctx.input(|i| i.time) + sleep;
+        self.hurried = std::mem::take(&mut self.hurry);
+        if moved_on || self.hurried {
+            self.guard_until = ctx.input(|i| i.time) + if self.hurried { GUARD } else { DOUBLE_TAP };
             self.keep_guard(ctx);
         }
     }
 
-    /// Tapping on (or a key held down) keeps answers ignored until it stops.
+    /// Tapping on to hurry the bots keeps answers ignored until it stops. (After a move of your
+    /// own it doesn't: pressing Space at an even pace would never count again.)
     fn keep_guard(&mut self, ctx: &egui::Context) {
         let (now, pressed) = ctx.input(|i| {
             let key = |e: &egui::Event| matches!(e, egui::Event::Key { pressed: true, .. });
@@ -465,7 +468,7 @@ impl PlayState {
         });
         self.guarded = now < self.guard_until;
         if self.guarded {
-            if pressed {
+            if pressed && self.hurried {
                 self.guard_until = self.guard_until.max(now + GUARD);
             }
             ctx.request_repaint_after(std::time::Duration::from_secs_f64((self.guard_until - now).max(0.02)));
@@ -2383,6 +2386,16 @@ mod tests {
             assert_eq!(frame(&mut p, at + gap, true, false), asleep, "{gap} s later");
         }
         assert!(!frame(&mut p, 70.0, false, true), "only the next question sleeps");
+        // Pressing at an even pace: the first press after the short sleep counts.
+        for (n, gap) in [0.15, 0.25, 0.35, 0.5].into_iter().enumerate() {
+            for delay in [0.0, 0.1, 0.3] {
+                let at = 100.0 + 20.0 * n as f64 + 5.0 * delay;
+                p.moved_on = true;
+                frame(&mut p, at + delay, false, true);
+                let first = (1..=12).map(|k| gap * k as f64).filter(|t| *t > delay).find(|t| !frame(&mut p, at + t, true, false));
+                assert!(first.is_some_and(|t| t < delay + DOUBLE_TAP + gap + 0.01), "every {gap} s, {delay} s late: {first:?}");
+            }
+        }
     }
 
     #[test]

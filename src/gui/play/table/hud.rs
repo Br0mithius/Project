@@ -294,16 +294,22 @@ impl GuiApp {
             zones[1] = (Icon::Lands, format!("{}/{}", ready, lands.count()), Color32::from_rgb(170, 200, 120), "Lands: untapped/all");
         }
         let (mut at, size, font) = match kind {
+            Plate::Row if r.width() < 330.0 => (pos2(text_x, r.max.y - 13.0), 14.0, 13.5),
             Plate::Row => (pos2(text_x, r.max.y - 13.0), 17.0, 15.0),
             Plate::Corner => (pos2(r.min.x + 12.0, r.max.y - 18.0), 24.0, 19.0),
             Plate::Small => (pos2(r.min.x + 5.0, r.max.y - 9.0), 13.0, 12.5),
             Plate::Slim => (pos2(text_x + 2.0, r.center().y), 20.0, 16.0),
         };
-        let gap = if kind == Plate::Small { 4.0 } else { size * 0.5 };
+        let gap = if kind == Plate::Small || size == 14.0 { 4.0 } else { size * 0.5 };
+        // In a narrow window the last zone gives way to a commander waiting beside it.
+        let end = if kind == Plate::Row { r.max.x - 8.0 - 40.0 * pl.command.len() as f32 } else { f32::INFINITY };
         let mut on_zone = false;
         for (i, words, col, hint) in zones {
             let g = painter.layout_no_wrap(words, theme::display(font), TEXT);
             let wide = size + 3.0 + g.size().x;
+            if at.x + wide > end {
+                break;
+            }
             let hit = Rect::from_center_size(pos2(at.x + wide / 2.0, at.y), vec2(wide + 4.0, size + 8.0));
             let look = matches!(i, Icon::Graveyard | Icon::Exile) && kind != Plate::Small;
             let sense = if look { Sense::click() } else { Sense::hover() };

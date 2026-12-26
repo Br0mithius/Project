@@ -433,7 +433,11 @@ impl GuiApp {
         // (A key held down repeats itself: only its first press answers. Space held for half a
         // second went through the whole turn.)
         let fresh = |k: egui::Key| ctx.input(|i| i.events.iter().any(|e| fresh_press(e, k)));
-        let typing = ctx.memory(|m| m.focused().is_some()) || self.settings_ui.open || self.play.guarded;
+        // (Nor does one answer behind an open menu, such as the volume.)
+        let typing = ctx.memory(|m| m.focused().is_some())
+            || egui::Popup::is_any_open(&ctx)
+            || self.settings_ui.open
+            || self.play.guarded;
         if !typing && self.play.menu.is_none() {
             if fresh(egui::Key::Space) {
                 let main = match ask.as_ref() {
