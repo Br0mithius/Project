@@ -408,6 +408,12 @@ impl PlayState {
             ctx.request_repaint_after(std::time::Duration::from_secs_f64(left));
             return None;
         }
+        // A spell that resolved at once is on the stack for a moment first.
+        if let (Some(FromEngine::Step { line, view, .. }), Some(old)) = (self.inbox.front(), &self.view) {
+            if let Some(v) = events::cast_between(old, view, line) {
+                return Some(FromEngine::Step { line: String::new(), next: line.clone(), view: Box::new(v) });
+            }
+        }
         self.inbox.pop_front()
     }
 
@@ -419,15 +425,15 @@ impl PlayState {
     /// Notes what a message changes on the table, and how long to show it. `pace`: 1 is
     /// normal speed, 2 twice as fast.
     fn note_events(&mut self, m: &FromEngine, db: &crate::db::CardDb, pace: f32, now: f64) {
-        let (line, new) = match m {
-            FromEngine::Step { line, view } => (line.as_str(), view),
-            FromEngine::Ask { view, .. } | FromEngine::Over { view, .. } => ("", view),
+        let (line, next, new) = match m {
+            FromEngine::Step { line, next, view } => (line.as_str(), next.as_str(), view),
+            FromEngine::Ask { view, .. } | FromEngine::Over { view, .. } => ("", "", view),
             _ => return,
         };
         let colors = |name: &str| db.get(name).map_or(0, |c| c.cost_colors().0);
         let from = self.events.len();
         match &self.view {
-            Some(old) => self.events.extend(events::diff(old, new, line, &colors)),
+            Some(old) => self.events.extend(events::diff(old, new, line, next, &colors)),
             None => self.events.push(Event::GameStart),
         }
         if let FromEngine::Over { winner, .. } = m {
