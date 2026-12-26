@@ -119,7 +119,10 @@ impl GuiApp {
         self.nav.last[section_of(self.tab)] = Some(self.tab);
         let narrow = Self::narrow(ui);
         if self.full_screen() {
-            Panel::top("top").frame(bar_frame(4)).show(ui, |ui| self.game_bar(ui, acts));
+            // The table draws its own, with `nav_menu` in it.
+            if !self.play.shows_table() {
+                Panel::top("top").frame(bar_frame(4)).show(ui, |ui| self.nav_menu(ui));
+            }
             return;
         }
         if narrow && self.tab == Tab::Night && self.night.game.playing() {
@@ -142,22 +145,6 @@ impl GuiApp {
             let frame = egui::Frame::new().fill(PANEL).inner_margin(egui::Margin::symmetric(12, 0));
             Panel::top("pages").frame(frame).show_separator_line(false).show(ui, |ui| self.page_strip(ui));
         }
-    }
-
-    /// A game's own slim bar, until the table draws one with `nav_menu` in it.
-    fn game_bar(&mut self, ui: &mut Ui, _acts: &mut Vec<Action>) {
-        ui.horizontal(|ui| {
-            self.nav_menu(ui);
-            if super::audio::mute_button(ui, &mut self.settings.sound) {
-                self.save_settings();
-            }
-            if self.play.on_table() && Self::narrow(ui) {
-                let label = if self.play.side_open { "Close log" } else { "Game & log" };
-                if ui.selectable_label(self.play.side_open, label).clicked() {
-                    self.play.side_open = !self.play.side_open;
-                }
-            }
-        });
     }
 
     /// Every page and Settings behind one button, for a screen without the bars.
