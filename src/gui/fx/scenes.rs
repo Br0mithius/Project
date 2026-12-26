@@ -61,6 +61,9 @@ pub fn place(e: &Event, a: &Anchors) -> Pos2 {
     }
 }
 
+/// Seconds a turn's banner takes to slide away.
+pub const BANNER_OUT: f64 = 0.25;
+
 pub struct Scene<'a> {
     pub ink: Ink<'a>,
     pub a: &'a Anchors,
@@ -230,7 +233,8 @@ impl Scene<'_> {
         let clip = self.ink.painter.with_clip_rect(r.intersect(self.ink.painter.clip_rect()));
         let mut on = Scene { ink: Ink::new(&clip), ..*self };
         let w = r.width();
-        let out = ease_in((t - (len - 0.25)) / 0.25);
+        let gone = BANNER_OUT as f32;
+        let out = ease_in((t - (len - gone)) / gone);
         let x = (1.0 - ease_out(t / 0.22)) * -w + out * w;
         let at = r.center() + vec2(x, 0.0);
         let speed = (1.0 - ease_out(t / 0.4)).max(out);

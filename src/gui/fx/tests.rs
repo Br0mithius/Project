@@ -184,3 +184,16 @@ fn a_whole_round_at_once_is_told_briefly() {
     let one = schedule::plan(&[come], 0.0, Telling { at_once: true, ..FULL }, 0, &HashMap::new());
     assert!(matches!(one[0].event, Event::Enter { commander: false, .. }));
 }
+
+#[test]
+fn a_turn_banner_makes_way_for_the_next() {
+    let (ctx, a) = (egui::Context::default(), anchors());
+    let mut fx = Fx::default();
+    let t = frames(&mut fx, &ctx, &a, 0.0, 2);
+    fx.feed(&[Event::TurnStart { seat: 1, round: 3 }]);
+    frames(&mut fx, &ctx, &a, t, 30);
+    fx.feed(&[Event::TurnStart { seat: 2, round: 3 }]);
+    let (old, new) = (&fx.cues[0], &fx.cues[1]);
+    assert!((old.end - (new.at + scenes::BANNER_OUT)).abs() < 1e-9, "{} {}", old.end, new.at);
+    assert!(new.end > new.at + 1.0);
+}
