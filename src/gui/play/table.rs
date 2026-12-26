@@ -1107,7 +1107,7 @@ impl GuiApp {
                     let phone = Self::narrow(ui);
                     // Whom new attackers go at: one button each, players and planeswalkers.
                     let aim = |ui: &mut Ui, this: &mut Self| {
-                        ui.label(RichText::new("Attack").strong());
+                        ui.label(RichText::new("Attack").strong()).on_hover_text("Choose whom to attack here or on their plate, then click your creatures");
                         for (d, name) in defenders.iter().enumerate() {
                             let on = this.play.attack_target == d;
                             let seat = (0..v.players.len()).find(|&p| defender_of(defenders, p) == Some(d));
@@ -1127,9 +1127,6 @@ impl GuiApp {
                         ui.end_row();
                     } else {
                         aim(ui, self);
-                        ui.label(
-                            RichText::new("click a player, then your creatures").small().weak(),
-                        );
                     }
                     if ui
                         .add_enabled(
@@ -1150,7 +1147,7 @@ impl GuiApp {
                     if side_button(ui, if phone { "Bot picks" } else { "Bot's attack" }).clicked() {
                         clicks.push(Click::Send(Answer::Auto));
                     }
-                    if side_button(ui, if phone { "All" } else { "All at target" })
+                    if side_button(ui, "All")
                         .on_hover_text("Every creature that can attack goes at the chosen target")
                         .clicked()
                     {

@@ -53,16 +53,24 @@ struct Places {
     dock: Rect,
 }
 
-fn places(full: Rect, opps: usize, phone: bool, dock_h: f32) -> Places {
-    let n = opps.max(1) as f32;
+/// `alive`: which opponents still play; one who is out gives room to the others.
+fn places(full: Rect, alive: &[bool], phone: bool, dock_h: f32) -> Places {
+    let n = alive.len().max(1) as f32;
     let gap = if phone { 4.0 } else { 10.0 };
     let edge = if phone { 4.0 } else { 10.0 };
     let r = full.shrink2(vec2(edge, 0.0));
-    let cell = (r.width() - gap * (n - 1.0)) / n;
+    let share = |on: bool| if on { 1.0 } else { 0.42 };
+    let cell = (r.width() - gap * (n - 1.0)) / alive.iter().map(|&on| share(on)).sum::<f32>().max(0.4);
     let plate_h = if phone { 58.0 } else { 50.0 };
     let top = r.min.y + if phone { 4.0 } else { 9.0 };
-    let plates: Vec<Rect> = (0..opps)
-        .map(|k| Rect::from_min_size(pos2(r.min.x + k as f32 * (cell + gap), top), vec2(cell, plate_h)))
+    let mut x = r.min.x;
+    let plates: Vec<Rect> = alive
+        .iter()
+        .map(|&on| {
+            let p = Rect::from_min_size(pos2(x, top), vec2(cell * share(on), plate_h));
+            x = p.max.x + gap;
+            p
+        })
         .collect();
     let line = |y: f32, h: f32| Rect::from_min_size(pos2(r.min.x, y), vec2(r.width(), h));
     if phone {
@@ -78,7 +86,7 @@ fn places(full: Rect, opps: usize, phone: bool, dock_h: f32) -> Places {
         let mine = Rect::from_min_max(pos2(r.min.x, track.max.y + 2.0), pos2(r.max.x, plate.min.y - 4.0));
         return Places { plates, boards, track, mine, plate, hand, dock };
     }
-    let low = (full.height() * 0.21).clamp(128.0, 186.0);
+    let low = (full.height() * 0.21).clamp(150.0, 186.0);
     let side = (full.width() * 0.17).clamp(205.0, 250.0);
     let dock_w = (full.width() * 0.27).clamp(300.0, 390.0);
     let plate = Rect::from_min_size(pos2(r.min.x, full.max.y - 146.0), vec2(side, 138.0));
@@ -112,7 +120,10 @@ impl GuiApp {
         let opps: Vec<usize> = (0..v.players.len()).filter(|&p| p != v.seat).collect();
         // (On a phone at least what a question takes, so the boards stay put between them.)
         let dock_h = self.play.dock_h.clamp(if phone { 104.0 } else { 40.0 }, full.height() * 0.5);
-        let at = places(full, opps.len(), phone, dock_h);
+        let alive: Vec<bool> = opps.iter().map(|&p| v.players[p].alive).collect();
+        // (Nobody left standing: the game is over, and all are drawn alike.)
+        let alive = if alive.contains(&true) { alive } else { vec![true; opps.len()] };
+        let at = places(full, &alive, phone, dock_h);
         // Panels over the table open above your hand.
         self.play.table_rect = Some(Rect::from_min_max(full.min, pos2(full.max.x, at.mine.max.y)));
 
@@ -142,6 +153,7 @@ impl GuiApp {
             };
             let c = seat_color(p, v.seat);
             self.mat(ui, r, c, v.active == p);
+            let r = if focus.is_some() { self.focus_bar(ui, v, p, r) } else { r };
             self.board(ui, v, ask, p, r, true, phone && focus.is_none(), clicks);
         }
         self.mat(ui, at.mine.with_min_y(mine.min.y), CYAN, v.active == v.seat);
@@ -179,6 +191,26 @@ impl GuiApp {
             self.play.side_open = !self.play.side_open;
         }
         self.nav_menu(&mut bar);
+    }
+
+    /// Over one opponent's board shown large: whose it is, their graveyard, and the way
+    /// back. Returns the room under it.
+    fn focus_bar(&mut self, ui: &mut Ui, v: &GameView, p: usize, r: Rect) -> Rect {
+        let (row, rest) = r.split_top_bottom_at_y(r.min.y + 36.0);
+        let mut bar = ui.new_child(egui::UiBuilder::new().max_rect(row.shrink2(vec2(10.0, 3.0))).layout(egui::Layout::right_to_left(egui::Align::Center)));
+        bar.spacing_mut().item_spacing.x = 6.0;
+        let small = |ui: &mut Ui, text: &str| cel_button_sized(ui, text, Tone::Quiet, 14.0, vec2(0.0, 24.0));
+        if small(&mut bar, "Back").on_hover_text("Every board again (Esc)").clicked() {
+            self.play.focus_opp = None;
+        }
+        let pl = &v.players[p];
+        if small(&mut bar, &format!("Graveyard {} · exile {}", pl.graveyard.len(), pl.exile.len())).clicked() {
+            self.play.zone_view = Some(p);
+        }
+        let c = seat_color(p, v.seat);
+        let name = tile::elide(ui.painter(), &format!("P{p} · {}", pl.name), theme::display(17.0), c, bar.available_width() - 6.0);
+        ui.painter().galley(pos2(row.min.x + 10.0, row.center().y - name.size().y / 2.0), name, c);
+        rest
     }
 
     /// The ground under a board, brighter for whoever's turn it is.
@@ -257,7 +289,7 @@ mod tests {
     fn nothing_on_the_table_overlaps() {
         for (w, h, phone) in [(1400.0, 860.0, false), (1000.0, 600.0, false), (1920.0, 1040.0, false), (390.0, 800.0, true), (360.0, 736.0, true)] {
             let full = Rect::from_min_size(pos2(0.0, 40.0), vec2(w, h));
-            let p = places(full, 3, phone, if phone { 90.0 } else { 130.0 });
+            let p = places(full, &[true, w < 1200.0, true], phone, if phone { 90.0 } else { 130.0 });
             let mut all = p.plates.clone();
             all.extend([p.boards, p.track, p.mine, p.plate, p.hand]);
             if phone {

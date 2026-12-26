@@ -185,6 +185,20 @@ impl GuiApp {
             painter.line_segment([x.right_top(), x.left_bottom()], s);
         }
 
+        if kind == Plate::Small && r.width() < 90.0 {
+            // Out of the game, on a phone: just who it was.
+            theme::inked_text(&painter, face.left_top() + vec2(3.0, 0.0), Align2::LEFT_TOP, &format!("P{p}"), theme::display(13.0), Color32::WHITE);
+            painter.text(pos2(r.center().x, r.max.y - 9.0), Align2::CENTER_CENTER, "OUT", theme::display(12.5), MUTED);
+            let body = ui.interact(r, ui.scope_id().with(("plate", p)), Sense::click());
+            if body.clicked() {
+                self.play.focus_opp = if self.play.focus_opp == Some(p) { None } else { Some(p) };
+            }
+            if let Some(s) = self.play.anchors.seats.get_mut(p) {
+                *s = anchors::SeatAnchors { mat: Some(r), life: Some(face), ..Default::default() };
+            }
+            return;
+        }
+
         // Life.
         let d = self.play.life_delta.get(p).copied().unwrap_or(0);
         let flash = self.play.fade(ui.ctx(), 0.9);
