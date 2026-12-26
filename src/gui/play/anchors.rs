@@ -30,7 +30,6 @@ pub struct Look {
     pub color: Color32,
     pub power: i32,
     pub creature: bool,
-    pub land: bool,
 }
 
 #[derive(Debug, Clone)]

@@ -112,7 +112,6 @@ impl GuiApp {
             color: tile::tone(&card),
             power: x.p as i32,
             creature: x.creature,
-            land: x.land,
         });
         // In flight: the effects draw it, its place stays empty.
         if self.play.fx.hidden(x.id) || self.play.fx.away(x.id) {

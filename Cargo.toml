@@ -43,6 +43,11 @@ mimalloc = { version = "3.7.3", default-features = false }
 rustyline = "19.0.0"
 ureq = "3.4.2"
 
+# Sound output (src/gui/audio). Not on Linux, where it would need the ALSA headers to build:
+# there the sound goes to `aplay` or `pacat`.
+[target.'cfg(any(windows, target_os = "macos"))'.dependencies]
+cpal = { version = "0.18.2", default-features = false }
+
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Console"] }
 
@@ -51,7 +56,7 @@ bincode = "1.3"
 js-sys = "0.3.107"
 wasm-bindgen = "0.2.130"
 wasm-bindgen-futures = "0.4.80"
-web-sys = { version = "0.3.107", features = ["Window", "Storage", "Document", "HtmlCanvasElement", "Element", "console", "Navigator", "MediaQueryList", "Worker", "WorkerOptions", "WorkerType", "Blob", "BlobPropertyBag", "Url", "MessageEvent", "DedicatedWorkerGlobalScope", "Request", "RequestInit", "RequestMode", "Response", "Cache", "CacheStorage", "XmlHttpRequest", "XmlHttpRequestResponseType"] }
+web-sys = { version = "0.3.107", features = ["Window", "Storage", "Document", "HtmlCanvasElement", "Element", "console", "Navigator", "MediaQueryList", "Worker", "WorkerOptions", "WorkerType", "Blob", "BlobPropertyBag", "Url", "MessageEvent", "DedicatedWorkerGlobalScope", "Request", "RequestInit", "RequestMode", "Response", "Cache", "CacheStorage", "XmlHttpRequest", "XmlHttpRequestResponseType", "AudioContext", "AudioContextState", "AudioBuffer", "AudioBufferSourceNode", "AudioDestinationNode", "AudioNode", "AudioParam", "BaseAudioContext", "DynamicsCompressorNode", "GainNode", "StereoPannerNode", "EventTarget", "AddEventListenerOptions", "VisibilityState"] }
 
 [profile.release]
 strip = true

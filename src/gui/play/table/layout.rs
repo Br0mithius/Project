@@ -190,6 +190,9 @@ impl GuiApp {
         if cel_button_sized(&mut bar, words, Tone::Quiet, 14.0, vec2(0.0, r.height() - 8.0)).on_hover_text("The log, and buttons for the game").clicked() {
             self.play.side_open = !self.play.side_open;
         }
+        if crate::gui::audio::mute_button(&mut bar, &mut self.settings.sound) {
+            self.save_settings();
+        }
         self.nav_menu(&mut bar);
     }
 
