@@ -38,6 +38,51 @@ Plains.
 The plan changed after earlier results: under the first rule and bot the owned pick was Ravening Warg for
 Stasis Snare alone (reviewer +2.8 ± 0.3 / +1.0 ± 0.3). Each final number above comes from seeds fixed first.
 
+### Re-check on SIM 96 (26 Dec, a second attack network)
+
+Paired against the Dec 24 list, three focus settings per table, 8 seeds (41221-41228), 2,000 games per case; ± is one
+standard error. **Author's numbers, reviewer's games still to come.** Plan, tables, decks and raw output: project files,
+`trades/2026-12-26-sim96/`. The Dec 24 list wins 76.6% / 37.6% here (realistic / stress).
+
+**The list stays, and so do the four trades.** Smaug and Drogskol Reaver first (tied), then Exotic Orchard, Fellwar Stone last.
+
+| Change to the Dec 24 list | Realistic | Stress | Average |
+|---|---|---|---|
+| Back to the Dec 17 list | -3.8 ± 0.2 | +1.6 ± 0.3 | -1.1 ± 0.2 |
+| Undo Ravening Warg (Stasis Snare back) | -1.0 ± 0.1 | +0.7 ± 0.2 | -0.2 ± 0.1 |
+| Undo Patient Instructor (Beorn's Hospitality) | -0.8 ± 0.1 | +0.3 ± 0.2 | -0.2 ± 0.1 |
+| Undo Thor Odinson (Red Hulk) | -0.5 ± 0.1 | +0.5 ± 0.1 | 0.0 ± 0.1 |
+| Undo Kree Commandos (Iron Man) | -0.6 ± 0.1 | +0.1 ± 0.1 | -0.3 ± 0.1 |
+| Undo Vigorbloom Vanguard (Political Triumph) | -0.1 ± 0.1 | +0.8 ± 0.1 | +0.4 ± 0.1 |
+| **All four trades** | +4.3 ± 0.1 | +5.8 ± 0.2 | +5.0 ± 0.1 |
+| Smaug alone, for Kree Commandos | +1.3 ± 0.1 | +2.0 ± 0.1 | +1.6 ± 0.1 |
+| Smaug alone, for Vigorbloom Vanguard | +1.2 ± 0.2 | +1.5 ± 0.2 | +1.3 ± 0.2 |
+| Drogskol Reaver alone, for Kree Commandos | +0.8 ± 0.2 | +2.5 ± 0.1 | +1.6 ± 0.1 |
+| Drogskol Reaver alone, for Vigorbloom Vanguard | +0.9 ± 0.2 | +1.9 ± 0.2 | +1.4 ± 0.1 |
+| Exotic Orchard alone, for a Plains | +1.1 ± 0.1 | +1.2 ± 0.1 | +1.2 ± 0.1 |
+| Fellwar Stone alone, for Futurist Forge | +1.0 ± 0.2 | +0.4 ± 0.2 | +0.7 ± 0.1 |
+
+- **Against the Dec 17 list** the lead at the realistic table is back to 3.8, after 1.7 on SIM 94; the list is still 1.6
+  behind at the stress table, so it still fails the stress rule.
+- **Trades:** each one adds to the other three: Reaver +1.7 ± 0.2, Smaug +1.5 ± 0.2, Fellwar Stone +0.9 ± 0.1, Orchard +0.9 ± 0.1.
+  Alone, Orchard leads Fellwar Stone by 0.4 ± 0.2.
+- **If only one is bought:** Smaug and Reaver, each for Kree Commandos, tie on the average (0.0 ± 0.1). Smaug is 0.5 ± 0.2 better
+  at the realistic table, Reaver 0.5 ± 0.1 better at the stress table. SIM 94 had Reaver ahead by half a point.
+- **Vigorbloom Vanguard** is again the only swap that looks slightly wrong, and again too little to act on.
+- **Spares:** the lead over the Dec 17 list moved by more than the point set beforehand, so the screen of SIM 94 was run again (seeds
+  41241-41243, 3,000 games, focus on the owner). Five lists from it went to fresh seeds (41261-41268), next to the two best of
+  SIM 94 (41221-41228). None clearly gains at the realistic table (Holm), and none reaches one point on average, so none passes:
+
+| Out | In | Realistic | Stress | Average |
+|---|---|---|---|---|
+| Kree Commandos, Vigorbloom Vanguard | Infinite Coursework, Political Triumph | -0.2 ± 0.2 | +2.1 ± 0.1 | +1.0 ± 0.1 |
+| Kree Commandos, Vigorbloom Vanguard | Unsummon, Political Triumph | -0.1 ± 0.2 | +1.9 ± 0.1 | +0.9 ± 0.1 |
+| Kree Commandos, Vigorbloom Vanguard | Serpent Specialist, Political Triumph | +0.2 ± 0.3 | +1.1 ± 0.2 | +0.7 ± 0.1 |
+| Kree Commandos, Vigorbloom Vanguard | a Swamp, Political Triumph | -0.2 ± 0.2 | +1.4 ± 0.3 | +0.6 ± 0.1 |
+| Kree Commandos | Unsummon | -0.2 ± 0.1 | +1.3 ± 0.2 | +0.5 ± 0.1 |
+| Kree Commandos | Serpent Specialist | +0.3 ± 0.1 | +0.6 ± 0.2 | +0.5 ± 0.1 |
+| Kree Commandos, Artifist Acumen | Serpent Specialist, Unsummon | +0.1 ± 0.2 | +0.6 ± 0.2 | +0.4 ± 0.1 |
+
 ### Re-check on SIM 94 (25 Dec, a network picks the bots' attacks)
 
 Paired against the Dec 24 list, three focus settings per table, 8 seeds, 2,000 games per case; ± is one standard error.
