@@ -105,7 +105,9 @@ pub fn step_of(phase: &str) -> Option<Step> {
     // Most specific first: "after blockers" is the blockers step, not "combat".
     [
         ("main phase 2", Step::Main2),
+        ("postcombat main", Step::Main2),
         ("main phase 1", Step::Main1),
+        ("precombat main", Step::Main1),
         ("block", Step::Blockers),
         ("attack", Step::Attackers),
         ("damage", Step::Blockers),
@@ -373,6 +375,14 @@ mod tests {
         let msgs = Rc::new(RefCell::new(Vec::new()));
         play_with(&setup, &db, Box::new(Watcher(msgs.clone())));
         msgs.take()
+    }
+
+    #[test]
+    fn every_name_of_a_main_phase_is_one() {
+        assert_eq!(step_of("Precombat main phase"), Some(Step::Main1));
+        assert_eq!(step_of("Postcombat main phase"), Some(Step::Main2));
+        assert_eq!(step_of("Beginning of combat"), Some(Step::Combat));
+        assert_eq!(step_of("After blockers (combat tricks)"), Some(Step::Blockers));
     }
 
     #[test]

@@ -320,7 +320,7 @@ mod tests {
     fn the_fonts_are_there() {
         let ctx = egui::Context::default();
         install(&ctx);
-        let _ = ctx.run_ui(Default::default(), |ui| {
+        let mut out = ctx.run_ui(Default::default(), |ui| {
             ui.label(title("Your turn", 30.0));
             cel_button(ui, "End turn", Tone::Primary);
             chip(ui, "Commander", VIOLET);
@@ -331,5 +331,7 @@ mod tests {
                 }
             }
         });
+        // (Nothing draws it.)
+        out.textures_delta.clear();
     }
 }

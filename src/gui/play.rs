@@ -162,6 +162,12 @@ pub(super) struct PlayState {
     hold_until: f64,
     /// Show everything still in the inbox at once (a key or a tap while the bots play).
     hurry: bool,
+    /// Until when (screen time) answers are ignored: a question that came up under fingers
+    /// still hurrying the bots along isn't answered by them. And whether that is now.
+    guard_until: f64,
+    guarded: bool,
+    /// The background's own clock: it stands still while a question waits for you.
+    drift_time: f32,
     /// What happened on the table in this frame, for animations and sounds. Cleared and
     /// filled by `play_poll`, so read it after that.
     pub(super) events: Vec<Event>,
@@ -405,6 +411,41 @@ impl PlayState {
         (1.0 - age / secs).clamp(0.0, 1.0) as f32
     }
 
+    /// The time the moving background is drawn at. It moves while the bots play and, on a
+    /// computer, while the pointer does; a table waiting for you costs nothing to draw.
+    fn drift(&mut self, ctx: &egui::Context, phone: bool) -> f32 {
+        let playing = self.ask.is_none() && self.running();
+        let (dt, busy) = ctx.input(|i| (i.stable_dt, i.pointer.time_since_last_movement() < 2.0));
+        if playing || busy && !phone {
+            self.drift_time += dt.min(0.1);
+            ctx.request_repaint_after(std::time::Duration::from_millis(50));
+        }
+        self.drift_time
+    }
+
+    /// A question is up: whoever was hurrying the bots along gets half a second to notice.
+    fn guard(&mut self, ctx: &egui::Context) {
+        if std::mem::take(&mut self.hurry) {
+            self.guard_until = ctx.input(|i| i.time) + 0.5;
+            self.keep_guard(ctx);
+        }
+    }
+
+    /// Tapping on (or a key held down) keeps answers ignored until it stops.
+    fn keep_guard(&mut self, ctx: &egui::Context) {
+        let (now, pressed) = ctx.input(|i| {
+            let key = |e: &egui::Event| matches!(e, egui::Event::Key { pressed: true, .. });
+            (i.time, i.pointer.any_pressed() || i.pointer.any_click() || i.events.iter().any(key))
+        });
+        self.guarded = now < self.guard_until;
+        if self.guarded {
+            if pressed {
+                self.guard_until = self.guard_until.max(now + 0.4);
+            }
+            ctx.request_repaint_after(std::time::Duration::from_secs_f64((self.guard_until - now).max(0.02)));
+        }
+    }
+
     /// The next message to act on, unless the table still shows the one before.
     fn next_message(&mut self, ctx: &egui::Context, pace: f32) -> Option<FromEngine> {
         let left = self.hold_until - ctx.input(|i| i.time);
@@ -450,8 +491,8 @@ impl PlayState {
         let rush = 1.0 + self.inbox.len() as f32 / 40.0;
         self.hold_until = now.max(self.hold_until) + (hold / rush / pace.max(0.1)) as f64;
         if matches!(m, FromEngine::Ask { .. } | FromEngine::Over { .. }) {
-            // A question is asked as soon as it is there.
-            self.hurry = false;
+            // A question is asked as soon as it is there. (Still in a hurry if it is
+            // answered for you.)
             self.hold_until = now;
         }
     }
@@ -739,6 +780,7 @@ impl GuiApp {
 
     /// Reads what the engine sent.
     fn play_poll(&mut self, ctx: &egui::Context) {
+        self.play.keep_guard(ctx);
         self.play_hint_poll(ctx);
         if let Some(h) = self.play.hint.as_mut() {
             if let Some(rx) = &h.rx {
@@ -830,6 +872,7 @@ impl GuiApp {
                     self.play.set_view(*view);
                     self.play.changed_at = Some(ctx.input(|i| i.time));
                     self.play.ask = Some(ask);
+                    self.play.guard(ctx);
                     self.play.edits_ok = edits_ok;
                     self.play.menu = None;
                     self.play.inspect = None;
@@ -858,6 +901,7 @@ impl GuiApp {
                     self.play.note_changes(&view);
                     self.play.set_view(*view);
                     self.play.over = Some(winner);
+                    self.play.hurry = false;
                     self.play.changed_at = Some(ctx.input(|i| i.time));
                     self.play.inspect = None;
                     self.save_game_record(winner, &transcript);
@@ -877,6 +921,9 @@ impl GuiApp {
     }
 
     fn play_send(&mut self, a: Answer) {
+        if self.play.guarded {
+            return;
+        }
         // Any answer (from any view or key) ends a half-done Concede, so a later question
         // never opens on "Yes, concede".
         self.play.concede_armed = false;
@@ -2440,6 +2487,40 @@ mod tests {
             suggested: vec![0],
             perms: Vec::new(),
         }
+    }
+
+    /// Keeping on pressing Space through the bots' moves never answers the question that
+    /// comes up under it; stopping for a moment does.
+    #[test]
+    fn hurrying_never_answers_the_next_question() {
+        let ctx = egui::Context::default();
+        let mut p = PlayState { hurry: true, ..Default::default() };
+        let mut frame = |p: &mut PlayState, time: f64, press: bool, asked: bool| {
+            let key = |pressed| egui::Event::Key {
+                key: egui::Key::Space,
+                physical_key: None,
+                pressed,
+                repeat: false,
+                modifiers: Default::default(),
+            };
+            let events = if press { vec![key(true), key(false)] } else { Vec::new() };
+            let input = egui::RawInput { time: Some(time), events, ..Default::default() };
+            let mut out = ctx.run_ui(input, |ui| {
+                p.keep_guard(ui.ctx());
+                if asked {
+                    p.guard(ui.ctx());
+                }
+            });
+            out.textures_delta.clear();
+            p.guarded
+        };
+        assert!(frame(&mut p, 1.0, true, true), "the question comes up");
+        for k in 1..=8 {
+            assert!(frame(&mut p, 1.0 + 0.25 * k as f64, true, false), "press {k}");
+        }
+        assert!(!frame(&mut p, 3.5, true, false), "a press after a pause counts");
+        // Nobody was hurrying: the first press counts.
+        assert!(!frame(&mut p, 9.0, false, true));
     }
 
     #[test]
