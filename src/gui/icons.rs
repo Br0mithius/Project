@@ -176,7 +176,11 @@ pub(super) fn icon(p: &egui::Painter, rect: Rect, ic: Icon, c: Color32) {
 
 /// A square button with an icon; `name` is its hint and what a screen reader says.
 pub(super) fn icon_button(ui: &mut Ui, ic: Icon, name: &str) -> egui::Response {
-    let (r, resp) = ui.allocate_exact_size(vec2(36.0, 36.0), Sense::click());
+    icon_button_sized(ui, ic, name, vec2(36.0, 36.0))
+}
+
+pub(super) fn icon_button_sized(ui: &mut Ui, ic: Icon, name: &str, size: egui::Vec2) -> egui::Response {
+    let (r, resp) = ui.allocate_exact_size(size, Sense::click());
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), name));
     let hot = resp.hovered() || resp.has_focus();
     ui.painter().rect(
@@ -188,6 +192,6 @@ pub(super) fn icon_button(ui: &mut Ui, ic: Icon, name: &str) -> egui::Response {
     );
     let press = if resp.is_pointer_button_down_on() { 1.0 } else { 0.0 };
     let at = pos2(r.center().x, r.center().y + press);
-    icon(ui.painter(), Rect::from_center_size(at, vec2(20.0, 20.0)), ic, if hot { TEXT } else { MUTED });
+    icon(ui.painter(), Rect::from_center_size(at, egui::Vec2::splat((size.y * 0.72).min(20.0))), ic, if hot { TEXT } else { MUTED });
     resp.on_hover_text(name).on_hover_cursor(egui::CursorIcon::PointingHand)
 }
