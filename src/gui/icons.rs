@@ -21,6 +21,9 @@ pub(super) enum Icon {
     Trade,
     Chart,
     Close,
+    Speaker,
+    /// The speaker, silent.
+    Muted,
 }
 
 /// The shaded side of a flat colour.
@@ -29,7 +32,7 @@ fn dark(c: Color32) -> Color32 {
     Color32::from_rgba_premultiplied(f(c.r()), f(c.g()), f(c.b()), c.a())
 }
 
-pub(super) fn icon(p: &egui::Painter, rect: Rect, icon: Icon, c: Color32) {
+pub(super) fn icon(p: &egui::Painter, rect: Rect, ic: Icon, c: Color32) {
     let k = rect.width() / 24.0;
     let at = |(x, y): (f32, f32)| -> Pos2 { rect.min + vec2(x, y) * k };
     let poly = |pts: &[(f32, f32)], c: Color32| {
@@ -45,7 +48,7 @@ pub(super) fn icon(p: &egui::Painter, rect: Rect, icon: Icon, c: Color32) {
         p.circle_filled(at((x, y)), r * k, c);
     };
     let d = dark(c);
-    match icon {
+    match ic {
         Icon::Home => {
             bar(5.0, 11.0, 14.0, 10.0, 1.0, d);
             bar(5.0, 11.0, 7.0, 10.0, 1.0, c);
@@ -146,6 +149,19 @@ pub(super) fn icon(p: &egui::Painter, rect: Rect, icon: Icon, c: Color32) {
             line(&[(8.0, 16.5), (21.0, 16.5)], 2.8, d);
             poly(&[(9.0, 11.5), (9.0, 21.5), (2.0, 16.5)], d);
         }
+        Icon::Speaker | Icon::Muted => {
+            bar(2.0, 8.0, 5.0, 8.0, 0.8, d);
+            poly(&[(6.0, 8.5), (12.5, 3.0), (12.5, 21.0), (6.0, 15.5)], c);
+            if ic == Icon::Muted {
+                line(&[(15.5, 8.5), (22.5, 15.5)], 2.2, c);
+                line(&[(15.5, 15.5), (22.5, 8.5)], 2.2, c);
+            } else {
+                for r in [4.0, 8.0] {
+                    let wave: Vec<_> = (-4..=4).map(|i| i as f32 * 0.2).map(|a| (13.0 + r * a.cos(), 12.0 + r * a.sin())).collect();
+                    line(&wave, 2.0, c);
+                }
+            }
+        }
         Icon::Chart => {
             bar(3.0, 12.0, 4.6, 9.0, 0.6, d);
             bar(9.7, 3.0, 4.6, 18.0, 0.6, c);
@@ -160,7 +176,11 @@ pub(super) fn icon(p: &egui::Painter, rect: Rect, icon: Icon, c: Color32) {
 
 /// A square button with an icon; `name` is its hint and what a screen reader says.
 pub(super) fn icon_button(ui: &mut Ui, ic: Icon, name: &str) -> egui::Response {
-    let (r, resp) = ui.allocate_exact_size(vec2(36.0, 36.0), Sense::click());
+    icon_button_sized(ui, ic, name, vec2(36.0, 36.0))
+}
+
+pub(super) fn icon_button_sized(ui: &mut Ui, ic: Icon, name: &str, size: egui::Vec2) -> egui::Response {
+    let (r, resp) = ui.allocate_exact_size(size, Sense::click());
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), name));
     let hot = resp.hovered() || resp.has_focus();
     ui.painter().rect(
@@ -172,6 +192,6 @@ pub(super) fn icon_button(ui: &mut Ui, ic: Icon, name: &str) -> egui::Response {
     );
     let press = if resp.is_pointer_button_down_on() { 1.0 } else { 0.0 };
     let at = pos2(r.center().x, r.center().y + press);
-    icon(ui.painter(), Rect::from_center_size(at, vec2(20.0, 20.0)), ic, if hot { TEXT } else { MUTED });
+    icon(ui.painter(), Rect::from_center_size(at, egui::Vec2::splat((size.y * 0.72).min(20.0))), ic, if hot { TEXT } else { MUTED });
     resp.on_hover_text(name).on_hover_cursor(egui::CursorIcon::PointingHand)
 }
