@@ -73,6 +73,35 @@ pub(super) struct NavState {
     toast: (String, f64),
     /// Recent messages, newest first.
     history: Vec<String>,
+    /// The time the moving background is drawn at.
+    drift_time: f32,
+}
+
+impl NavState {
+    /// Takes a new message to show, at time `now`. The same words again (a second Save)
+    /// come up again, but fill only one line of the history.
+    fn take(&mut self, status: &mut String, now: f64) {
+        if status.is_empty() {
+            return;
+        }
+        let text = std::mem::take(status);
+        if self.history.first() != Some(&text) {
+            self.history.insert(0, text.clone());
+            self.history.truncate(HISTORY);
+        }
+        self.toast = (text, now);
+    }
+
+    /// The background moves on a computer while the pointer does and for 2 s after; a page
+    /// nobody touches costs nothing to draw. On a phone it stands still.
+    pub(super) fn drift(&mut self, ctx: &egui::Context, phone: bool) -> f32 {
+        let (dt, busy) = ctx.input(|i| (i.stable_dt, i.pointer.time_since_last_movement() < 2.0));
+        if busy && !phone {
+            self.drift_time += dt.min(0.1) * 0.6;
+            ctx.request_repaint_after(std::time::Duration::from_millis(66));
+        }
+        self.drift_time
+    }
 }
 
 impl GuiApp {
@@ -382,18 +411,17 @@ impl GuiApp {
         }
     }
 
+    /// The latest message, shown already or not.
+    pub(super) fn message(&self) -> &str {
+        if self.status.is_empty() { &self.nav.toast.0 } else { &self.status }
+    }
+
     /// Shows a new status message at the foot of `page` for a few seconds; a click puts it away.
     pub(super) fn toasts(&mut self, ctx: &egui::Context, page: Rect) {
         let now = ctx.input(|i| i.time);
-        if self.nav.toast.0 != self.status {
-            self.nav.toast = (self.status.clone(), now);
-            if !self.status.is_empty() {
-                self.nav.history.insert(0, self.status.clone());
-                self.nav.history.truncate(HISTORY);
-            }
-        }
-        let left = toast_secs(&self.status) - (now - self.nav.toast.1);
-        if self.status.is_empty() || left <= 0.0 {
+        self.nav.take(&mut self.status, now);
+        let left = toast_secs(&self.nav.toast.0) - (now - self.nav.toast.1);
+        if self.nav.toast.0.is_empty() || left <= 0.0 {
             return;
         }
         let screen = ctx.content_rect();
@@ -409,7 +437,7 @@ impl GuiApp {
                     .stroke(Stroke::new(2.0, INK))
                     .corner_radius(8.0)
                     .inner_margin(egui::Margin::symmetric(14, 10))
-                    .show(ui, |ui| ui.label(RichText::new(&self.status).color(TEXT)));
+                    .show(ui, |ui| ui.label(RichText::new(&self.nav.toast.0).color(TEXT)));
             });
         if ctx.input(|i| i.pointer.any_click() && i.pointer.interact_pos().is_some_and(|p| r.response.rect.contains(p))) {
             self.nav.toast.1 = f64::NEG_INFINITY;
@@ -530,5 +558,17 @@ mod tests {
     fn long_messages_stay_longer_but_not_for_ever() {
         assert!(toast_secs("Saved.") < toast_secs("Loaded 143 cards from pool.csv - press Add to import them."));
         assert!(toast_secs(&"x".repeat(5000)) <= 12.0);
+    }
+
+    /// Saving twice says so twice.
+    #[test]
+    fn the_same_message_comes_up_again() {
+        let mut nav = NavState::default();
+        nav.take(&mut "Saved.".to_string(), 1.0);
+        nav.take(&mut String::new(), 5.0);
+        assert_eq!(nav.toast, ("Saved.".to_string(), 1.0));
+        nav.take(&mut "Saved.".to_string(), 14.0);
+        assert_eq!(nav.toast, ("Saved.".to_string(), 14.0));
+        assert_eq!(nav.history.len(), 1);
     }
 }

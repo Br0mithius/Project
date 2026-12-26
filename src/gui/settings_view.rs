@@ -17,8 +17,13 @@ enum Part {
     Sets,
 }
 
-const PARTS: [(Part, &str); 5] =
-    [(Part::Display, "Display"), (Part::Sound, "Sound"), (Part::Cards, "Card images"), (Part::Data, "Card data"), (Part::Sets, "New sets")];
+const PARTS: [(Part, &str); 5] = [
+    (Part::Display, "Display"),
+    (Part::Sound, "Sound"),
+    (Part::Cards, "Card images"),
+    (Part::Data, "Card data"),
+    (Part::Sets, "New sets"),
+];
 
 #[derive(Default)]
 pub(super) struct SettingsUi {
