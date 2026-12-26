@@ -264,7 +264,7 @@ impl GuiApp {
         }
         ui.horizontal_wrapped(|ui| {
             ui.label("Their moves are shown");
-            for (pace, name) in [(1.8, "Slowly"), (1.0, "Normally"), (0.5, "Fast"), (0.0, "At once")] {
+            for (pace, name) in [(0.6, "Slowly"), (1.0, "Normally"), (2.0, "Fast"), (0.0, "At once")] {
                 let lit = (self.settings.play_pace - pace).abs() < 0.05;
                 if cel_button(ui, name, if lit { Tone::Primary } else { Tone::Quiet }).clicked() {
                     self.settings.play_pace = pace;
