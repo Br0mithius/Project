@@ -104,6 +104,20 @@ impl GuiApp {
         let step = if ahead { home.height() * 0.13 * if x.ctrl == v.seat { -1.0 } else { 1.0 } } else { 0.0 };
         let goal = home.translate(vec2(0.0, step));
         let (r, angle) = self.play.glide(ui.ctx(), x.id, goal, if x.tapped && !ahead { tile::TAPPED } else { 0.0 });
+        self.play.anchors.perms.insert(x.id, r);
+        self.play.anchors.looks.insert(x.id, anchors::Look {
+            name: x.name.clone(),
+            image,
+            tile: Some(tile::art_uv(r.width() / r.height())),
+            color: tile::tone(&card),
+            power: x.p as i32,
+            creature: x.creature,
+            land: x.land,
+        });
+        // In flight: the effects draw it, its place stays empty.
+        if self.play.fx.hidden(x.id) || self.play.fx.away(x.id) {
+            return;
+        }
         let resp = ui.interact(r, ui.scope_id().with(("perm", x.id)), Sense::click());
         self.note_hover(&resp, &x.name);
         if resp.long_touched() {
@@ -127,16 +141,6 @@ impl GuiApp {
             hovered: resp.hovered(),
             mine: x.ctrl == v.seat,
             time,
-        });
-        self.play.anchors.perms.insert(x.id, r);
-        self.play.anchors.looks.insert(x.id, anchors::Look {
-            name: x.name.clone(),
-            image,
-            tile: Some(tile::art_uv(r.width() / r.height())),
-            color: tile::tone(&card),
-            power: x.p as i32,
-            creature: x.creature,
-            land: x.land,
         });
         if resp.clicked() {
             clicks.push(Click::Perm(x.id));

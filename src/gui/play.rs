@@ -11,6 +11,7 @@ use egui::{Color32, Panel, RichText, ScrollArea, Ui};
 use std::sync::mpsc::Receiver;
 
 pub(crate) mod anchors;
+mod effects;
 mod hint;
 mod recap;
 mod result;
@@ -174,6 +175,10 @@ pub(super) struct PlayState {
     pub(super) events: Vec<Event>,
     /// Where the table's cards and counts are on screen.
     pub(super) anchors: anchors::Anchors,
+    /// The battle effects playing over the table.
+    pub(super) fx: super::fx::Fx,
+    /// The device asks for less motion (looked up once).
+    less_motion: Option<bool>,
     /// The deep hint at the pending question (opt-in, `review::deep_hint`).
     hint: Option<HintRun>,
     /// The main phase's "What should I play?".
@@ -1187,7 +1192,9 @@ impl GuiApp {
     /// The Play tab.
     pub(super) fn play_tab(&mut self, ui: &mut Ui) {
         let ctx = ui.ctx().clone();
+        let skipped = self.play.hurry || self.play.pump_next;
         self.play_poll(&ctx);
+        self.effects_begin(&ctx, skipped);
         if self.play.handle.is_none() {
             self.central(ui, "play_setup", |this, ui| {
                 // Scrolls, so Start game is never below the fold on a phone, and the
@@ -1228,6 +1235,7 @@ impl GuiApp {
             self.play_hint_window(&ctx, ctx.content_rect());
         } else {
             self.play_table(ui);
+            self.effects_end(ui);
         }
         if self.play.report_open {
             let mut open = true;

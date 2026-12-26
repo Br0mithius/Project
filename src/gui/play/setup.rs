@@ -272,6 +272,7 @@ impl GuiApp {
                 }
             }
         });
+        self.effects_row(ui);
         egui::CollapsingHeader::new("More options").id_salt("play_more").show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.label("Seed:");

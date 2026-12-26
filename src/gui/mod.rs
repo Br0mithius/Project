@@ -9,6 +9,7 @@ mod hands;
 mod hands_dig;
 #[allow(dead_code)] // helpers for every page: some are used by one page only, or not yet
 mod gfx;
+mod fx;
 mod home;
 mod images;
 mod lab_extra;
@@ -230,6 +231,8 @@ struct Settings {
     play_every_step: bool,
     /// How fast the table shows the bots' moves: 1 is normal, 2 twice as fast, 0 all at once.
     play_pace: f32,
+    /// How much the battle effects move (none chosen: what the device asks for).
+    play_effects: Option<fx::Level>,
 }
 
 /// The opponents the playtest lab plays against.
@@ -311,6 +314,7 @@ impl Default for Settings {
             play_opts: Default::default(),
             play_every_step: false,
             play_pace: 1.0,
+            play_effects: None,
         }
     }
 }

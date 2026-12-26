@@ -124,7 +124,9 @@ impl GuiApp {
     /// their board.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn plate(&mut self, ui: &mut Ui, v: &GameView, ask: Option<&Ask>, p: usize, r: Rect, kind: Plate, clicks: &mut Vec<Click>) {
-        let Some(pl) = v.players.get(p).cloned() else { return };
+        let Some(mut pl) = v.players.get(p).cloned() else { return };
+        // A hit still in the air hasn't counted yet.
+        pl.life = self.play.fx.life_shown(p, pl.life);
         let me = p == v.seat;
         let painter = ui.painter().clone();
         let own = if me { CYAN } else { seat_color(p, v.seat) };

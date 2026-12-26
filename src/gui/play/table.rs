@@ -141,7 +141,7 @@ fn phase_label(v: &GameView, phase: &str, blocked: &HashSet<u32>) -> String {
 /// The card to draw for a permanent: the database card; for a token, the card it copies
 /// ("Ultron Drone token") or its Scryfall token printing (`token_art`, picked when it
 /// arrived), else a plain token frame.
-fn perm_card(db: &crate::db::CardDb, x: &PermView, art: Option<usize>) -> Card {
+pub(super) fn perm_card(db: &crate::db::CardDb, x: &PermView, art: Option<usize>) -> Card {
     if let Some(c) = db.get(&x.name) {
         return c.clone();
     }
@@ -676,6 +676,7 @@ impl GuiApp {
         {
             self.save_settings();
         }
+        self.effects_row(ui);
         ui.separator();
         // The card under the pointer (from the previous frame), large. Not on a phone: a tap
         // opens the card over the table, and here it pushed the log off the sheet.
