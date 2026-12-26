@@ -9,3 +9,5 @@ teach_games	621100	626999	second attack network, training games	2026-12-25	with 
 teach_games	1030100	1032300	exam K (attacks)	2026-12-25	
 teach_games	1040100	1042300	exam L (attacks), looked at once for the network not adopted, later for the adopted one	2026-12-25	
 identity	7865	7866	PR 343 (reviewer 1): Head of the Hunt, one Wolf a death, none for an exile	2026-12-25	2,715 of 12,000 peer games differ, 0 of 6,000 league games
+policy_ab	125026	125033	PR 345 (reviewer 1): second attack network, three kinds of opponent	2026-12-26	125026-125029 also against PR 344's network
+identity	7867	7868	PR 345 (reviewer 1): the build plays as main with the network from a file	2026-12-26	0 of 6,000 games differ
