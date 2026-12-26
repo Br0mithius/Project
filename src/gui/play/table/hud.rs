@@ -310,6 +310,10 @@ impl GuiApp {
                 _ => at.y,
             };
             let b = Rect::from_center_size(pos2(right - g.size().x / 2.0, y), g.size());
+            if kind == Plate::Small && b.min.x < life.max.x {
+                // (No room beside the life at large text; the text view and the log have it.)
+                break;
+            }
             painter.galley(b.min, g, c);
             ui.interact(b, ui.scope_id().with(("note", p, &hint)), Sense::hover()).on_hover_text(hint);
             right = b.min.x - 8.0;
@@ -414,6 +418,9 @@ impl GuiApp {
             Some(2)
         };
         if phone {
+            if r.max.x - flag.max.x < 60.0 {
+                return;
+            }
             let step = v.phase.split(" (P").next().unwrap_or(&v.phase);
             let g = elide(&painter, step, theme::label(14.0), MUTED, r.max.x - flag.max.x - 16.0);
             let b = Rect::from_center_size(pos2(flag.max.x + 10.0 + g.size().x / 2.0, r.center().y), g.size());
