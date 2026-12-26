@@ -112,6 +112,34 @@ fn life_badge(p: &Painter, r: Rect, life: i32, alive: bool, delta: i32, flash: f
     theme::inked_text(p, r.center() - vec2(0.0, r.height() * 0.04), Align2::CENTER_CENTER, &life.to_string(), theme::display(size), Color32::WHITE);
 }
 
+/// Where the big card goes: beside the small one, on the side with more room, or where it
+/// covers least of `keep`.
+fn preview_place(screen: Rect, at: Rect, size: Vec2, keep: &[Rect]) -> Rect {
+    let room = screen.shrink(8.0);
+    let (right, left) = (at.max.x + 16.0, at.min.x - 16.0 - size.x);
+    let xs = if at.center().x < screen.center().x { [right, left] } else { [left, right] };
+    let y = at.center().y - size.y / 2.0;
+    let spots = [(xs[0], y), (xs[1], y), (xs[0], room.min.y), (xs[0], room.max.y), (xs[1], room.min.y), (xs[1], room.max.y), (room.min.x, y), (room.max.x, y)];
+    let place = |(x, y): (f32, f32)| {
+        let x = x.min(room.max.x - size.x).max(room.min.x);
+        let y = y.min(room.max.y - size.y).max(room.min.y);
+        Rect::from_min_size(pos2(x, y), size)
+    };
+    let cover = |r: &Rect| -> f32 {
+        // (The small card itself too, a little: it is under the pointer.)
+        let area = |o: &Rect| r.intersect(*o).size().max(Vec2::ZERO);
+        keep.iter().map(|o| area(o).x * area(o).y).sum::<f32>() + 0.5 * area(&at).x * area(&at).y
+    };
+    let mut best = place(spots[0]);
+    for s in &spots[1..] {
+        let r = place(*s);
+        if cover(&r) + 1.0 < cover(&best) {
+            best = r;
+        }
+    }
+    best
+}
+
 impl GuiApp {
     /// The first of a player's commanders, as a card.
     pub(in crate::gui::play) fn commander_card(&self, v: &GameView, p: usize) -> Card {
@@ -185,7 +213,7 @@ impl GuiApp {
             painter.line_segment([x.right_top(), x.left_bottom()], s);
         }
 
-        if kind == Plate::Small && r.width() < 90.0 {
+        if kind == Plate::Small && !pl.alive && r.width() < 90.0 {
             // Out of the game, on a phone: just who it was.
             theme::inked_text(&painter, face.left_top() + vec2(3.0, 0.0), Align2::LEFT_TOP, &format!("P{p}"), theme::display(13.0), Color32::WHITE);
             painter.text(pos2(r.center().x, r.max.y - 9.0), Align2::CENTER_CENTER, "OUT", theme::display(12.5), MUTED);
@@ -533,7 +561,7 @@ impl GuiApp {
     }
 
     /// The card under the pointer, big, beside it (a computer; a phone's tap opens it).
-    pub(super) fn preview(&mut self, ctx: &egui::Context) {
+    pub(super) fn preview(&mut self, ctx: &egui::Context, ask: Option<&Ask>) {
         let Some(at) = self.play.hover_rect.take() else {
             self.play.hover_since = None;
             return;
@@ -557,11 +585,14 @@ impl GuiApp {
         let screen = ctx.content_rect();
         let h = (screen.height() * 0.56).min(470.0);
         let w = h / CARD_RATIO;
-        // Beside the card, on the side with more room.
-        let x = if at.center().x < screen.center().x { at.max.x + 16.0 } else { at.min.x - 16.0 - w };
-        let x = x.clamp(screen.min.x + 8.0, screen.max.x - w - 8.0);
-        let y = (at.center().y - h / 2.0).clamp(screen.min.y + 8.0, screen.max.y - h - 8.0);
-        let r = Rect::from_min_size(pos2(x, y), vec2(w, h));
+        // While you choose on the table, the other choices stay in view.
+        let keep: Vec<Rect> = match ask {
+            Some(Ask::Pick { perms, .. }) => {
+                perms.iter().flatten().filter_map(|id| self.play.anchors.perms.get(id)).copied().filter(|r| !r.contains(at.center())).collect()
+            }
+            _ => Vec::new(),
+        };
+        let r = preview_place(screen, at, vec2(w, h), &keep);
         let tex = self.full_texture(&card);
         egui::Area::new(egui::Id::unique("table_preview"))
             .order(egui::Order::Tooltip)
@@ -612,5 +643,21 @@ impl GuiApp {
             theme::ribbon(&p, r.translate(vec2(-k, k * 0.35)), "", c, 1.0);
         }
         theme::ribbon(&p, r, "YOUR TURN", CYAN, if small { 34.0 } else { 56.0 });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_big_card_leaves_the_other_choice_in_view() {
+        let screen = Rect::from_min_size(Pos2::ZERO, vec2(1400.0, 900.0));
+        let card = |x: f32| Rect::from_min_size(pos2(x, 220.0), vec2(100.0, 130.0));
+        let size = vec2(336.0, 470.0);
+        assert_eq!(preview_place(screen, card(500.0), size, &[]).min.x, 616.0);
+        let r = preview_place(screen, card(500.0), size, &[card(610.0)]);
+        assert!(!r.intersects(card(610.0)) && screen.contains_rect(r), "{r:?}");
+        assert!(!r.intersects(card(500.0)), "{r:?}");
     }
 }

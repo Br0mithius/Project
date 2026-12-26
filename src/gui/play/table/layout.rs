@@ -164,10 +164,11 @@ impl GuiApp {
             self.plate(ui, v, ask, p, at.plates[k], if phone { Plate::Small } else { Plate::Row }, clicks);
         }
         self.plate(ui, v, ask, v.seat, at.plate, if phone { Plate::Slim } else { Plate::Corner }, clicks);
-        self.combat_arrows(ui, v, ask);
         if let Some(r) = stack {
             self.stack_view(ui, v, r);
         }
+        // (After the stack: a spell's arrow starts at its card.)
+        self.combat_arrows(ui, v, ask);
         // Your opening hand is laid out big across the table.
         let opening = !phone && match ask {
             Some(Ask::Mulligan { .. }) => true,

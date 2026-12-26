@@ -387,6 +387,13 @@ fn defender_of(defenders: &[String], p: usize) -> Option<usize> {
         .position(|d| d.split_whitespace().next() == Some(tag.as_str()))
 }
 
+/// A choice for a button: "Whiplash, Vengeful Engineer 2/2 (P2)" is "Whiplash 2/2 (P2)".
+fn short_choice(o: &str) -> String {
+    let Some((name, rest)) = o.split_once(", ") else { return o.to_string() };
+    let kept = rest.split(' ').filter(|w| w.starts_with('(') || w.contains('/'));
+    std::iter::once(name).chain(kept).collect::<Vec<_>>().join(" ")
+}
+
 impl GuiApp {
     /// The table view of a running (or finished) game.
     pub(super) fn play_table(&mut self, ui: &mut Ui) {
@@ -522,7 +529,7 @@ impl GuiApp {
                 self.play.focus_opp = None;
             }
         }
-        self.preview(&ctx);
+        self.preview(&ctx, ask.as_ref());
         self.table_banner(&ctx);
         self.zone_window(&ctx, &v);
         self.recap_window(&ctx, &v);
@@ -1335,11 +1342,13 @@ impl GuiApp {
                     let n = self.play.picks.iter().filter(|&&p| p).count();
                     let ok = match (n, self.play.picks.iter().position(|&p| p)) {
                         (0, _) if *min == 0 => "Choose none".to_string(),
-                        (1, Some(k)) => format!("Choose {}", recap::tidy_prompt(&options[k], v.seat)),
+                        (1, Some(k)) => format!("Choose {}", short_choice(&recap::tidy_prompt(&options[k], v.seat))),
                         (n, _) if n > 1 => format!("Choose these {}", n),
                         _ => "Choose".to_string(),
                     };
-                    let b = |ui: &mut Ui| main_button(ui, format!("{} (Space)", ok), Tone::Primary);
+                    // (A long name is worth more than the key's.)
+                    let words = if ok.chars().count() > 26 { ok } else { format!("{ok} (Space)") };
+                    let b = |ui: &mut Ui| main_button(ui, words, Tone::Primary);
                     if ui.add_enabled((*min..=*max).contains(&n), b).clicked() {
                         let picks = (0..options.len()).filter(|&k| self.play.picks[k]).collect();
                         clicks.push(Click::Send(Answer::Pick(picks)));
@@ -2265,6 +2274,12 @@ mod tests {
         assert_eq!(actor(" P3 casts X"), Some(3));
         assert_eq!(actor("  (P0 lets the bot play)"), Some(0));
         assert_eq!(actor("  Bojuka Bog targets P1"), None);
+    }
+
+    #[test]
+    fn a_button_names_a_choice_in_short() {
+        assert_eq!(short_choice("Whiplash, Vengeful Engineer 2/2 (P2)"), "Whiplash 2/2 (P2)");
+        assert_eq!(short_choice("Elf token 1/1 (P1)"), "Elf token 1/1 (P1)");
     }
 
     #[test]

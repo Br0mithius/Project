@@ -221,7 +221,11 @@ impl Tone {
 /// An inked button that sinks when pressed. Its height is `size.y` at least, its width what
 /// the text needs or `size.x`. Greyed out where the `Ui` is disabled.
 pub fn cel_button_sized(ui: &mut Ui, text: &str, tone: Tone, font: f32, min: Vec2) -> Response {
-    let galley = ui.painter().layout_no_wrap(text.to_string(), display(font), Color32::PLACEHOLDER);
+    // (Never wider than the panel it is on.)
+    let room = (ui.max_rect().width() - font * 1.5 - 4.0).max(font * 3.0);
+    let mut job = egui::text::LayoutJob::simple_singleline(text.to_string(), display(font), Color32::PLACEHOLDER);
+    job.wrap = egui::text::TextWrapping::truncate_at_width(room);
+    let galley = ui.painter().layout_job(job);
     let lift = if tone == Tone::Quiet { 2.0 } else { 3.0 };
     let size = vec2((galley.size().x + font * 1.5).max(min.x), (galley.size().y + font * 0.55).max(min.y));
     let (rect, resp) = ui.allocate_exact_size(size + vec2(4.0, 4.0 + lift), Sense::click());
