@@ -11,9 +11,9 @@ use eframe::egui::{
     self, Align2, Color32, CornerRadius, FontId, RichText, ScrollArea, Stroke, Ui, vec2,
 };
 
-const GOLD: Color32 = Color32::from_rgb(255, 205, 80);
-const WARN: Color32 = Color32::from_rgb(255, 160, 90);
-const GOOD: Color32 = Color32::from_rgb(130, 220, 140);
+const GOLD: Color32 = super::theme::GOLD;
+const WARN: Color32 = super::theme::WARN;
+const GOOD: Color32 = super::theme::GOOD;
 /// Taps on the same number within this many seconds are one step to undo.
 const JOIN_SECS: f32 = 1.5;
 const FORECAST_GAMES: u32 = 600;
@@ -215,7 +215,7 @@ impl GuiApp {
                 .auto_shrink([false, false])
                 .show(ui, |ui| {
                     let window = ui.ctx().content_rect().width() - 16.0;
-                    ui.set_max_width(window.min(560.0));
+                    ui.set_max_width(window.min(900.0));
                     if self.night.game.saved.is_some() {
                         self.night_saved(ui);
                     }
@@ -282,15 +282,19 @@ impl GuiApp {
         let people = self.night_people();
         self.night.order.retain(|n| people.iter().any(|p| p.name == *n));
         let gap = ui.spacing().item_spacing.x;
-        let columns = if ui.available_width() < TIGHT { 1 } else { 2 };
+        let columns = match ui.available_width() {
+            w if w < TIGHT => 1,
+            w if w < 760.0 => 2,
+            _ => 3,
+        };
         let w = if columns == 1 {
             ui.available_width()
         } else {
-            ((ui.available_width() - gap) / 2.0).floor()
+            ((ui.available_width() - gap * (columns as f32 - 1.0)) / columns as f32).floor()
         };
-        for pair in people.chunks(columns) {
+        for row in people.chunks(columns) {
             ui.horizontal(|ui| {
-                for p in pair {
+                for p in row {
                     let at = self.night.order.iter().position(|n| *n == p.name);
                     let title = match at {
                         Some(k) => format!("{}. {}", k + 1, if p.me { "You" } else { &p.name }),
@@ -311,14 +315,14 @@ impl GuiApp {
                     // Painted here, so the name and the commander are each centred.
                     let c = resp.rect.center();
                     for (text, y, size, color) in [
-                        (title, -8.0, 17.0, if at.is_some() { GOLD } else { Color32::from_gray(235) }),
-                        (under, 11.0, 12.0, Color32::from_gray(170)),
+                        (title, -8.0, 17.0, if at.is_some() { GOLD } else { super::theme::TEXT }),
+                        (under, 11.0, 12.0, super::theme::MUTED),
                     ] {
                         ui.painter().with_clip_rect(resp.rect.intersect(ui.clip_rect())).text(
                             c + vec2(0.0, y),
                             egui::Align2::CENTER_CENTER,
                             text,
-                            FontId::proportional(size),
+                            if size > 14.0 { super::theme::display(size + 2.0) } else { FontId::proportional(size) },
                             if open { color } else { color.gamma_multiply(0.5) },
                         );
                     }
@@ -363,7 +367,7 @@ impl GuiApp {
             None => "No commander in this list: open the deck you're playing, or pick it here.".into(),
         };
         let fits = deck.commander.is_some() && total == self.rules.deck_size;
-        ui.label(RichText::new(line).color(if fits { Color32::from_gray(170) } else { WARN }));
+        ui.label(RichText::new(line).color(if fits { super::theme::MUTED } else { WARN }));
         ui.add_space(10.0);
         self.night_log_row(ui);
     }
@@ -403,8 +407,9 @@ impl GuiApp {
             format!("Pick {} to {} players", gn::MIN_PLAYERS, gn::MAX_PLAYERS)
         };
         ui.horizontal(|ui| {
-            let b = egui::Button::new(RichText::new(text).size(17.0).strong()).min_size(vec2(230.0f32.min(ui.available_width() - 78.0), 52.0));
-            if ui.add_enabled(ready, b).clicked() {
+            let size = vec2(230.0f32.min(ui.available_width() - 90.0), 48.0);
+            let start = ui.add_enabled_ui(ready, |ui| super::theme::cel_button_sized(ui, &text, super::theme::Tone::Primary, 20.0, size));
+            if start.inner.clicked() {
                 let (people, deck) = (self.night_people(), self.night_deck());
                 self.night_start(&people, &deck);
             }
@@ -629,9 +634,9 @@ impl GuiApp {
         let (detail, color) = if let Some(o) = &s.out {
             (format!("out on turn {}", o.turn), WARN)
         } else if !taken.is_empty() {
-            (taken.join(", "), if danger { WARN } else { Color32::from_gray(200) })
+            (taken.join(", "), if danger { WARN } else { super::theme::TEXT })
         } else {
-            (shorts(&p.commanders), Color32::from_gray(160))
+            (shorts(&p.commanders), super::theme::MUTED)
         };
         let life = s.life;
         let name = RichText::new(g.name(i)).size(18.0).strong();
@@ -639,11 +644,11 @@ impl GuiApp {
         let mut by = 0;
         let mut open = false;
         egui::Frame::new()
-            .fill(if out { Color32::from_rgb(27, 27, 31) } else { Color32::from_rgb(34, 35, 42) })
+            .fill(if out { super::theme::GROUND } else { super::theme::PANEL })
             .stroke(Stroke::new(
                 // One width for all, so the panels don't shift when the turn passes.
                 2.0,
-                if active { GOLD } else { Color32::from_rgb(52, 54, 64) },
+                if active { GOLD } else { super::theme::LINE },
             ))
             .corner_radius(CornerRadius::same(10))
             .inner_margin(egui::Margin::symmetric(8, 5))
@@ -673,7 +678,7 @@ impl GuiApp {
                     by += key(ui, "-1", -1);
                     let t = RichText::new(life.to_string()).size(36.0).strong();
                     let t = if out {
-                        t.color(Color32::from_gray(120))
+                        t.color(super::theme::MUTED)
                     } else if life <= 10 {
                         t.color(WARN)
                     } else {
@@ -973,7 +978,7 @@ impl GuiApp {
             });
         } else {
             ui.horizontal(|ui| {
-                let text = RichText::new("Nobody won: throw it away").color(Color32::from_gray(170));
+                let text = RichText::new("Nobody won: throw it away").color(super::theme::MUTED);
                 f.sure = ui.button(text).clicked();
             });
         }

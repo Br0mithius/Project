@@ -6,9 +6,9 @@ use super::{page_title, Action, GuiApp, Tab};
 use crate::archetypes::{self as ar, ARCHETYPES, Kind, SetArchetype};
 use eframe::egui::{self, Color32, RichText, ScrollArea, Ui, vec2};
 
-const GOOD: Color32 = Color32::from_rgb(110, 220, 120);
-const GOLD: Color32 = Color32::from_rgb(255, 205, 80);
-const NOTE: Color32 = Color32::from_rgb(255, 190, 110);
+const GOOD: Color32 = super::theme::GOOD;
+const GOLD: Color32 = super::theme::GOLD;
+const NOTE: Color32 = super::theme::WARN;
 
 /// One archetype's fit for the pool and the deck.
 pub struct ArchRow {
@@ -50,7 +50,7 @@ fn pct_color(f: f32) -> Color32 {
     } else if f >= 0.5 {
         Color32::from_rgb(220, 220, 140)
     } else {
-        Color32::from_gray(160)
+        super::theme::MUTED
     }
 }
 
@@ -184,21 +184,19 @@ impl GuiApp {
         );
         self.color_packs(ui, acts);
         ui.horizontal_wrapped(|ui| {
-            ui.label("Show:");
+            super::kit::row_label(ui, "Show");
             let st = &mut self.arch;
-            ui.selectable_value(&mut st.kind, KindFilter::All, "All");
-            ui.selectable_value(&mut st.kind, KindFilter::Commander, "Commander archetypes");
-            ui.selectable_value(&mut st.kind, KindFilter::Traits, "Set traits");
+            let kinds = [(KindFilter::All, "All"), (KindFilter::Commander, "Commander"), (KindFilter::Traits, "Set traits")];
+            super::kit::segmented(ui, &mut st.kind, &kinds);
             if Self::narrow(ui) {
                 ui.end_row();
             } else {
-                ui.separator();
+                ui.add_space(8.0);
             }
-            ui.label("Sort by:");
-            ui.selectable_value(&mut st.by_deck, false, "Pool fit");
-            ui.selectable_value(&mut st.by_deck, true, "Deck fit");
+            super::kit::row_label(ui, "Sort by");
+            super::kit::segmented(ui, &mut st.by_deck, &[(false, "Pool fit"), (true, "Deck fit")]);
         });
-        ui.separator();
+        ui.add_space(4.0);
         let (kind, by_deck) = (self.arch.kind, self.arch.by_deck);
         let mut rows: Vec<(usize, f32, usize, Option<f32>, usize, String, bool)> = self
             .arch_rows()
@@ -567,7 +565,7 @@ impl GuiApp {
                             .color(if *payoff {
                                 GOLD
                             } else {
-                                Color32::from_gray(170)
+                                super::theme::MUTED
                             }),
                     );
                     let short: String = if themes.chars().count() > 40 {

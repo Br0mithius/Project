@@ -170,7 +170,7 @@ impl GuiApp {
             // Never wider than the window: the panels size themselves from the width left,
             // and a scroll area grows to fit last frame's content.
             let room = (screen.width() - 24.0).max(200.0);
-            let width = room.min(1320.0);
+            let width = room.min(1560.0);
             ui.set_max_width(width);
             ui.add_space(4.0);
             // (win rate, rounds) or why there is none.
@@ -228,39 +228,86 @@ impl GuiApp {
     fn home_hero(&mut self, ui: &mut Ui, f: &Facts) {
         let narrow = GuiApp::narrow(ui);
         let width = ui.available_width();
-        let height = if narrow { 330.0 } else { 372.0 };
+        // A tall window gives its room to the art.
+        let tight = width < 300.0;
+        let height = if tight {
+            450.0
+        } else if narrow {
+            330.0
+        } else {
+            (ui.ctx().content_rect().height() - 330.0).clamp(372.0, 640.0)
+        };
         let (rect, _) = ui.allocate_exact_size(vec2(width, height), Sense::hover());
-        theme::cel_panel(ui.painter(), rect, Cel { fill: PANEL, edge: INK, radius: 10.0, lift: 5.0 });
+        theme::cel_panel(ui.painter(), rect, Cel::new(PANEL).edge(INK).radius(10.0).lift(5.0));
         let commander = self.deck.commander.clone().and_then(|c| self.db.get(&c).cloned());
         let art = rect.shrink(2.0);
         let picture = commander.as_ref().and_then(|c| self.full_texture(c));
-        hero_art(ui.painter(), art, commander.as_ref(), picture.as_ref(), narrow);
+        // (Without a deck a phone's panel is all words.)
+        if commander.is_some() || !narrow {
+            hero_art(ui.painter(), art, commander.as_ref(), picture.as_ref(), narrow);
+        }
         let pad = if narrow { 14.0 } else { 22.0 };
-        let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect.shrink(pad)).layout(Layout::bottom_up(Align::Min)));
+        // The words stand on the panel's foot, so the space above is the art's.
+        let words = if commander.is_none() { height } else if tight { 390.0 } else if narrow { 268.0 } else { 300.0 };
+        let mut foot = rect.shrink(pad);
+        foot.min.y = (rect.bottom() - words).max(foot.min.y);
+        let mut child = ui.new_child(egui::UiBuilder::new().max_rect(foot).layout(Layout::top_down(Align::Min)));
         let ui = &mut child;
         let Some(card) = commander else {
-            ui.with_layout(Layout::top_down(Align::Min), |ui| {
-                ui.label(RichText::new("Build your first deck").font(theme::display(34.0)).color(TEXT));
-                ui.add_space(4.0);
-                // First-run guidance: the four steps, in the order they're done.
-                for step in [
-                    "1. Check that Pool lists the cards you own (import your Mana Mixer list there).",
-                    "2. Pick a commander: Deck > Commanders ranks the ones you own.",
-                    "3. Auto-build, then playtest it: Lab > Playtest & optimise suggests swaps.",
-                    "4. Save it, and copy it for Mana Mixer with Export in the deck menu at the top.",
-                ] {
-                    ui.label(RichText::new(step).color(TEXT));
-                }
-                ui.add_space(10.0);
-                if theme::cel_button(ui, "Choose a commander", Tone::Primary).clicked() {
-                    self.tab = Tab::Commanders;
-                }
-            });
+            ui.label(RichText::new("Build your first deck").font(theme::display(34.0)).color(TEXT));
+            ui.add_space(4.0);
+            // First-run guidance: the four steps, in the order they're done.
+            for step in [
+                "1. Check that Pool lists the cards you own (import your Mana Mixer list there).",
+                "2. Pick a commander: Deck > Commanders ranks the ones you own.",
+                "3. Auto-build, then playtest it: Lab > Playtest & optimise suggests swaps.",
+                "4. Save it, and copy it for Mana Mixer with Export in the deck menu at the top.",
+            ] {
+                ui.label(RichText::new(step).color(TEXT));
+            }
+            ui.add_space(10.0);
+            if theme::cel_button(ui, "Choose a commander", Tone::Primary).clicked() {
+                self.tab = Tab::Commanders;
+            }
             return;
         };
-        // From the bottom up: the buttons, the numbers, then the name.
-        ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 10.0;
+        let plan = analysis::deck_plan(&self.deck, &self.db, &self.rules);
+        let (name, title) = match card.name.split_once(", ") {
+            Some((n, t)) => (n.to_string(), Some(t.to_string())),
+            None => (card.name.clone(), None),
+        };
+        if let Some(id) = self.deck.identity(&self.db) {
+            super::identity_dots(ui, id, 18.0);
+        }
+        // As large as fits on one line.
+        let mut size = if narrow { 46.0 } else { 68.0 };
+        while size > 24.0
+            && ui.painter().layout_no_wrap(name.to_uppercase(), theme::display(size), TEXT).size().x > ui.available_width()
+        {
+            size -= 4.0;
+        }
+        ui.spacing_mut().item_spacing.y = 2.0;
+        ui.label(theme::title(name.to_uppercase(), size));
+        if let Some(t) = title {
+            ui.label(theme::title(t, if narrow { 20.0 } else { 24.0 }).color(GOLD));
+        }
+        let jobs = if f.filler == 0 { "every spell has a job".to_string() } else { format!("{} filler", f.filler) };
+        ui.label(RichText::new(format!("{} · {}", plan.archetype.label(), jobs)).size(15.0).color(TEXT));
+        ui.add_space(if narrow { 8.0 } else { 14.0 });
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing = vec2(8.0, 8.0);
+            let w = kit::tile_width(ui, 4, 72.0).min(128.0);
+            let ok = |good: bool| if good { GOOD } else { WARN };
+            kit::stat(ui, &f.win, if narrow { "to win" } else { "forecast to win" }, CYAN, w).on_hover_text(&f.win_about);
+            kit::stat(ui, &format!("{}/{}", f.total, f.size), "cards", ok(f.total == f.size), w);
+            kit::stat(ui, &format!("{}", f.lands), "lands", ok(f.lands <= f.cap), w)
+                .on_hover_text(format!("Land-equivalents. Auto-build uses {}.", f.cap));
+            kit::stat(ui, &format!("{:.0}%", f.castable * 100.0), if narrow { "on curve" } else { "castable on curve" }, ok(f.castable >= 0.65), w)
+                .on_hover_text("How often a spell can be cast on the turn its cost allows, with this deck's lands");
+        });
+        ui.add_space(if narrow { 10.0 } else { 14.0 });
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing = vec2(10.0, 8.0);
             let label = if self.play.in_game() { "Back to the game" } else { "Play" };
             if play_button(ui, label, narrow).clicked() {
                 self.tab = Tab::Play;
@@ -276,40 +323,6 @@ impl GuiApp {
                 self.lab_view = super::lab_extra::LabView::Optimise;
             }
         });
-        ui.add_space(if narrow { 8.0 } else { 14.0 });
-        ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 8.0;
-            let w = ((ui.available_width() - 24.0) / 4.0).min(128.0);
-            let ok = |good: bool| if good { GOOD } else { WARN };
-            kit::stat(ui, &f.win, if narrow { "to win" } else { "forecast to win" }, CYAN, w).on_hover_text(&f.win_about);
-            kit::stat(ui, &format!("{}/{}", f.total, f.size), "cards", ok(f.total == f.size), w);
-            kit::stat(ui, &format!("{}", f.lands), "lands", ok(f.lands <= f.cap), w)
-                .on_hover_text(format!("Land-equivalents. Auto-build uses {}.", f.cap));
-            kit::stat(ui, &format!("{:.0}%", f.castable * 100.0), if narrow { "on curve" } else { "castable on curve" }, ok(f.castable >= 0.65), w)
-                .on_hover_text("How often a spell can be cast on the turn its cost allows, with this deck's lands");
-        });
-        ui.add_space(6.0);
-        let plan = analysis::deck_plan(&self.deck, &self.db, &self.rules);
-        let jobs = if f.filler == 0 { "every spell has a job".to_string() } else { format!("{} filler", f.filler) };
-        ui.label(RichText::new(format!("{} · {}", plan.archetype.label(), jobs)).size(15.0).color(TEXT));
-        let (name, title) = match card.name.split_once(", ") {
-            Some((n, t)) => (n.to_string(), Some(t.to_string())),
-            None => (card.name.clone(), None),
-        };
-        if let Some(t) = title {
-            ui.label(RichText::new(t).font(theme::title(if narrow { 20.0 } else { 24.0 })).color(GOLD));
-        }
-        // As large as fits on one line.
-        let mut size = if narrow { 46.0 } else { 68.0 };
-        while size > 24.0
-            && ui.painter().layout_no_wrap(name.to_uppercase(), theme::display(size), TEXT).size().x > ui.available_width()
-        {
-            size -= 4.0;
-        }
-        ui.label(RichText::new(name.to_uppercase()).font(theme::display(size)).color(TEXT));
-        if let Some(id) = self.deck.identity(&self.db) {
-            super::identity_dots(ui, id, 18.0);
-        }
     }
 
     /// Where else to go, as tiles.
@@ -451,7 +464,7 @@ fn play_button(ui: &mut Ui, label: &str, narrow: bool) -> egui::Response {
 /// where the words go. On a phone the bands come up from the bottom instead.
 fn hero_art(p: &egui::Painter, r: Rect, card: Option<&crate::card::Card>, picture: Option<&egui::TextureHandle>, narrow: bool) {
     let p = p.with_clip_rect(r.intersect(p.clip_rect()));
-    let art = if narrow { r } else { Rect::from_min_max(pos2(r.left() + r.width() * 0.34, r.top()), r.max) };
+    let art = if narrow { Rect::from_min_max(r.min, pos2(r.right(), r.top() + r.height() * 0.58)) } else { Rect::from_min_max(pos2(r.left() + r.width() * 0.34, r.top()), r.max) };
     let tone = card.map_or(theme::VIOLET, super::cards::frame_color);
     match picture {
         // Only the picture on the card: below the title, above the type line.
@@ -473,7 +486,7 @@ fn hero_art(p: &egui::Painter, r: Rect, card: Option<&crate::card::Card>, pictur
         // No picture: rays behind the shield, in the commander's colour.
         None => {
             p.rect_filled(art, 0.0, tone.gamma_multiply(0.45));
-            let c = pos2(art.right() - art.width() * 0.33, art.center().y - if narrow { 50.0 } else { 0.0 });
+            let c = pos2(art.right() - art.width() * 0.33, art.center().y);
             for i in 0..12 {
                 let a = |v: f32| {
                     let t = v * std::f32::consts::TAU / 24.0 + 0.1;

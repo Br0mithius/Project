@@ -239,8 +239,9 @@ impl GuiApp {
             } else {
                 format!("Put {} down, draw {}", n, n - least)
             };
-            let b = egui::Button::new(RichText::new(text).size(16.0)).min_size(vec2(200.0, 40.0));
-            if ui.add_enabled(n >= least, b).clicked() {
+            let size = vec2(200.0, 40.0);
+            let put = ui.add_enabled_ui(n >= least, |ui| super::theme::cel_button_sized(ui, &text, super::theme::Tone::Primary, 18.0, size));
+            if put.inner.clicked() {
                 let h = &mut self.hands;
                 h.dig.said = true;
                 h.to_top = true;

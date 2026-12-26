@@ -20,7 +20,6 @@ pub(super) enum Icon {
     Hand,
     Trade,
     Chart,
-    Calendar,
     Close,
 }
 
@@ -151,15 +150,6 @@ pub(super) fn icon(p: &egui::Painter, rect: Rect, icon: Icon, c: Color32) {
             bar(3.0, 12.0, 4.6, 9.0, 0.6, d);
             bar(9.7, 3.0, 4.6, 18.0, 0.6, c);
             bar(16.4, 8.0, 4.6, 13.0, 0.6, d);
-        }
-        Icon::Calendar => {
-            bar(3.0, 4.5, 18.0, 16.5, 2.0, d);
-            bar(3.0, 4.5, 18.0, 5.0, 1.4, c);
-            bar(6.6, 2.0, 2.4, 5.0, 1.0, c);
-            bar(15.0, 2.0, 2.4, 5.0, 1.0, c);
-            for (x, y) in [(6.0, 12.0), (10.7, 12.0), (15.4, 12.0), (6.0, 16.4), (10.7, 16.4)] {
-                bar(x, y, 2.6, 2.6, 0.3, INK);
-            }
         }
         Icon::Close => {
             line(&[(5.0, 5.0), (19.0, 19.0)], 3.0, c);

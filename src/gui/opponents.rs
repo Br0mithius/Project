@@ -16,9 +16,7 @@ struct Job {
 
 impl GuiApp {
     pub(super) fn opponents_section(&mut self, ui: &mut Ui) {
-        egui::CollapsingHeader::new(RichText::new("Simulated opponents (playtest decks)").strong())
-            .default_open(false)
-            .show(ui, |ui| self.opponents_body(ui));
+        super::kit::fold(ui, "simulated", "Simulated opponents (playtest decks)", false, |ui| self.opponents_body(ui));
     }
 
     fn opponents_body(&mut self, ui: &mut Ui) {

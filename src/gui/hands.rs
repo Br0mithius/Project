@@ -15,9 +15,9 @@ use eframe::egui::{self, Color32, RichText, Ui, vec2};
 use std::collections::{BTreeMap, HashMap};
 use std::sync::mpsc::{Receiver, Sender};
 
-pub(super) const GOOD: Color32 = Color32::from_rgb(130, 220, 140);
-pub(super) const WARN: Color32 = Color32::from_rgb(255, 190, 110);
-const BAD: Color32 = Color32::from_rgb(255, 120, 100);
+pub(super) const GOOD: Color32 = super::theme::GOOD;
+pub(super) const WARN: Color32 = super::theme::WARN;
+const BAD: Color32 = super::theme::BAD;
 
 /// How long one run of games takes, and the runs a hand gets before its answer stands.
 pub(super) const RUN_MS: u32 = 800;
@@ -317,39 +317,20 @@ impl GuiApp {
 
     /// Practice or lookup.
     fn hands_mode(&mut self, ui: &mut Ui) {
-        ui.horizontal_wrapped(|ui| {
-            for (lookup, name) in [(false, "Practice"), (true, "My real hand")] {
-                if ui.selectable_label(self.hands.lookup == lookup, name).clicked()
-                    && self.hands.lookup != lookup
-                {
-                    self.hands.lookup = lookup;
-                    self.hands.taken = 0;
-                    self.hands.clear();
-                }
-            }
-        });
+        if super::kit::segmented(ui, &mut self.hands.lookup, &[(false, "Practice"), (true, "My real hand")]) {
+            self.hands.taken = 0;
+            self.hands.clear();
+        }
     }
 
     /// The turn order and the mulligans taken.
     fn hands_top(&mut self, ui: &mut Ui, league: bool) {
         scroll_row(ui, "hands_seat", |ui| {
-            ui.label("You go");
-            for (seat, name) in [
-                (None, "any"),
-                (Some(0), "1st"),
-                (Some(1), "2nd"),
-                (Some(2), "3rd"),
-                (Some(3), "4th"),
-            ] {
-                if seat.is_some_and(|s| s >= self.rules.players.clamp(2, 4) as usize) {
-                    continue;
-                }
-                if ui.selectable_label(self.hands.seat == seat, name).clicked()
-                    && self.hands.seat != seat
-                {
-                    self.hands.seat = seat;
-                    self.hands.asked_anew();
-                }
+            super::kit::row_label(ui, "You go");
+            let seats = [(None, "any"), (Some(0), "1st"), (Some(1), "2nd"), (Some(2), "3rd"), (Some(3), "4th")];
+            let n = self.rules.players.clamp(2, 4) as usize;
+            if super::kit::segmented(ui, &mut self.hands.seat, &seats[..=n]) {
+                self.hands.asked_anew();
             }
         });
         if self.hands.lookup && !league {
@@ -698,9 +679,7 @@ impl GuiApp {
 
     /// Land odds over many opening hands (no games played).
     fn hands_odds(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
-        egui::CollapsingHeader::new(RichText::new("Land odds for this deck").strong())
-            .default_open(false)
-            .show(ui, |ui| {
+        super::kit::fold(ui, "land_odds", "Land odds for this deck", false, |ui| {
                 if ui.button("Deal 20,000 opening hands").clicked() {
                     acts.push(Action::Simulate);
                 }
@@ -760,8 +739,8 @@ pub(super) fn win_bar(ui: &mut Ui, name: &str, t: &Tally) {
     let at = |p: f32| rect.left() + rect.width() * p.clamp(0.0, 1.0);
     let part = |a: f32, b: f32| egui::Rect::from_x_y_ranges(at(a)..=at(b), rect.y_range());
     let p = ui.painter();
-    p.rect_filled(rect, 3.0, Color32::from_rgb(52, 54, 64));
-    p.rect_filled(part(0.0, t.rate()), 3.0, Color32::from_rgb(110, 160, 230));
+    p.rect_filled(rect, 3.0, super::theme::LINE);
+    p.rect_filled(part(0.0, t.rate()), 3.0, super::theme::BLOCK);
     let e = 1.96 * t.se();
     p.rect_filled(part(t.rate() - e, t.rate() + e), 0.0, Color32::from_white_alpha(70));
 }

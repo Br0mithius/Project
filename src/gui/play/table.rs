@@ -14,7 +14,7 @@
 
 use std::collections::HashSet;
 use super::*;
-use crate::gui::small_btn;
+use crate::gui::{gfx, small_btn};
 use crate::card::Card;
 use crate::gui::cards::{CARD_RATIO, CardLook, card_widget, paint_card};
 use crate::gui::token_art::{TokenArtDb, token_card};
@@ -500,6 +500,8 @@ impl GuiApp {
             .show(ui, |ui| {
                 let full = ui.available_rect_before_wrap();
                 self.play.table_rect = Some(full);
+                gfx::backdrop(ui.painter(), full.expand(6.0), gfx::Scene::TABLE, ctx.input(|i| i.time) as f32);
+                ctx.request_repaint_after(std::time::Duration::from_millis(50));
                 self.play.perm_rects.clear();
                 self.play.mat_rects = vec![None; v.players.len()];
                 let opps: Vec<usize> = (0..v.players.len()).filter(|&p| p != v.seat).collect();
@@ -576,6 +578,12 @@ impl GuiApp {
                 self.combat_arrows(ui, &v, ask.as_ref());
                 ui.allocate_rect(full, Sense::hover());
             });
+        // While the bots' moves are shown, a tap or Space shows the rest at once.
+        if self.play.showing_moves()
+            && ctx.input(|i| i.pointer.any_click() || i.key_pressed(egui::Key::Space))
+        {
+            self.play.hurry = true;
+        }
         // Keyboard: Space does the main thing, Esc closes a menu.
         let typing = ctx.memory(|m| m.focused().is_some());
         if !typing && self.play.menu.is_none() {

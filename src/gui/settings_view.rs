@@ -71,7 +71,7 @@ impl GuiApp {
     fn settings_parts(&mut self, ui: &mut Ui) {
         for (p, name) in PARTS {
             let sel = self.settings_ui.part == p;
-            let text = RichText::new(name).font(theme::title(17.0)).color(if sel { GOLD } else { MUTED });
+            let text = RichText::new(name).font(theme::display(17.0)).color(if sel { GOLD } else { MUTED });
             if ui.selectable_label(sel, text).clicked() {
                 self.settings_ui.part = p;
             }

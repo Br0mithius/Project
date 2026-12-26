@@ -158,8 +158,10 @@ impl GuiApp {
 
     fn wide_bar(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
         let current = section_of(self.tab);
-        // Everything on the right has a known size; the sections shrink to what is left.
-        let roomy = ui.available_width() > 1180.0;
+        // A small window, or large text, gives up the name first, then the icons and the
+        // shortcuts the deck menu has too, so no section is ever pushed under the menus.
+        let width = ui.available_width();
+        let (roomy, icons, tight) = (width > 1180.0, width > 1110.0, width < 940.0);
         ui.horizontal(|ui| {
             ui.set_height(44.0);
             ui.spacing_mut().item_spacing.x = 2.0;
@@ -169,9 +171,9 @@ impl GuiApp {
                 ui.label(RichText::new("COMMANDER LEAGUE").font(theme::display(22.0)).color(TEXT))
                     .on_hover_text(concat!("Commander League Deck Optimizer ", env!("CARGO_PKG_VERSION")));
             }
-            ui.add_space(14.0);
+            ui.add_space(if tight { 4.0 } else { 14.0 });
             for (i, s) in SECTIONS.iter().enumerate() {
-                if section_tab(ui, s, i == current).clicked() {
+                if section_tab(ui, s, i == current, icons).clicked() {
                     self.open_section(i);
                 }
             }
@@ -181,8 +183,8 @@ impl GuiApp {
                     self.settings_ui.open = true;
                 }
                 self.messages_button(ui);
-                self.deck_menu(ui, acts, roomy);
-                self.session_menu(ui, acts);
+                self.deck_menu(ui, acts, if roomy { 260.0 } else { 150.0 }, !tight);
+                self.session_menu(ui, acts, !roomy);
             });
         });
     }
@@ -190,14 +192,20 @@ impl GuiApp {
     fn phone_header(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 6.0;
+            if ui.available_width() > 320.0 {
+                logo(ui, 32.0);
+            }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if icon_button(ui, Icon::Gear, "Settings").clicked() {
                     self.settings_ui.open = true;
                 }
                 self.messages_button(ui);
-                self.session_menu(ui, acts);
-                // The deck takes what is left.
-                self.deck_menu(ui, acts, false);
+                self.session_menu(ui, acts, true);
+                // The deck takes what is left, beside the mark.
+                ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                    let room = ui.available_width();
+                    self.deck_menu(ui, acts, room, false)
+                });
             });
         });
     }
@@ -229,7 +237,7 @@ impl GuiApp {
                     pos2(r.center().x, r.bottom() - 6.0),
                     Align2::CENTER_BOTTOM,
                     s.name,
-                    theme::title(13.0),
+                    theme::label(13.0),
                     if sel { TEXT } else { MUTED },
                 );
             }
@@ -261,16 +269,15 @@ impl GuiApp {
     }
 
     /// The league session the rules come from.
-    fn session_menu(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
-        let narrow = Self::narrow(ui);
+    fn session_menu(&mut self, ui: &mut Ui, acts: &mut Vec<Action>, short: bool) {
         let label = match league::session(self.rules.session) {
-            Some(s) if narrow => format!("S{}", s.number),
+            Some(s) if short => format!("S{}", s.number),
             Some(s) => format!("Session {} · {}", s.number, s.date_label()),
-            None if narrow => "Rules".to_string(),
+            None if short => "Rules".to_string(),
             None => format!("Custom · {} cards", self.rules.deck_size),
         };
         menu_chip(ui, None, &label, None, 260.0, |ui| {
-            ui.label(RichText::new("Build for session").font(theme::title(16.0)).color(GOLD));
+            ui.label(RichText::new("Build for session").font(theme::display(16.0)).color(GOLD));
             let next = league::upcoming_session().number;
             for s in &league::SESSIONS {
                 let (size, single) = s.deck_rules();
@@ -291,8 +298,8 @@ impl GuiApp {
         .on_hover_text("The session you are building for: its date and deck rules");
     }
 
-    /// The open deck: its name and count, and what can be done with it.
-    fn deck_menu(&mut self, ui: &mut Ui, acts: &mut Vec<Action>, roomy: bool) {
+    /// The open deck: its name and count, and what can be done with it, no wider than `max`.
+    fn deck_menu(&mut self, ui: &mut Ui, acts: &mut Vec<Action>, max: f32, shortcuts: bool) {
         let total = self.deck.total_count(&self.rules);
         let size = self.rules.deck_size;
         let count = format!("{}/{}", total, size);
@@ -308,19 +315,14 @@ impl GuiApp {
                     .collect()
             })
             .is_empty();
-        let max = if Self::narrow(ui) {
-            (ui.available_width() - 4.0).max(90.0)
-        } else if roomy {
-            260.0
-        } else {
-            170.0
-        };
         let mut name = self.deck_name.clone();
         if name.is_empty() {
             name = "Unnamed deck".into();
         }
         let tone = if legal { theme::GOOD } else { WARN };
-        menu_chip(ui, Some(Icon::Cards), &name, Some((&count, tone)), max, |ui| {
+        // With large text on a phone only the name fits.
+        let (mark, end) = if max < 110.0 { (None, None) } else { (Some(Icon::Cards), Some((count.as_str(), tone))) };
+        menu_chip(ui, mark, &name, end, max, |ui| {
             ui.set_max_width(260.0);
             ui.label(RichText::new("Deck name").small().color(MUTED));
             ui.add(egui::TextEdit::singleline(&mut self.deck_name).hint_text("Deck name").desired_width(220.0));
@@ -340,7 +342,7 @@ impl GuiApp {
         })
         .on_hover_text("Name, save, open or export the deck");
         // The two used most are one click away where there is room.
-        if !Self::narrow(ui) {
+        if shortcuts {
             let can = !self.history.is_empty();
             if ui.add_enabled_ui(can, |ui| icon_button(ui, Icon::Undo, "Undo the last deck change")).inner.clicked() {
                 acts.push(Action::Undo);
@@ -357,7 +359,7 @@ impl GuiApp {
         egui::Popup::menu(&r).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
             ui.set_width(320.0f32.min(ui.ctx().content_rect().width() - 40.0));
             ui.with_layout(Layout::top_down(Align::Min), |ui| {
-                ui.label(RichText::new("Messages").font(theme::title(18.0)).color(GOLD));
+                ui.label(RichText::new("Messages").font(theme::display(18.0)).color(GOLD));
                 egui::ScrollArea::vertical().max_height(300.0).show(ui, |ui| {
                     for (i, m) in self.nav.history.iter().enumerate() {
                         ui.label(RichText::new(m).color(if i == 0 { TEXT } else { MUTED }));
@@ -390,8 +392,8 @@ impl GuiApp {
         }
     }
 
-    /// Shows a new status message over the page for a few seconds; a click puts it away.
-    pub(super) fn toasts(&mut self, ctx: &egui::Context) {
+    /// Shows a new status message at the foot of `page` for a few seconds; a click puts it away.
+    pub(super) fn toasts(&mut self, ctx: &egui::Context, page: Rect) {
         let now = ctx.input(|i| i.time);
         if self.nav.toast.0 != self.status {
             self.nav.toast = (self.status.clone(), now);
@@ -405,11 +407,10 @@ impl GuiApp {
             return;
         }
         let screen = ctx.content_rect();
-        let narrow = screen.width() < super::NARROW_WIDTH;
-        let up = if narrow { 66.0 } else { 18.0 };
         let r = egui::Area::new(egui::Id::unique("toast"))
             .order(egui::Order::Foreground)
-            .anchor(Align2::CENTER_BOTTOM, vec2(0.0, -up))
+            .pivot(Align2::CENTER_BOTTOM)
+            .fixed_pos(page.center_bottom() - vec2(0.0, 12.0))
             .show(ctx, |ui| {
                 ui.set_max_width((screen.width() - 24.0).min(620.0));
                 ui.multiply_opacity((left as f32 / 0.4).min(1.0));
@@ -440,10 +441,10 @@ pub(super) fn logo(ui: &mut Ui, size: f32) {
 }
 
 /// One section in the top bar.
-fn section_tab(ui: &mut Ui, s: &Section, sel: bool) -> egui::Response {
-    let font = theme::title(18.0);
+fn section_tab(ui: &mut Ui, s: &Section, sel: bool, icons: bool) -> egui::Response {
+    let font = theme::display(18.0);
     let galley = ui.painter().layout_no_wrap(s.name.to_uppercase(), font, Color32::PLACEHOLDER);
-    let (r, resp) = ui.allocate_exact_size(vec2(galley.size().x + 46.0, 44.0), Sense::click());
+    let (r, resp) = ui.allocate_exact_size(vec2(galley.size().x + if icons { 46.0 } else { 24.0 }, 44.0), Sense::click());
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, s.name));
     let hot = resp.hovered() || resp.has_focus();
     let p = ui.painter();
@@ -457,8 +458,10 @@ fn section_tab(ui: &mut Ui, s: &Section, sel: bool) -> egui::Response {
         }
     }
     let c = if sel { GOLD } else if hot { TEXT } else { MUTED };
-    icon(p, Rect::from_center_size(r.left_center() + vec2(22.0, 0.0), vec2(20.0, 20.0)), s.icon, c);
-    p.galley(pos2(r.left() + 36.0, r.center().y - galley.size().y / 2.0), galley, if sel { TEXT } else { c });
+    if icons {
+        icon(p, Rect::from_center_size(r.left_center() + vec2(22.0, 0.0), vec2(20.0, 20.0)), s.icon, c);
+    }
+    p.galley(pos2(r.right() - galley.size().x - if icons { 10.0 } else { 12.0 }, r.center().y - galley.size().y / 2.0), galley, if sel { TEXT } else { c });
     resp.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 

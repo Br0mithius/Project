@@ -422,7 +422,7 @@ impl GuiApp {
     }
 }
 
-const GOOD: egui::Color32 = egui::Color32::from_rgb(130, 220, 140);
+const GOOD: egui::Color32 = super::theme::GOOD;
 const BAD: egui::Color32 = egui::Color32::from_rgb(255, 130, 110);
 
 /// "+2.2 ± 0.4", green when clearly better (2+ standard errors), red when clearly worse.

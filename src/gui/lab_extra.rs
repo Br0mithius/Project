@@ -11,9 +11,9 @@ use eframe::egui::{self, Color32, RichText, ScrollArea, Ui};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
-const GOOD: Color32 = Color32::from_rgb(110, 220, 120);
-const BAD: Color32 = Color32::from_rgb(255, 120, 100);
-const NOTE: Color32 = Color32::from_rgb(255, 190, 110);
+const GOOD: Color32 = super::theme::GOOD;
+const BAD: Color32 = super::theme::BAD;
+const NOTE: Color32 = super::theme::WARN;
 
 /// The Playtest Lab's sub-views.
 #[derive(Clone, Copy, PartialEq, Default)]
@@ -226,10 +226,9 @@ impl GuiApp {
         }
         let st = &mut self.extra;
         ui.horizontal_wrapped(|ui| {
-            ui.label("Show:");
-            ui.selectable_value(&mut st.scope, PowerScope::All, "All measured");
-            ui.selectable_value(&mut st.scope, PowerScope::Pool, "My pool");
-            ui.selectable_value(&mut st.scope, PowerScope::Deck, "My deck");
+            super::kit::row_label(ui, "Show");
+            let scopes = [(PowerScope::All, "All measured"), (PowerScope::Pool, "My pool"), (PowerScope::Deck, "My deck")];
+            super::kit::segmented(ui, &mut st.scope, &scopes);
             ui.separator();
             ui.checkbox(&mut st.consistent_only, "Consistent only");
             ui.separator();
@@ -637,8 +636,7 @@ impl GuiApp {
                         .speed(100),
                 );
                 ui.label("Against:");
-                ui.selectable_value(&mut self.extra.syn_table, false, "Peer field");
-                ui.selectable_value(&mut self.extra.syn_table, true, "My next table");
+                super::kit::segmented(ui, &mut self.extra.syn_table, &[(false, "Peer field"), (true, "My next table")]);
                 let n = self.extra.syn_cards.len().max(2);
                 ui.label(
                     RichText::new(format!(

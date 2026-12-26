@@ -230,6 +230,13 @@ pub enum FromEngine {
         /// Sandbox edits and manual tapping can be applied now.
         edits_ok: bool,
     },
+    /// The game between questions, after each thing that happened: for showing the bots'
+    /// turns move by move. `line` is the log line whose effects the view shows (the lines
+    /// themselves still come with the next question); its `new_log` and `sources` are empty.
+    Step {
+        line: String,
+        view: Box<GameView>,
+    },
     /// The state dump, and every answer used so far (for a replayable report).
     Dump {
         text: String,
@@ -340,6 +347,10 @@ pub trait HumanIo {
     fn finished(&self) -> bool {
         false
     }
+    /// Wants a `FromEngine::Step` after each thing that happens (only someone watching does).
+    fn wants_steps(&self) -> bool {
+        false
+    }
 }
 
 /// Unwinds the engine thread when the GUI closed the game (caught in `start`).
@@ -360,6 +371,9 @@ impl HumanIo for ChannelIo {
             Ok(m) => m,
             Err(_) => std::panic::resume_unwind(Box::new(Quit)),
         }
+    }
+    fn wants_steps(&self) -> bool {
+        true
     }
 }
 
@@ -834,10 +848,45 @@ impl<'a> Game<'a> {
 
     pub fn view(&self) -> GameView {
         let h = self.link();
-        let seat = h.seat;
         let log = self.log.as_deref().unwrap_or(&[]);
         let from = h.log_sent.get().min(log.len());
         h.log_sent.set(log.len());
+        let mut v = self.table_view();
+        v.new_log = log[from..].to_vec();
+        v.sources = self
+            .sources(h.seat)
+            .into_iter()
+            .filter(|s| s.0 < self.perms.len())
+            .map(|s| SourceView {
+                id: self.perms[s.0].id,
+                name: self.perm_name(&self.perms[s.0]),
+                colors: if s.1 == 0 { COLORLESS } else { s.1 },
+                amount: s.2,
+                filter: self.filter_of(s.0),
+            })
+            .collect();
+        v
+    }
+
+    /// Shows the game as the latest log line left it to someone watching (`note`, before it
+    /// adds the next line: by then what the line told has happened).
+    pub(super) fn show_step(&self) {
+        let Some(h) = self.human.as_ref().filter(|h| h.io.wants_steps()) else {
+            return;
+        };
+        let Some(line) = self.log.as_ref().and_then(|l| l.last()) else {
+            return;
+        };
+        h.io.send(FromEngine::Step {
+            line: line.clone(),
+            view: Box::new(self.table_view()),
+        });
+    }
+
+    /// The table as the person sees it (`view` adds the log and their mana sources).
+    fn table_view(&self) -> GameView {
+        let h = self.link();
+        let seat = h.seat;
         let players = (0..self.players.len())
             .map(|p| {
                 let pl = &self.players[p];
@@ -924,18 +973,6 @@ impl<'a> Game<'a> {
                 keywords: super::probe::kw_names(x.eff_kw),
             })
             .collect();
-        let sources = self
-            .sources(seat)
-            .into_iter()
-            .filter(|s| s.0 < self.perms.len())
-            .map(|s| SourceView {
-                id: self.perms[s.0].id,
-                name: self.perm_name(&self.perms[s.0]),
-                colors: if s.1 == 0 { COLORLESS } else { s.1 },
-                amount: s.2,
-                filter: self.filter_of(s.0),
-            })
-            .collect();
         GameView {
             round: self.round,
             active: self.active,
@@ -944,8 +981,8 @@ impl<'a> Game<'a> {
             players,
             perms,
             pool: h.pool.get(),
-            sources,
-            new_log: log[from..].to_vec(),
+            sources: Vec::new(),
+            new_log: Vec::new(),
             stack: self
                 .stack
                 .iter()
@@ -4523,6 +4560,10 @@ impl HumanIo for ReplayIo {
     }
     fn finished(&self) -> bool {
         self.asked.get()
+    }
+    /// (Not while playing again what the page has already seen.)
+    fn wants_steps(&self) -> bool {
+        self.queue.borrow().is_empty() && !self.asked.get()
     }
     fn recv(&self) -> ToEngine {
         self.queue
