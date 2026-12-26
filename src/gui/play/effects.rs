@@ -58,10 +58,10 @@ impl GuiApp {
         }
     }
 
-    /// After the table is drawn: the effects, over it.
+    /// After the table is drawn: the effects, over it and under the windows.
     pub(super) fn effects_end(&mut self, ui: &Ui) {
-        self.play.fx.paint(ui.ctx(), &self.play.anchors);
-        // Big hits knock the table aside.
+        self.play.fx.paint(ui.painter(), &self.play.anchors);
+        // Big hits knock the table aside (every page starts out straight again: `GuiApp::ui`).
         let shake = egui::emath::TSTransform::from_translation(self.play.fx.shake());
         ui.ctx().set_transform_layer(ui.layer_id(), shake);
     }

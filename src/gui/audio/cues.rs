@@ -269,7 +269,7 @@ mod tests {
             if hurry_at == Some(k) {
                 fx.hurry();
             }
-            ctx.run_ui(input, |ui| fx.paint(ui.ctx(), &a)).textures_delta.clear();
+            ctx.run_ui(input, |ui| fx.paint(ui.painter(), &a)).textures_delta.clear();
             audio.game(&fx, &v, now);
             out.extend(audio.log.as_mut().unwrap().drain(..).map(|(s, d)| (s, now + d as f64)));
         }

@@ -80,6 +80,8 @@ const HURRY: f64 = 5.0;
 /// The longest step of the effects' clock per frame: after the page stood still for a moment
 /// (the browser replays the game between frames) effects go on where they were.
 const MAX_STEP: f64 = 1.0 / 20.0;
+/// How long VICTORY or DEFEAT stands before the result's window opens over it.
+const RESULT_READ: f64 = 2.0;
 
 pub struct Fx {
     pub level: Level,
@@ -102,6 +104,8 @@ pub struct Fx {
     /// combat damage to a creature.
     blocks: HashMap<u32, u32>,
     next: u64,
+    /// The person tapped VICTORY or DEFEAT away.
+    result_read: bool,
     /// Average frame time while effects play: a slow device gets fewer particles.
     frame: f32,
 }
@@ -121,6 +125,7 @@ impl Default for Fx {
             hurry_until: 0.0,
             blocks: HashMap::new(),
             next: 0,
+            result_read: false,
             frame: 1.0 / 60.0,
         }
     }
@@ -133,6 +138,7 @@ impl Fx {
         for e in events {
             match e {
                 Event::GameStart => self.clear(),
+                Event::GameOver { .. } => self.result_read = false,
                 Event::Phase { .. } | Event::TurnStart { .. } if !matches!(e, Event::Phase { step: Step::Blockers }) => {
                     self.blocks.clear()
                 }
@@ -220,8 +226,23 @@ impl Fx {
             })
     }
 
+    /// VICTORY or DEFEAT is still to come or being read: the game's result waits for it.
+    pub fn result_on(&self) -> bool {
+        self.level != Level::Off
+            && !self.result_read
+            && self.cues.iter().any(|c| matches!(c.event, Event::GameOver { .. }) && self.clock < c.at + RESULT_READ)
+    }
+
+    /// The person doesn't want to wait for it.
+    pub fn skip_result(&mut self) {
+        self.result_read = true;
+    }
+
     /// The life total to show: hits still on their way haven't counted yet.
     pub fn life_shown(&self, seat: usize, life: i32) -> i32 {
+        if self.level == Level::Off {
+            return life;
+        }
         let ahead: i32 = self
             .cues
             .iter()
@@ -251,9 +272,10 @@ impl Fx {
         vec2((t * 71.0).sin(), (t * 89.0 + 1.0).sin()) * force * 7.0
     }
 
-    /// Moves the clock and draws what is playing, over the table. Call it once a frame, after
-    /// the table is drawn.
-    pub fn paint(&mut self, ctx: &egui::Context, a: &Anchors) {
+    /// Moves the clock and draws what is playing with the table's own painter: over the table,
+    /// under every window. Call it once a frame, after the table is drawn.
+    pub fn paint(&mut self, painter: &egui::Painter, a: &Anchors) {
+        let ctx = painter.ctx();
         let now = ctx.input(|i| i.time);
         if !self.cues.is_empty() {
             self.advance(now);
@@ -262,8 +284,7 @@ impl Fx {
                 c.pan = ((x - a.table.left()) / a.table.width().max(1.0)).clamp(0.0, 1.0);
             }
             if self.level != Level::Off {
-                let id = egui::LayerId::new(egui::Order::Foreground, egui::Id::unique("battle_fx"));
-                let painter = ctx.layer_painter(id);
+                let painter = painter.with_clip_rect(ctx.content_rect());
                 let mut scene = scenes::Scene {
                     ink: ink::Ink::new(&painter),
                     a,
@@ -279,7 +300,13 @@ impl Fx {
                 }
                 scene.ink.flush();
             }
-            ctx.request_repaint();
+            if self.level == Level::Off {
+                // Only the sounds use the cues, and they know the times ahead.
+                let end = self.cues.iter().map(|c| self.wait(c.end)).fold(0.0, f64::max);
+                ctx.request_repaint_after(std::time::Duration::from_secs_f64(end));
+            } else {
+                ctx.request_repaint();
+            }
         } else {
             // Kept up to date, so the first cue of a quiet table starts now.
             self.seen = Some(now);
@@ -293,7 +320,9 @@ impl Fx {
         if dt > 0.0 && dt < 0.25 {
             self.frame += (dt as f32 - self.frame) * 0.08;
         }
-        let mut step = dt.min(MAX_STEP) * self.pace;
+        // With nothing drawn there is nothing to miss.
+        let longest = if self.level == Level::Off { f64::MAX } else { MAX_STEP };
+        let mut step = dt.min(longest) * self.pace;
         if self.clock < self.hurry_until {
             step = (step * HURRY).min(self.hurry_until - self.clock + step);
         }
