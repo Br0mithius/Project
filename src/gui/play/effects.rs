@@ -76,6 +76,10 @@ impl GuiApp {
             // The life total stands first in the header.
             s.life = m.map(|m| egui::Rect::from_min_size(m.min + egui::vec2(8.0, 6.0), egui::vec2(36.0, 28.0)));
         }
+        // Your hand is right below the table.
+        if let Some(s) = at.seats.get_mut(v.seat) {
+            s.hand = Some(egui::Rect::from_center_size(table.center_bottom() + egui::vec2(0.0, 80.0), egui::vec2(200.0, 100.0)));
+        }
         for x in &v.perms {
             // One of a pile of lands is drawn for them all.
             let Some(r) = self.play.perm_rects.get(&x.id) else { continue };

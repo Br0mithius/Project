@@ -150,8 +150,14 @@ impl Scene<'_> {
             return ("YOUR TURN".into(), self.a.table);
         }
         let name = self.names.get(seat).map_or("", |n| n.as_str());
-        let text = if name.is_empty() { format!("P{seat}'S TURN") } else { format!("P{seat} {}", name.to_uppercase()) };
-        (text, mat(self.a, seat))
+        let r = mat(self.a, seat);
+        // A phone's boards are too narrow for a name.
+        let text = if name.is_empty() || r.width() < 180.0 {
+            format!("P{seat}'S TURN")
+        } else {
+            format!("P{seat} {}", name.to_uppercase())
+        };
+        (text, r)
     }
 
     /// Reduced motion: the same news, standing still.
