@@ -40,7 +40,7 @@ history of the card-value campaigns to 12 Dec, is `audit/state_2026-12-11.md`.
 - Rules on by default: `exp::ADOPTED` in `src/playtest/ai.rs`, each with its numbers beside it. The
   biggest are the learned ones: since `LEARNED` (SIM 87) a small network picks the play before combat,
   retrained on games played to their end in SIM 93 (`ai/learned-pilot.md`). In SIM 94 a second one,
-  `ATTACK_NET`, picks the attack (`ai/learned-attacks.md`).
+  `ATTACK_NET`, picks the attack, taught again on the new bots' games in SIM 96 (`ai/learned-attacks.md`).
 - `pilot_vs_ref_pts` (gain over the SIM 22 pilot) was +0.26 +- 0.04 at SIM 38, reviewer's seeds.
 - Rules judged one decision at a time are near their ceiling; habits kept up all game (creatures
   first, SIM 78) and the learned pilot were not.
