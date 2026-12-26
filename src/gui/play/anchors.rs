@@ -24,13 +24,12 @@ pub struct Look {
     pub name: String,
     /// Its picture, once downloaded.
     pub image: Option<TextureId>,
-    /// The part of the picture the table shows of it (none: the whole card).
+    /// The part of it that its tile shows (in the picture's own 0 to 1).
     pub tile: Option<Rect>,
     /// Its frame's colour, for when there is none.
     pub color: Color32,
     pub power: i32,
     pub creature: bool,
-    pub land: bool,
 }
 
 #[derive(Debug, Clone)]
