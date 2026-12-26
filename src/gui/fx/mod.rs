@@ -142,6 +142,18 @@ impl Fx {
         let how = schedule::Telling { level: self.level, at_once: self.at_once, me: self.me };
         self.cues.extend(schedule::plan(events, start, how, self.next, &self.blocks));
         self.next += events.len() as u64 * 2;
+        self.one_banner();
+    }
+
+    /// Turns that follow quickly: a turn's banner slides away as the next one comes in.
+    fn one_banner(&mut self) {
+        let mut next: Option<f64> = None;
+        for c in self.cues.iter_mut().rev().filter(|c| matches!(c.event, Event::TurnStart { .. })) {
+            if let Some(at) = next {
+                c.end = c.end.min(at + scenes::BANNER_OUT);
+            }
+            next = Some(c.at);
+        }
     }
 
     /// Seconds until the last thing in flight has landed.
