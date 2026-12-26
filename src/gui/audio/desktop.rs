@@ -56,13 +56,41 @@ impl Drop for Out {
     }
 }
 
+/// Silence after which the sound card is let go: an open one can keep a computer awake.
+const DOZE: Duration = Duration::from_secs(20);
+/// The wait after a sound card that wouldn't open.
+const RETRY: Duration = Duration::from_secs(3);
+
+/// The sound card, open only while there is something to hear.
+struct Card<C> {
+    open: Option<C>,
+    /// When it was last needed.
+    used: Instant,
+    failed: Option<Instant>,
+}
+
+impl<C> Card<C> {
+    fn tend(&mut self, now: Instant, needed: bool, open: impl FnOnce() -> Option<C>) {
+        if !needed {
+            if now.duration_since(self.used) > DOZE {
+                self.open = None;
+            }
+            return;
+        }
+        self.used = now;
+        if self.open.is_none() && self.failed.is_none_or(|t| now.duration_since(t) > RETRY) {
+            self.open = open();
+            self.failed = self.open.is_none().then_some(now);
+        }
+    }
+}
+
 fn run(rx: Receiver<Cmd>, tx: Sender<Cmd>) {
     let mixer = Arc::new(Mutex::new(Mixer::new()));
     let broken = Arc::new(AtomicBool::new(false));
     let mut bank: HashMap<Sfx, Arc<Pcm>> = HashMap::new();
     let mut todo = Sfx::ALL.iter();
-    let mut card = None;
-    let mut tried: Option<Instant> = None;
+    let mut card = Card { open: None, used: Instant::now(), failed: None };
     let mut composing = false;
     loop {
         // Between orders the rest of the sounds are made, so none is made when it's needed.
@@ -73,15 +101,14 @@ fn run(rx: Receiver<Cmd>, tx: Sender<Cmd>) {
             Err(RecvTimeoutError::Disconnected) => return,
         };
         if broken.swap(false, Relaxed) {
-            card = None;
+            card.open = None;
         }
-        if card.is_none() && tried.is_none_or(|t| t.elapsed() > Duration::from_secs(3)) {
-            tried = Some(Instant::now());
-            card = open(mixer.clone(), broken.clone());
-        }
+        // (Opened before the sound is added: the mixer learns the card's rate from it.)
+        let needed = matches!(cmd, Some(Cmd::Play { .. })) || !mixer.lock().unwrap().silent();
+        card.tend(Instant::now(), needed, || open(mixer.clone(), broken.clone()));
         match cmd {
             Some(Cmd::Play { sfx, at, gain, pan, pitch }) => {
-                if card.is_none() {
+                if card.open.is_none() {
                     continue;
                 }
                 let pcm = bank.entry(sfx).or_insert_with(|| Arc::new(sfx.make())).clone();
@@ -107,7 +134,7 @@ fn run(rx: Receiver<Cmd>, tx: Sender<Cmd>) {
                 }
             }
         }
-        if card.is_none() {
+        if card.open.is_none() {
             mixer.lock().unwrap().clear();
         }
     }
@@ -233,4 +260,36 @@ fn open(mixer: Arc<Mutex<Mixer>>, broken: Arc<AtomicBool>) -> Option<Pipe> {
         })
         .ok()?;
     Some(Pipe(stop))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_sound_card_is_open_only_while_it_is_needed() {
+        let t = Instant::now();
+        let at = |s: u64| t + Duration::from_secs(s);
+        let mut c = Card { open: None, used: t, failed: None };
+        c.tend(at(1), false, || Some(()));
+        assert!(c.open.is_none(), "nothing to hear yet");
+        c.tend(at(2), true, || Some(()));
+        assert!(c.open.is_some());
+        c.tend(at(15), false, || panic!("already open"));
+        assert!(c.open.is_some(), "a short pause keeps it");
+        c.tend(at(23), false, || None);
+        assert!(c.open.is_none(), "let go after a quiet while");
+        c.tend(at(24), true, || Some(()));
+        assert!(c.open.is_some(), "the next sound opens it at once");
+    }
+
+    #[test]
+    fn a_card_that_will_not_open_is_tried_again_later() {
+        let t = Instant::now();
+        let mut c: Card<()> = Card { open: None, used: t, failed: None };
+        c.tend(t, true, || None);
+        c.tend(t + Duration::from_secs(1), true, || panic!("too soon"));
+        c.tend(t + Duration::from_secs(4), true, || Some(()));
+        assert!(c.open.is_some());
+    }
 }
