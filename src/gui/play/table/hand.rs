@@ -85,7 +85,7 @@ impl GuiApp {
             Spot { center: pos2(x, y), w, angle: 0.0 }
         };
         let drag = self.play.hand_drag;
-        let time = ui.input(|i| i.time) as f32;
+        let time = self.play.drift_time;
         let mut order: Vec<usize> = (0..slots.len()).filter(|&k| Some(k) != over).collect();
         order.extend(over);
         for k in order {

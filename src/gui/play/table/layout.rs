@@ -101,12 +101,8 @@ impl GuiApp {
     pub(super) fn lay_table(&mut self, ui: &mut Ui, v: &GameView, ask: Option<&Ask>, full: Rect, clicks: &mut Vec<Click>) {
         let phone = Self::narrow(ui);
         let ctx = ui.ctx().clone();
-        let time = ctx.input(|i| i.time) as f32;
+        let time = self.play.drift(&ctx, phone);
         gfx::backdrop(ui.painter(), full, gfx::Scene::TABLE, time);
-        if !phone {
-            // The backdrop and glows drift; a phone's battery is worth more.
-            ctx.request_repaint_after(std::time::Duration::from_millis(50));
-        }
         self.play.anchors.begin(v.players.len(), full);
         let here = |id: u32| v.perms.iter().any(|x| x.id == id);
         self.play.anchors.trim(here);

@@ -129,7 +129,7 @@ impl GuiApp {
                 self.play.token_hover = Some((x.name.clone(), card.clone()));
             }
         }
-        let time = ui.input(|i| i.time) as f32;
+        let time = self.play.drift_time;
         tile::paint_tile(ui.painter(), r, &Tile {
             card: &card,
             perm: x,
@@ -244,7 +244,7 @@ impl GuiApp {
         // (`perms` keeps the places of permanents that left: these are all in play.)
         let at = |id: &u32| self.play.anchors.perms.get(id).copied();
         let painter = ui.painter();
-        let time = ui.input(|i| i.time) as f32;
+        let time = self.play.drift_time;
         for (id, p) in attacks {
             let goal = self.play.anchors.seats.get(p).and_then(|s| s.life.or(s.mat));
             if let (Some(r), Some(m)) = (at(&id), goal) {

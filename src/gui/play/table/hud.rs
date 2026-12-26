@@ -141,7 +141,7 @@ impl GuiApp {
         };
         let aimed = aim == Some(self.play.attack_target) && aim.is_some();
         let picked = option.is_some_and(|k| self.play.picks.get(k) == Some(&true));
-        let time = ui.input(|i| i.time) as f32;
+        let time = self.play.drift_time;
         let edge = if aimed {
             ATTACK
         } else if picked {
@@ -471,7 +471,7 @@ impl GuiApp {
         let shown = n.min(5);
         let w = (area.height() * 0.72 / CARD_RATIO).min(area.width() - 14.0 * (shown as f32 - 1.0)).clamp(64.0, 190.0);
         let h = w * CARD_RATIO;
-        let time = ui.input(|i| i.time) as f32;
+        let time = self.play.drift_time;
         for (k, it) in v.stack.iter().enumerate() {
             // Those deep below sit where the last shown one does.
             let depth = (n - 1 - k).min(shown - 1) as f32;
