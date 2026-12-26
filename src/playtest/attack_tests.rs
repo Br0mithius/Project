@@ -135,7 +135,7 @@ fn ratings_of_one_position_stay_the_same() {
     let (g, own) = clash(&d);
     let ways = [Way::Own, Way::Nobody, Way::Move(2), Way::All(1), Way::Half(1)];
     let got = ways.map(|w| attack::told(&g, 0, &own, w).1);
-    let want = [1.2552202f32, -4.352495, -18.171108, -27.670057, -11.53863];
+    let want = [-10.838242f32, -18.03684, -12.075321, -39.03051, -20.973516];
     assert!(got.iter().zip(want).all(|(a, b)| (a - b).abs() < 1e-4), "{got:?}");
 }
 
