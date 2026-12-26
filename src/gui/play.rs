@@ -2320,7 +2320,7 @@ mod tests {
     fn hurrying_never_answers_the_next_question() {
         let ctx = egui::Context::default();
         let mut p = PlayState { hurry: true, ..Default::default() };
-        let mut frame = |p: &mut PlayState, time: f64, press: bool, asked: bool| {
+        let frame = |p: &mut PlayState, time: f64, press: bool, asked: bool| {
             let key = |pressed| egui::Event::Key {
                 key: egui::Key::Space,
                 physical_key: None,
