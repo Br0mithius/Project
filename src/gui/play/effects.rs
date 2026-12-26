@@ -29,6 +29,7 @@ impl GuiApp {
         let play = &mut self.play;
         play.fx.level = level;
         play.fx.pace = if pace > 0.0 { pace.max(0.5) as f64 } else { 1.0 };
+        play.fx.at_once = pace <= 0.0;
         if let Some(v) = &play.view {
             play.fx.me = v.seat;
             play.fx.names = v.players.iter().map(|p| p.name.clone()).collect();

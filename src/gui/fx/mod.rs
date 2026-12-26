@@ -89,6 +89,8 @@ pub struct Fx {
     pub names: Vec<String>,
     /// How fast it all plays: 1 is normal.
     pub pace: f64,
+    /// The bots' moves come all at once: only what matters of them is shown.
+    pub at_once: bool,
     cues: Vec<Cue>,
     /// The effects' own time, and the screen time it was last moved.
     clock: f64,
@@ -109,6 +111,7 @@ impl Default for Fx {
             me: 0,
             names: Vec::new(),
             pace: 1.0,
+            at_once: false,
             cues: Vec::new(),
             clock: 0.0,
             seen: None,
@@ -136,7 +139,8 @@ impl Fx {
                 _ => {}
             }
         }
-        self.cues.extend(schedule::plan(events, start, self.level, self.next, &self.blocks));
+        let how = schedule::Telling { level: self.level, at_once: self.at_once, me: self.me };
+        self.cues.extend(schedule::plan(events, start, how, self.next, &self.blocks));
         self.next += events.len() as u64 * 2;
     }
 
